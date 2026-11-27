@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Madriz Gamberro</title>
+<meta name="description" content="Madriz Gamberro: lía la que quieras por Madrid. Juego de mundo abierto visto desde arriba, pensado para jugar con un solo pulgar.">
+<meta name="theme-color" content="#14162b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap">
+<!--CSS-->
+<style>
+/* Disposición: el juego ocupa toda la pantalla; la información va arriba, el pulgar abajo y el centro queda libre. */
+:root {
+  --noche: #14162b; --tinta: #1b1f3b; --cal: #fffaf0; --clavel: #e23b3b; --albero: #f4b400; --azulejo: #1d4f91; --hoja: #2f9e62;
+  --velo: rgba(20, 22, 43, .78); --linea: rgba(255, 250, 240, .22); --sombra: rgba(10, 11, 26, .45);
+  --rotulo: "Bungee", "Arial Black", Impact, sans-serif; --texto: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif; --placa: Georgia, "Times New Roman", serif;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --gl: max(16px, env(safe-area-inset-left, 0px)); --gr: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--noche); color: var(--cal); font: 15px/1.35 var(--texto); -webkit-user-select: none; user-select: none; touch-action: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#game { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--noche); }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* ---- HUD ---- */
+#hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: stretch; padding: calc(10px + var(--sat)) var(--gr) calc(14px + var(--sab)) var(--gl); transition: opacity .3s; }
+#hud.off { opacity: 0; visibility: hidden; }
+#hud button, #hud .tap { pointer-events: auto; }
+.top { display: flex; align-items: flex-start; gap: 8px; }
+.pausa { width: 42px; height: 42px; border-radius: 12px; background: var(--velo); display: grid; place-items: center; flex: none; }
+.pausa i { display: block; width: 14px; height: 16px; border-left: 5px solid var(--cal); border-right: 5px solid var(--cal); }
+.chips { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.fila { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { background: var(--velo); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; display: flex; align-items: baseline; gap: 5px; }
+.chip small { font-weight: 500; font-size: 11px; opacity: .8; letter-spacing: .02em; }
+.chip.pasta { color: var(--albero); }
+.sirens { display: flex; gap: 5px; align-items: center; height: 22px; padding: 0 2px; }
+.sirens b { width: 14px; height: 14px; border-radius: 50%; background: rgba(20, 22, 43, .45); border: 2px solid var(--linea); }
+.sirens.n1 b:nth-child(-n+1), .sirens.n2 b:nth-child(-n+2), .sirens.n3 b:nth-child(-n+3), .sirens.n4 b:nth-child(-n+4) { border-color: #fff; animation: sirena .5s steps(1) infinite; }
+.sirens.esc b { animation-duration: 1.4s !important; opacity: .75; }
+.sirens span { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-left: 4px; text-shadow: 0 1px 3px var(--noche); display: none; }
+.sirens.n1 span, .sirens.n2 span, .sirens.n3 span, .sirens.n4 span { display: inline; }
+@keyframes sirena { 0% { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; } 50% { background: #3b82ff; box-shadow: 0 0 10px #3b82ff; } }
+#mini { width: 96px; height: 96px; border-radius: 16px; overflow: hidden; border: 3px solid var(--cal); box-shadow: 0 4px 0 var(--sombra); flex: none; background: var(--noche); position: relative; }
+#mini canvas { width: 100%; height: 100%; display: block; }
+#mini span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; font-weight: 800; letter-spacing: .1em; background: var(--velo); padding: 1px 0 2px; text-align: center; }
+
+#mision { margin-top: 8px; max-width: 420px; background: var(--velo); border-radius: 14px; padding: 8px 12px; border-left: 5px solid var(--albero); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+#misNom { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--albero); }
+#misTxt { grid-column: 1; font-weight: 700; line-height: 1.2; }
+#misTime { grid-column: 2; grid-row: 1 / span 2; font: 22px/1 var(--rotulo); font-variant-numeric: tabular-nums; }
+#misTime.urg { color: var(--clavel); animation: late .5s steps(2) infinite; }
+@keyframes late { 50% { opacity: .45; } }
+#misFrag { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+#misFrag div { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 250, 240, .2); overflow: hidden; }
+#misFragB { display: block; height: 100%; width: 0; background: var(--clavel); transition: width .2s; }
+
+/* Placa de calle: azulejo madrileño */
+#placa { align-self: center; margin-top: 16px; transform: translateY(-14px); opacity: 0; transition: opacity .35s, transform .35s; background: #fdfcf6; color: var(--azulejo); border: 3px solid var(--azulejo); outline: 2px solid #fdfcf6; box-shadow: 0 0 0 4px var(--azulejo), 0 6px 0 4px var(--sombra); border-radius: 3px; padding: 7px 18px 6px; text-align: center; font-family: var(--placa); max-width: 78vw; }
+#placa.on { opacity: 1; transform: none; }
+#placaB { display: block; font-weight: 700; font-size: 15.5px; letter-spacing: .07em; text-transform: uppercase; line-height: 1.15; text-wrap: balance; }
+#placaS { display: block; font-size: 11.5px; font-style: italic; letter-spacing: .04em; margin-top: 1px; }
+
+#flash { position: absolute; left: 12px; right: 12px; top: 31%; text-align: center; font: 26px/1.05 var(--rotulo); color: var(--albero); text-shadow: 0 3px 0 var(--clavel), 0 0 14px var(--noche), 0 0 3px var(--noche); opacity: 0; transform: scale(.7) rotate(-3deg); text-wrap: balance; }
+#flash.on { animation: zas 2s cubic-bezier(.2, 1.5, .4, 1) forwards; }
+@keyframes zas { 0% { opacity: 0; transform: scale(.5) rotate(-6deg); } 12% { opacity: 1; transform: scale(1.08) rotate(-3deg); } 75% { opacity: 1; transform: scale(1) rotate(-3deg); } 100% { opacity: 0; transform: scale(1.05) rotate(-3deg); } }
+#bust { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); background: var(--clavel); color: #fff; font-weight: 800; border-radius: 999px; padding: 6px 14px; letter-spacing: .04em; animation: late .4s steps(2) infinite; white-space: nowrap; }
+.abajo { position: absolute; left: var(--gl); right: var(--gr); bottom: calc(20px + var(--sab)); display: flex; align-items: flex-end; justify-content: flex-end; gap: 12px; }
+.zurdo .abajo { flex-direction: row-reverse; }
+#hint { flex: 1; min-width: 0; align-self: center; background: var(--velo); border-radius: 14px; padding: 9px 14px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .3s; text-wrap: balance; line-height: 1.25; }
+#hint.on { opacity: 1; }
+.act { flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--albero); color: var(--tinta); box-shadow: 0 6px 0 #a87800, 0 10px 18px var(--sombra); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.act:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87800; }
+.act.pitar { background: var(--cal); box-shadow: 0 6px 0 #b9b2a2, 0 10px 18px var(--sombra); width: 76px; height: 76px; }
+.act.bajar { background: var(--clavel); color: #fff; box-shadow: 0 6px 0 #9c1f1f, 0 10px 18px var(--sombra); }
+#actL { font: 15px/1 var(--rotulo); }
+#actS { font-size: 10px; font-weight: 700; max-width: 76px; text-align: center; line-height: 1.05; }
+#snap { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#snap.on { animation: foto .5s ease-out; }
+@keyframes foto { 0% { opacity: .9; } 100% { opacity: 0; } }
+
+/* ---- Avisos y hojas ---- */
+.big { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0) scale(.8); width: min(86vw, 380px); background: var(--cal); color: var(--tinta); border-radius: 18px; padding: 16px 18px 14px; text-align: center; box-shadow: 0 8px 0 var(--sombra); opacity: 0; pointer-events: none; border-top: 8px solid var(--hoja); }
+.big.mal { border-top-color: var(--clavel); }
+.big.on { animation: cartel 3.6s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+@keyframes cartel { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 8% { opacity: 1; transform: translate(-50%, 0) scale(1); } 88% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px) scale(1); } }
+#bigT { font: 23px/1.05 var(--rotulo); color: var(--hoja); text-wrap: balance; }
+.big.mal #bigT { color: var(--clavel); }
+#bigS { margin-top: 6px; font-weight: 500; text-wrap: balance; }
+.capa { position: absolute; inset: 0; background: rgba(12, 13, 30, .62); display: flex; align-items: flex-end; justify-content: center; padding: calc(16px + var(--sat)) var(--gr) calc(16px + var(--sab)) var(--gl); }
+.capa.centro { align-items: center; }
+.hoja { width: min(100%, 440px); background: var(--cal); color: var(--tinta); border-radius: 22px; padding: 18px 18px 16px; box-shadow: 0 8px 0 var(--sombra); animation: sube .28s cubic-bezier(.2, 1.2, .4, 1); max-height: 100%; overflow: auto; }
+@keyframes sube { from { transform: translateY(40px); opacity: 0; } }
+.cab { display: flex; gap: 12px; align-items: center; }
+#shIcon { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 27px; flex: none; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .55); }
+#shNom, .hoja h2 { font: 21px/1.05 var(--rotulo); margin: 0; text-wrap: balance; }
+#shQuien { font-size: 12.5px; font-weight: 700; color: #6a6f8c; margin-top: 3px; }
+#shTxt { margin: 12px 0 10px; font-size: 15.5px; line-height: 1.4; }
+#shPremio { font-weight: 800; color: var(--azulejo); font-size: 13.5px; }
+.botones { display: flex; gap: 10px; margin-top: 14px; }
+.botones.col { flex-direction: column; }
+.btn { flex: 1; min-height: 52px; border-radius: 14px; font: 16px/1 var(--rotulo); background: var(--albero); color: var(--tinta); box-shadow: 0 5px 0 #a87800; padding: 0 14px; }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87800; }
+.btn.sec { background: #e6dfd0; box-shadow: 0 5px 0 #b9b2a2; font-family: var(--texto); font-weight: 700; font-size: 14.5px; }
+.btn.sec:active { box-shadow: 0 2px 0 #b9b2a2; }
+.btn.rojo { background: var(--clavel); color: #fff; box-shadow: 0 5px 0 #9c1f1f; }
+
+/* ---- Mapa ---- */
+#mapa { flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 13, 30, .9); }
+#mapCv { border-radius: 10px; border: 3px solid var(--cal); image-rendering: pixelated; touch-action: manipulation; }
+#mapa p { margin: 0; font-weight: 500; text-align: center; font-size: 13.5px; }
+#mapa .botones { margin: 0; width: min(100%, 360px); }
+
+/* ---- Portada ---- */
+#portada { flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; background: linear-gradient(180deg, rgba(20, 22, 43, .15) 0%, rgba(20, 22, 43, .55) 38%, rgba(20, 22, 43, .96) 78%); }
+.logo { text-align: center; margin-bottom: auto; margin-top: 9vh; transform: rotate(-4deg); }
+.logo b { display: block; font: clamp(54px, 19vw, 96px)/.86 var(--rotulo); color: var(--albero); text-shadow: 0 5px 0 var(--clavel), 0 10px 0 var(--noche); letter-spacing: -.01em; }
+.logo span { display: inline-block; font: clamp(22px, 7.6vw, 38px)/1 var(--rotulo); background: var(--clavel); color: #fff; padding: 7px 14px 5px; margin-top: 12px; box-shadow: 0 5px 0 var(--noche); transform: rotate(2deg); }
+.lema { font-weight: 700; font-size: 16px; text-align: center; margin: 0 0 14px; text-wrap: balance; }
+.trucos { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; width: min(100%, 400px); }
+.trucos li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; background: rgba(255, 250, 240, .1); border: 1px solid var(--linea); border-radius: 14px; padding: 8px 12px; font-weight: 500; line-height: 1.25; }
+.trucos b { font-weight: 800; color: var(--albero); }
+.gesto { width: 44px; height: 44px; border-radius: 50%; border: 2px dashed var(--linea); position: relative; }
+.gesto::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--albero); left: 12px; top: 12px; }
+.gesto.g1::after { animation: arr 1.6s ease-in-out infinite; }
+.gesto.g2::after { animation: toque 1.6s ease-in-out infinite; }
+.gesto.g3::after { animation: suelta 1.6s ease-in-out infinite; }
+@keyframes arr { 0%, 100% { transform: translate(-8px, 6px); } 50% { transform: translate(9px, -7px); } }
+@keyframes toque { 0%, 60%, 100% { transform: scale(1); opacity: 1; } 30% { transform: scale(.55); opacity: .7; } }
+@keyframes suelta { 0%, 40% { transform: scale(1); opacity: 1; } 60%, 100% { transform: scale(1.6); opacity: 0; } }
+#portada .btn { flex: none; width: min(100%, 400px); min-height: 60px; font-size: 21px; }
+.pie { font-size: 11.5px; opacity: .7; margin: 12px 0 0; text-align: center; }
+@media (min-height: 760px) { .logo { margin-top: 12vh; } }
+@media (max-height: 560px) { .logo { margin-top: 2vh; } .logo b { font-size: 48px; } .trucos { display: none; } }
+@media (prefers-reduced-motion: reduce) { .gesto::after, #flash.on, .hoja { animation-duration: .01s !important; } }
+</style>
+<!--/CSS-->
+</head>
+<body>
+<!--BODY-->
+<div id="game">
+  <canvas id="cv" aria-label="Madrid visto desde arriba"></canvas>
+
+  <div id="hud" class="off">
+    <div class="top">
+      <button class="pausa" id="bPause" aria-label="Pausa"><i></i></button>
+      <div class="chips">
+        <div class="fila">
+          <div class="chip pasta" id="cMoney">0 €</div>
+          <div class="chip"><span id="cLikes">0</span><small>seguidores</small></div>
+        </div>
+        <div class="sirens n0" id="sirens" role="img" aria-label="Nadie te busca"><b></b><b></b><b></b><b></b><span>Te buscan</span></div>
+      </div>
+      <button id="mini" aria-label="Abrir el mapa"><canvas id="miniCv" width="192" height="192"></canvas><span>MAPA</span></button>
+    </div>
+    <div id="mision" hidden>
+      <div id="misNom"></div><div id="misTime"></div><div id="misTxt"></div>
+      <div id="misFrag" hidden><span id="misFragN"></span><div><i id="misFragB"></i></div></div>
+    </div>
+    <div id="placa"><b id="placaB"></b><span id="placaS"></span></div>
+    <div id="flash" aria-live="polite"></div>
+    <div id="bust" hidden>¡Arranca, que te pillan!</div>
+    <div class="abajo">
+      <div id="hint"></div>
+      <button class="act subir" id="bAct" hidden><span id="actL"></span><span id="actS"></span></button>
+    </div>
+    <div id="snap"></div>
+    <div class="big" id="big" hidden><div id="bigT"></div><div id="bigS"></div></div>
+  </div>
+
+  <div class="capa" id="sheet" hidden>
+    <div class="hoja" role="dialog" aria-labelledby="shNom">
+      <div class="cab"><div id="shIcon"></div><div><h2 id="shNom"></h2><div id="shQuien"></div></div></div>
+      <p id="shTxt"></p>
+      <div id="shPremio"></div>
+      <div class="botones"><button class="btn sec" id="shNo">Ahora no</button><button class="btn" id="shYes">¡Venga, va!</button></div>
+    </div>
+  </div>
+
+  <div class="capa centro" id="pausa" hidden>
+    <div class="hoja" role="dialog" aria-labelledby="pTit">
+      <h2 id="pTit">Pausa</h2>
+      <div class="botones col">
+        <button class="btn" id="pResume">Seguir liándola</button>
+        <button class="btn sec" id="pMap">Ver el mapa</button>
+        <button class="btn sec" id="oSound" aria-pressed="true">Sonido: sí</button>
+        <button class="btn sec" id="oHand" aria-pressed="false">Botón de acción: derecha</button>
+        <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
+        <button class="btn sec" id="pQuit">Abandonar la misión</button>
+        <button class="btn sec" id="pReset">Borrar partida</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="capa" id="mapa" hidden>
+    <canvas id="mapCv" aria-label="Mapa de Madrid"></canvas>
+    <p>Toca el mapa para marcar un destino. El GPS te pinta la ruta.</p>
+    <div class="botones"><button class="btn sec" id="mapClear">Quitar destino</button><button class="btn" id="mapClose">Volver</button></div>
+  </div>
+
+  <div class="capa" id="portada">
+    <div class="logo"><b>MADRIZ</b><span>GAMBERRO</span></div>
+    <p class="lema">Lía la que quieras de Sol a la M-30. Con mucha guasa y sin hacer daño a nadie.</p>
+    <ul class="trucos">
+      <li><i class="gesto g1"></i><span><b>Arrastra</b> el dedo en cualquier sitio: andas o conduces hacia ahí.</span></li>
+      <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte. Al volante, tocar es pitar.</span></li>
+      <li><i class="gesto g3"></i><span><b>Suelta</b> y el coche frena solo. Se juega con un pulgar.</span></li>
+    </ul>
+    <button class="btn" id="bStart">¡A la calle!</button>
+    <p class="pie">Prototipo. Parodia sin marcas reales.</p>
+  </div>
+</div>
+<!--/BODY-->
+<!--JS-->
+<script src="js/util.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/arte.js"></script>
+<script src="js/render.js"></script>
+<script src="js/entidades.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/misiones.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+<!--/JS-->
+</body>
+</html>

@@ -1,0 +1,58 @@
+'use strict';
+/* Entrada: un solo pulgar. Arrastra en cualquier punto = dirección; toque corto = acción en el mundo */
+(function () {
+  var I = M.input = { stick: { active: false, touch: false, ox: 0, oy: 0, dx: 0, dy: 0 }, m: 0, ang: 0, hb: false, taps: [], actionQ: false, honkQ: false, mapQ: false, pauseQ: false, touchUsed: false, keys: {} };
+  var MAXR = 52, DEAD = 7, sid = null, hid = null, t0 = 0, moved = 0, sx = 0, sy = 0, el = null, st = I.stick;
+  function pos(e) { var r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  I.attach = function (canvas) {
+    el = canvas;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault(); if (e.pointerType !== 'mouse') I.touchUsed = true;
+      var p = pos(e);
+      if (sid === null) {
+        sid = e.pointerId; st.active = true; st.touch = true; st.ox = sx = p.x; st.oy = sy = p.y; st.dx = st.dy = 0; t0 = performance.now(); moved = 0;
+        try { el.setPointerCapture(e.pointerId); } catch (err) { }
+      } else if (hid === null) { hid = e.pointerId; I.hb = true; }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== sid) return;
+      var p = pos(e), dx = p.x - st.ox, dy = p.y - st.oy, d = Math.hypot(dx, dy);
+      moved = Math.max(moved, Math.hypot(p.x - sx, p.y - sy));
+      if (d > MAXR) { st.ox += dx / d * (d - MAXR); st.oy += dy / d * (d - MAXR); dx = p.x - st.ox; dy = p.y - st.oy; }
+      st.dx = dx / MAXR; st.dy = dy / MAXR;
+    });
+    function up(e) {
+      if (e.pointerId === sid) {
+        if (e.type === 'pointerup' && performance.now() - t0 < 300 && moved < 13) I.taps.push({ x: sx, y: sy });
+        sid = null; st.active = false; st.dx = st.dy = 0;
+      } else if (e.pointerId === hid) { hid = null; I.hb = false; }
+    }
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', function (e) { if (e.pointerId === sid) { sid = null; st.active = false; st.dx = st.dy = 0; } });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      I.keys[e.code] = true;
+      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { I.actionQ = true; e.preventDefault(); }
+      if (e.code === 'KeyH') I.honkQ = true;
+      if (e.code === 'KeyM') I.mapQ = true;
+      if (e.code === 'Escape' || e.code === 'KeyP') I.pauseQ = true;
+      if (e.code.indexOf('Arrow') === 0) e.preventDefault();
+    });
+    window.addEventListener('keyup', function (e) { I.keys[e.code] = false; });
+    window.addEventListener('blur', function () { I.keys = {}; sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; });
+  };
+  I.reset = function () { sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; I.taps.length = 0; I.actionQ = I.honkQ = false; };
+  I.read = function () {
+    var k = I.keys, kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
+    if (kx || ky) { I.m = 1; I.ang = Math.atan2(ky, kx); st.touch = false; }
+    else {
+      var d = Math.hypot(st.dx, st.dy) * MAXR;
+      I.m = st.active && d > DEAD ? M.clamp((d - DEAD) / (MAXR - DEAD - 8), 0, 1) : 0;
+      if (I.m > 0) I.ang = Math.atan2(st.dy, st.dx);
+    }
+    I.hbAll = I.hb || !!(k.ShiftLeft || k.ShiftRight);
+    return { m: I.m, ang: I.ang, hb: I.hbAll };
+  };
+})();
