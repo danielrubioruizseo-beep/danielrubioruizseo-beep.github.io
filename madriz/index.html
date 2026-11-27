@@ -50,7 +50,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 .sirens span { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-left: 4px; text-shadow: 0 1px 3px var(--noche); display: none; }
 .sirens.n1 span, .sirens.n2 span, .sirens.n3 span, .sirens.n4 span { display: inline; }
 @keyframes sirena { 0% { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; } 50% { background: #3b82ff; box-shadow: 0 0 10px #3b82ff; } }
-#mini { width: 96px; height: 96px; border-radius: 16px; overflow: hidden; border: 3px solid var(--cal); box-shadow: 0 4px 0 var(--sombra); flex: none; background: var(--noche); position: relative; }
+#mini { width: 96px; height: 96px; display: block; border-radius: 16px; overflow: hidden; border: 3px solid var(--cal); box-shadow: 0 4px 0 var(--sombra); flex: none; background: var(--noche); position: relative; }
 #mini canvas { width: 100%; height: 100%; display: block; }
 #mini span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; font-weight: 800; letter-spacing: .1em; background: var(--velo); padding: 1px 0 2px; text-align: center; }
 
@@ -81,6 +81,22 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 .act { flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--albero); color: var(--tinta); box-shadow: 0 6px 0 #a87800, 0 10px 18px var(--sombra); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .act:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87800; }
 .act.pitar { background: var(--cal); box-shadow: 0 6px 0 #b9b2a2, 0 10px 18px var(--sombra); width: 76px; height: 76px; }
+.act.fuego { width: 76px; height: 76px; background: var(--clavel); color: #fff; box-shadow: 0 6px 0 #9c1f1f, 0 10px 18px var(--sombra); }
+#fireL { font: 12.5px/1 var(--rotulo); } #fireS { font-size: 12px; font-weight: 800; }
+.derecha { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; }
+.camara { background: var(--velo); border-radius: 10px; padding: 6px 4px; font: 11px/1 var(--rotulo); letter-spacing: .04em; }
+.vida { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; text-shadow: 0 1px 3px var(--noche); }
+.vida div { width: 64px; height: 9px; border-radius: 5px; background: rgba(20, 22, 43, .6); border: 1.5px solid var(--linea); overflow: hidden; }
+.vida i { display: block; height: 100%; width: 100%; background: var(--hoja); transition: width .2s; }
+.vida.mal i { background: var(--clavel); }
+#shOps { flex-wrap: wrap; }
+#shOps.lista { flex-direction: column; flex-wrap: nowrap; max-height: 46vh; overflow-y: auto; touch-action: pan-y; padding: 2px 2px 6px; }
+#shOps .btn { min-width: 44%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 12px; }
+#shOps.lista .btn, #shOps.col .btn { flex: none; min-height: 48px; font-family: var(--texto); font-weight: 700; font-size: 15px; flex-direction: row; justify-content: space-between; text-align: left; }
+#shOps .btn small { font: 500 11.5px/1.1 var(--texto); opacity: .8; }
+#shOps .btn i { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-right: 8px; }
+#shOps .btn span { flex: 1; }
+.btn:disabled { opacity: .45; box-shadow: none; transform: none; }
 .act.bajar { background: var(--clavel); color: #fff; box-shadow: 0 6px 0 #9c1f1f, 0 10px 18px var(--sombra); }
 #actL { font: 15px/1 var(--rotulo); }
 #actS { font-size: 10px; font-weight: 700; max-width: 76px; text-align: center; line-height: 1.05; }
@@ -158,9 +174,15 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
           <div class="chip pasta" id="cMoney">0 €</div>
           <div class="chip"><span id="cLikes">0</span><small>seguidores</small></div>
         </div>
-        <div class="sirens n0" id="sirens" role="img" aria-label="Nadie te busca"><b></b><b></b><b></b><b></b><span>Te buscan</span></div>
+        <div class="fila">
+          <div class="sirens n0" id="sirens" role="img" aria-label="Nadie te busca"><b></b><b></b><b></b><b></b><span>Te buscan</span></div>
+          <div class="vida" id="vida" hidden><span>Coche</span><div><i id="vidaB"></i></div></div>
+        </div>
       </div>
-      <button id="mini" aria-label="Abrir el mapa"><canvas id="miniCv" width="192" height="192"></canvas><span>MAPA</span></button>
+      <div class="derecha">
+        <button id="mini" aria-label="Abrir el mapa"><canvas id="miniCv" width="192" height="192"></canvas><span>MAPA</span></button>
+        <button id="bCam" class="camara" hidden>VISTA 3D</button>
+      </div>
     </div>
     <div id="mision" hidden>
       <div id="misNom"></div><div id="misTime"></div><div id="misTxt"></div>
@@ -171,6 +193,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
     <div id="bust" hidden>¡Arranca, que te pillan!</div>
     <div class="abajo">
       <div id="hint"></div>
+      <button class="act fuego" id="bFire" hidden><span id="fireL">COHETE</span><span id="fireS"></span></button>
       <button class="act subir" id="bAct" hidden><span id="actL"></span><span id="actS"></span></button>
     </div>
     <div id="snap"></div>
@@ -182,7 +205,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
       <div class="cab"><div id="shIcon"></div><div><h2 id="shNom"></h2><div id="shQuien"></div></div></div>
       <p id="shTxt"></p>
       <div id="shPremio"></div>
-      <div class="botones"><button class="btn sec" id="shNo">Ahora no</button><button class="btn" id="shYes">¡Venga, va!</button></div>
+      <div class="botones" id="shOps"></div>
     </div>
   </div>
 
@@ -194,6 +217,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="pMap">Ver el mapa</button>
         <button class="btn sec" id="oSound" aria-pressed="true">Sonido: sí</button>
         <button class="btn sec" id="oHand" aria-pressed="false">Botón de acción: derecha</button>
+        <button class="btn sec" id="oCam" aria-pressed="false">Cámara al volante: aérea</button>
+        <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
         <button class="btn sec" id="pQuit">Abandonar la misión</button>
         <button class="btn sec" id="pReset">Borrar partida</button>
@@ -209,11 +234,11 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 
   <div class="capa" id="portada">
     <div class="logo"><b>MADRIZ</b><span>GAMBERRO</span></div>
-    <p class="lema">Lía la que quieras de Sol a la M-30. Con mucha guasa y sin hacer daño a nadie.</p>
+    <p class="lema">Lía la que quieras de Sol a la M-40. Con mucha guasa y sin una gota de sangre.</p>
     <ul class="trucos">
       <li><i class="gesto g1"></i><span><b>Arrastra</b> el dedo en cualquier sitio: andas o conduces hacia ahí.</span></li>
       <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte. Al volante, tocar es pitar.</span></li>
-      <li><i class="gesto g3"></i><span><b>Suelta</b> y el coche frena solo. Se juega con un pulgar.</span></li>
+      <li><i class="gesto g3"></i><span><b>Suelta</b> y el coche frena solo. Apunta a un lado y girará en el siguiente cruce.</span></li>
     </ul>
     <button class="btn" id="bStart">¡A la calle!</button>
     <p class="pie">Prototipo. Parodia sin marcas reales.</p>
@@ -228,6 +253,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 <script src="js/entidades.js"></script>
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/deportes.js"></script>
+<script src="js/vista3d.js"></script>
 <script src="js/misiones.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js"></script>

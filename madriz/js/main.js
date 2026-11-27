@@ -1,63 +1,135 @@
 'use strict';
-/* Arranque, bucle principal, guardado y enlaces de interfaz */
+/* Arranque, bucle principal, guardado, menús y servicios (metro, taller, deporte) */
 (function () {
-  var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio;
-  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v1', opts = { sound: true, left: false, low: false }, tut = {}, slowT = 0, zoneK = '', gpsT = 0, saveT = 0, pending = null, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false };
+  var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
+  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v2', opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0 }, use3d = false, tipT = 0, tipTxt = null;
   var $ = function (id) { return document.getElementById(id); };
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; } } catch (e) { }
+    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; } } catch (e) { }
   }
-  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ money: G.money, likes: G.likes, done: Ms.done, stats: G.stats, tut: tut, opts: opts })); } catch (e) { } };
+  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts })); } catch (e) { } };
   function applyOpts() {
-    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low;
-    $('oSound').textContent = 'Sonido: ' + (opts.sound ? 'sí' : 'no'); $('oHand').textContent = 'Botón de acción: ' + (opts.left ? 'izquierda' : 'derecha'); $('oGfx').textContent = 'Gráficos: ' + (opts.low ? 'ligeros' : 'completos');
-    $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low);
+    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda;
+    $('oSound').textContent = 'Sonido: ' + (opts.sound ? 'sí' : 'no'); $('oHand').textContent = 'Botones: ' + (opts.left ? 'izquierda' : 'derecha'); $('oGfx').textContent = 'Gráficos: ' + (opts.low ? 'ligeros' : 'completos');
+    $('oCam').textContent = 'Cámara al volante: ' + (opts.cam3d ? 'trasera 3D' : 'aérea'); $('oAyuda').textContent = 'Ayuda de carril: ' + (opts.ayuda ? 'sí' : 'no');
+    $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low); $('oCam').setAttribute('aria-pressed', !!opts.cam3d); $('oAyuda').setAttribute('aria-pressed', !!opts.ayuda);
+    $('oCam').hidden = !(V3 && V3.ok);
   }
   function spawnPlayer() {
     E.resetWorld();
     var p = G.player = { x: 98.6 * T, y: 150.8 * T, a: 0.4, vx: 0, vy: 0, veh: null, walk: 0, look: { skin: '#e0ac69', cloth: '#e23b3b', hair: '#2b1d14', hat: 'parpusa' }, auto: null, rev: false };
-    G.cam.x = p.x; G.cam.y = p.y; G.cam.zoom = 1.5; G.heat = 0; G.wanted = 0; G.bustT = 0;
-    var m = E.mkVeh('moto', 97.2 * T, 152.2 * T, -0.5, '#e23b3b'); m.ai = 'parked'; m.keep = true;
-    var c = E.mkVeh('compacto', 99.6 * T, 149.9 * T, 0, '#f4b400'); c.ai = 'parked'; c.keep = true;
+    G.cam.x = p.x; G.cam.y = p.y; G.cam.zoom = 1.45; G.heat = 0; G.wanted = 0; G.bustT = 0;
+    var m = E.mkVeh('moto', 97.2 * T, 152.3 * T, -0.5, '#e23b3b'); m.ai = 'parked'; m.keep = true;
+    var c = E.mkVeh('compacto', 99.8 * T, 149.8 * T, 0, '#f4b400'); c.ai = 'parked'; c.keep = true;
     Ms.active = null; Ms.waypoint = null; Ms.refresh();
   }
   function setState(s) {
     Game.state = s; I.reset();
     H.show('pausa', s === 'pause'); H.show('mapa', s === 'map'); H.show('sheet', s === 'sheet'); H.show('portada', s === 'title');
-    $('hud').classList.toggle('off', s === 'title');
+    $('hud').classList.toggle('off', s === 'title' || s === 'mini');
     if (s === 'map') H.drawMap();
   }
-  Game.offer = function (def) { pending = def; H.sheet(def); setState('sheet'); };
+  function menu(cfg, cb) { H.menu(cfg, function (i, o) { setState('play'); cb(i, o); }); setState('sheet'); }
+  function tip(t, secs) { tipTxt = t; tipT = secs || 5; }
+  Game.tip = function (k) { if (k === 'cohete' && !tut.cohete) { tut.cohete = 1; tip(I.touchUsed ? 'Pulsa COHETE para lanzar un petardo de feria' : 'Pulsa F para lanzar un cohete de feria', 6); } };
+
+  /* ----- Ofertas al entrar en un círculo ----- */
+  Game.offer = function (q) {
+    var p = G.player;
+    if (q.tipo === 'mision') {
+      var d = q.def, c = Ms.cumple(d);
+      menu({ icon: d.icon, col: d.col, titulo: d.nombre, quien: d.quien, txt: d.intro, col2: true,
+        pie: (c.ok ? '' : '🔒 ' + c.falta + '  ·  ') + '+' + d.premio + ' €  ·  +' + d.likes + ' seguidores' + (Ms.done[d.id] ? '  ·  ya superada' : ''),
+        ops: [{ txt: 'Ahora no', sec: 1 }, { txt: '¡Venga, va!', dis: !c.ok }] }, function (i) { if (i === 1) Ms.start(d); });
+    } else if (q.tipo === 'metro') {
+      var ops = [{ txt: 'Ahora no', sec: 1 }], ests = map.metro.filter(function (m) { return m !== q.est; }).sort(function (a, b) { return a.n.localeCompare(b.n, 'es'); });
+      ests.forEach(function (m) { ops.push({ txt: m.n, sec: 1, dot: m.col, sub: Math.round(Math.hypot(m.x - p.x, m.y - p.y) / 4 / 100) / 10 + ' km' }); });
+      var cuela = G.money < 2;
+      menu({ icon: '🚇', col: '#1d4f91', titulo: 'Metro · ' + q.est.n, quien: cuela ? 'No llevas ni 2 €: te cuelas saltando el torno' : 'Billete sencillo: 2 €', txt: G.wanted > 0 ? 'En el andén no te sigue ni el helicóptero.' : '¿A qué estación vas?', lista: true, ops: ops },
+        function (i) { if (i > 0) viajar(ests[i - 1], cuela); });
+    } else if (q.tipo === 'taller') {
+      var v = p.veh, lvl = Math.max(1, G.wanted), c2 = 60 * lvl, roto = v.hp < 100;
+      menu({ icon: '🔧', col: '#5a5f6a', titulo: 'Talleres Manolo', quien: 'Chapa, pintura y discreción', txt: roto ? '«Esto te lo dejo niquelao en un momento.»' : '«El coche está perfecto. ¿Un cambio de color, por si acaso?»',
+        ops: [{ txt: 'Reparar el coche', sub: '30 €', dis: !roto || G.money < 30 }, { txt: G.wanted ? 'Repintar y despistar a la poli' : 'Repintar', sub: c2 + ' €', dis: G.money < c2 }, { txt: 'Ahora no', sec: 1 }] },
+        function (i) {
+          if (i === 0) { G.money -= 30; v.hp = 100; H.flash('¡Como nuevo!'); Au.pick(); }
+          else if (i === 1) { G.money -= c2; v.hp = 100; if (v.col) v.col = M.pick(M.art.carColors.filter(function (k) { return k !== v.col; })); if (G.wanted) { G.heat = 0; H.flash('¿Qué coche? Yo no he visto nada'); } else H.flash('¡Qué color más torero!'); Au.pick(); }
+          Game.save();
+        });
+    } else if (q.tipo === 'deporte') {
+      var dep = q.dep, nom = { futbol: 'Tanda de penaltis', basket: 'Concurso de triples', tenis: 'Partido de tenis' }[dep.k];
+      menu({ icon: q.icon, col: '#2f9e62', titulo: nom, quien: dep.n, txt: '¿Echamos una? Si apuestas y ganas, te llevas el doble.',
+        ops: [{ txt: 'Amistoso', sub: 'gratis' }, { txt: 'Apostar 25 €', sub: 'ganas 50 €', dis: G.money < 25 }, { txt: 'Apostar 60 €', sub: 'ganas 120 €', dis: G.money < 60 }, { txt: 'Ahora no', sec: 1 }] },
+        function (i) {
+          if (i > 2) return; var bet = [0, 25, 60][i];
+          G.money -= bet;
+          Game.minijuego(dep.k, { rival: M.pick(['Los del barrio', 'El equipo del bar', 'Las veteranas', 'Los cuñados']), lugar: dep.n, dificultad: 1 + i }, function (r) {
+            if (r.gana) { G.money += bet * 2; G.likes += 80 + bet * 2; H.big('¡VICTORIA!', (bet ? '+' + bet * 2 + ' € · ' : '') + '+' + (80 + bet * 2) + ' seguidores', 'bien'); Au.jingle(true); G.stats.partidos = (G.stats.partidos || 0) + 1; }
+            else H.big('OTRA VEZ SERÁ', bet ? 'Has perdido los ' + bet + ' € de la apuesta.' : 'Era un amistoso: aquí no ha pasado nada.', 'mal');
+            Game.save();
+          });
+        });
+    }
+  };
+  Game.dialogo = function (def, st, cb) {
+    var ops = st.ops.map(function (o) {
+      var dis = (o.cuesta && G.money < o.cuesta) || (o.reqLikes && G.likes < o.reqLikes), sub = o.cuesta ? o.cuesta + ' €' : o.sub || (o.likes ? '+' + o.likes + ' seguidores' : o.premio ? '+' + o.premio + ' €' : o.heat ? 'la policía se entera' : '');
+      return { txt: o.txt, sub: sub, dis: !!dis, sec: 1 };
+    });
+    menu({ icon: def.icon, col: def.col, titulo: st.quien, quien: def.nombre, txt: st.txt, ops: ops }, function (i) { cb(st.ops[i]); });
+  };
+  Game.minijuego = function (k, o, cb) {
+    if (!M.dep) { cb({ gana: true, puntos: 0, rival: 0, tipo: k }); return; }
+    if (G.player.veh) E.exitVeh(true);
+    setState('mini');
+    if (!M.dep.start(k, o, function (r) { setState('play'); Ms.cooldown = Ms.cooldown || 'x'; cb(r); })) { setState('play'); cb({ gana: false, abandono: true, tipo: k }); }
+  };
+  function viajar(est, cuela) {
+    var p = G.player;
+    if (cuela) { G.likes += 5; G.heat += 6; } else G.money -= 2;
+    Au.metro(); G.fade = 1; p.x = est.x; p.y = est.y + 22; p.auto = null; G.cam.x = p.x; G.cam.y = p.y; G.boot = true;
+    if (G.wanted > 0) { G.heat = 0; G.shots.length = 0; for (var i = G.vehicles.length - 1; i >= 0; i--) if (G.vehicles[i].ai === 'police') G.vehicles.splice(i, 1); H.flash('¡Esquinazo en el andén!'); }
+    Ms.cooldown = 'e:' + est.n; G.stats.metro = (G.stats.metro || 0) + 1; zoneK = '';
+    H.placa(est.n, 'Metro de Madrid');
+    R.prewarm(p.x, p.y, 500);
+    Ms.onMetro(est.n);
+  }
+
   function doAction() {
     var p = G.player;
     if (p.veh) { if (Math.abs(p.veh.speed) < 70) E.exitVeh(); else E.honk(); }
     else if (G.hint && G.hint.veh) p.auto = { veh: G.hint.veh };
   }
+  function toggleCam() { opts.cam3d = !opts.cam3d; applyOpts(); Game.save(); if (opts.cam3d && !tut.cam) { tut.cam = 1; tip(I.touchUsed ? 'Vista 3D: arrastra a los lados para girar y hacia abajo para frenar' : 'Vista 3D: izquierda y derecha giran, abajo frena', 7); } }
   function handleTaps() {
     var p = G.player;
     while (I.taps.length) {
       var t = I.taps.shift();
       if (p.veh) { E.honk(); continue; }
-      var w = R.toWorld(t.x, t.y), v = E.nearestVeh(w.x, w.y, 20);
+      var w = R.toWorld(t.x, t.y), v = E.nearestVeh(w.x, w.y, 24);
       if (v) p.auto = { veh: v }; else p.auto = { x: w.x, y: w.y };
     }
     if (I.actionQ) { I.actionQ = false; doAction(); }
     if (I.honkQ) { I.honkQ = false; E.honk(); }
+    if (I.fireQ) { I.fireQ = false; E.fire(); }
+    if (I.camQ) { I.camQ = false; if (V3 && V3.ok) toggleCam(); }
   }
-  function hints() {
-    var p = G.player, kb = !I.touchUsed && (I.keys.KeyW !== undefined || I.keys.ArrowUp !== undefined || Object.keys(I.keys).length > 0), t = null;
+  function hints(dt) {
+    var p = G.player, kb = !I.touchUsed && Object.keys(I.keys).length > 0, t = null;
+    if (tipT > 0) { tipT -= dt * 3.5; H.hint(tipTxt); return; }
     if (Ms.active) t = null;
-    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - 98.6 * T, p.y - 150.8 * T) > 60) tut.moved = 1; }
-    else if (!tut.car) { t = kb ? 'Acércate a un coche y pulsa E para subir' : 'Toca un coche o una moto para subirte'; if (p.veh) { tut.car = 1; tut.carT = G.time; } }
+    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - 98.6 * T, p.y - 150.8 * T) > 70) tut.moved = 1; }
+    else if (!tut.car) { t = kb ? 'Acércate a un coche y pulsa E para subir' : 'Toca un coche o una moto para subirte'; if (p.veh) { tut.car = 1; } }
     else if (!tut.drove) { t = kb ? 'Apunta con las flechas: el coche gira solo. Suelta para frenar' : 'Arrastra hacia donde quieras ir. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.drove = 1; tut.droveT = G.time; } }
-    else if (!tut.hb) { t = kb ? 'Mayús = freno de mano · H = pitar' : 'Un segundo dedo = freno de mano · un toque = pitar'; if (G.time - (tut.droveT || 0) > 7) { tut.hb = 1; tut.hbT = G.time; Game.save(); } }
-    else if (!tut.mis) { t = 'Entra en un círculo de color para empezar una misión'; if (G.time - (tut.hbT || 0) > 9) { tut.mis = 1; Game.save(); } }
+    else if (!tut.giro) { t = 'Apunta a un lado antes del cruce: el coche girará solo al llegar'; if (G.time - (tut.droveT || 0) > 8) { tut.giro = 1; tut.giroT = G.time; } }
+    else if (!tut.hb) { t = kb ? 'Mayús = freno de mano · H = pitar · C = cámara' : 'Un segundo dedo = freno de mano · un toque = pitar'; if (G.time - (tut.giroT || 0) > 7) { tut.hb = 1; tut.hbT = G.time; Game.save(); } }
+    else if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, ⚽ deporte'; if (G.time - (tut.hbT || 0) > 9) { tut.mis = 1; Game.save(); } }
     H.hint(t);
   }
   function slow(dt) {
     var p = G.player;
-    G.hint = (!p.veh) ? { veh: E.nearestVeh(p.x, p.y, 26) } : null;
-    if (G.hint && !G.hint.veh) G.hint = null;
+    G.hint = (!p.veh) ? { veh: E.nearestVeh(p.x, p.y, 30) } : null;
+    if (G.hint && (!G.hint.veh || G.hint.veh.wreck)) G.hint = null;
     if (p.auto && p.auto.veh) G.hint = { veh: p.auto.veh };
     slowT -= dt; if (slowT > 0) return; slowT = 0.35;
     var z = map.zoneAt(p.x, p.y), b = map.barrioAt(p.x, p.y), name = z && z.poi ? z.name : null, i;
@@ -65,19 +137,19 @@
     var k = name || b;
     if (k !== zoneK) { zoneK = k; if (Game.state === 'play') H.placa(k, name ? b : 'Madrid'); }
     var gt = Ms.gpsTarget();
-    G.gps = gt && Math.hypot(gt.x - p.x, gt.y - p.y) > 170 ? map.route(p.x, p.y, gt.x, gt.y) : null;
-    if (!Ms.active) Ms.refresh();
-    hints();
+    G.gps = gt && Math.hypot(gt.x - p.x, gt.y - p.y) > 200 ? map.route(p.x, p.y, gt.x, gt.y) : null;
+    Ms.refresh();
+    hints(0.35);
   }
   function frame(ts) {
     requestAnimationFrame(frame);
     var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
-    var st = Game.state;
+    var st = Game.state, p = G.player;
     if (st === 'play' || st === 'title') {
       var inp = st === 'play' ? I.read() : ZERO, n = dt > 0.024 ? 2 : 1;
       if (st === 'play') handleTaps();
       for (var i = 0; i < n; i++) { E.update(dt / n, inp); if (st === 'play') Ms.update(dt / n); if (Game.state !== st) break; }
-      if (st === 'title') { G.cam.x = 101 * T + Math.sin(G.time * 0.12) * 120; G.cam.y = 149 * T + Math.cos(G.time * 0.1) * 70; G.cam.zoom = 1.05; }
+      if (st === 'title') { G.cam.x = 101 * T + Math.sin(G.time * 0.12) * 160; G.cam.y = 149 * T + Math.cos(G.time * 0.1) * 90; G.cam.zoom = 0.95; }
       slow(dt);
       saveT += dt; if (saveT > 20) { saveT = 0; Game.save(); }
       fpsAcc += dt; fpsN++;
@@ -85,38 +157,45 @@
     }
     if (I.pauseQ) { I.pauseQ = false; if (st === 'play') setState('pause'); else if (st === 'pause' || st === 'map') setState('play'); }
     if (I.mapQ) { I.mapQ = false; if (st === 'play') setState('map'); else if (st === 'map') setState('play'); }
-    R.frame(G);
+    var want3d = !!(opts.cam3d && V3 && V3.ok && p.veh && Game.state !== 'title');
+    if (want3d !== use3d) { use3d = want3d; G.view3d = use3d; V3.setOn(use3d); if (!use3d) { G.cam.x = p.x; G.cam.y = p.y; } }
+    if (Game.state !== 'mini') {
+      if (use3d) { R.setView(p.x, p.y, 760); V3.frame(G, dt); } else R.frame(G);
+    }
     H.update(dt, Game.state);
     Au.update(G);
   }
   function on(id, fn) { $(id).addEventListener('click', function (e) { e.preventDefault(); fn(e); }); }
+  function press(id, fn) { $(id).addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (Game.state === 'play') fn(); }); }
   Game.boot = function () {
     var cv = $('cv');
-    load(); R.init(cv); R.setQuality(!!opts.low); H.init(); I.attach(cv); applyOpts();
+    load(); R.init(cv); R.setQuality(!!opts.low); H.init(); I.attach(cv);
+    if (V3) { try { V3.init(); } catch (e) { V3.ok = false; } }
+    applyOpts();
     spawnPlayer();
     R.prewarm(G.player.x, G.player.y, 700);
-    window.addEventListener('resize', function () { R.resize(); if (Game.state === 'map') H.drawMap(); });
+    window.addEventListener('resize', function () { R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { if (Game.state === 'play') setState('pause'); Au.suspend(true); Game.save(); } else Au.suspend(false); });
     on('bStart', function () { Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
     on('bPause', function () { setState('pause'); });
     on('mini', function () { setState('map'); });
-    $('bAct').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (Game.state === 'play') doAction(); });
+    press('bAct', doAction); press('bFire', function () { E.fire(); }); press('bCam', toggleCam);
     on('pResume', function () { setState('play'); });
     on('pMap', function () { setState('map'); });
     on('oSound', function () { opts.sound = !opts.sound; applyOpts(); Game.save(); });
     on('oHand', function () { opts.left = !opts.left; applyOpts(); Game.save(); });
+    on('oCam', function () { toggleCam(); });
+    on('oAyuda', function () { opts.ayuda = !opts.ayuda; applyOpts(); Game.save(); });
     on('oGfx', function () { opts.low = !opts.low; Game.autoLow = true; applyOpts(); R.setQuality(opts.low); Game.save(); });
     on('pQuit', function () { Ms.abandon(); setState('play'); });
-    on('pReset', function () { var b = $('pReset'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Borrar partida'; G.money = 0; G.likes = 0; Ms.done = {}; G.stats = {}; tut = {}; Game.save(); spawnPlayer(); setState('play'); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } });
-    on('shYes', function () { var d = pending; pending = null; setState('play'); if (d) Ms.start(d); });
-    on('shNo', function () { pending = null; setState('play'); });
+    on('pReset', function () { var b = $('pReset'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Borrar partida'; G.money = 0; G.likes = 0; G.rockets = 0; Ms.done = {}; G.stats = {}; tut = {}; Game.save(); spawnPlayer(); setState('play'); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } });
     on('mapClose', function () { setState('play'); });
     on('mapClear', function () { Ms.waypoint = null; Ms.refresh(); G.gps = null; H.drawMap(); });
     $('mapCv').addEventListener('click', function (e) {
-      var r = e.currentTarget.getBoundingClientRect(), tx = (e.clientX - r.left) / H.mapScale, ty = (e.clientY - r.top) / H.mapScale;
+      var r = e.currentTarget.getBoundingClientRect(), tx = (e.clientX - r.left) / H.mapScale - map.OX, ty = (e.clientY - r.top) / H.mapScale - map.OY;
       if (Ms.active) return;
       var ne = map.nearestEdge(tx * T, ty * T), ex = ne.e.h ? ne.e.a.x + ne.t * ne.e.len : ne.e.a.x, ey = ne.e.h ? ne.e.a.y : ne.e.a.y + ne.t * ne.e.len;
-      Ms.waypoint = ne.d < 200 ? { x: ex, y: ey } : { x: tx * T, y: ty * T };
+      Ms.waypoint = ne.d < 300 ? { x: ex, y: ey } : { x: tx * T, y: ty * T };
       Ms.refresh(); G.gps = map.route(G.player.x, G.player.y, Ms.waypoint.x, Ms.waypoint.y); H.drawMap();
     });
     setState('title');

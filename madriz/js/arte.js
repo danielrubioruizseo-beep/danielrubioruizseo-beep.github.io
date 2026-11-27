@@ -31,16 +31,25 @@
   function shadow(g, w) { ell(g, 6, 2, w / 2, Math.min(9, w / 9), 'rgba(20,20,40,.22)'); }
 
   /* ---------- Vehículos ---------- */
+  // Medidas base; se amplían un 20 % al final para que los coches se vean y se manejen mejor
   M.VT = {
-    compacto: { L: 38, W: 19, max: 300, acc: 250, grip: 7.5, mass: 1, turn: 3.4, nombre: 'Utilitario' },
-    berlina: { L: 44, W: 20, max: 330, acc: 240, grip: 7, mass: 1.2, turn: 3.1, nombre: 'Berlina' },
-    taxi: { L: 44, W: 20, max: 325, acc: 250, grip: 7.2, mass: 1.2, turn: 3.2, nombre: 'Taxi' },
-    furgo: { L: 50, W: 23, max: 265, acc: 190, grip: 6.5, mass: 1.7, turn: 2.8, nombre: 'Furgoneta' },
-    deportivo: { L: 44, W: 20, max: 430, acc: 370, grip: 8.5, mass: 1.1, turn: 3.5, nombre: 'Deportivo' },
-    moto: { L: 24, W: 10, max: 370, acc: 400, grip: 9, mass: 0.4, turn: 4.3, nombre: 'Ciclomotor' },
-    bus: { L: 92, W: 25, max: 225, acc: 130, grip: 6, mass: 4, turn: 1.9, nombre: 'Autobús' },
-    poli: { L: 44, W: 20, max: 390, acc: 330, grip: 8, mass: 1.3, turn: 3.4, nombre: 'Coche patrulla' }
+    compacto: { forma: 'compacto', alto: 17, L: 38, W: 19, max: 290, acc: 250, grip: 8, mass: 1, turn: 3.4, nombre: 'Utilitario', son: { w: 'sawtooth', f: 52, k: 0.33, q: 300 } },
+    clasico: { forma: 'compacto', alto: 16, L: 33, W: 18, max: 235, acc: 190, grip: 7.5, mass: 0.8, turn: 3.6, nombre: 'Utilitario clásico', son: { w: 'square', f: 70, k: 0.42, q: 420, rat: 9 } },
+    berlina: { forma: 'berlina', alto: 16, L: 44, W: 20, max: 320, acc: 240, grip: 7.6, mass: 1.2, turn: 3.1, nombre: 'Berlina', son: { w: 'sawtooth', f: 46, k: 0.3, q: 260 } },
+    taxi: { forma: 'berlina', alto: 16, L: 44, W: 20, max: 315, acc: 250, grip: 7.6, mass: 1.2, turn: 3.2, nombre: 'Taxi', son: { w: 'triangle', f: 60, k: 0.5, q: 700, det: 1.5 } },
+    deportivo: { forma: 'deportivo', alto: 13, L: 45, W: 21, max: 440, acc: 390, grip: 9, mass: 1.1, turn: 3.5, nombre: 'Deportivo', son: { w: 'sawtooth', f: 64, k: 0.46, q: 520, det: 1.51 } },
+    descapotable: { forma: 'descapotable', alto: 12, L: 44, W: 20, max: 390, acc: 320, grip: 8.4, mass: 1.05, turn: 3.4, nombre: 'Descapotable', son: { w: 'sawtooth', f: 58, k: 0.4, q: 460, det: 2.01 } },
+    todoterreno: { forma: 'todoterreno', alto: 22, L: 46, W: 23, max: 300, acc: 240, grip: 8, mass: 1.9, turn: 3, nombre: 'Todoterreno', campo: 1, son: { w: 'sawtooth', f: 40, k: 0.26, q: 220, det: 0.5 } },
+    pickup: { forma: 'pickup', alto: 20, L: 50, W: 22, max: 285, acc: 220, grip: 7.4, mass: 1.7, turn: 2.9, nombre: 'Ranchera', campo: 1, son: { w: 'square', f: 38, k: 0.24, q: 200, rat: 7 } },
+    limusina: { forma: 'limusina', alto: 15, L: 70, W: 21, max: 300, acc: 200, grip: 7, mass: 1.9, turn: 2.2, nombre: 'Limusina', son: { w: 'triangle', f: 44, k: 0.26, q: 300 } },
+    furgo: { forma: 'furgo', alto: 26, L: 50, W: 23, max: 255, acc: 190, grip: 7, mass: 1.7, turn: 2.8, nombre: 'Furgoneta', son: { w: 'square', f: 42, k: 0.25, q: 210, rat: 11 } },
+    camion: { forma: 'camion', alto: 32, L: 72, W: 26, max: 215, acc: 120, grip: 6.5, mass: 3.6, turn: 2, nombre: 'Camión de reparto', son: { w: 'square', f: 30, k: 0.2, q: 170, rat: 13 } },
+    bus: { forma: 'bus', alto: 34, L: 92, W: 25, max: 220, acc: 130, grip: 6.5, mass: 4, turn: 1.9, nombre: 'Autobús', son: { w: 'square', f: 34, k: 0.2, q: 180, rat: 8 } },
+    moto: { forma: 'moto', alto: 14, L: 24, W: 10, max: 330, acc: 380, grip: 9.5, mass: 0.4, turn: 4.3, nombre: 'Ciclomotor', son: { w: 'square', f: 95, k: 0.55, q: 900, rat: 22 } },
+    motaza: { forma: 'moto', alto: 15, L: 30, W: 11, max: 450, acc: 470, grip: 9.5, mass: 0.5, turn: 4, nombre: 'Moto gorda', son: { w: 'sawtooth', f: 78, k: 0.62, q: 800, det: 1.26 } },
+    poli: { forma: 'berlina', alto: 16, L: 44, W: 20, max: 390, acc: 330, grip: 8.5, mass: 1.3, turn: 3.4, nombre: 'Coche patrulla', son: { w: 'sawtooth', f: 50, k: 0.34, q: 320 } }
   };
+  (function () { for (var k in M.VT) { M.VT[k].L = Math.round(M.VT[k].L * 1.2); M.VT[k].W = Math.round(M.VT[k].W * 1.2); M.VT[k].alto = Math.round(M.VT[k].alto * 1.2); } })();
   var COLS = ['#c23b2e', '#2e6fb7', '#dcdcd6', '#3b3e46', '#8a8f98', '#d8a21f', '#2f8f5b', '#7b46a3', '#e07b26', '#f1efe8', '#1f8a8a', '#9c2f4a'];
   A.carColors = COLS;
   function carBody(g, L, W, col, o) {
@@ -101,6 +110,75 @@
       poly(g, [v.L - 9, 2, v.L - 2.5, 3.5, v.L - 2.5, v.W - 3.5, v.L - 9, v.W - 2], '#27313d');
       g.fillStyle = '#ffd23f'; g.fillRect(v.L - 9, 0.6, 5, 1.6); g.fillRect(v.L - 9, v.W - 2.2, 5, 1.6);
       g.fillStyle = '#d3382b'; g.fillRect(0, 3, 1.8, 4); g.fillRect(0, v.W - 7, 1.8, 4);
+    },
+    clasico: function (g, v, col) {
+      carBody(g, v.L, v.W, col, { r: 0.46 });
+      g.fillStyle = '#d9dde2'; g.fillRect(v.L - 3.2, v.W * 0.3, 1.6, v.W * 0.4); g.fillRect(0.6, v.W * 0.3, 1.4, v.W * 0.4);
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(v.L * 0.74, v.W * 0.47, v.L * 0.18, v.W * 0.06);
+    },
+    descapotable: function (g, v, col) {
+      g.fillStyle = '#17171b';
+      [0.2, 0.78].forEach(function (f) { g.fillRect(v.L * f - 5, -1.4, 10, 3.4); g.fillRect(v.L * f - 5, v.W - 2, 10, 3.4); });
+      rr(g, 0, 0, v.L, v.W, v.W * 0.36); g.fillStyle = col; g.fill(); g.strokeStyle = shade(col, -0.35); g.lineWidth = 1; g.stroke();
+      g.fillStyle = shade(col, 0.16); g.fillRect(v.L * 0.68, v.W * 0.12, v.L * 0.24, v.W * 0.76);
+      rr(g, v.L * 0.22, v.W * 0.14, v.L * 0.4, v.W * 0.72, 3); g.fillStyle = '#3b2f2a'; g.fill();           // habitáculo abierto
+      g.fillStyle = '#7a4a2a'; rr(g, v.L * 0.26, v.W * 0.2, v.L * 0.13, v.W * 0.26, 2); g.fill(); rr(g, v.L * 0.26, v.W * 0.54, v.L * 0.13, v.W * 0.26, 2); g.fill();
+      rr(g, v.L * 0.43, v.W * 0.2, v.L * 0.12, v.W * 0.26, 2); g.fill(); rr(g, v.L * 0.43, v.W * 0.54, v.L * 0.12, v.W * 0.26, 2); g.fill();
+      poly(g, [v.L * 0.6, v.W * 0.14, v.L * 0.66, v.W * 0.08, v.L * 0.66, v.W * 0.92, v.L * 0.6, v.W * 0.86], 'rgba(160,210,235,.85)');
+      g.fillStyle = shade(col, -0.2); g.fillRect(v.L * 0.06, v.W * 0.14, v.L * 0.14, v.W * 0.72);
+      g.fillStyle = '#fff3b8'; g.fillRect(v.L - 2.4, v.W * 0.1, 2.4, v.W * 0.18); g.fillRect(v.L - 2.4, v.W * 0.72, 2.4, v.W * 0.18);
+      g.fillStyle = '#d3382b'; g.fillRect(0, v.W * 0.1, 2, v.W * 0.2); g.fillRect(0, v.W * 0.7, 2, v.W * 0.2);
+    },
+    todoterreno: function (g, v, col) {
+      g.fillStyle = '#101013';
+      [0.2, 0.78].forEach(function (f) { g.fillRect(v.L * f - 7, -2.6, 14, 5); g.fillRect(v.L * f - 7, v.W - 2.4, 14, 5); });
+      rr(g, 0, 0, v.L, v.W, 5); g.fillStyle = col; g.fill(); g.strokeStyle = shade(col, -0.4); g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = shade(col, 0.14); g.fillRect(v.L * 0.72, 2.5, v.L * 0.22, v.W - 5);
+      poly(g, [v.L * 0.6, v.W * 0.12, v.L * 0.7, v.W * 0.08, v.L * 0.7, v.W * 0.92, v.L * 0.6, v.W * 0.88], '#27313d');
+      g.fillStyle = shade(col, 0.06); rr(g, v.L * 0.12, v.W * 0.1, v.L * 0.47, v.W * 0.8, 3); g.fill();
+      g.strokeStyle = '#c9ccd1'; g.lineWidth = 1.4; g.strokeRect(v.L * 0.17, v.W * 0.18, v.L * 0.36, v.W * 0.64);   // baca
+      g.beginPath(); g.moveTo(v.L * 0.29, v.W * 0.18); g.lineTo(v.L * 0.29, v.W * 0.82); g.moveTo(v.L * 0.41, v.W * 0.18); g.lineTo(v.L * 0.41, v.W * 0.82); g.stroke();
+      g.fillStyle = '#2a2d33'; g.beginPath(); g.arc(1.5, v.W / 2, v.W * 0.2, 0, 7); g.fill();                         // rueda de repuesto
+      g.fillStyle = '#3a3d44'; g.fillRect(v.L - 2.2, 2, 2.2, v.W - 4);
+      g.fillStyle = '#fff3b8'; g.fillRect(v.L - 2.4, 2.5, 2.4, 5); g.fillRect(v.L - 2.4, v.W - 7.5, 2.4, 5);
+    },
+    pickup: function (g, v, col) {
+      g.fillStyle = '#101013';
+      [0.18, 0.8].forEach(function (f) { g.fillRect(v.L * f - 6, -2, 12, 4); g.fillRect(v.L * f - 6, v.W - 2, 12, 4); });
+      rr(g, 0, 0, v.L, v.W, 4); g.fillStyle = col; g.fill(); g.strokeStyle = shade(col, -0.4); g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#4a4038'; g.fillRect(2.5, 2.5, v.L * 0.4, v.W - 5); g.strokeStyle = shade(col, -0.25); g.strokeRect(2.5, 2.5, v.L * 0.4, v.W - 5);
+      g.fillStyle = '#b98a55'; g.fillRect(6, 5, 9, 8); g.fillStyle = '#8d6336'; g.fillRect(17, v.W - 14, 8, 8);
+      g.fillStyle = shade(col, 0.08); rr(g, v.L * 0.47, v.W * 0.1, v.L * 0.24, v.W * 0.8, 3); g.fill();
+      poly(g, [v.L * 0.7, v.W * 0.12, v.L * 0.78, v.W * 0.08, v.L * 0.78, v.W * 0.92, v.L * 0.7, v.W * 0.88], '#27313d');
+      g.fillStyle = shade(col, 0.16); g.fillRect(v.L * 0.8, 2.5, v.L * 0.16, v.W - 5);
+      g.fillStyle = '#fff3b8'; g.fillRect(v.L - 2.4, 2.5, 2.4, 5); g.fillRect(v.L - 2.4, v.W - 7.5, 2.4, 5);
+      g.fillStyle = '#d3382b'; g.fillRect(0, 2.5, 2, 5); g.fillRect(0, v.W - 7.5, 2, 5);
+    },
+    limusina: function (g, v) {
+      carBody(g, v.L, v.W, '#16171c', { r: 0.26 });
+      g.fillStyle = '#16171c'; g.fillRect(v.L * 0.2, 1, v.L * 0.45, v.W - 2);
+      g.fillStyle = '#23252c'; rr(g, v.L * 0.16, v.W * 0.13, v.L * 0.5, v.W * 0.74, 3); g.fill();
+      g.fillStyle = '#3a4654'; for (var i = 0; i < 5; i++) { g.fillRect(v.L * 0.2 + i * v.L * 0.09, v.W * 0.07, v.L * 0.06, 1.6); g.fillRect(v.L * 0.2 + i * v.L * 0.09, v.W * 0.93 - 1.6, v.L * 0.06, 1.6); }
+      g.fillStyle = '#d9b54a'; g.fillRect(v.L - 4, v.W / 2 - 1, 3, 2);
+    },
+    camion: function (g, v, col) {
+      g.fillStyle = '#101013';
+      [0.14, 0.3, 0.86].forEach(function (f) { g.fillRect(v.L * f - 6, -2, 12, 4); g.fillRect(v.L * f - 6, v.W - 2, 12, 4); });
+      rr(g, 0, 1, v.L * 0.74, v.W - 2, 3); g.fillStyle = '#e9e6de'; g.fill(); g.strokeStyle = '#9a968c'; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.12)'; for (var i = 1; i < 6; i++) { g.beginPath(); g.moveTo(v.L * 0.74 * i / 6, 2); g.lineTo(v.L * 0.74 * i / 6, v.W - 2); g.stroke(); }
+      g.fillStyle = col; g.fillRect(4, v.W / 2 - 3, v.L * 0.5, 6);
+      rr(g, v.L * 0.77, 2.5, v.L * 0.23, v.W - 5, 4); g.fillStyle = col; g.fill(); g.strokeStyle = shade(col, -0.4); g.stroke();
+      poly(g, [v.L * 0.87, 4, v.L * 0.95, 5, v.L * 0.95, v.W - 5, v.L * 0.87, v.W - 4], '#27313d');
+      g.fillStyle = '#fff3b8'; g.fillRect(v.L - 2.4, 3.5, 2.4, 5); g.fillRect(v.L - 2.4, v.W - 8.5, 2.4, 5);
+      g.fillStyle = '#d3382b'; g.fillRect(0, 2.5, 2, 5); g.fillRect(0, v.W - 7.5, 2, 5);
+    },
+    motaza: function (g, v, col) {
+      g.fillStyle = '#17171b'; rr(g, 0, v.W / 2 - 2.6, 10, 5.2, 2.2); g.fill(); rr(g, v.L - 9, v.W / 2 - 2.2, 9, 4.4, 2); g.fill();
+      g.fillStyle = col; rr(g, 6, v.W / 2 - 4.6, v.L - 12, 9.2, 4); g.fill();
+      g.fillStyle = '#c9ccd1'; g.fillRect(4, v.W / 2 - 6, 9, 1.8); g.fillRect(4, v.W / 2 + 4.2, 9, 1.8);           // escapes
+      g.fillStyle = '#2a2a30'; rr(g, 8, v.W / 2 - 3, 11, 6, 2.4); g.fill();
+      g.fillStyle = '#555b66'; g.fillRect(v.L - 11, 0.2, 2.2, v.W - 0.4);
+      g.fillStyle = '#fff3b8'; g.fillRect(v.L - 5, v.W / 2 - 2, 2.4, 4);
     },
     moto: function (g, v, col) {
       g.fillStyle = '#17171b'; rr(g, 0, v.W / 2 - 1.8, 7, 3.6, 1.6); g.fill(); rr(g, v.L - 7, v.W / 2 - 1.8, 7, 3.6, 1.6); g.fill();
@@ -336,6 +414,27 @@
       [-52, 52].forEach(function (x) { box(g, x - 9, -100, 18, 100, 'rgba(150,200,225,.9)'); g.strokeStyle = '#eef2f4'; g.lineWidth = 1; g.strokeRect(x - 9, -100, 18, 100); for (var y = -90; y < 0; y += 12) { g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.stroke(); } box(g, x - 4, -60, 8, 12, '#c8102e'); });
     } }
   };
+  SPR.metro = { w: 30, h: 44, b: 6, d: function (g) {
+    shadow(g, 22); box(g, -1.6, -22, 3.2, 22, '#5a5f6a');
+    rr(g, -13, -42, 26, 20, 3); g.fillStyle = '#1d4f91'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 7.5px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('METRO', 0, -29.5);
+    box(g, -11, -1, 22, 5, '#3a3d44'); for (var i = 0; i < 4; i++) box(g, -10 + i * 5.2, 0, 4, 3.2, '#8a8f98');
+  } };
+  SPR.noria = { w: 190, h: 200, b: 8, d: function (g) {
+    shadow(g, 120); g.strokeStyle = '#c9ccd1'; g.lineWidth = 4; g.beginPath(); g.moveTo(-46, 0); g.lineTo(0, -100); g.lineTo(46, 0); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = '#e23b3b'; g.beginPath(); g.arc(0, -100, 84, 0, 7); g.stroke(); g.strokeStyle = '#f4b400'; g.beginPath(); g.arc(0, -100, 70, 0, 7); g.stroke();
+    g.lineWidth = 1.4; g.strokeStyle = '#aab0b8';
+    for (var i = 0; i < 12; i++) { var a = i / 12 * M.TAU; g.beginPath(); g.moveTo(0, -100); g.lineTo(Math.cos(a) * 84, -100 + Math.sin(a) * 84); g.stroke(); rr(g, Math.cos(a) * 84 - 7, -100 + Math.sin(a) * 84 - 2, 14, 12, 3); g.fillStyle = ['#2e6fb7', '#f4b400', '#3f9b55', '#e23b3b'][i % 4]; g.fill(); }
+    circ(g, 0, -100, 8, '#e23b3b'); box(g, -52, -4, 104, 5, '#8a8f98');
+  } };
+  SPR.torreControl = { w: 60, h: 170, b: 4, d: function (g) {
+    shadow(g, 36); poly(g, [-7, 0, 7, 0, 5, -128, -5, -128], '#e6e3da'); poly(g, [0, 0, 7, 0, 5, -128, 0, -128], '#cfcabd');
+    poly(g, [-16, -128, 16, -128, 22, -150, -22, -150], '#27415f'); box(g, -24, -154, 48, 5, '#e6e3da'); box(g, -1, -168, 2, 14, '#d0352c'); circ(g, 0, -169, 2.4, '#ff3b30');
+  } };
+  SPR.carpa = { w: 90, h: 62, b: 4, d: function (g) {
+    shadow(g, 80); for (var i = 0; i < 8; i++) poly(g, [-40 + i * 10, -4, -30 + i * 10, -4, 0, -58], i % 2 ? '#f4efe6' : '#e23b3b');
+    box(g, -40, -4, 80, 4, '#f4b400'); poly(g, [0, -58, 12, -54, 0, -50], '#f4b400'); arch(g, 0, 12, 14, '#3a2f2a');
+  } };
   function kio(g, dir) { // torres inclinadas de Plaza de Castilla
     var lean = 46 * dir;
     poly(g, [-26, 0, 26, 0, 26 + lean, -226, -26 + lean, -226], '#3b434e');
@@ -352,6 +451,23 @@
     return (cache[k] = { c: mk(s.w, s.h + s.b, 2, s.d, s.w / 2, s.h), w: s.w, h: s.h + s.b, ax: s.w / 2, ay: s.h, hh: s.h });
   };
 
+  /* ---------- Helicóptero, cohetes y petardos ---------- */
+  A.heli = function () {
+    if (cache.heli) return cache.heli;
+    return (cache.heli = { c: mk(90, 46, 3, function (g) {
+      box(g, 6, 21, 40, 4, '#1c4fa3'); rr(g, 40, 10, 40, 26, 12); g.fillStyle = '#f2f4f7'; g.fill(); g.strokeStyle = '#1c4fa3'; g.lineWidth = 2; g.stroke();
+      poly(g, [64, 14, 76, 18, 76, 28, 64, 32], '#27313d'); box(g, 44, 21, 22, 4, '#1c4fa3'); box(g, 2, 14, 4, 18, '#1c4fa3');
+      g.fillStyle = '#f4d21f'; g.fillRect(50, 12, 10, 2); g.fillRect(50, 32, 10, 2);
+    }), w: 90, h: 46 });
+  };
+  A.pickup = function () {
+    if (cache.pk) return cache.pk;
+    return (cache.pk = { c: mk(30, 30, 3, function (g) {
+      rr(g, 4, 6, 22, 20, 3); g.fillStyle = '#d0352c'; g.fill(); g.strokeStyle = '#7a1c16'; g.lineWidth = 1.2; g.stroke();
+      box(g, 4, 13, 22, 5, '#f4d21f'); [9, 15, 21].forEach(function (x) { box(g, x - 1.4, 1, 2.8, 8, '#2e6fb7'); poly(g, [x - 2.4, 2, x, -2.5, x + 2.4, 2], '#f4d21f'); });
+    }), w: 30, h: 30 });
+  };
+
   /* ---------- Peatones (dibujo directo) ---------- */
   var SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#f6d7bd', '#ffb199'];
   var CLOTH = ['#d0473a', '#2e6fb7', '#3f9b55', '#e0a020', '#7b46a3', '#f1efe8', '#30343c', '#e07b26', '#1f8a8a', '#d86a9c'];
@@ -359,6 +475,8 @@
   A.pedLook = function (seed) {
     var r = M.rng(seed);
     return { skin: M.pick(SKIN, r), cloth: M.pick(CLOTH, r), hair: M.pick(HAIR, r), hat: r() < 0.14 ? (r() < 0.5 ? 'gorra' : 'parpusa') : null, guiri: false };
+  };
+  A.heavyLook = function (k) { return { skin: '#f1c9a5', cloth: k ? '#1c1d22' : '#2a3350', hair: k ? '#3a2a1c' : '#111', hat: null, guiri: false, heavy: true };
   };
   A.drawPed = function (g, x, y, a, look, walk, sc) {
     g.save(); g.translate(x, y); g.rotate(a); if (sc) g.scale(sc, sc);
@@ -372,6 +490,7 @@
     if (look.hat === 'gorra') { g.fillStyle = '#d0352c'; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill(); g.fillRect(2, -2, 3.5, 4); }
     else if (look.hat === 'parpusa') { g.fillStyle = '#e9e6de'; g.beginPath(); g.arc(0, 0, 3.7, 0, 7); g.fill(); g.fillStyle = '#30343c'; g.fillRect(-2, -2, 2, 2); g.fillRect(0, 0, 2, 2); g.fillRect(2, -3, 3, 6); }
     if (look.guiri) { g.fillStyle = '#111'; g.fillRect(3.4, -1.6, 2.6, 3.2); }
+    if (look.heavy) { g.fillStyle = look.hair; g.beginPath(); g.ellipse(-2.4, 0, 3.2, 5.4, 0, 0, 7); g.fill(); g.fillStyle = '#c9ccd1'; g.fillRect(-1, -6.6, 1.6, 1.6); g.fillRect(-1, 5, 1.6, 1.6); }
     g.restore();
   };
 })();

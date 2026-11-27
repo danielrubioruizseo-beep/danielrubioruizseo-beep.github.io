@@ -1,21 +1,25 @@
 'use strict';
-/* Mapa esquemático de Madrid: casillas, calles, grafo de tráfico, zonas y mobiliario */
+/* Mapa esquemático de Madrid hasta la M-40: casillas, calles, grafo de tráfico, zonas, mobiliario, metro y obstáculos.
+   Las coordenadas de casilla son lógicas y pueden ser negativas: el centro conserva sus valores y la ciudad crece alrededor. */
 (function () {
-  var T = M.T, GW = 242, GH = 252, SEC = 16;
+  var T = M.T, K = T / 32, SEC = 12, OX = 72, OY = 72, GW = 384, GH = 396, X0 = -OX, Y0 = -OY, X1 = GW - OX, Y1 = GH - OY;
   var B = 0, R = 1, S = 2, P = 3, G = 4, W = 5, D = 6, L = 7, X = 8;
   M.TILE = { B: B, R: R, S: S, P: P, G: G, W: W, D: D, L: L, X: X };
   var tiles = new Uint8Array(GW * GH), zmap = new Uint8Array(GW * GH);
   var zones = [null], zoneById = {};
+  function I(x, y) { return (y + OY) * GW + x + OX; }
+  function inb(x, y) { return x >= X0 && y >= Y0 && x < X1 && y < Y1; }
+  function tAt(x, y) { return inb(x, y) ? tiles[I(x, y)] : X; }
 
   function rect(t, x1, y1, x2, y2, z) {
-    x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(GW - 1, x2); y2 = Math.min(GH - 1, y2);
-    for (var y = y1; y <= y2; y++) for (var x = x1; x <= x2; x++) { tiles[y * GW + x] = t; if (z !== undefined) zmap[y * GW + x] = z; }
+    x1 = Math.max(X0, x1); y1 = Math.max(Y0, y1); x2 = Math.min(X1 - 1, x2); y2 = Math.min(Y1 - 1, y2);
+    for (var y = y1; y <= y2; y++) for (var x = x1; x <= x2; x++) { tiles[I(x, y)] = t; if (z !== undefined) zmap[I(x, y)] = z; }
   }
   function disc(t, cx, cy, r, z, rin) {
     for (var y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (var x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
-      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      if (!inb(x, y)) continue;
       var d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-      if (d < r && (!rin || d >= rin)) { tiles[y * GW + x] = t; if (z !== undefined) zmap[y * GW + x] = z; }
+      if (d < r && (!rin || d >= rin)) { tiles[I(x, y)] = t; if (z !== undefined) zmap[I(x, y)] = z; }
     }
   }
   function zone(id, name, t, x1, y1, x2, y2, opt) {
@@ -26,15 +30,23 @@
     return z;
   }
 
-  /* ---------- 1. Naturaleza y río ---------- */
-  rect(G, 0, 0, 37, GH - 1);            // monte y Casa de Campo
-  rect(G, 38, 228, 45, GH - 1);
-  rect(W, 38, 0, 43, 227);              // Manzanares, tramo norte-sur
-  rect(W, 38, 222, GW - 1, 227);        // Manzanares, tramo este
-  rect(G, 44, 0, 45, 221);              // Madrid Río
-  rect(G, 50, 219, 229, 221);
-  rect(G, 44, 228, 229, 230);
-  zone('casacampo', 'Casa de Campo', G, 2, 60, 37, 221, { forest: 1 });
+  /* ---------- 1. Campo, ciudad y río ---------- */
+  rect(G, X0, Y0, X1 - 1, Y1 - 1);                 // campo alrededor de Madrid
+  rect(B, -47, -49, 293, 297);                     // casco urbano dentro de la M-40
+  zone('pardo', 'Monte de El Pardo', G, -47, -49, 45, 77, { forest: 1 });
+  zone('hipodromo', 'Hipódromo de la Zarzuela', G, -38, 52, -10, 74, { poi: 1 });
+  zone('casacampo', 'Casa de Campo', G, -22, 84, 37, 196, { forest: 1 });
+  rect(G, 0, 197, 37, 221);
+  zone('zoo', 'Zoo de la Casa de Campo', G, -19, 144, -3, 164, { poi: 1 });
+  zone('atracciones', 'Parque de Atracciones', P, -17, 176, 7, 195, { poi: 1 });
+  rect(G, 38, 228, 45, 239);
+  rect(W, 38, Y0, 43, 227);                        // Manzanares, tramo norte-sur
+  rect(W, 38, 222, X1 - 1, 227);                   // Manzanares, tramo este
+  rect(G, 44, -49, 45, 221);                       // Madrid Río
+  rect(G, 50, 219, 293, 221);
+  rect(G, 44, 228, 293, 230);
+  zone('rio', 'Madrid Río', P, 54, 209, 70, 221, { poi: 1 });
+  zone('riosur', 'Parque de la Arganzuela', G, 54, 228, 70, 238);
   zone('lago', 'Lago de la Casa de Campo', D, 17, 136, 34, 162);
   rect(W, 19, 138, 32, 160);
 
@@ -104,13 +116,43 @@
   zone('estadio', 'El Estadio de Chamartín', P, 154, 43, 178, 57, { poi: 1 });
   for (var ey = 43; ey <= 57; ey++) for (var ex = 154; ex <= 178; ex++) {
     var edx = (ex + 0.5 - 166.5) / 10.6, edy = (ey + 0.5 - 50.5) / 6.6;
-    if (edx * edx + edy * edy < 1) tiles[ey * GW + ex] = L;
+    if (edx * edx + edy * edy < 1) tiles[I(ex, ey)] = L;
   }
   zone('berlin', 'Parque de Berlín', G, 204, 14, 224, 32);
   zone('ventas', 'Las Ventas', P, 217, 124, 228, 139, { poi: 1 });
   disc(L, 222.5, 131.5, 5.7, zoneById.ventas.n, 3.3);
   disc(D, 222.5, 131.5, 3.3, zoneById.ventas.n);
   zone('piruli', 'Torrespaña · El Pirulí', L, 220, 166, 222, 168);
+
+
+  /* ---------- 2b. Entre la M-30 y la M-40 ---------- */
+  zone('aeropuerto', 'Aeropuerto de Barajas', P, 267, -47, 292, 8, { poi: 1 });
+  rect(R, 284, -45, 289, 6); rect(L, 268, -42, 277, -28);
+  zone('ifema', 'Feria de Madrid', P, 236, -20, 261, 8, { poi: 1 });
+  rect(L, 238, -18, 247, -9); rect(L, 250, -18, 259, -9); rect(L, 238, -5, 247, 4); rect(L, 250, -5, 259, 4);
+  zone('valdebebas', 'Parque de Valdebebas', G, 236, -47, 261, -28, { forest: 1 });
+  zone('parquenorte', 'Parque Norte', G, 52, -47, 82, -28);
+  zone('juancarlos', 'Parque Juan Carlos I', G, 236, 44, 261, 76, { poi: 1 });
+  rect(W, 243, 54, 254, 64);
+  zone('metropolitano', 'Estadio Metropolitano', P, 267, 108, 292, 144, { poi: 1 });
+  for (var my = 108; my <= 144; my++) for (var mx = 267; mx <= 292; mx++) {
+    var mdx = (mx + 0.5 - 279.5) / 9.6, mdy = (my + 0.5 - 126.5) / 12.6;
+    if (mdx * mdx + mdy * mdy < 1) tiles[I(mx, my)] = L;
+  }
+  zone('deportes', 'Palacio de los Deportes', P, 200, 106, 212, 116, { poi: 1 });
+  disc(L, 206.5, 111.5, 4.2, zoneById.deportes.n);
+  zone('vallecas', 'Puente de Vallecas', P, 238, 206, 250, 216, { poi: 1, terrazas: 1 });
+  zone('cajamagica', 'Caja Mágica', P, 166, 247, 194, 266, { poi: 1 });
+  rect(L, 169, 250, 178, 258); rect(L, 182, 250, 187, 255); rect(L, 182, 259, 187, 264);
+  zone('mercamadrid', 'Mercamadrid', P, 203, 248, 228, 268);
+  rect(L, 205, 250, 214, 257); rect(L, 217, 250, 226, 257); rect(L, 205, 260, 226, 266);
+  zone('vistalegre', 'Palacio Vistalegre', P, 56, 248, 72, 264, { poi: 1 });
+  disc(L, 64.5, 256.5, 5.2, zoneById.vistalegre.n);
+  zone('aluche', 'Aluche', P, -12, 246, 2, 256, { poi: 1, terrazas: 1 });
+  zone('pradolongo', 'Parque de Pradolongo', G, 92, 276, 114, 294);
+  zone('lineal', 'Parque Lineal del Manzanares', G, 154, 276, 194, 294, { forest: 1 });
+  zone('pinar', 'Pinar del Rey', G, 202, -20, 228, 2);
+  rect(D, 172, 190, 176, 195);                    // pistas de tenis de La Chopera, en el Retiro
 
   /* ---------- 3. Calles ---------- */
   var streets = [];
@@ -160,6 +202,23 @@
   H('Calle de Argumosa', 186, 66, 150);
   H('Ronda de Toledo', 200, 48, 150); H('Av. de la Ciudad de Barcelona', 200, 150, 232);
 
+  // M-40 y radiales
+  V('M-40', -50, -52, 300, 2); V('M-40', 296, -52, 300, 2); H('M-40', -52, -50, 296, 2); H('M-40', 300, -50, 296, 2);
+  V('Carretera de El Pardo', 48, -52, 6); V('Av. de la Ilustración', 86, -52, 6); V('Av. de Monforte de Lemos', 118, -52, 6);
+  V('A-1 · Av. de Burgos', 150, -52, 6, 2); V('Av. de San Luis', 174, -52, 6); V('Calle de Arturo Soria', 198, -52, 6); V('Av. de Manoteras', 232, -52, 6);
+  H('Av. del Cardenal Herrera Oria', -24, 48, 150); H('Av. de Machupichu', -24, 150, 296);
+  V('Av. de Logroño', 264, -52, 80); V('Calle de los Hermanos García Noblejas', 264, 80, 200); V('Av. de Pablo Neruda', 264, 200, 300);
+  H('Calle de Silvano', 12, 232, 296); H('Carretera de Canillas', 40, 232, 296); H('A-2 · Av. de América', 80, 232, 296, 2);
+  H('Av. de Guadalajara', 104, 232, 296); H('Calle de Alcalá', 148, 232, 296, 2); H('Camino de los Vinateros', 176, 232, 296);
+  H('A-3 · Av. del Mediterráneo', 200, 232, 296, 2); H('Av. de la Albufera', 242, 232, 296);
+  V('Vía Lusitana', 48, 242, 300); V('A-42 · Carretera de Toledo', 86, 242, 300, 2); V('Av. de Córdoba', 118, 242, 300);
+  V('A-4 · Av. de Andalucía', 150, 242, 300, 2); V('Av. de Entrevías', 198, 242, 300); V('Av. de Buenos Aires', 232, 242, 300);
+  H('Av. de los Poblados', 272, -50, 150); H('Av. de Villaverde a Vallecas', 272, 150, 296);
+  H('A-6 · Carretera de La Coruña', 80, -50, 48, 2); H('A-5 · Paseo de Extremadura', 200, -50, 48, 2);
+  H('Carretera de Húmera', 130, -50, 14); H('Paseo de los Plátanos', 172, -24, 14);
+  V('Av. de Europa', -24, 80, 200); V('Paseo de la Venta', 14, 172, 200); V('Calle de Illescas', 14, 200, 300); V('Av. de la Aviación', -24, 200, 300);
+  H('Av. de Oporto', 242, -50, 48);
+
   var roundDefs = [
     { x: 150, y: 148, R: 6, name: 'Plaza de Cibeles', sprite: 'cibeles', poi: 1 },
     { x: 166, y: 148, R: 5, name: 'Puerta de Alcalá', sprite: 'puertaAlcala', poi: 1 },
@@ -173,6 +232,7 @@
   ];
 
   streets.forEach(function (s) {
+    s.auto = /^M-30|^M-40|^A-\d/.test(s.name);
     if (s.h) rect(R, s.a - s.hw, s.c - s.hw, s.b + s.hw - 1, s.c + s.hw - 1);
     else rect(R, s.c - s.hw, s.a - s.hw, s.c + s.hw - 1, s.b + s.hw - 1);
   });
@@ -180,14 +240,14 @@
 
   /* ---------- 4. Aceras y borde del mundo ---------- */
   var x, y, i;
-  for (y = 1; y < GH - 1; y++) for (x = 1; x < GW - 1; x++) {
-    var tt = tiles[y * GW + x];
+  for (y = Y0 + 1; y < Y1 - 1; y++) for (x = X0 + 1; x < X1 - 1; x++) {
+    var tt = tiles[I(x, y)];
     if (tt !== B && tt !== L) continue;
     var near = false;
-    for (var dy = -1; dy <= 1 && !near; dy++) for (var dx = -1; dx <= 1; dx++) if (tiles[(y + dy) * GW + x + dx] === R) { near = true; break; }
-    if (near) tiles[y * GW + x] = S;
+    for (var dy = -1; dy <= 1 && !near; dy++) for (var dx = -1; dx <= 1; dx++) if (tiles[I(x + dx, y + dy)] === R) { near = true; break; }
+    if (near) tiles[I(x, y)] = S;
   }
-  for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) if (x < 2 || y < 2 || x >= GW - 2 || y >= GH - 2) tiles[y * GW + x] = X;
+  for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) if (x < X0 + 2 || y < Y0 + 2 || x >= X1 - 2 || y >= Y1 - 2) tiles[I(x, y)] = X;
 
   /* ---------- 5. Grafo de tráfico ---------- */
   var nodes = [], nodeKey = {}, edges = [];
@@ -210,7 +270,7 @@
       n.hw = Math.max(n.hw, s.hw);
       if (j > 0) {
         var a = s.h ? node(pts[j - 1], s.c) : node(s.c, pts[j - 1]);
-        var e = { id: edges.length, a: a, b: n, st: s, hw: s.hw, h: s.h, len: (pts[j] - pts[j - 1]) * T, m30: s.name === 'M-30' };
+        var e = { id: edges.length, a: a, b: n, st: s, hw: s.hw, h: s.h, len: (pts[j] - pts[j - 1]) * T, m30: s.auto };
         edges.push(e); a.edges.push(e); n.edges.push(e);
       }
     }
@@ -224,8 +284,7 @@
   var nodeMask = new Uint8Array(GW * GH);
   nodes.forEach(function (n) {
     var r = n.R ? n.R + 2 : n.hw + 2;
-    for (var yy = n.ty - r; yy < n.ty + r; yy++) for (var xx = n.tx - r; xx < n.tx + r; xx++)
-      if (xx >= 0 && yy >= 0 && xx < GW && yy < GH) nodeMask[yy * GW + xx] = 1;
+    for (var yy = n.ty - r; yy < n.ty + r; yy++) for (var xx = n.tx - r; xx < n.tx + r; xx++) if (inb(xx, yy)) nodeMask[I(xx, yy)] = 1;
   });
 
   /* Geometría de carriles */
@@ -272,8 +331,8 @@
     var best = null, bd = 1e9, bt = 0;
     for (var k = 0; k < edges.length; k++) {
       var e = edges[k], d, t;
-      if (e.h) { t = M.clamp((px - e.a.x) / e.len, 0, 1); d = Math.hypot(px - (e.a.x + t * e.len), py - e.a.y); }
-      else { t = M.clamp((py - e.a.y) / e.len, 0, 1); d = Math.hypot(px - e.a.x, py - (e.a.y + t * e.len)); }
+      if (e.h) { d = Math.abs(py - e.a.y); if (d >= bd) continue; t = M.clamp((px - e.a.x) / e.len, 0, 1); d = Math.hypot(px - (e.a.x + t * e.len), py - e.a.y); }
+      else { d = Math.abs(px - e.a.x); if (d >= bd) continue; t = M.clamp((py - e.a.y) / e.len, 0, 1); d = Math.hypot(px - e.a.x, py - (e.a.y + t * e.len)); }
       if (d < bd) { bd = d; best = e; bt = t; }
     }
     return { e: best, d: bd, t: bt };
@@ -292,7 +351,7 @@
       done[u] = 1;
       var n = nodes[u];
       for (var j = 0; j < n.edges.length; j++) {
-        var e = n.edges[j], o = e.a === n ? e.b : e.a, w = e.len * (e.m30 ? 0.8 : 1);
+        var e = n.edges[j], o = e.a === n ? e.b : e.a, w = e.len * (e.m30 ? 0.75 : 1);
         if (f[o.id] > ud + w) f[o.id] = ud + w;
       }
     }
@@ -313,7 +372,7 @@
       var ca = ne.t * e.len + f[e.a.id], cb = (1 - ne.t) * e.len + f[e.b.id];
       var n = ca < cb ? e.a : e.b, guard = 0;
       pts.push({ x: n.x, y: n.y });
-      while (n !== fc.ne.e.a && n !== fc.ne.e.b && guard++ < 200) {
+      while (n !== fc.ne.e.a && n !== fc.ne.e.b && guard++ < 400) {
         var nx = nextToward(n, f); if (!nx) break;
         n = nx.n; pts.push({ x: n.x, y: n.y });
       }
@@ -325,89 +384,110 @@
   /* ---------- 6. Edificios ---------- */
   var buildings = [], used = new Uint8Array(GW * GH), brng = M.rng(20261127);
   function styleAt(tx, ty) {
+    if (tx < 46 || tx > 234 || ty < 4 || ty > 244) return 3;  // barrios de fuera de la M-30
     if (ty < 60) return 2;                                   // norte financiero
     if (tx > 152 && ty >= 60 && ty < 148) return 1;          // Salamanca
     if (ty > 200) return 3;                                  // sur
     if (ty < 104) return 4;                                  // Chamberí
     return 0;                                                // centro castizo
   }
-  for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
-    if (tiles[y * GW + x] !== B || used[y * GW + x]) continue;
+  function free(bx, by) { return inb(bx, by) && tiles[I(bx, by)] === B && !used[I(bx, by)]; }
+  for (y = Y0; y < Y1; y++) for (x = X0; x < X1; x++) {
+    if (!free(x, y)) continue;
     var mw = 3 + ((brng() * 5) | 0), mh = 3 + ((brng() * 5) | 0), w = 0, h = 1;
-    while (w < mw && x + w < GW && tiles[y * GW + x + w] === B && !used[y * GW + x + w]) w++;
-    // evita dejar tiras de 1 casilla
-    if (x + w + 1 < GW && tiles[y * GW + x + w] === B && !used[y * GW + x + w] && tiles[y * GW + x + w + 1] !== B) w++;
-    outer: while (h < mh && y + h < GH) {
-      for (i = 0; i < w; i++) if (tiles[(y + h) * GW + x + i] !== B || used[(y + h) * GW + x + i]) break outer;
+    while (w < mw && free(x + w, y)) w++;
+    if (free(x + w, y) && !free(x + w + 1, y)) w++;       // evita dejar tiras de 1 casilla
+    outer: while (h < mh) {
+      for (i = 0; i < w; i++) if (!free(x + i, y + h)) break outer;
       h++;
     }
-    if (y + h + 1 < GH) { var ok = true; for (i = 0; i < w; i++) { if (tiles[(y + h) * GW + x + i] !== B || used[(y + h) * GW + x + i]) ok = false; } var below = y + h + 1 < GH && tiles[(y + h + 1) * GW + x] === B; if (ok && !below) h++; }
-    for (var by = 0; by < h; by++) for (var bx = 0; bx < w; bx++) used[(y + by) * GW + x + bx] = 1;
+    var ok = true; for (i = 0; i < w; i++) if (!free(x + i, y + h)) ok = false;
+    if (ok && !free(x, y + h + 1)) h++;
+    for (var by = 0; by < h; by++) for (var bx = 0; bx < w; bx++) used[I(x + bx, y + by)] = 1;
     buildings.push({ x: x, y: y, w: w, h: h, st: styleAt(x, y), seed: (brng() * 1e9) | 0 });
   }
 
   /* ---------- 7. Mobiliario, árboles y aparcados por sectores ---------- */
-  var SW = Math.ceil(GW / SEC), SH = Math.ceil(GH / SEC), sectors = [];
-  for (i = 0; i < SW * SH; i++) sectors.push({ parked: [], props: [], trees: [], lamps: [], pigeons: [], builds: [], sprites: [] });
-  function sec(wx, wy) { return sectors[M.clamp((wy / T / SEC) | 0, 0, SH - 1) * SW + M.clamp((wx / T / SEC) | 0, 0, SW - 1)]; }
+  var SW = GW / SEC, SH = GH / SEC, SOX = OX / SEC, SOY = OY / SEC, CH = SEC * T, sectors = [];
+  for (i = 0; i < SW * SH; i++) sectors.push({ parked: [], props: [], trees: [], lamps: [], pigeons: [], builds: [], sprites: [], haz: [] });
+  function secIdx(cx, cy) { return (cx < -SOX || cy < -SOY || cx >= SW - SOX || cy >= SH - SOY) ? -1 : (cy + SOY) * SW + cx + SOX; }
+  function secAt(cx, cy) { var k = secIdx(cx, cy); return k < 0 ? null : sectors[k]; }
+  function sec(wx, wy) { return sectors[M.clamp(Math.floor(wy / CH) + SOY, 0, SH - 1) * SW + M.clamp(Math.floor(wx / CH) + SOX, 0, SW - 1)]; }
   buildings.forEach(function (b) {
-    for (var sy = (b.y / SEC) | 0; sy <= ((b.y + b.h - 1) / SEC) | 0; sy++) for (var sx = (b.x / SEC) | 0; sx <= ((b.x + b.w - 1) / SEC) | 0; sx++) sectors[sy * SW + sx].builds.push(b);
+    for (var sy = Math.floor(b.y / SEC); sy <= Math.floor((b.y + b.h - 1) / SEC); sy++) for (var sx = Math.floor(b.x / SEC); sx <= Math.floor((b.x + b.w - 1) / SEC); sx++) { var q = secAt(sx, sy); if (q) q.builds.push(b); }
   });
   var BINS = ['binY', 'binB', 'binG', 'binK'];
   function terraza(cx, cy, s) {
     var sc = sec(cx, cy);
     sc.props.push({ x: cx, y: cy, k: 'table' });
     var nch = 2 + ((M.hash2(cx, cy, 3) * 3) | 0);
-    for (var c = 0; c < nch; c++) { var a = c / nch * M.TAU + s; sc.props.push({ x: cx + Math.cos(a) * 13, y: cy + Math.sin(a) * 13, k: 'chair', a: a + Math.PI }); }
+    for (var c = 0; c < nch; c++) { var a = c / nch * M.TAU + s; sc.props.push({ x: cx + Math.cos(a) * 15, y: cy + Math.sin(a) * 15, k: 'chair', a: a + Math.PI }); }
   }
-  for (y = 2; y < GH - 2; y++) for (x = 2; x < GW - 2; x++) {
-    var t = tiles[y * GW + x], hh = M.hash2(x, y, 7), cx = (x + 0.5) * T, cy = (y + 0.5) * T, sc = sec(cx, cy), z = zones[zmap[y * GW + x]];
+  var streetOf = {};   // casilla de calzada -> calle (para resaltos y baches)
+  for (y = Y0 + 2; y < Y1 - 2; y++) for (x = X0 + 2; x < X1 - 2; x++) {
+    var t = tiles[I(x, y)], hh = M.hash2(x, y, 7), cx = (x + 0.5) * T, cy = (y + 0.5) * T, sc = sec(cx, cy), z = zones[zmap[I(x, y)]];
     if (t === S) {
-      var rn = tiles[(y - 1) * GW + x] === R, rs = tiles[(y + 1) * GW + x] === R, rw = tiles[y * GW + x - 1] === R, re = tiles[y * GW + x + 1] === R;
-      var adj = rn || rs || rw || re, nm = nodeMask[y * GW + x];
+      var rn = tAt(x, y - 1) === R, rs = tAt(x, y + 1) === R, rw = tAt(x - 1, y) === R, re = tAt(x + 1, y) === R;
+      var adj = rn || rs || rw || re, nm = nodeMask[I(x, y)];
       if (!adj) { if (hh < 0.5) sc.lamps.push({ x: cx, y: cy }); continue; }
-      if (!nm && hh < 0.07) {
+      if (!nm && hh < 0.065) {
         var ang = rs ? Math.PI : rn ? 0 : re ? Math.PI / 2 : -Math.PI / 2;
-        sc.parked.push({ x: cx + (re ? 3 : rw ? -3 : 0), y: cy + (rs ? 3 : rn ? -3 : 0), a: ang, s: (hh * 1e6) | 0 });
+        sc.parked.push({ x: cx + (re ? 4 : rw ? -4 : 0), y: cy + (rs ? 4 : rn ? -4 : 0), a: ang, s: (hh * 1e6) | 0 });
       } else if (hh < 0.24 && ((x + y) & 1) === 0 && !nm) {
-        sc.trees.push({ x: cx + (rw ? 6 : re ? -6 : 0), y: cy + (rn ? 6 : rs ? -6 : 0), r: 15 + hh * 30 % 5, k: 0 });
+        sc.trees.push({ x: cx + (rw ? 9 : re ? -9 : 0), y: cy + (rn ? 9 : rs ? -9 : 0), r: 18 + hh * 30 % 6, k: 0 });
       } else if (hh > 0.30 && hh < 0.335) sc.props.push({ x: cx, y: cy, k: BINS[(hh * 1e4 | 0) % 4] });
       else if (hh > 0.335 && hh < 0.35) sc.props.push({ x: cx, y: cy, k: 'scooter', a: hh * 100 });
       else if (hh > 0.35 && hh < 0.362) sc.props.push({ x: cx, y: cy, k: 'cone' });
-      else if (hh > 0.362 && hh < 0.385) sc.lamps.push({ x: cx + (rw ? -9 : re ? 9 : 0), y: cy + (rn ? -9 : rs ? 9 : 0) });
+      else if (hh > 0.362 && hh < 0.385) sc.lamps.push({ x: cx + (rw ? -14 : re ? 14 : 0), y: cy + (rn ? -14 : rs ? 14 : 0) });
       else if (hh > 0.385 && hh < 0.395) sc.props.push({ x: cx, y: cy, k: 'bench', a: (rn || rs) ? 0 : Math.PI / 2 });
       else if (hh > 0.395 && hh < 0.402) sc.props.push({ x: cx, y: cy, k: 'mailbox' });
       else if (hh > 0.402 && hh < 0.41 && !nm) sc.props.push({ x: cx, y: cy, k: 'box' });
     } else if (t === G) {
-      var dens = z && z.forest ? 0.26 : (x < 38 ? 0.3 : 0.13);
-      if (hh < dens) sc.trees.push({ x: cx + (M.hash2(x, y, 1) - 0.5) * 20, y: cy + (M.hash2(x, y, 2) - 0.5) * 20, r: 16 + M.hash2(x, y, 5) * 10, k: 1 + ((hh * 100 | 0) % 2) });
-      else if (hh > 0.5 && hh < 0.508) sc.props.push({ x: cx, y: cy, k: 'bench', a: hh * 50 });
+      var dens = z ? (z.forest ? 0.24 : 0.12) : (x < -52 || x > 298 || y < -54 || y > 302 ? 0.09 : 0.12);
+      if (hh < dens) sc.trees.push({ x: cx + (M.hash2(x, y, 1) - 0.5) * 30, y: cy + (M.hash2(x, y, 2) - 0.5) * 30, r: 20 + M.hash2(x, y, 5) * 13, k: 1 + ((hh * 100 | 0) % 2) });
+      else if (hh > 0.5 && hh < 0.506) sc.props.push({ x: cx, y: cy, k: 'bench', a: hh * 50 });
     } else if (t === P) {
-      if (!z || nodeMask[y * GW + x]) continue;
+      if (!z || nodeMask[I(x, y)]) continue;
       if (z.terrazas) {
-        if (hh < 0.11) terraza(cx, cy, hh * 9);
+        if (hh < 0.10) terraza(cx, cy, hh * 9);
         else if (hh > 0.2 && hh < 0.24) sc.pigeons.push({ x: cx, y: cy });
         else if (hh > 0.3 && hh < 0.32) sc.lamps.push({ x: cx, y: cy });
-      } else {
-        if (hh < 0.035) sc.pigeons.push({ x: cx, y: cy });
-        else if (hh > 0.3 && hh < 0.325) sc.lamps.push({ x: cx, y: cy });
-        else if (hh > 0.4 && hh < 0.42) sc.props.push({ x: cx, y: cy, k: 'bench', a: hh * 50 });
+      } else if (z.id !== 'aeropuerto') {
+        if (hh < 0.03) sc.pigeons.push({ x: cx, y: cy });
+        else if (hh > 0.3 && hh < 0.322) sc.lamps.push({ x: cx, y: cy });
+        else if (hh > 0.4 && hh < 0.418) sc.props.push({ x: cx, y: cy, k: 'bench', a: hh * 50 });
       }
+    } else if (t === R && !nodeMask[I(x, y)] && hh < 0.0075 && !(z && z.id === 'aeropuerto')) {
+      sc.haz.push({ k: 'bache', x: cx + (M.hash2(x, y, 4) - 0.5) * 14, y: cy + (M.hash2(x, y, 6) - 0.5) * 14, r: 9 + hh * 900 });
     }
   }
   // El Rastro: dos filas de puestos
   for (y = 188; y <= 197; y += 2) [98.6, 103.4].forEach(function (sx, k) {
     var px = sx * T, py = (y + 0.5) * T, s = sec(px, py);
     s.props.push({ x: px, y: py, k: 'stall', a: 0, c: (y + k) % 4 });
-    s.props.push({ x: px + (k ? -22 : 22), y: py + 8, k: 'box' });
+    s.props.push({ x: px + (k ? -30 : 30), y: py + 10, k: 'box' });
+  });
+  // Resaltos en calles de barrio, socavones de obra y rampas
+  edges.forEach(function (e) {
+    if (e.hw !== 1 || e.len < 12 * T || M.hash2(e.a.tx + e.b.tx, e.a.ty + e.b.ty, 9) > 0.42) return;
+    var f = M.hash2(e.id, 3, 5) < 0.5 ? 0.36 : 0.64, hx = e.h ? e.a.x + e.len * f : e.a.x, hy = e.h ? e.a.y : e.a.y + e.len * f;
+    sec(hx, hy).haz.push({ k: 'resalto', x: hx, y: hy, h: e.h ? 1 : 0, w: T });
+  });
+  [[112, 135.5], [151.5, 68], [86.5, 181], [230.5, 152], [22, 172.5], [264.5, 122], [118.5, 262], [70, 104.5], [182.5, 76], [150.5, 268]].forEach(function (q) {
+    sec(q[0] * T, q[1] * T).haz.push({ k: 'socavon', x: q[0] * T, y: q[1] * T, r: T * 0.42 });
+  });
+  var rampas = [[286.5, -8, -1], [286.5, -34, 1], [199, 168, 1], [86.5, 155.6, 1], [62, 221.3, 1], [63.5, 228.7, -1], [128.9, 211, 1], [164, 58.4, 0], [-6, 182, 2], [245, 60, 1], [20, 148, 3]];
+  rampas.forEach(function (q) { // dir: 0 este, 1 sur, 2 oeste, -1/3 norte
+    var a = q[2] === 1 ? Math.PI / 2 : q[2] === 2 ? Math.PI : (q[2] === -1 || q[2] === 3) ? -Math.PI / 2 : 0;
+    sec(q[0] * T, q[1] * T).haz.push({ k: 'rampa', x: q[0] * T, y: q[1] * T, a: a, w: T * 0.9 });
   });
 
   /* ---------- 8. Monumentos (dibujos en alzado) y colisiones fijas ---------- */
   var sprites = [];
-  function spr(key, tx, ty, r, name, sc) { var o = { key: key, x: tx * T, y: ty * T, r: r || 0, name: name, sc: sc || 1 }; sprites.push(o); sec(o.x, o.y).sprites.push(o); return o; }
+  function spr(key, tx, ty, r, name, sc) { var o = { key: key, x: tx * T, y: ty * T, r: (r || 0) * K, name: name, sc: (sc || 1) * K }; sprites.push(o); sec(o.x, o.y).sprites.push(o); return o; }
   roundDefs.forEach(function (r) {
     var big = { cibeles: 1.55, neptuno: 1.3, fuente: r.R === 6 ? 1.6 : 1.2, obelisco: 1.1 }[r.sprite] || 1;
-    spr(r.sprite, r.x, r.y + (r.sprite === 'puertaAlcala' || r.sprite === 'puertaToledo' ? 0.5 : 0.1), r.sprite === 'fuentePeq' ? 22 : r.sprite === 'puertaAlcala' ? 34 : r.sprite === 'puertaToledo' ? 24 : r.sprite === 'obelisco' ? 16 : r.isl * T * 0.62, r.name, big);
+    spr(r.sprite, r.x, r.y + (r.sprite === 'puertaAlcala' || r.sprite === 'puertaToledo' ? 0.5 : 0.1), r.sprite === 'fuentePeq' ? 22 : r.sprite === 'puertaAlcala' ? 34 : r.sprite === 'puertaToledo' ? 24 : r.sprite === 'obelisco' ? 16 : r.isl * 32 * 0.62, r.name, big);
   });
   spr('oso', 106.3, 145.2, 9, 'El Oso y el Madroño'); spr('ecuestre', 99, 145.4, 9);
   spr('correos', 98, 158, 0); spr('ecuestre', 86.5, 158.8, 9);
@@ -422,13 +502,50 @@
   spr('piruli', 221.5, 169, 0); spr('faro', 58, 72, 0);
   spr('alfonsoXII', 184, 158.6, 0); spr('cristal', 194.5, 186, 0); spr('angel', 186.6, 191, 8);
   spr('reinasofia', 140, 196, 0);
+  spr('noria', -4, 186, 14, 'La noria'); spr('torreControl', 280, -24, 8); spr('torreControl', 266.5, 4, 0);
+  spr('carpa', 4, 180, 12); spr('carpa', -12, 190, 12);
+
+  /* ---------- 8b. Metro, talleres, deporte y petardos ---------- */
+  function snap(tx, ty, kinds) { // casilla transitable más cercana
+    var best = null, bd = 1e9;
+    for (var yy = Math.floor(ty) - 5; yy <= ty + 5; yy++) for (var xx = Math.floor(tx) - 5; xx <= tx + 5; xx++) {
+      var k = tAt(xx, yy); if (kinds.indexOf(k) < 0) continue;
+      var d = Math.hypot(xx + 0.5 - tx, yy + 0.5 - ty); if (d < bd) { bd = d; best = { x: (xx + 0.5) * T, y: (yy + 0.5) * T }; }
+    }
+    return best || { x: tx * T, y: ty * T };
+  }
+  var clearPts = [];
+  var metro = [
+    ['Sol', 97.5, 145.6, '#3aa0d8'], ['Gran Vía', 104.5, 136.6, '#3aa0d8'], ['Callao', 91.5, 138.6, '#f2c230'], ['Ópera', 75.5, 144.5, '#e23b3b'],
+    ['Plaza de España', 82.5, 128.5, '#f2c230'], ['Moncloa', 67.6, 81.6, '#f2c230'], ['Ciudad Universitaria', 67.6, 61.6, '#8a8f98'], ['Bilbao', 108.5, 105.6, '#3aa0d8'], ['Tribunal', 103.6, 119.6, '#3aa0d8'],
+    ['Cuatro Caminos', 107.5, 62.5, '#3aa0d8'], ['Nuevos Ministerios', 147.5, 82.5, '#8a8f98'], ['Santiago Bernabéu', 147.5, 61.6, '#1d4f91'], ['Plaza de Castilla', 143.5, 26.5, '#1d4f91'], ['Chamartín', 158.5, 20.5, '#1d4f91'],
+    ['Colón', 157.5, 110.5, '#7a4a2a'], ['Goya', 199.6, 105.6, '#7a4a2a'], ['Retiro', 170.5, 152.5, '#e23b3b'], ['Ventas', 218.5, 141.5, '#e23b3b'],
+    ['Atocha', 155.5, 206.5, '#3aa0d8'], ['Lavapiés', 127.5, 181.5, '#f2c230'], ['La Latina', 81.5, 175.5, '#3f9b55'], ['Embajadores', 119.6, 198.4, '#f2c230'],
+    ['Legazpi', 152.6, 238.4, '#f2c230'], ['Príncipe Pío', 51.5, 173.6, '#8a8f98'], ['Lago', 35.5, 150, '#1d4f91'], ['Batán', 2, 196.4, '#1d4f91'],
+    ['Aluche', -5, 251, '#3f9b55'], ['Vista Alegre', 73.5, 258, '#3f9b55'], ['Usera', 119.6, 273.6, '#8a8f98'], ['Villaverde', 152.6, 294, '#f2c230'],
+    ['Puente de Vallecas', 244, 211, '#3aa0d8'], ['Pavones', 265.6, 177.6, '#d86a9c'], ['Estadio Metropolitano', 266.5, 126, '#e07b26'], ['Canillejas', 265.6, 150.6, '#3f9b55'],
+    ['Aeropuerto T4', 269.5, -25.6, '#d86a9c'], ['Feria de Madrid', 258.5, 6.5, '#d86a9c'], ['Mar de Cristal', 199.6, -22.4, '#7a4a2a'], ['Herrera Oria', 119.6, -22.4, '#d86a9c'],
+    ['Fuencarral', 87.6, -22.4, '#1d4f91'], ['Pinar de Chamartín', 199.6, 4.4, '#3aa0d8']
+  ].map(function (q) { var p = snap(q[1], q[2], [S, P, D]); clearPts.push(p); spr('metro', p.x / T, p.y / T + 0.2, 0, 'Metro ' + q[0], 1 / K * 1.1); return { n: q[0], x: p.x, y: p.y, col: q[3] }; });
+  var talleres = [[120.6, 195.5], [103.6, 30.5], [183.6, 121.5], [245, 238.4], [70, 245.5], [60, 93.6], [199.6, -26.5], [10, 239.5], [265.6, 60]].map(function (q) { var p = snap(q[0], q[1], [S, P]); clearPts.push(p); return p; });
+  var deportes = [
+    { k: 'futbol', n: 'El Estadio de Chamartín', a: [155.5, 56.3] }, { k: 'futbol', n: 'Estadio Metropolitano', a: [268.5, 109.5] },
+    { k: 'basket', n: 'Palacio de los Deportes', a: [211.5, 115.5] }, { k: 'basket', n: 'Cancha de Lavapiés', a: [123.5, 181] },
+    { k: 'tenis', n: 'Caja Mágica', a: [180, 248] }, { k: 'tenis', n: 'Pistas de La Chopera', a: [174.5, 189] }
+  ].map(function (d) { var p = snap(d.a[0], d.a[1], [P, D, G]); clearPts.push(p); return { k: d.k, n: d.n, x: p.x, y: p.y }; });
+  var petardos = [[100, 152.5], [86.5, 162.5], [125.5, 127.5], [184.5, 176.5], [57.5, 106.5], [135, 56], [222.5, 126], [130, 210], [60, 215], [243, 213], [-5, 185], [279, -10], [160, 113], [112, 12], [64.5, 250], [180, 262], [248, 0], [20, 165], [150, 150.9], [94, 110]].map(function (q) { return snap(q[0], q[1], [P, D, G, S]); });
+  var heavies = [snap(110.5, 136.6, [S]), null]; heavies[1] = { x: heavies[0].x + 20, y: heavies[0].y + 5 }; clearPts.push(heavies[0]);
+  sectors.forEach(function (s) { // despeja el mobiliario alrededor de bocas de metro, talleres y recintos
+    function far(o) { for (var k = 0; k < clearPts.length; k++) if (Math.abs(o.x - clearPts[k].x) < 52 && Math.abs(o.y - clearPts[k].y) < 52) return false; return true; }
+    s.trees = s.trees.filter(far); s.props = s.props.filter(far); s.parked = s.parked.filter(far); s.lamps = s.lamps.filter(far); s.pigeons = s.pigeons.filter(far);
+  });
 
   var statics = [];
   for (i = 0; i < SW * SH; i++) statics.push([]);
-  function addStatic(o) { statics[M.clamp((o.y / T / SEC) | 0, 0, SH - 1) * SW + M.clamp((o.x / T / SEC) | 0, 0, SW - 1)].push(o); }
+  function addStatic(o) { statics[M.clamp(Math.floor(o.y / CH) + SOY, 0, SH - 1) * SW + M.clamp(Math.floor(o.x / CH) + SOX, 0, SW - 1)].push(o); }
   sectors.forEach(function (s) {
-    s.trees.forEach(function (t) { addStatic({ x: t.x, y: t.y, r: 4.5 }); });
-    s.lamps.forEach(function (l) { addStatic({ x: l.x, y: l.y, r: 2.5 }); });
+    s.trees.forEach(function (t) { addStatic({ x: t.x, y: t.y, r: 5.5 }); });
+    s.lamps.forEach(function (l) { addStatic({ x: l.x, y: l.y, r: 3 }); });
   });
   sprites.forEach(function (s) { if (s.r) addStatic({ x: s.x, y: s.y, r: s.r }); });
 
@@ -439,35 +556,34 @@
     ['Chamberí', 86, 80, 150, 104], ['Barrio de Salamanca', 150, 60, 214, 148], ['Las Ventas', 214, 104, 234, 148],
     ['Retiro', 166, 148, 206, 200], ['Pacífico', 206, 148, 234, 200], ['La Latina', 50, 172, 102, 200],
     ['Lavapiés', 102, 172, 150, 200], ['Atocha', 150, 172, 166, 220], ['Arganzuela', 46, 200, 234, 244],
-    ['Tetuán', 86, 22, 150, 80], ['Chamartín', 150, 6, 234, 60], ['Moncloa', 46, 6, 86, 80],
-    ['Casa de Campo', 0, 60, 38, 222], ['El Pardo', 0, 0, 46, 60], ['Guindalera', 198, 60, 234, 104]
+    ['Tetuán', 86, 22, 150, 80], ['Chamartín', 150, 6, 234, 60], ['Moncloa', 46, 6, 86, 80], ['Guindalera', 198, 60, 234, 104],
+    ['Casa de Campo', -22, 82, 46, 198], ['Pozuelo', -52, 82, -22, 198], ['El Pardo', -52, -54, 46, 82],
+    ['Fuencarral', 46, -54, 150, 6], ['Hortaleza', 150, -54, 264, 6], ['Barajas', 264, -54, 300, 40], ['Canillas', 232, 6, 300, 80],
+    ['San Blas', 232, 80, 300, 148], ['Moratalaz', 232, 148, 300, 200], ['Vallecas', 198, 200, 300, 302], ['Villaverde', 118, 244, 198, 302],
+    ['Usera', 86, 244, 118, 302], ['Carabanchel', 14, 244, 86, 302], ['Aluche', -52, 198, 46, 302], ['Centro', 46, 4, 234, 244]
   ];
   function barrioAt(wx, wy) {
     var tx = wx / T, ty = wy / T;
     for (var k = 0; k < barrios.length; k++) { var b = barrios[k]; if (tx >= b[1] && tx < b[3] && ty >= b[2] && ty < b[4]) return b[0]; }
-    return 'Madrid';
+    return 'Las afueras';
   }
-  function zoneAt(wx, wy) {
-    var tx = (wx / T) | 0, ty = (wy / T) | 0;
-    if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) return null;
-    return zones[zmap[ty * GW + tx]];
-  }
-  function tileAt(wx, wy) {
-    var tx = Math.floor(wx / T), ty = Math.floor(wy / T);
-    if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) return X;
-    return tiles[ty * GW + tx];
-  }
+  function zoneAt(wx, wy) { var tx = Math.floor(wx / T), ty = Math.floor(wy / T); return inb(tx, ty) ? zones[zmap[I(tx, ty)]] : null; }
+  function tileAt(wx, wy) { return tAt(Math.floor(wx / T), Math.floor(wy / T)); }
   var SOLID = []; SOLID[B] = 1; SOLID[W] = 1; SOLID[L] = 1; SOLID[X] = 1;
   var WALK = []; WALK[S] = 1; WALK[P] = 1; WALK[G] = 1; WALK[D] = 1;
+  function bHeight(b) { var r = (b.seed % 1000) / 1000; return (b.st === 2 ? 110 + r * 190 : b.st === 1 ? 80 + r * 50 : b.st === 3 ? 60 + r * 80 : 62 + r * 48) * K; }
 
   M.map = {
-    GW: GW, GH: GH, SEC: SEC, SW: SW, SH: SH, W: GW * T, H: GH * T,
+    GW: GW, GH: GH, SEC: SEC, SW: SW, SH: SH, CH: CH, OX: OX, OY: OY, K: K,
+    X0: X0, Y0: Y0, X1: X1, Y1: Y1, SX0: -SOX, SY0: -SOY, SX1: SW - SOX, SY1: SH - SOY,
     tiles: tiles, zmap: zmap, zones: zones, zoneById: zoneById, streets: streets, nodes: nodes, edges: edges, nodeKey: nodeKey,
     rounds: roundDefs, buildings: buildings, sectors: sectors, statics: statics, sprites: sprites, barrios: barrios,
-    SOLID: SOLID, WALK: WALK, nodeMask: nodeMask,
-    tileAt: tileAt, zoneAt: zoneAt, barrioAt: barrioAt, sec: sec,
+    metro: metro, talleres: talleres, deportes: deportes, petardos: petardos, heavies: heavies,
+    SOLID: SOLID, WALK: WALK, nodeMask: nodeMask, I: I, inb: inb,
+    tAt: tAt, secAt: secAt, secIdx: secIdx, bHeight: bHeight, tileAt: tileAt, zoneAt: zoneAt, barrioAt: barrioAt, sec: sec,
     edgeDir: edgeDir, edgeEnd: edgeEnd, edgeStart: edgeStart, laneOff: laneOff, junctionPath: junctionPath,
     nearestEdge: nearestEdge, route: route, fieldTo: fieldTo, nextToward: nextToward,
+    maskAt: function (tx, ty) { return inb(tx, ty) ? nodeMask[I(tx, ty)] : 1; },
     solidAt: function (wx, wy) { return SOLID[tileAt(wx, wy)] === 1; },
     walkAt: function (wx, wy) { return WALK[tileAt(wx, wy)] === 1; },
     pos: function (tx, ty) { return { x: tx * T, y: ty * T }; }
