@@ -49,13 +49,13 @@
   I.read = function () {
     var k = I.keys, kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
     var sx = st.dx, sy = st.dy;
-    if (kx || ky) { I.m = 1; I.ang = Math.atan2(ky, kx); st.touch = false; sx = kx; sy = ky > 0 ? 1 : 0; }
+    if (kx || ky) { I.m = 1; I.ang = Math.atan2(ky, kx); st.touch = false; sx = kx; sy = ky > 0 ? 1 : ky < 0 ? -1 : 0; }
     else {
       var d = Math.hypot(st.dx, st.dy) * MAXR;
       I.m = st.active && d > DEAD ? M.clamp((d - DEAD) / (MAXR - DEAD - 8), 0, 1) : 0;
       if (I.m > 0) I.ang = Math.atan2(st.dy, st.dx);
     }
     I.hbAll = I.hb || !!(k.ShiftLeft || k.ShiftRight);
-    return { m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1) };
+    return { m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1), touch: st.active || !!(kx || ky) };
   };
 })();

@@ -12,7 +12,8 @@ pero nunca sangre ni daño a las personas.
 
 | Gesto | A pie | Al volante (vista aérea) | Al volante (vista 3D) |
 |---|---|---|---|
-| Arrastrar en cualquier punto | Andar hacia ahí | El coche gira y acelera hacia ahí | Izquierda y derecha giran |
+| Dedo puesto | — | — | Acelera solo |
+| Arrastrar en cualquier punto | Andar hacia ahí | El coche gira y acelera hacia ahí | Un poco a un lado: cambia de carril. A fondo: gira en el próximo cruce. Hacia abajo: frena y marcha atrás |
 | Soltar | Parar | Frena solo | Frena solo |
 | Toque corto | Ir a ese punto; sobre un vehículo, subirse | Pitar | Pitar |
 | Segundo dedo | — | Freno de mano | Freno de mano |

@@ -256,7 +256,7 @@
   }
   function assist(v, ang) {
     AS.ang = ang; AS.cap = 1e9;
-    if (!G.ayuda || G.view3d) return AS;
+    if (!G.ayuda) return AS;
     var ne = map.nearestEdge(v.x, v.y), e = ne.e;
     if (ne.d > e.hw * T + 8) return AS;                        // fuera de la calzada: libre
     var along = e.h ? v.x : v.y, a0 = e.h ? e.a.x : e.a.y, b0 = e.h ? e.b.x : e.b.y;
@@ -442,13 +442,33 @@
       return;
     }
     var m = inp.m, ang = inp.ang, rot = 0, thr = 0, brake = 0, surf = map.tileAt(v.x, v.y), off = (surf === TL.G || surf === TL.D) && !vt.campo, maxS = vt.max * (off ? 0.72 : 1) * (v.hp < 30 ? 0.8 : 1);
-    if (G.view3d) { // mando relativo: x gira, tirar hacia atrás frena y da marcha atrás
-      m = inp.m > 0.08 ? 1 : 0;
-      if (m) { if ((inp.sy || 0) > 0.55) ang = v.a + Math.PI + (inp.sx || 0) * 0.7; else ang = v.a + M.clamp((inp.sx || 0) * 1.25, -1.2, 1.2); }
+    var m3 = null, gain = 2.1;
+    G.turn3 = 0;
+    if (G.view3d) {
+      /* Vista trasera: con el dedo puesto, acelera solo. El pulgar a los lados no gira «a pelo»:
+         cerca del centro mantiene el carril, un poco más allá cambia de carril, y a fondo pide
+         «gira en el próximo cruce» (se queda memorizado hasta que vuelves al centro). */
+      var sx = inp.sx || 0, sy = inp.sy || 0, ax3 = Math.abs(sx), sg = sx < 0 ? -1 : 1;
+      m = inp.touch ? 1 : 0;
+      if (!m) p.t3 = null;
+      else if (sy > 0.5 && ax3 < 0.8) { m3 = vf > 45 ? 'freno' : 'atras'; p.t3 = null; ang = v.a + Math.PI - sx * 0.6; }
+      else {
+        var ne3 = map.nearestEdge(v.x, v.y), e3 = ne3.e, al3 = e3.h ? v.x : v.y;
+        var n3 = (al3 - (e3.h ? e3.a.x : e3.a.y) < e3.a.box) ? e3.a : ((e3.h ? e3.b.x : e3.b.y) - al3 < e3.b.box) ? e3.b : null;
+        if (G.ayuda && ne3.d <= e3.hw * T + 8 && !(n3 && n3.R)) {
+          var base3 = Math.round(v.a / (Math.PI / 2)) * (Math.PI / 2);
+          if (ax3 > 0.62) { if (p.t3 == null) { p.t3 = base3 + sg * Math.PI / 2; p.t3s = sg; } }
+          else if (ax3 < 0.4) p.t3 = null;
+          if (p.t3 != null) { ang = p.t3; if (Math.abs(M.angDiff(v.a, p.t3)) > 0.6) G.turn3 = p.t3s; }
+          else if (ax3 < 0.2) ang = base3;
+          else ang = base3 + sg * (ax3 - 0.2) / 0.42 * 0.55;
+        } else { p.t3 = null; ang = v.a + sx * 0.85; gain = 1.25; }   // campo, plazas y rotondas: giro proporcional y suave
+      }
     }
     var cap = 1e9;
-    if (m > 0.08) {
-      var as = assist(v, ang); ang = as.ang; cap = as.cap;
+    if (m3 === 'freno') { brake = 1; rot = M.clamp((inp.sx || 0) * 0.5, -0.5, 0.5); }
+    else if (m > 0.08) {
+      if (!m3) { var as = assist(v, ang); ang = as.ang; cap = as.cap; }
       var diff = M.angDiff(v.a, ang), ad = Math.abs(diff);
       if (p.rev) { if (ad < 1.25 || vf > 30) p.rev = false; }
       else if (ad > 2.25 && vf < 70) p.rev = true;
@@ -457,7 +477,7 @@
         thr = -m; if (vf > 20) brake = 1;
         rot = M.clamp(dr * 2.4, -1, 1) * (vf < -5 ? 1 : 0.4);
       } else {
-        rot = M.clamp(diff * 2.1, -1, 1); thr = m;
+        rot = M.clamp(diff * gain, -1, 1); thr = m;
         if (ad > 0.85 && vf > 150) { brake = 0.75; thr = 0; }
         else if (ad > 0.5) thr *= 0.7;
         if (vf > cap) { thr = 0; brake = Math.max(brake, 0.6); }

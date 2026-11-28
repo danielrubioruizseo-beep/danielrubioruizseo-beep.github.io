@@ -2,7 +2,7 @@
 /* Arranque, bucle principal, guardado, menús y servicios (metro, taller, deporte) */
 (function () {
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
-  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v2', opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0 }, use3d = false, tipT = 0, tipTxt = null;
+  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v2', opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
   var $ = function (id) { return document.getElementById(id); };
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; } } catch (e) { }
@@ -100,7 +100,7 @@
     if (p.veh) { if (Math.abs(p.veh.speed) < 70) E.exitVeh(); else E.honk(); }
     else if (G.hint && G.hint.veh) p.auto = { veh: G.hint.veh };
   }
-  function toggleCam() { opts.cam3d = !opts.cam3d; applyOpts(); Game.save(); if (opts.cam3d && !tut.cam) { tut.cam = 1; tip(I.touchUsed ? 'Vista 3D: arrastra a los lados para girar y hacia abajo para frenar' : 'Vista 3D: izquierda y derecha giran, abajo frena', 7); } }
+  function toggleCam() { opts.cam3d = !opts.cam3d; applyOpts(); Game.save(); if (opts.cam3d && (tut.cam || 0) < 3) { tut.cam = (tut.cam || 0) + 1; tip(I.touchUsed ? 'Vista 3D: deja el dedo puesto para acelerar. Deslízalo a un lado y girará en el próximo cruce; hacia abajo, frena' : 'Vista 3D: arriba acelera, izquierda o derecha giran en el próximo cruce, abajo frena', 9); } }
   function handleTaps() {
     var p = G.player;
     while (I.taps.length) {
@@ -116,6 +116,7 @@
   }
   function hints(dt) {
     var p = G.player, kb = !I.touchUsed && Object.keys(I.keys).length > 0, t = null;
+    if (G.view3d && G.turn3) { H.hint(G.turn3 < 0 ? '⬅ Girará a la izquierda en el próximo cruce' : 'Girará a la derecha en el próximo cruce ➡'); return; }
     if (tipT > 0) { tipT -= dt * 3.5; H.hint(tipTxt); return; }
     if (Ms.active) t = null;
     else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - 98.6 * T, p.y - 150.8 * T) > 70) tut.moved = 1; }
