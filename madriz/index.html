@@ -104,6 +104,28 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #snap.on { animation: foto .5s ease-out; }
 @keyframes foto { 0% { opacity: .9; } 100% { opacity: 0; } }
 
+/* ---- Estilo cómic: viñetas con borde de tinta y sombra dura ---- */
+.pausa, .chip, #mision, .camara, #hint { border: 3px solid var(--noche); box-shadow: 3px 4px 0 var(--noche); }
+.chip, .pausa, .camara { background: var(--cal); color: var(--tinta); }
+.pausa i { border-color: var(--tinta); }
+.chip.pasta { background: var(--albero); color: var(--tinta); }
+#mision { background: var(--cal); color: var(--tinta); border-left: 3px solid var(--noche); }
+#misNom { color: var(--clavel); }
+#hint { background: var(--cal); color: var(--tinta); }
+#mini { border-color: var(--noche); box-shadow: 3px 4px 0 var(--noche); }
+.act, .act.pitar, .act.bajar, .act.fuego { border: 4px solid var(--noche); box-shadow: 4px 6px 0 var(--noche); }
+.act:active { box-shadow: 1px 2px 0 var(--noche); }
+.sirens b { border-color: var(--noche); background: var(--cal); }
+.sirens span, .vida span { color: var(--cal); text-shadow: -1.5px 0 var(--noche), 1.5px 0 var(--noche), 0 -1.5px var(--noche), 0 2px var(--noche); }
+.vida div { border: 2.5px solid var(--noche); background: var(--cal); }
+#flash { -webkit-text-stroke: 1.5px var(--noche); text-shadow: 0 4px 0 var(--clavel), 3px 7px 0 var(--noche); }
+.hoja, .big { border: 4px solid var(--noche); box-shadow: 6px 8px 0 var(--noche); }
+.btn { border: 3px solid var(--noche); box-shadow: 3px 4px 0 var(--noche); }
+.btn:active { box-shadow: 1px 1px 0 var(--noche); }
+.btn.sec, .btn.rojo { box-shadow: 3px 4px 0 var(--noche); }
+#hud { z-index: 2; } .capa { z-index: 3; }
+#game::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(rgba(20, 22, 43, .2) 1px, transparent 1.7px) 0 0 / 7px 7px; mask-image: radial-gradient(circle at center, transparent 52%, #000 100%); -webkit-mask-image: radial-gradient(circle at center, transparent 52%, #000 100%); }
+
 /* ---- Avisos y hojas ---- */
 .big { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0) scale(.8); width: min(86vw, 380px); background: var(--cal); color: var(--tinta); border-radius: 18px; padding: 16px 18px 14px; text-align: center; box-shadow: 0 8px 0 var(--sombra); opacity: 0; pointer-events: none; border-top: 8px solid var(--hoja); }
 .big.mal { border-top-color: var(--clavel); }
@@ -182,6 +204,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
       <div class="derecha">
         <button id="mini" aria-label="Abrir el mapa"><canvas id="miniCv" width="192" height="192"></canvas><span>MAPA</span></button>
         <button id="bCam" class="camara" hidden>VISTA 3D</button>
+        <button id="bGuia" class="camara" hidden>IR POR LIBRE</button>
       </div>
     </div>
     <div id="mision" hidden>
@@ -218,6 +241,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="oSound" aria-pressed="true">Sonido: sí</button>
         <button class="btn sec" id="oHand" aria-pressed="false">Botón de acción: derecha</button>
         <button class="btn sec" id="oCam" aria-pressed="false">Cámara al volante: aérea</button>
+        <button class="btn sec" id="oGuia" aria-pressed="true">Conducción: por gestos</button>
+        <button class="btn sec" id="oGps" aria-pressed="false">Seguir el GPS solo: no</button>
         <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
         <button class="btn sec" id="pQuit">Abandonar la misión</button>
@@ -236,9 +261,9 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
     <div class="logo"><b>MADRIZ</b><span>GAMBERRO</span></div>
     <p class="lema">Lía la que quieras de Sol a la M-40. Con mucha guasa y sin una gota de sangre.</p>
     <ul class="trucos">
-      <li><i class="gesto g1"></i><span><b>Arrastra</b> el dedo en cualquier sitio: andas o conduces hacia ahí.</span></li>
-      <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte. Al volante, tocar es pitar.</span></li>
-      <li><i class="gesto g3"></i><span><b>Suelta</b> y el coche frena solo. Apunta a un lado y girará en el siguiente cruce.</span></li>
+      <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte.</span></li>
+      <li><i class="gesto g3"></i><span><b>Deja el dedo puesto</b> para acelerar: el coche sigue la calle solo. Suelta y frena.</span></li>
+      <li><i class="gesto g1"></i><span><b>Desliza</b> a un lado y girará en el próximo cruce. Sin apuntar.</span></li>
     </ul>
     <button class="btn" id="bStart">¡A la calle!</button>
     <p class="pie">Prototipo. Parodia sin marcas reales.</p>

@@ -4,8 +4,8 @@
   var T = M.T, map = M.map, TL = M.TILE, A = M.art;
   var R = M.R = { W: 0, H: 0, dpr: 1 };
   var cv, g, CH = map.CH, K = T / 32, CS = 1.6, chunks = {}, frameN = 0, genBudget = 0;
-  var COL = []; COL[TL.B] = '#b9aa90'; COL[TL.R] = '#4b4f58'; COL[TL.S] = '#cfc8ba'; COL[TL.P] = '#e0d4b9'; COL[TL.G] = '#86b561';
-  COL[TL.W] = '#5aa9cc'; COL[TL.D] = '#dcc99c'; COL[TL.L] = '#c2bbad'; COL[TL.X] = '#2f5a2c';
+  var INK = '#14162b', COL = []; COL[TL.B] = '#e8a070'; COL[TL.R] = '#474b63'; COL[TL.S] = '#f1e4c2'; COL[TL.P] = '#ffe9b0'; COL[TL.G] = '#74c44e';
+  COL[TL.W] = '#3fb0e6'; COL[TL.D] = '#f3cf78'; COL[TL.L] = '#d9cba6'; COL[TL.X] = '#2f7a3c';
   R.COL = COL;
 
   R.init = function (canvas) { cv = canvas; g = cv.getContext('2d', { alpha: false }); R.resize(); };
@@ -224,19 +224,19 @@
 
   /* ---------- Edificios ---------- */
   var ROOF = [
-    ['#c4623e', '#b9563a', '#cf7446', '#a94f38', '#d4845a', '#bf6a45'],
-    ['#7d8491', '#6d7480', '#8b8f99', '#c4623e', '#737b88'],
-    ['#aeb4bb', '#9aa3ad', '#c2c5c9', '#8fa8bd', '#b7bdb6'],
-    ['#b06a4c', '#c9a27a', '#a8a39a', '#bb7654', '#c4623e'],
-    ['#c4623e', '#7d8491', '#cf7446', '#8b8f99', '#b9563a']
+    ['#f0683c', '#e2572b', '#ff8a4c', '#d9502e', '#ff9d5c', '#ec7440'],
+    ['#6f7fb0', '#5c6c9c', '#8794c0', '#f0683c', '#7785b3'],
+    ['#9ad0e6', '#b9c6d8', '#d8dde6', '#7fc0dc', '#c5d3c9'],
+    ['#e39a5a', '#f0bf78', '#c9c2b2', '#e8854c', '#f0683c'],
+    ['#f0683c', '#6f7fb0', '#ff8a4c', '#8794c0', '#e2572b']
   ];
-  var RIM = ['#ecdcb8', '#e6c9a8', '#e3b86a', '#f0e6cf', '#d9a98c', '#e8d5a8'];
+  var RIM = ['#fff1cf', '#ffe0b8', '#ffd27a', '#fff6e0', '#ffc9a8', '#ffe9b8'];
   function drawBuilding(c, b) {
     var r = M.rng(b.seed), x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T;
     var col = M.pick(ROOF[b.st], r), rim = b.st === 2 ? '#d9dcdf' : M.pick(RIM, r), flat = b.st === 2 || (b.st === 3 && r() < 0.6) || r() < 0.15;
     c.fillStyle = rim; c.fillRect(x, y, w, h);
-    c.strokeStyle = 'rgba(60,40,20,.35)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    var i = 3, rx = x + i, ry = y + i, rw = w - i * 2, rh = h - i * 2;
+    c.strokeStyle = INK; c.lineWidth = 3.5; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    var i = 5, rx = x + i, ry = y + i, rw = w - i * 2, rh = h - i * 2;
     if (flat) {
       c.fillStyle = col; c.fillRect(rx, ry, rw, rh);
       c.strokeStyle = 'rgba(255,255,255,.25)'; c.strokeRect(rx + 2.5, ry + 2.5, rw - 5, rh - 5);
@@ -272,6 +272,10 @@
     for (ty = ty0; ty < ty1; ty++) for (tx = tx0; tx < tx1; tx++) {
       var k = tl(tx, ty), x = tx * T, y = ty * T, h = M.hash2(tx, ty, 11);
       c.fillStyle = COL[k]; c.fillRect(x, y, T + 0.5, T + 0.5);
+      if (k === TL.G || k === TL.P || k === TL.D || k === TL.W) { // borde de tinta donde la zona toca edificios u otra cosa
+        c.fillStyle = INK; var e1 = tl(tx, ty - 1), e2 = tl(tx, ty + 1), e3 = tl(tx - 1, ty), e4 = tl(tx + 1, ty), sm = function (q) { return q === k || q === TL.R || (k !== TL.W && (q === TL.G || q === TL.P || q === TL.D || q === TL.S)); };
+        if (!sm(e1)) c.fillRect(x, y, T + 0.5, 3); if (!sm(e2)) c.fillRect(x, y + T - 3, T + 0.5, 3); if (!sm(e3)) c.fillRect(x, y, 3, T + 0.5); if (!sm(e4)) c.fillRect(x + T - 3, y, 3, T + 0.5);
+      }
       if (k === TL.G) {
         if (h < 0.5) { c.fillStyle = h < 0.25 ? 'rgba(255,255,255,.05)' : 'rgba(0,40,0,.06)'; c.beginPath(); c.arc(x + h * 60, y + (h * 7 % 1) * 32, 10 + h * 20, 0, 7); c.fill(); }
       } else if (k === TL.X) {
@@ -280,9 +284,9 @@
         c.fillStyle = 'rgba(120,95,60,.07)'; c.fillRect(x, y, T, 1); c.fillRect(x, y, 1, T); c.fillRect(x + 16, y, 1, T); c.fillRect(x, y + 16, T, 1);
       } else if (k === TL.S) {
         c.fillStyle = 'rgba(90,80,60,.07)'; c.fillRect(x, y, T, 1); c.fillRect(x, y, 1, T);
-        c.fillStyle = '#a69f91';
-        if (tl(tx, ty - 1) === TL.R) c.fillRect(x, y, T, 2.5); if (tl(tx, ty + 1) === TL.R) c.fillRect(x, y + T - 2.5, T, 2.5);
-        if (tl(tx - 1, ty) === TL.R) c.fillRect(x, y, 2.5, T); if (tl(tx + 1, ty) === TL.R) c.fillRect(x + T - 2.5, y, 2.5, T);
+        c.fillStyle = INK;
+        if (tl(tx, ty - 1) === TL.R) c.fillRect(x, y, T + 0.5, 3.5); if (tl(tx, ty + 1) === TL.R) c.fillRect(x, y + T - 3.5, T + 0.5, 3.5);
+        if (tl(tx - 1, ty) === TL.R) c.fillRect(x, y, 3.5, T + 0.5); if (tl(tx + 1, ty) === TL.R) c.fillRect(x + T - 3.5, y, 3.5, T + 0.5);
       } else if (k === TL.W) {
         c.fillStyle = 'rgba(255,255,255,.13)'; if (h < 0.6) c.fillRect(x + h * 30, y + (h * 13 % 1) * 28, 12, 1.5);
         c.fillStyle = '#b5ae9e';
@@ -296,6 +300,9 @@
         if (tl(tx - 1, ty) === TL.W) c.fillRect(x, y, 3, T); if (tl(tx + 1, ty) === TL.W) c.fillRect(x + T - 3, y, 3, T);
       }
     }
+    // trama de puntos de cómic
+    c.fillStyle = 'rgba(20,22,43,.07)';
+    for (ty = wy0; ty < wy1; ty += 12) for (tx = wx0 + ((ty / 12) & 1) * 6; tx < wx1; tx += 12) { c.beginPath(); c.arc(tx, ty, 1.7, 0, 7); c.fill(); }
     // zonas
     for (i = 1; i < map.zones.length; i++) {
       var z = map.zones[i];
@@ -321,12 +328,12 @@
         c.lineDashOffset = s.h ? -(Math.max(a, wx0 - 40) % 24) : -(Math.max(a, wy0 - 40) % 24);
         c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
       }
-      if (s.hw === 1) line(0, 1.6, 'rgba(240,238,228,.7)', [12, 12]);
+      if (s.hw === 1) line(0, 2.6, 'rgba(255,250,235,.95)', [14, 14]);
       else {
         if (bul) { line(0, 9, '#9a9488'); line(0, 6, '#6fa552'); }
         else if (m30) { line(0, 5, '#8f949c'); line(0, 2, '#c9ccd1'); }
         else { line(-1.6, 1.3, 'rgba(240,238,228,.8)'); line(1.6, 1.3, 'rgba(240,238,228,.8)'); }
-        line(-T, 1.5, 'rgba(240,238,228,.6)', [12, 12]); line(T, 1.5, 'rgba(240,238,228,.6)', [12, 12]);
+        line(-T, 2.4, 'rgba(255,250,235,.85)', [14, 14]); line(T, 2.4, 'rgba(255,250,235,.85)', [14, 14]);
       }
     });
     // cruces y rotondas
@@ -336,11 +343,11 @@
       var arms = n.edges.map(function (e) { var d = map.edgeDir(e, n); return { x: d.x, y: d.y, hw: e.hw }; });
       if (n.R) {
         ellp(c, n.x, n.y, (n.R + 1.2) * T, (n.R + 1.2) * T, COL[TL.S]);
-        c.strokeStyle = '#a69f91'; c.lineWidth = 2.5; c.beginPath(); c.arc(n.x, n.y, (n.R + 0.3) * T, 0, 7); c.stroke();
+        c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.arc(n.x, n.y, (n.R + 0.3) * T, 0, 7); c.stroke();
         ellp(c, n.x, n.y, (n.R + 0.26) * T, (n.R + 0.26) * T, COL[TL.R]);
         arms.forEach(function (d) { c.fillStyle = COL[TL.R]; var l = (n.R + 2.2) * T, w = d.hw * T; if (d.x) c.fillRect(d.x > 0 ? n.x : n.x - l, n.y - w, l, w * 2); else c.fillRect(n.x - w, d.y > 0 ? n.y : n.y - l, w * 2, l); });
         if (n.R >= 5) { c.strokeStyle = 'rgba(240,238,228,.55)'; c.lineWidth = 1.5; c.setLineDash([10, 12]); c.beginPath(); c.arc(n.x, n.y, (n.isl + 1.42) * T, 0, 7); c.stroke(); c.setLineDash([]); }
-        ellp(c, n.x, n.y, n.isl * T + 3, n.isl * T + 3, '#d8d2c2'); ellp(c, n.x, n.y, n.isl * T, n.isl * T, '#7fb35c');
+        ellp(c, n.x, n.y, n.isl * T + 4, n.isl * T + 4, INK); ellp(c, n.x, n.y, n.isl * T, n.isl * T, '#74c44e');
         var nf = Math.round(n.isl * 9);
         for (i = 0; i < nf; i++) { var fa = i / nf * M.TAU; ellp(c, n.x + Math.cos(fa) * (n.isl * T - 7), n.y + Math.sin(fa) * (n.isl * T - 7), 3, 3, i % 3 === 0 ? '#e0483c' : i % 3 === 1 ? '#f2c230' : '#f4f0e6'); }
       } else {
@@ -348,7 +355,7 @@
       }
       if (arms.length < 3 && !n.R) return;
       arms.forEach(function (d) { // pasos de cebra
-        var dist = n.R ? (n.R + 0.75) * T : n.hw * T + 5, w = d.hw * T; c.fillStyle = 'rgba(240,238,228,.82)';
+        var dist = n.R ? (n.R + 0.75) * T : n.hw * T + 5, w = d.hw * T; c.fillStyle = 'rgba(255,250,235,.95)';
         for (var q = -w + 4; q < w - 3; q += 9) { if (d.x) c.fillRect(n.x + d.x * dist - (d.x < 0 ? 15 : 0), n.y + q, 15, 5); else c.fillRect(n.x + q, n.y + d.y * dist - (d.y < 0 ? 15 : 0), 5, 15); }
       });
     });
@@ -367,7 +374,7 @@
         if (seen.indexOf(b) < 0 && near(b.x * T, (b.x + b.w) * T, wx0, wx1, 26) && near(b.y * T, (b.y + b.h) * T, wy0, wy1, 26)) seen.push(b);
       });
     }
-    c.fillStyle = 'rgba(20,20,45,.27)';
+    c.fillStyle = 'rgba(20,22,43,.42)';
     seen.forEach(function (b) { var sh = b.st === 2 ? 16 : 9 + (b.seed % 5); c.fillRect(b.x * T + sh * 0.8, b.y * T + sh, b.w * T, b.h * T); });
     seen.forEach(function (b) { drawBuilding(c, b); });
     // farolas
@@ -426,7 +433,7 @@
     var w = g.measureText(b.t).width + 14 * s, h = 22 * s, x = b.x - w / 2, y = b.y - 20 - h - (1 - Math.min(1, b.life * 4)) * 0;
     g.globalAlpha = Math.min(1, b.life * 3);
     g.fillStyle = 'rgba(20,20,40,.25)'; A.rr(g, x + 1.5 * s, y + 2 * s, w, h, 8 * s); g.fill();
-    g.fillStyle = '#fffdf6'; A.rr(g, x, y, w, h, 8 * s); g.fill();
+    g.fillStyle = '#fffdf6'; A.rr(g, x, y, w, h, 8 * s); g.fill(); g.lineWidth = 2 * s; g.strokeStyle = INK; g.stroke();
     g.beginPath(); g.moveTo(b.x - 5 * s, y + h - 0.5 * s); g.lineTo(b.x, y + h + 7 * s); g.lineTo(b.x + 5 * s, y + h - 0.5 * s); g.fill();
     g.fillStyle = '#1b1f3b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.t, b.x, y + h / 2 + 0.5 * s);
     g.globalAlpha = 1; g.textBaseline = 'alphabetic';
@@ -465,6 +472,14 @@
       g.lineJoin = 'round'; g.lineCap = 'round';
       g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 15; g.beginPath(); g.moveTo(G.gps[0].x, G.gps[0].y); for (i = 1; i < G.gps.length; i++) g.lineTo(G.gps[i].x, G.gps[i].y); g.stroke();
       g.strokeStyle = 'rgba(214,40,120,.8)'; g.lineWidth = 9; g.stroke();
+    }
+    // flecha del giro pedido (o del que toca) en el próximo cruce
+    if (G.nav && (G.nav.turn || G.nav.kind !== 'S') && G.nav.rem < 520 && inView(G.nav.x, G.nav.y, 120)) {
+      var nvh = G.nav, pend = !!nvh.turn && nvh.turn === nvh.kind;
+      g.save(); g.translate(nvh.x, nvh.y); g.rotate(nvh.a); g.globalAlpha = 0.82;
+      g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#14162b'; g.fillStyle = pend ? '#ffd60a' : '#fffaf0';
+      g.beginPath(); g.moveTo(-34, -11); g.lineTo(16, -11); g.lineTo(16, -26); g.lineTo(52, 0); g.lineTo(16, 26); g.lineTo(16, 11); g.lineTo(-34, 11); g.closePath(); g.stroke(); g.fill();
+      g.restore(); g.globalAlpha = 1;
     }
     // marcadores en el suelo
     for (i = 0; i < G.markers.length; i++) {
@@ -578,6 +593,7 @@
     for (i = 0; i < G.floats.length; i++) {
       var fl2 = G.floats[i], fz = (fl2.big ? 17 : 13) / z;
       g.font = '800 ' + fz + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.globalAlpha = Math.min(1, fl2.life * 2);
+      if (fl2.pow) { var pr2 = fz * 1.9 * (1 + (1.3 - fl2.life) * 0.25); g.fillStyle = fl2.pow; g.strokeStyle = INK; g.lineWidth = 3 / z; g.beginPath(); for (var q8 = 0; q8 < 20; q8++) { var a8 = q8 / 20 * M.TAU + fl2.x, r8 = pr2 * (q8 % 2 ? 0.62 : 1.05); g.lineTo(fl2.x + Math.cos(a8) * r8 * 1.25, fl2.y - fz * 0.35 + Math.sin(a8) * r8 * 0.8); } g.closePath(); g.fill(); g.stroke(); }
       g.lineWidth = 3.5 / z; g.strokeStyle = 'rgba(20,20,40,.85)'; g.strokeText(fl2.t, fl2.x, fl2.y); g.fillStyle = fl2.col || '#ffd60a'; g.fillText(fl2.t, fl2.x, fl2.y);
     }
     g.globalAlpha = 1;
@@ -602,7 +618,7 @@
     }
     // mando táctil flotante
     var st = M.input && M.input.stick;
-    if (st && st.active && st.touch) {
+    if (st && st.active && st.touch && !(G.guiado && p.veh && G.nav)) {
       g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.fill();
       g.globalAlpha = 0.5; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.stroke();
       g.globalAlpha = 0.85; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(st.ox + st.dx * 52, st.oy + st.dy * 52, 21, 0, 7); g.fill();

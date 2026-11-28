@@ -6,7 +6,7 @@
   function set(k, node, v) { if (last[k] !== v) { last[k] = v; node.textContent = v; } }
   function fmt(n) { return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.', ',') + ' mil' : String(Math.round(n)); }
   H.init = function () {
-    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireS', 'bCam', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'snap', 'bust'].forEach(function (k) { el[k] = $(k); });
+    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireS', 'bCam', 'bGuia', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'snap', 'bust'].forEach(function (k) { el[k] = $(k); });
     var c = document.createElement('canvas'); c.width = map.GW; c.height = map.GH; var g = c.getContext('2d'), col = [];
     col[TL.B] = '#cf9a78'; col[TL.R] = '#5a5f6a'; col[TL.S] = '#d6cfc1'; col[TL.P] = '#efe4cb'; col[TL.G] = '#8fbf6a'; col[TL.W] = '#63b0d6'; col[TL.D] = '#e2d2a6'; col[TL.L] = '#b9a98c'; col[TL.X] = '#3a6a35';
     for (var y = 0; y < map.GH; y++) for (var x = 0; x < map.GW; x++) { g.fillStyle = col[map.tiles[y * map.GW + x]]; g.fillRect(x, y, 1, 1); }
@@ -87,6 +87,8 @@
     var rk = play ? G.rockets : 0; if (last.rk !== rk) { last.rk = rk; el.bFire.hidden = !(rk > 0); el.fireS.textContent = '×' + rk; }
     var cam = play && v && M.V3 && M.V3.ok ? (G.view3d ? 'VISTA AÉREA' : 'VISTA 3D') : '';
     if (last.cam !== cam) { last.cam = cam; el.bCam.hidden = !cam; el.bCam.textContent = cam; }
+    var gu = play && v ? (G.guiado ? 'IR POR LIBRE' : 'IR GUIADO') : '';
+    if (last.gu !== gu) { last.gu = gu; el.bGuia.hidden = !gu; el.bGuia.textContent = gu; }
     // misión
     var mh = M.mis.hud();
     if (mh) {

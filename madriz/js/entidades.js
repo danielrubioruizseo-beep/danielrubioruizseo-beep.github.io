@@ -6,7 +6,7 @@
     time: 0, vehicles: [], peds: [], props: [], pigeons: [], bubbles: [], floats: [], markers: [], gps: null,
     cam: { x: 0, y: 0, zoom: 1.5, vx: 0, vy: 0 }, player: null, heat: 0, wanted: 0, seen: 0, money: 0, likes: 0,
     combo: 0, comboT: 0, fade: 0, hint: null, boot: true, bustT: 0, shake: 0, stats: {},
-    shots: [], parts: [], helis: [], pickups: [], rockets: 0, ayuda: true, view3d: false
+    shots: [], parts: [], helis: [], pickups: [], rockets: 0, ayuda: true, view3d: false, guiado: true, gpsAuto: false, nav: null
   };
   var E = M.E = {}, uid = 0, activeSec = {}, lastSay = -9, CA = new Float32Array(6), CB = new Float32Array(6), res = { x: 0, y: 0 }, airW = false;
 
@@ -297,6 +297,94 @@
     return v;
   }
 
+  /* ---------- Conducción guiada por gestos ----------
+     El coche sigue su carril y pasa de un tramo al siguiente él solo. El jugador solo decide:
+     dedo puesto = acelerar, soltar = frenar, deslizar a un lado = girar en el próximo cruce,
+     deslizar abajo = frenazo o media vuelta, deslizar arriba = adelantar. */
+  var GD = { ang: 0, cap: 1e9, gas: false, brake: false };
+  function outAngle(o, N) { var q = map.edgePos(o, o.a === N ? 0.01 : o.len - 0.01), d = o.a === N ? 1 : -1; return Math.atan2(q.ty * d, q.tx * d); }
+  function pickOut(N, e, dir, turn) {
+    var q = map.edgePos(e, dir > 0 ? e.len - 0.01 : 0.01), inA = Math.atan2(q.ty * dir, q.tx * dir), i;
+    var st = null, sr = 9, lf = null, ll = 9, rt = null, rr = 9, gps = null, gn = G.gps && G.gps.nodes;
+    for (i = 0; i < N.edges.length; i++) {
+      var o = N.edges[i]; if (o === e) continue;
+      var d2 = o.a === N ? 1 : -1; if (o.oneway && d2 < 0) continue;
+      var rel = M.angDiff(inA, outAngle(o, N)), c = { e: o, dir: d2, rel: rel };
+      if (Math.abs(rel) < sr) { sr = Math.abs(rel); st = c; }
+      if (rel < -0.3 && rel > -2.85 && Math.abs(rel + 1.57) < ll) { ll = Math.abs(rel + 1.57); lf = c; }
+      if (rel > 0.3 && rel < 2.85 && Math.abs(rel - 1.57) < rr) { rr = Math.abs(rel - 1.57); rt = c; }
+      if (gn) { var k = gn.indexOf(N), other = o.a === N ? o.b : o.a; if (k >= 0 && gn[k + 1] === other) gps = c; }
+    }
+    var pick = null;
+    if (turn === 'L' && lf) pick = lf; else if (turn === 'R' && rt) pick = rt;
+    else if (G.gpsAuto && gps) pick = gps;
+    else if (st && sr < 0.95) pick = st;
+    else pick = gps || rt || lf || st;
+    if (!pick) return { e: e, dir: -dir, rel: Math.PI, kind: 'U', gps: null };
+    pick.kind = Math.abs(pick.rel) < 0.5 ? 'S' : pick.rel < 0 ? 'L' : 'R';
+    pick.gps = gps ? (Math.abs(gps.rel) < 0.5 ? 'S' : gps.rel < 0 ? 'L' : 'R') : null;
+    return pick;
+  }
+  function guide(v, inp, dt, vf) {
+    var p = G.player, nv = p.nav || (p.nav = { e: null, dir: 1, turn: null, over: 0, brakeT: 0, msgT: 0 }), g;
+    while (inp.swipes && inp.swipes.length) {
+      g = inp.swipes.shift();
+      if (g === 'L' || g === 'R') nv.turn = (nv.turn && nv.turn !== g) ? null : g;       // el gesto contrario cancela
+      else if (g === 'D') { nv.turn = null; if (vf > 120) nv.brakeT = 0.8; else nv.uturn = true; }
+      else if (g === 'U') nv.over = 2.4;
+    }
+    var ne = map.nearestEdge(v.x, v.y), pr = nv.e ? map.edgeProj(nv.e, v.x, v.y) : null;
+    var N0 = nv.e ? (nv.dir > 0 ? nv.e.b : nv.e.a) : null, enRot = N0 && N0.R && Math.hypot(v.x - N0.x, v.y - N0.y) < (N0.R + 1.4) * T;
+    if (!nv.e || (pr.d > nv.e.w + 70 && !enRot)) {
+      if (ne.d > ne.e.w + 30) { nv.e = null; G.nav = null; return null; }                 // fuera de la calzada: control libre
+      nv.e = ne.e; pr = map.edgeProj(nv.e, v.x, v.y);
+      var q0 = map.edgePos(nv.e, pr.s); nv.dir = (Math.cos(v.a) * q0.tx + Math.sin(v.a) * q0.ty) >= 0 ? 1 : -1;
+      if (nv.e.oneway) nv.dir = 1;
+      nv.path = null;
+    }
+    var e = nv.e;
+    if (nv.uturn) { nv.uturn = false; if (!e.oneway) { nv.dir = -nv.dir; nv.path = null; } }
+    var s = pr.s, rem = nv.dir > 0 ? e.len - s : s, N = nv.dir > 0 ? e.b : e.a, out = pickOut(N, e, nv.dir, nv.turn);
+    // ¿ya estamos en el tramo siguiente?
+    if (rem < Math.max(40, N.box * 0.55)) {
+      var p2 = map.edgeProj(out.e, v.x, v.y), s2 = out.dir > 0 ? p2.s : out.e.len - p2.s;
+      if ((out.e !== e && s2 > 8 && p2.d < out.e.w + 40) || (out.e === e && rem < 14)) {
+        if (out.kind === nv.turn) nv.turn = null;
+        nv.e = e = out.e; nv.dir = out.dir; nv.path = null; pr = p2; s = pr.s; rem = nv.dir > 0 ? e.len - s : s; N = nv.dir > 0 ? e.b : e.a; out = pickOut(N, e, nv.dir, nv.turn);
+      }
+    }
+    if (nv.turn && ((nv.turn === 'L' && out.kind !== 'L') || (nv.turn === 'R' && out.kind !== 'R')) && rem < 60 && G.time - nv.msgT > 3) nv.msgT = G.time;
+    // carril: el exterior; al adelantar, uno a la izquierda (o el contrario si no hay más)
+    var lane = e.lanes - 1 - (nv.over > 0 ? 1 : 0), LA = 50 + Math.abs(vf) * 0.3, tgt;
+    if (N.R && rem < N.box + LA) {                              // rotonda del mapa esquemático: seguir su anillo
+      if (!nv.path || nv.pathN !== N || nv.pathE !== out.e) {
+        var qa = map.edgePos(e, nv.dir > 0 ? e.len : 0);
+        nv.path = map.junctionPath(N, { x: Math.round(qa.tx * nv.dir), y: Math.round(qa.ty * nv.dir) }, Math.max(0, e.lanes - 1), out.e, Math.max(0, out.e.lanes - 1)); nv.pathN = N; nv.pathE = out.e; nv.pi = 0;
+      }
+      while (nv.pi < nv.path.length - 1 && Math.hypot(nv.path[nv.pi].x - v.x, nv.path[nv.pi].y - v.y) < 70) nv.pi++;
+      tgt = nv.path[nv.pi];
+      if (nv.pi >= nv.path.length - 1 && Math.hypot(tgt.x - v.x, tgt.y - v.y) < 80) { if (out.kind === nv.turn) nv.turn = null; nv.e = out.e; nv.dir = out.dir; nv.path = null; }
+      GD.cap = 170;
+    } else {
+      if (rem > LA) tgt = map.lanePoint(e, s + nv.dir * LA, nv.dir, lane);
+      else { var l2 = out.e.lanes - 1 - (nv.over > 0 ? 1 : 0), d2 = Math.min(out.e.len, LA - rem + (out.kind === 'S' ? 0 : 26)); tgt = map.lanePoint(out.e, out.dir > 0 ? d2 : out.e.len - d2, out.dir, out.e === e ? lane : l2); }
+      GD.cap = 1e9;
+      if (out.kind !== 'S' && rem < 250) GD.cap = (out.kind === 'U' ? 105 : 175) + Math.max(0, rem - 70) * 0.55;
+    }
+    // tráfico delante: adelanta solo si puede; si no, guarda la distancia
+    var look = 40 + Math.abs(vf) * 0.55 + v.vt.L / 2, gap = sense(v, look);
+    if (gap < look) {
+      var bk = v.blocker;
+      if (nv.over <= 0 && gap < 90 && inp.gas && bk && bk !== p && rem > 170 && Math.cos((bk.a || 0) - v.a) > 0.7 && Math.hypot(bk.vx || 0, bk.vy || 0) < Math.abs(vf) - 20) nv.over = 1.7;
+      if (nv.over <= 0) GD.cap = Math.min(GD.cap, Math.max(0, gap - 12) * 2.4);
+    }
+    if (nv.over > 0) nv.over -= dt;
+    if (nv.brakeT > 0) nv.brakeT -= dt;
+    GD.ang = Math.atan2(tgt.y - v.y, tgt.x - v.x); GD.gas = !!inp.gas; GD.brake = nv.brakeT > 0;
+    G.nav = { turn: nv.turn, kind: out.kind, gps: out.gps, x: N.x, y: N.y, a: out.kind === 'U' ? v.a + Math.PI : outAngle(out.e, N), rem: rem };
+    return GD;
+  }
+
   /* ---------- Daños, chispas y explosiones ---------- */
   function part(x, y, r, col, life, o) { var q = { x: x, y: y, z: 0, r: r, col: col, life: life, max: life, vx: 0, vy: 0, grow: 0, al: 0.8 }; if (o) for (var k in o) q[k] = o[k]; if (G.parts.length < 160) G.parts.push(q); return q; }
   E.part = part;
@@ -323,7 +411,7 @@
     var i, p = G.player;
     part(x, y, rad * 0.9, '#fff7c2', 0.18, { al: 0.95 }); part(x, y, rad * 0.7, '#ff9d2e', 0.45, { grow: 0.6 });
     for (i = 0; i < 9; i++) { var a = Math.random() * 6.28, d = Math.random() * rad * 0.6; part(x + Math.cos(a) * d, y + Math.sin(a) * d, 12 + Math.random() * 14, i % 3 ? '#3a3a40' : '#ff6a1f', 0.7 + Math.random() * 0.7, { vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 - 20, grow: 1.2, al: 0.7 }); }
-    sparks(x, y, 10);
+    sparks(x, y, 10); pow(x, y - 20, soft ? '¡PUF!' : '¡BOOM!', '#ff5a2a');
     G.shake = Math.max(G.shake, M.clamp(1.4 - Math.hypot(x - p.x, y - p.y) / 500, 0, 1));
     if (M.audio && M.audio.boom) M.audio.boom(M.clamp(1.2 - Math.hypot(x - p.x, y - p.y) / 900, 0.1, 1));
     if (soft) return;
@@ -429,6 +517,7 @@
       if (p.ground && !v.wreck) { v.x = p.ground.x; v.y = p.ground.y; } v.vx = v.vy = 0; return;
     }
     if (M.audio) M.audio.bump(0.5);
+    if (air > 0.5) pow(v.x, v.y - 34, air > 0.85 ? '¡YIIIJA!' : '¡HOP!', '#39d0ff');
     if (air > 0.35) { var pts = Math.round(air * 12); E.liada(pts, 1, v.x, v.y, air > 0.85 ? '¡saltazo!' : 'salto'); G.stats.saltos = (G.stats.saltos || 0) + 1; if (M.mis && M.mis.onJump) M.mis.onJump(air); }
   }
 
@@ -442,9 +531,10 @@
       return;
     }
     var m = inp.m, ang = inp.ang, rot = 0, thr = 0, brake = 0, surf = map.tileAt(v.x, v.y), off = (surf === TL.G || surf === TL.D) && !vt.campo, maxS = vt.max * (off ? 0.72 : 1) * (v.hp < 30 ? 0.8 : 1);
-    var m3 = null, gain = 2.1;
-    G.turn3 = 0;
-    if (G.view3d) {
+    var m3 = null, gain = 2.1, gd = (G.guiado && !inp.hb) ? guide(v, inp, dt, vf) : null;
+    G.turn3 = 0; if (!gd) G.nav = null;
+    if (gd) { m = gd.gas ? 1 : 0; ang = gd.ang; gain = 2.7; }
+    else if (G.view3d) {
       /* Vista trasera: con el dedo puesto, acelera solo. El pulgar a los lados no gira «a pelo»:
          cerca del centro mantiene el carril, un poco más allá cambia de carril, y a fondo pide
          «gira en el próximo cruce» (se queda memorizado hasta que vuelves al centro). */
@@ -467,6 +557,12 @@
     }
     var cap = 1e9;
     if (m3 === 'freno') { brake = 1; rot = M.clamp((inp.sx || 0) * 0.5, -0.5, 0.5); }
+    else if (gd) { // guiado: el volante lo lleva el coche; tú, el gas
+      var dg = M.angDiff(v.a, ang), pivote = Math.abs(dg) > 1.5; rot = M.clamp(dg * gain, -1, 1); cap = gd.cap; p.rev = false;
+      if (gd.brake) brake = 1;
+      else if (pivote) { brake = 1; }                       // media vuelta: frena y gira sobre sí mismo
+      else if (m) { thr = 1; if (vf > cap) { thr = 0; brake = vf > cap + 40 ? 0.8 : 0.25; } else if (Math.abs(dg) > 0.9 && vf > 160) { thr = 0; brake = 0.7; } if (vf < -20) brake = 1; }
+    }
     else if (m > 0.08) {
       if (!m3) { var as = assist(v, ang); ang = as.ang; cap = as.cap; }
       var diff = M.angDiff(v.a, ang), ad = Math.abs(diff);
@@ -485,7 +581,7 @@
       }
     }
     // atascado contra algo: marcha atrás automática un instante mientras gira
-    if (m > 0.3 && !p.rev && Math.abs(vf) < 12 && !inp.hb) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.45) { p.unstick = 0.6; p.stuckT = 0; } } else p.stuckT = 0;
+    if (m > 0.3 && !p.rev && Math.abs(vf) < 12 && !inp.hb && !(gd && (gd.brake || Math.abs(M.angDiff(v.a, ang)) > 1.5 || gd.cap < 30))) { p.stuckT = (p.stuckT || 0) + dt; if (p.stuckT > 0.45) { p.unstick = 0.6; p.stuckT = 0; } } else p.stuckT = 0;
     if (p.unstick > 0) { p.unstick -= dt; thr = -1; brake = 0; if (m > 0.08) rot = M.clamp(M.angDiff(v.a, ang) * 2.3, -1, 1); }
     if (inp.hb) { brake = 1; thr = 0; }
     if (thr > 0) { vf += vt.acc * thr * dt * (vf < maxS * 0.5 ? 1.25 : 1); if (vf > maxS * thr + 20) vf -= Math.min(vf - maxS * thr, 260 * dt); }
@@ -497,7 +593,7 @@
     if (v.z > 0) { v.speed = vf; return; }
     var grip = vt.grip * (inp.hb ? 0.28 : 1) * (surf === TL.G && !vt.campo ? 0.6 : 1);
     vl *= Math.exp(-grip * dt);
-    var sp = Math.abs(vf), turn = vt.turn * Math.max(M.clamp(sp / 70, 0, 1), m > 0.08 ? 0.18 : 0) * (1 - 0.3 * M.clamp(sp / vt.max, 0, 1)) * (inp.hb ? 1.35 : 1);
+    var sp = Math.abs(vf), turn = vt.turn * (gd ? 1.25 : 1) * Math.max(M.clamp(sp / 70, 0, 1), m > 0.08 ? 0.18 : 0, gd && Math.abs(M.angDiff(v.a, ang)) > 1.5 ? 0.85 : 0) * (1 - 0.3 * M.clamp(sp / vt.max, 0, 1)) * (inp.hb ? 1.35 : 1);
     v.a += rot * turn * dt + v.spin * dt; v.spin *= Math.exp(-6 * dt);
     c = Math.cos(v.a); s = Math.sin(v.a);
     v.vx = c * vf - s * vl; v.vy = s * vf + c * vl;
@@ -543,7 +639,11 @@
     // testigos: un patrulla cerca sube la búsqueda
     for (i = 0; i < G.vehicles.length; i++) { var v = G.vehicles[i]; if (v.type === 'poli' && v.ai === 'traffic' && Math.hypot(v.x - x, v.y - y) < 330 && heat > 0) { G.heat = Math.max(G.heat, 34); makePursuer(v); } }
   };
+  var ONO = ['¡ZAS!', '¡PUM!', '¡CRASH!', '¡PAF!', '¡CATAPLÁN!', '¡BONK!'];
+  function pow(x, y, t, col) { if (G.floats.length < 8) G.floats.push({ x: x, y: y, t: t, col: '#14162b', big: true, life: 0.9, pow: col || '#ffd60a' }); }
+  E.pow = pow;
   E.impact = function (hit, x, y, kind) {
+    if (hit > 110 && G.time - (G.powT || 0) > 0.5) { G.powT = G.time; pow(x, y - 30, M.pick(ONO), kind === 'coche' ? '#ff7d1f' : '#ffd60a'); }
     G.shake = Math.min(1, hit / 260);
     if (M.audio) M.audio.bump(Math.min(1, hit / 300));
     if (navigator.vibrate && M.input && M.input.touchUsed) { try { navigator.vibrate(Math.min(60, 10 + hit / 6)); } catch (e) { } }
@@ -627,7 +727,7 @@
     } else if (!v.mine) { E.liada(2, 3, v.x, v.y, ''); }
     v.ai = null; v.mine = true; v.sec = -1; v.driver = true; v.stun = 0; v.wps = null; v.rider = p.look.cloth; v.helmet = '#ffd60a';
     v.vx = Math.cos(v.a) * v.speed; v.vy = Math.sin(v.a) * v.speed;
-    p.veh = v; p.auto = null; p.rev = false; p.x = v.x; p.y = v.y;
+    p.veh = v; p.auto = null; p.rev = false; p.x = v.x; p.y = v.y; p.nav = null;
     if (M.audio) M.audio.door();
     if (M.mis && M.mis.onEnter) M.mis.onEnter(v);
     return true;
@@ -646,6 +746,7 @@
   E.honk = function () {
     var p = G.player, v = p.veh; if (!v) return;
     if (M.audio) M.audio.honk(1, v);
+    if (G.time - (G.mocT || 0) > 1.2) { G.mocT = G.time; pow(v.x + Math.cos(v.a) * 50, v.y + Math.sin(v.a) * 50 - 20, v.vt.forma === 'moto' ? '¡PIII!' : '¡MOC MOC!', '#fffaf0'); }
     var i;
     for (i = 0; i < G.peds.length; i++) { var pd = G.peds[i], d = Math.hypot(pd.x - v.x, pd.y - v.y); if (d < 120 && pd.jump <= 0) { var a = Math.atan2(pd.y - v.y, pd.x - v.x); jumpPed(pd, Math.cos(a), Math.sin(a), M.pick(pd.look.guiri ? FR.guiri : FR.honk)); } }
     for (i = 0; i < G.pigeons.length; i++) { var pg = G.pigeons[i]; if (!pg.fly && Math.hypot(pg.x - v.x, pg.y - v.y) < 200) flyPigeon(pg, v.x, v.y); }

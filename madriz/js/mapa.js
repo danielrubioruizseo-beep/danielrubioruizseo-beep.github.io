@@ -270,7 +270,8 @@
       n.hw = Math.max(n.hw, s.hw);
       if (j > 0) {
         var a = s.h ? node(pts[j - 1], s.c) : node(s.c, pts[j - 1]);
-        var e = { id: edges.length, a: a, b: n, st: s, hw: s.hw, h: s.h, len: (pts[j] - pts[j - 1]) * T, m30: s.auto };
+        var e = { id: edges.length, a: a, b: n, st: s, hw: s.hw, h: s.h, len: (pts[j] - pts[j - 1]) * T, m30: s.auto, name: s.name, w: s.hw * T, lanes: s.hw, lw: T, oneway: false,
+          pts: [{ x: a.x, y: a.y }, { x: n.x, y: n.y }], cum: [0, (pts[j] - pts[j - 1]) * T] };
         edges.push(e); a.edges.push(e); n.edges.push(e);
       }
     }
@@ -327,6 +328,26 @@
     pts.push({ x: p2.x, y: p2.y, slow: 1 });
     return pts;
   }
+  /* Geometría genérica de tramos (polilíneas): sirve igual para calles rectas que curvas */
+  function edgePos(e, s) { // punto y tangente (de a hacia b) a la distancia s desde a
+    var c = e.cum, P = e.pts, k = 1; s = M.clamp(s, 0, e.len);
+    while (k < c.length - 1 && c[k] < s) k++;
+    var l = c[k] - c[k - 1] || 1, t = (s - c[k - 1]) / l, tx = (P[k].x - P[k - 1].x) / l, ty = (P[k].y - P[k - 1].y) / l;
+    return { x: P[k - 1].x + (P[k].x - P[k - 1].x) * t, y: P[k - 1].y + (P[k].y - P[k - 1].y) * t, tx: tx, ty: ty };
+  }
+  function edgeProj(e, px, py) { // proyección de un punto sobre el tramo
+    var P = e.pts, bd = 1e18, bs = 0, bx = 0, by = 0;
+    for (var k = 1; k < P.length; k++) {
+      var ax = P[k - 1].x, ay = P[k - 1].y, dx = P[k].x - ax, dy = P[k].y - ay, l2 = dx * dx + dy * dy || 1, t = M.clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1);
+      var qx = ax + dx * t, qy = ay + dy * t, d = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+      if (d < bd) { bd = d; bs = e.cum[k - 1] + Math.sqrt(l2) * t; bx = qx; by = qy; }
+    }
+    return { s: bs, d: Math.sqrt(bd), x: bx, y: by };
+  }
+  function lanePoint(e, s, dir, lane) { // punto del carril `lane` circulando en el sentido dir (+1: a→b)
+    var q = edgePos(e, s), dx = q.tx * dir, dy = q.ty * dir, off = e.oneway ? (lane - (e.lanes - 1) / 2) * e.lw : (lane + 0.5) * e.lw;
+    return { x: q.x - dy * off, y: q.y + dx * off, tx: dx, ty: dy };
+  }
   function nearestEdge(px, py) {
     var best = null, bd = 1e9, bt = 0;
     for (var k = 0; k < edges.length; k++) {
@@ -367,14 +388,14 @@
     var fc = fieldTo(tx, ty), f = fc.f, ne = nearestEdge(px, py), e = ne.e;
     var onx = e.h ? e.a.x + ne.t * e.len : e.a.x, ony = e.h ? e.a.y : e.a.y + ne.t * e.len;
     var tex = fc.ne.e.h ? fc.ne.e.a.x + fc.ne.t * fc.ne.e.len : fc.ne.e.a.x, tey = fc.ne.e.h ? fc.ne.e.a.y : fc.ne.e.a.y + fc.ne.t * fc.ne.e.len;
-    var pts = [{ x: px, y: py }, { x: onx, y: ony }];
+    var pts = [{ x: px, y: py }, { x: onx, y: ony }]; pts.nodes = [];
     if (e !== fc.ne.e) {
       var ca = ne.t * e.len + f[e.a.id], cb = (1 - ne.t) * e.len + f[e.b.id];
       var n = ca < cb ? e.a : e.b, guard = 0;
-      pts.push({ x: n.x, y: n.y });
+      pts.push({ x: n.x, y: n.y }); pts.nodes.push(n);
       while (n !== fc.ne.e.a && n !== fc.ne.e.b && guard++ < 400) {
         var nx = nextToward(n, f); if (!nx) break;
-        n = nx.n; pts.push({ x: n.x, y: n.y });
+        n = nx.n; pts.push({ x: n.x, y: n.y }); pts.nodes.push(n);
       }
     }
     pts.push({ x: tex, y: tey }, { x: tx, y: ty });
@@ -582,7 +603,7 @@
     SOLID: SOLID, WALK: WALK, nodeMask: nodeMask, I: I, inb: inb,
     tAt: tAt, secAt: secAt, secIdx: secIdx, bHeight: bHeight, tileAt: tileAt, zoneAt: zoneAt, barrioAt: barrioAt, sec: sec,
     edgeDir: edgeDir, edgeEnd: edgeEnd, edgeStart: edgeStart, laneOff: laneOff, junctionPath: junctionPath,
-    nearestEdge: nearestEdge, route: route, fieldTo: fieldTo, nextToward: nextToward,
+    nearestEdge: nearestEdge, route: route, edgePos: edgePos, edgeProj: edgeProj, lanePoint: lanePoint, fieldTo: fieldTo, nextToward: nextToward,
     maskAt: function (tx, ty) { return inb(tx, ty) ? nodeMask[I(tx, ty)] : 1; },
     solidAt: function (wx, wy) { return SOLID[tileAt(wx, wy)] === 1; },
     walkAt: function (wx, wy) { return WALK[tileAt(wx, wy)] === 1; },

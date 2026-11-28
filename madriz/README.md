@@ -1,7 +1,7 @@
 # Madriz Gamberro
 
 Prototipo de juego de mundo abierto ambientado en Madrid, de Sol a la M-40.
-Tono gamberro con acción de dibujos animados: hay disparos y cohetes contra los coches,
+Estética de cómic de trazo grueso. Tono gamberro con acción de dibujos animados: hay disparos y cohetes contra los coches,
 pero nunca sangre ni daño a las personas.
 
 - Sin dependencias ni compilación: `index.html` carga los archivos de `js/` en orden.
@@ -10,19 +10,25 @@ pero nunca sangre ni daño a las personas.
 
 ## Controles
 
-| Gesto | A pie | Al volante (vista aérea) | Al volante (vista 3D) |
-|---|---|---|---|
-| Dedo puesto | — | — | Acelera solo |
-| Arrastrar en cualquier punto | Andar hacia ahí | El coche gira y acelera hacia ahí | Un poco a un lado: cambia de carril. A fondo: gira en el próximo cruce. Hacia abajo: frena y marcha atrás |
-| Soltar | Parar | Frena solo | Frena solo |
-| Toque corto | Ir a ese punto; sobre un vehículo, subirse | Pitar | Pitar |
-| Segundo dedo | — | Freno de mano | Freno de mano |
-| Botones | SUBIR | BAJAR o PITAR, COHETE, VISTA 3D | Igual |
+A pie: arrastra para andar, toca un punto para ir hasta él y toca un vehículo para subirte.
 
-Ayudas de conducción (se pueden quitar en la pausa): el coche se mantiene en su carril
-y, si apuntas hacia un lado donde hay edificios, guarda el giro para el siguiente cruce.
+Al volante hay dos modos, que se cambian con el botón «IR POR LIBRE / IR GUIADO»:
 
-Teclado: WASD o flechas, `E` acción, `H` pitar, `F` cohete, `C` cámara, `Mayús` freno de mano, `M` mapa, `Esc` pausa.
+| Gesto | Guiado (por defecto) | Por libre |
+|---|---|---|
+| Dedo puesto | Acelera; el coche sigue su carril solo | — |
+| Soltar | Frena | Frena |
+| Deslizar a un lado | Girará en el próximo cruce (el gesto contrario lo cancela) | Arrastrar: el coche gira y acelera hacia ahí |
+| Deslizar abajo | Frenazo; parado, media vuelta | — |
+| Deslizar arriba | Adelantar | — |
+| Toque corto | Pitar | Pitar |
+| Segundo dedo | Freno de mano (pasa a control libre) | Freno de mano |
+
+Fuera de la calzada (plazas, parques) el control pasa a libre automáticamente.
+La vista 3D se conduce con los mismos gestos.
+
+Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` adelantar, `E` acción,
+`H` pitar, `F` cohete, `C` cámara, `Mayús` freno de mano, `M` mapa, `Esc` pausa.
 
 ## Qué hay
 

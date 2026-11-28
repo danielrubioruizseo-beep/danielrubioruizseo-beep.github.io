@@ -8,6 +8,21 @@
     var g = c.getContext('2d'); g.scale(s, s); g.translate(ox || 0, oy || 0); draw(g);
     return c;
   }
+  var INK = '#14162b';
+  function ink(c, px) { // devuelve el dibujo con un contorno de tinta de `px` píxeles
+    var w = c.width, h = c.height, sil = document.createElement('canvas'); sil.width = w; sil.height = h;
+    var sg = sil.getContext('2d'); sg.drawImage(c, 0, 0);
+    try {
+      var im = sg.getImageData(0, 0, w, h), d = im.data;
+      for (var i = 0; i < d.length; i += 4) { if (d[i + 3] > 110) { d[i] = 20; d[i + 1] = 22; d[i + 2] = 43; d[i + 3] = 255; } else d[i + 3] = 0; }
+      sg.putImageData(im, 0, 0);
+    } catch (e) { sg.globalCompositeOperation = 'source-in'; sg.fillStyle = INK; sg.fillRect(0, 0, w, h); }
+    var o = document.createElement('canvas'); o.width = w + px * 2; o.height = h + px * 2; var g = o.getContext('2d');
+    for (var a = 0; a < 12; a++) g.drawImage(sil, px + Math.cos(a / 12 * M.TAU) * px, px + Math.sin(a / 12 * M.TAU) * px);
+    g.drawImage(c, px, px);
+    return o;
+  }
+  A.ink = ink;
   function shade(hex, a) {
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     var f = a < 0 ? 0 : 255, t = Math.abs(a);
@@ -28,7 +43,7 @@
     g.fillStyle = f; var cw = w / cols, rh = h / rows; ww = ww || cw * 0.5; wh = wh || rh * 0.6;
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) g.fillRect(x + c * cw + (cw - ww) / 2, y + r * rh + (rh - wh) / 2, ww, wh);
   }
-  function shadow(g, w) { ell(g, 6, 2, w / 2, Math.min(9, w / 9), 'rgba(20,20,40,.22)'); }
+  function shadow(g, w) { ell(g, 6, 2, w / 2, Math.min(9, w / 9), 'rgba(20,20,40,.3)'); }
 
   /* ---------- Vehículos ---------- */
   // Medidas base; se amplían un 20 % al final para que los coches se vean y se manejen mejor
@@ -50,7 +65,7 @@
     poli: { forma: 'berlina', alto: 16, L: 44, W: 20, max: 390, acc: 330, grip: 8.5, mass: 1.3, turn: 3.4, nombre: 'Coche patrulla', son: { w: 'sawtooth', f: 50, k: 0.34, q: 320 } }
   };
   (function () { for (var k in M.VT) { M.VT[k].L = Math.round(M.VT[k].L * 1.2); M.VT[k].W = Math.round(M.VT[k].W * 1.2); M.VT[k].alto = Math.round(M.VT[k].alto * 1.2); } })();
-  var COLS = ['#c23b2e', '#2e6fb7', '#dcdcd6', '#3b3e46', '#8a8f98', '#d8a21f', '#2f8f5b', '#7b46a3', '#e07b26', '#f1efe8', '#1f8a8a', '#9c2f4a'];
+  var COLS = ['#e8392b', '#2f7fe0', '#f2f0e6', '#3b3e56', '#9aa3b5', '#ffc21a', '#2fae62', '#9b4fd0', '#ff7d1f', '#fff8ea', '#14b3b3', '#e0407a'];
   A.carColors = COLS;
   function carBody(g, L, W, col, o) {
     o = o || {};
@@ -193,7 +208,7 @@
     if (cache[k]) return cache[k];
     var v = M.VT[type], pad = 3, s = 3;
     var c = mk(v.L + pad * 2, v.W + pad * 2, s, function (g) { vehDraw[type](g, v, col || '#888'); }, pad, pad);
-    return (cache[k] = { c: c, w: v.L + pad * 2, h: v.W + pad * 2 });
+    return (cache[k] = { c: ink(c, 5), w: v.L + pad * 2 + 10 / s, h: v.W + pad * 2 + 10 / s });
   };
 
   /* ---------- Árboles ---------- */
@@ -206,7 +221,7 @@
       for (var i = 0; i < 9; i++) circ(g, 28 + (rnd() - 0.5) * 26, 28 + (rnd() - 0.5) * 26, 6 + rnd() * 6, pal[1]);
       for (i = 0; i < 6; i++) circ(g, 24 + (rnd() - 0.5) * 20, 23 + (rnd() - 0.5) * 20, 3 + rnd() * 4, pal[2]);
     });
-    return (cache[key] = { c: c, w: 56, h: 56 });
+    return (cache[key] = { c: ink(c, 3), w: 59, h: 59 });
   };
 
   /* ---------- Mobiliario ---------- */
@@ -229,7 +244,7 @@
   A.prop = function (k, o) {
     var key = 'p' + k + (o || 0); if (cache[key]) return cache[key];
     var p = PROP[k];
-    return (cache[key] = { c: mk(p.w + 4, p.h + 4, 3, function (g) { p.d(g, o); }), w: p.w + 4, h: p.h + 4 });
+    return (cache[key] = { c: ink(mk(p.w + 4, p.h + 4, 3, function (g) { p.d(g, o); }), 3), w: p.w + 6, h: p.h + 6 });
   };
 
   /* ---------- Monumentos en alzado (base en y=0, hacia arriba y negativo) ---------- */
@@ -448,7 +463,7 @@
   A.sprite = function (key) {
     var k = 's' + key; if (cache[k]) return cache[k];
     var s = SPR[key]; if (!s) return null;
-    return (cache[k] = { c: mk(s.w, s.h + s.b, 2, s.d, s.w / 2, s.h), w: s.w, h: s.h + s.b, ax: s.w / 2, ay: s.h, hh: s.h });
+    return (cache[k] = { c: ink(mk(s.w, s.h + s.b, 2, s.d, s.w / 2, s.h), 4), w: s.w + 4, h: s.h + s.b + 4, ax: s.w / 2 + 2, ay: s.h + 2, hh: s.h });
   };
 
   /* ---------- Helicóptero, cohetes y petardos ---------- */
@@ -483,9 +498,10 @@
     var sw = Math.sin(walk) * 3.2;
     g.fillStyle = 'rgba(20,20,40,.22)'; g.beginPath(); g.ellipse(1, 1.5, 6.5, 5, 0, 0, 7); g.fill();
     g.fillStyle = '#2a2d35'; g.fillRect(-1 + sw, -4.4, 4, 2.6); g.fillRect(-1 - sw, 1.8, 4, 2.6);
-    g.fillStyle = look.cloth; g.beginPath(); g.ellipse(0, 0, 3.6, 6.4, 0, 0, 7); g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = INK;
+    g.fillStyle = look.cloth; g.beginPath(); g.ellipse(0, 0, 3.6, 6.4, 0, 0, 7); g.fill(); g.stroke();
     g.fillStyle = look.skin; g.beginPath(); g.arc(1 - sw * 0.6, -6, 1.5, 0, 7); g.arc(1 + sw * 0.6, 6, 1.5, 0, 7); g.fill();
-    g.fillStyle = look.hair; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill();
+    g.fillStyle = look.hair; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = look.skin; g.beginPath(); g.arc(1.2, 0, 2.7, -1.3, 1.3); g.fill();
     if (look.hat === 'gorra') { g.fillStyle = '#d0352c'; g.beginPath(); g.arc(0, 0, 3.5, 0, 7); g.fill(); g.fillRect(2, -2, 3.5, 4); }
     else if (look.hat === 'parpusa') { g.fillStyle = '#e9e6de'; g.beginPath(); g.arc(0, 0, 3.7, 0, 7); g.fill(); g.fillStyle = '#30343c'; g.fillRect(-2, -2, 2, 2); g.fillRect(0, 0, 2, 2); g.fillRect(2, -3, 3, 6); }
