@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import cfg from './config.mjs';
 import { categorias, ocasiones, festividades, talleres, guias } from './data/contenido.mjs';
-import { servicios, serviciosHub } from './data/servicios.mjs';
+import { servicios, serviciosHub, gruposServicios } from './data/servicios.mjs';
 import { leerFotos } from './lib/imagenes.mjs';
 import * as F from './lib/fechas.mjs';
 import { crearPlantillas, esc, iconos } from './lib/plantillas.mjs';
@@ -66,6 +66,7 @@ const conZona = (v) =>
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conZona(x)]))
         : v;
 const servs = servicios.map((s) => ({ ...conZona(s), ruta: `/servicios/${s.slug}/` }));
+const servsPrincipales = servs.filter((s) => s.principal);
 
 validar();
 
@@ -88,7 +89,10 @@ function validar() {
   const rutas = [...categorias, ...destinos].map((x) => x.slug).concat(reservadas);
   if (new Set(rutas).size !== rutas.length) throw new Error('Hay slugs repetidos entre categorías, ocasiones, festividades y rutas reservadas');
   for (const d of destinos) if (!productos.some((p) => p.ocasiones.includes(d.slug))) throw new Error(`«${d.slug}» no tiene ningún producto asignado`);
+  const slugsServ = servs.map((s) => s.slug);
+  if (new Set(slugsServ).size !== slugsServ.length) throw new Error('Hay servicios con el slug repetido');
   for (const s of servs) {
+    if (!gruposServicios.some((g) => g.id === s.grupo)) throw new Error(`Grupo desconocido «${s.grupo}» en el servicio ${s.slug}`);
     if (!fotos[s.foto]) throw new Error(`Falta la foto «${s.foto}» del servicio ${s.slug}`);
     for (const id of s.productos) if (!slugs.has(id)) throw new Error(`Producto desconocido «${id}» en el servicio ${s.slug}`);
   }
@@ -113,7 +117,7 @@ const nav = [
   { texto: 'Tienda', href: '/catalogo/', sub: categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` })) },
   { texto: 'Celebraciones', href: '/celebraciones/', sub: ocas.map(enlace) },
   { texto: 'Fechas señaladas', href: '/calendario-de-regalos/', sub: fest.map(enlace) },
-  { texto: 'Servicios', href: '/servicios/', sub: servs.map(enlace) },
+  { texto: 'Servicios', href: '/servicios/', sub: [...servsPrincipales.map(enlace), { texto: 'Todos los servicios', href: '/servicios/' }] },
   { texto: 'Talleres', href: '/talleres/' },
   { texto: 'Flor preservada', href: '/flores-preservadas/' },
 ];
@@ -122,7 +126,7 @@ const pie = [
   { titulo: 'Tienda', enlaces: [{ texto: 'Todo el catálogo', href: '/catalogo/' }, ...categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` }))] },
   { titulo: 'Celebraciones', enlaces: ocas.map(enlace) },
   { titulo: 'Fechas señaladas', enlaces: [{ texto: 'Calendario de regalos', href: '/calendario-de-regalos/' }, ...fest.map(enlace)] },
-  { titulo: 'Servicios', enlaces: [...servs.map(enlace), { texto: 'Talleres', href: '/talleres/' }] },
+  { titulo: 'Servicios', enlaces: [...servsPrincipales.map(enlace), { texto: 'Talleres', href: '/talleres/' }, { texto: 'Todos los servicios', href: '/servicios/' }] },
   {
     titulo: 'Información',
     enlaces: [
@@ -297,8 +301,8 @@ const negocioLd = {
 <section class="seccion seccion--alt">
   <div class="contenedor">
     ${cabSeccion('Para negocios y eventos', 'Servicios de arte floral', serviciosHub.intro)}
-    ${tarjetasFoto(servs.map(tarjetaServicio), 'ocasiones--4')}
-    <p class="seccion__cta"><a href="${url('/servicios/')}" class="btn btn-outline">Ver todos los servicios</a></p>
+    ${tarjetasFoto(servsPrincipales.map(tarjetaServicio), 'ocasiones--4')}
+    <p class="seccion__cta"><a href="${url('/servicios/')}" class="btn btn-outline">Ver los ${servs.length} servicios</a></p>
   </div>
 </section>
 
@@ -635,9 +639,25 @@ ${T.ctaContacto()}
 ${T.cabPagina({ sobre: 'Para negocios y eventos', h1: esc(serviciosHub.h1), p: serviciosHub.intro, migas: [migaHub] })}
 <section class="seccion seccion--pegada">
   <div class="contenedor">
-    ${tarjetasFoto(servs.map(tarjetaServicio), 'ocasiones--4')}
+    ${tarjetasFoto(servsPrincipales.map(tarjetaServicio), 'ocasiones--4')}
   </div>
 </section>
+${gruposServicios
+  .map(
+    (g, i) => `<section class="seccion${i % 2 ? '' : ' seccion--alt'}">
+  <div class="contenedor">
+    ${cabSeccion(g.sobre, g.h2)}
+    ${tarjetasTexto(
+      [
+        ...servs.filter((x) => x.grupo === g.id).map((x) => ({ href: x.ruta, sobre: x.estado || '', h3: x.nombre, p: x.tarjeta })),
+        ...(g.id === 'aprender' ? [{ href: '/talleres/', h3: 'Talleres de arte floral', p: 'Presenciales y online, en grupo reducido, con sus tarifas.' }] : []),
+      ],
+      { cols: 4 },
+    )}
+  </div>
+</section>`,
+  )
+  .join('\n')}
 <section class="seccion seccion--alt">
   <div class="contenedor">
     ${cabSeccion('Cómo trabajo', 'Del primer mensaje al montaje')}
@@ -657,7 +677,6 @@ ${T.cabPagina({ sobre: 'Para negocios y eventos', h1: esc(serviciosHub.h1), p: s
   </div>
   <div class="contenedor seccion__cta">
     ${tarjetasTexto([
-      { href: '/talleres/', sobre: 'Aprende', h3: 'Talleres de arte floral', p: 'Presenciales y online, en grupo reducido.' },
       { href: '/catalogo/', sobre: 'Tienda online', h3: 'Piezas listas para comprar', p: `${productos.length} piezas hechas a mano con envío a toda España.` },
       { href: '/contacto/', sobre: 'A medida', h3: 'Otro tipo de encargo', p: 'Si lo que necesitas no está aquí, cuéntamelo.' },
     ])}
@@ -670,10 +689,15 @@ ${T.ctaContacto()}
   for (const s of servs) {
     const piezas = s.productos.map((id) => productos.find((p) => p.slug === id));
     const waServicio = T.wa(s.mensajeWa);
+    const delGrupo = servs.filter((y) => y.grupo === s.grupo && y.slug !== s.slug);
+    // Fondo alterno entre las secciones que existan en este servicio.
+    let n = 0;
+    const sec = (dentro, extra = '') => `<section class="seccion${n++ % 2 ? '' : ' seccion--alt'}${extra}">\n  ${dentro}\n</section>`;
     emitir({
       ruta: s.ruta,
       titulo: s.titulo,
       descripcion: s.descripcion,
+      noindex: Boolean(s.noindex),
       jsonld: [
         {
           '@context': 'https://schema.org',
@@ -688,57 +712,62 @@ ${T.ctaContacto()}
         T.faqsLd(s.faqs),
       ],
       contenido: `
-${T.cabPagina({ sobre: 'Servicios', h1: esc(s.h1), p: s.intro, migas: [migaHub, { texto: s.nombre, href: s.ruta }] })}
+${T.cabPagina({ sobre: s.estado ? `Servicios · ${s.estado}` : 'Servicios', h1: esc(s.h1), p: s.intro, migas: [migaHub, { texto: s.nombre, href: s.ruta }] })}
 <section class="seccion seccion--pegada">
   <div class="contenedor duo duo--arriba">
     <div class="duo__media">${T.foto(s.foto, s.alt, { prioridad: true })}</div>
     <div class="prosa">
       <h2>Qué incluye</h2>
       ${listaCheck(s.incluye)}
-      <p class="botones"><a href="${waServicio}" ${T.externo} class="btn btn-primary">Pedir presupuesto por WhatsApp</a> <a href="${url('/contacto/')}" class="btn btn-outline">Ir al formulario</a></p>
+      <p class="botones"><a href="${waServicio}" ${T.externo} class="btn btn-primary">${esc(s.textoBoton || 'Pedir presupuesto por WhatsApp')}</a> <a href="${url('/contacto/')}" class="btn btn-outline">Ir al formulario</a></p>
     </div>
   </div>
 </section>
-<section class="seccion seccion--alt">
-  <div class="contenedor">
+${
+  s.tarjetas
+    ? sec(`<div class="contenedor">
     ${cabSeccion(s.tarjetas.sobre, s.tarjetas.h2)}
     ${tarjetasTexto(s.tarjetas.lista)}
-  </div>
-</section>
-<section class="seccion">
-  <div class="contenedor prosa">
+  </div>`)
+    : ''
+}
+${sec(`<div class="contenedor prosa">
     ${bloquesHtml(s.bloques)}
-  </div>
-</section>
+  </div>`)}
 ${
   s.campanas
-    ? `<section class="seccion seccion--alt">
-  <div class="contenedor">
-    ${cabSeccion('Calendario', 'Escaparates por campaña', 'Las fechas que más mueven un escaparate a lo largo del año. Cuanto antes se encargue el diseño, mejor.')}
+    ? sec(`<div class="contenedor">
+    ${cabSeccion('Calendario', s.campanas.h2, s.campanas.lead)}
     <div class="fechas">${fest
       .map((f) => `<a class="fecha-tarjeta" href="${url(f.ruta)}"><span class="fecha-dia">${esc(F.fechaLarga(f.fecha))}</span><h3>${esc(f.nombre)}</h3><span class="fecha-cuenta" data-cuenta="${F.iso(f.fecha)}" hidden></span></a>`)
       .join('\n')}</div>
-  </div>
-</section>`
+  </div>`)
     : ''
 }
-<section class="seccion${s.campanas ? '' : ' seccion--alt'}">
-  <div class="contenedor">
-    ${cabSeccion('Cómo trabajo', 'Del primer mensaje al montaje')}
+${
+  s.pasos
+    ? sec(`<div class="contenedor">
+    ${cabSeccion('Cómo trabajo', 'Paso a paso')}
     ${pasosHtml(s.pasos)}
-  </div>
-</section>
+  </div>`)
+    : ''
+}
 ${T.faqsHtml(s.faqs, `Preguntas frecuentes sobre ${s.nombre.toLowerCase()}`)}
-<section class="seccion seccion--alt">
+${
+  piezas.length
+    ? `<section class="seccion seccion--alt">
   <div class="contenedor">
     <div class="seccion-cab"><h2>${esc(s.h2Productos)}</h2><a href="${url('/catalogo/')}">Ver la tienda</a></div>
     ${T.rejilla(piezas)}
   </div>
-</section>
+</section>`
+    : ''
+}
 <section class="seccion">
   <div class="contenedor estrecho centrado">
-    <h2>Otros servicios</h2>
-    ${pildoras(servs.filter((y) => y.slug !== s.slug))}
+    <h2>Servicios relacionados</h2>
+    ${pildoras(delGrupo)}
+    <p class="seccion__cta"><a href="${url('/servicios/')}" class="btn btn-outline">Ver todos los servicios</a></p>
   </div>
 </section>
 ${T.ctaContacto()}
@@ -995,7 +1024,8 @@ ${T.cabPagina({
             <option value="Boda (otros)">Boda · prendidos, arras, decoración</option>
             <option value="Celebración">Celebración (comunión, bautizo, cumpleaños…)</option>
             <option value="Regalo">Regalo personalizado</option>
-            ${servs.map((s) => `<option value="${esc(s.tipoFormulario)}">${esc(s.nombre)}</option>`).join('\n            ')}
+            ${servsPrincipales.map((s) => `<option value="${esc(s.tipoFormulario)}">${esc(s.nombre)}</option>`).join('\n            ')}
+            <option value="Otro servicio">Otro servicio (indícalo en el mensaje)</option>
             <option value="Taller">Taller (presencial u online)</option>
             <option value="Otro">Otro</option>
           </select></div>
@@ -1174,6 +1204,20 @@ function escribir(rel, contenido) {
   const destino = path.join(SALIDA, rel);
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   fs.writeFileSync(destino, contenido);
+}
+
+// Ningún enlace interno puede apuntar a una página que no se genera (p. ej. tras borrar un servicio).
+{
+  const rutas = new Set(paginas.map((p) => p.ruta));
+  const rotos = [];
+  for (const p of paginas) {
+    for (const m of p.html.matchAll(/href="([^"#?]+\/)(?:[#?][^"]*)?"/g)) {
+      if (!m[1].startsWith(`${cfg.base}/`)) continue;
+      const destino = m[1].slice(cfg.base.length);
+      if (!rutas.has(destino)) rotos.push(`${p.ruta} → ${destino}`);
+    }
+  }
+  if (rotos.length) throw new Error(`Enlaces internos rotos:\n${[...new Set(rotos)].join('\n')}`);
 }
 
 limpiarSalida();

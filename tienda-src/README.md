@@ -82,10 +82,19 @@ definitivo) que ejecute el generador y publique solo si la salida cambia.
 
 ## Servicios
 
-`data/servicios.mjs` genera `/servicios/` y una página por servicio. Cada una lleva: qué incluye, tarjetas
-por sector o motivo, bloques de texto, pasos, preguntas frecuentes, piezas relacionadas de la tienda y
-datos estructurados `Service` + `FAQPage`. `campanas: true` añade el calendario de fechas señaladas
-(se usa en escaparates).
+`data/servicios.mjs` genera `/servicios/` y una página por servicio (19). Cada una lleva: qué incluye,
+bloques de texto, preguntas frecuentes y datos estructurados `Service` + `FAQPage`; y, si se definen,
+tarjetas por sector o motivo, pasos, piezas relacionadas de la tienda y calendario de fechas (`campanas`).
+
+- `grupo`: sección del índice (`gruposServicios`): negocios, eventos, aprender, profesionales.
+- `principal: true`: sale en el menú, en la portada y en el formulario de contacto (los cuatro primeros).
+- `noindex: true` + `estado`: servicio que todavía no existe (hoy, el curso online grabado). Se muestra
+  como «En preparación» y queda fuera del sitemap.
+- **Para descartar un servicio, borra su bloque** del archivo y vuelve a generar: el generador avisa si
+  otro contenido lo enlazaba.
+
+Kits y tarjeta regalo son páginas «por encargo», no productos del carrito: para venderlos online hacen
+falta contenido, precio y foto reales, y la tarjeta regalo necesita además no cobrar envío.
 
 No hay precios, clientes ni casos publicados porque no hay datos reales. Lo que más valor añadiría a
 estas páginas son **fotos de proyectos reales** (escaparates, locales, eventos): hoy se ilustran con
