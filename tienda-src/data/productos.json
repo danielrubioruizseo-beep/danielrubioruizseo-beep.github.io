@@ -68,7 +68,7 @@
       "Pequeños ramos a conjunto para tus damas de honor o niñas de arras.",
       "También como ramo para la niña de comunión o para regalar."
     ],
-    "ocasiones": ["bodas", "comuniones"]
+    "ocasiones": ["bodas", "comuniones", "graduaciones"]
   },
   {
     "slug": "ramo-preservado-multicolor",
@@ -82,7 +82,7 @@
       "Ramo de flor preservada multicolor, atado con cinta.",
       "Un regalo que no se marchita: no necesita agua ni cuidados especiales."
     ],
-    "ocasiones": ["regalos", "cumpleanos", "dia-de-la-madre", "san-valentin", "dia-de-la-mujer", "reyes"],
+    "ocasiones": ["regalos", "cumpleanos", "dia-de-la-madre", "san-valentin", "dia-de-la-mujer", "reyes", "aniversarios", "graduaciones", "pedida-de-mano"],
     "destacado": true
   },
   {
@@ -98,7 +98,7 @@
       "La letra va montada sobre una base de madera con el nombre."
     ],
     "personaliza": "la letra y el nombre de la base",
-    "ocasiones": ["comuniones", "cumpleanos", "bautizos", "regalos", "reyes", "dia-de-la-madre"],
+    "ocasiones": ["comuniones", "cumpleanos", "bautizos", "regalos", "reyes", "dia-de-la-madre", "nacimientos", "regalos-para-profesores", "jubilaciones", "dia-del-padre", "dia-de-los-abuelos"],
     "destacado": true
   },
   {
@@ -114,7 +114,7 @@
       "Sobre base de madera con el nombre."
     ],
     "personaliza": "la letra y el nombre de la base",
-    "ocasiones": ["bautizos", "comuniones", "cumpleanos", "reyes"],
+    "ocasiones": ["bautizos", "comuniones", "cumpleanos", "reyes", "nacimientos"],
     "destacado": true
   },
   {
@@ -130,7 +130,7 @@
       "Un recuerdo personalizado del día de la comunión que dura para siempre."
     ],
     "personaliza": "la letra y el nombre de la base",
-    "ocasiones": ["comuniones", "cumpleanos"]
+    "ocasiones": ["comuniones", "cumpleanos", "nacimientos"]
   },
   {
     "slug": "numero-floral-iluminado",
@@ -145,7 +145,7 @@
       "Elaborado en flor preservada, con luces, sobre base de madera."
     ],
     "personaliza": "el número",
-    "ocasiones": ["cumpleanos", "regalos"],
+    "ocasiones": ["cumpleanos", "regalos", "aniversarios", "jubilaciones", "dia-del-padre"],
     "destacado": true
   },
   {
@@ -160,7 +160,7 @@
       "Cestas y canastillas decoradas para las arras y los detalles de la ceremonia.",
       "También para el día del bautizo."
     ],
-    "ocasiones": ["bodas", "bautizos"]
+    "ocasiones": ["bodas", "bautizos", "nacimientos"]
   },
   {
     "slug": "cesta-mimbre-rosa",
@@ -174,7 +174,7 @@
       "Cesta de mimbre decorada con flor preservada en tonos rosa y cinta.",
       "Para bodas y bautizos, o como regalo que perdura."
     ],
-    "ocasiones": ["bodas", "bautizos", "regalos", "dia-de-la-madre"]
+    "ocasiones": ["bodas", "bautizos", "regalos", "dia-de-la-madre", "nacimientos", "pedida-de-mano", "dia-de-los-abuelos"]
   },
   {
     "slug": "cesta-multicolor",
@@ -188,7 +188,7 @@
       "Composición alegre en cesta, con flor preservada de muchos colores y eucalipto.",
       "Para la mesa, para decorar o para regalar en cualquier fecha."
     ],
-    "ocasiones": ["cumpleanos", "comuniones", "regalos", "dia-de-la-madre", "navidad", "dia-de-la-mujer"],
+    "ocasiones": ["cumpleanos", "comuniones", "regalos", "dia-de-la-madre", "navidad", "dia-de-la-mujer", "regalos-para-profesores", "dia-de-los-abuelos"],
     "destacado": true
   },
   {
@@ -203,7 +203,7 @@
       "Centro en cesta blanca con flor preservada de colores.",
       "Composiciones para la mesa, la iglesia o el photocall."
     ],
-    "ocasiones": ["comuniones", "cumpleanos", "regalos"]
+    "ocasiones": ["comuniones", "cumpleanos", "regalos", "jubilaciones"]
   },
   {
     "slug": "centros-con-velas",
@@ -217,7 +217,7 @@
       "Botellas de cristal con flor preservada en su interior, preparadas para llevar una vela.",
       "Para decorar la mesa o regalar."
     ],
-    "ocasiones": ["regalos", "navidad", "reyes"]
+    "ocasiones": ["regalos", "navidad", "reyes", "pedida-de-mano", "dia-del-padre", "todos-los-santos"]
   },
   {
     "slug": "rosa-en-bote-de-cristal",
@@ -231,7 +231,7 @@
       "Rosa blanca dentro de un bote de cristal, con composición de flor preservada y lazo en la tapa.",
       "Un detalle para regalar que no se marchita."
     ],
-    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "dia-de-la-mujer", "navidad", "reyes"],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "dia-de-la-mujer", "navidad", "reyes", "aniversarios", "graduaciones", "regalos-para-profesores", "dia-de-los-abuelos", "todos-los-santos"],
     "destacado": true
   },
   {
@@ -288,7 +288,7 @@
       "Prendido pequeño en colores vivos, como recuerdo para acompañantes o como detalle.",
       "Precio por unidad."
     ],
-    "ocasiones": ["comuniones", "regalos", "dia-de-la-mujer"]
+    "ocasiones": ["comuniones", "regalos", "dia-de-la-mujer", "graduaciones", "regalos-para-profesores"]
   },
   {
     "slug": "corazon-rosas-rojas",
@@ -302,7 +302,7 @@
       "Corazón de flor preservada con rosas rojas, sobre base de madera.",
       "El regalo romántico que perdura."
     ],
-    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre"],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "aniversarios"],
     "destacado": true
   },
   {
@@ -317,7 +317,7 @@
       "Corazón de flor preservada en rojo y rosa, sobre base de madera.",
       "Un regalo único para el Día de la Madre, San Valentín o un aniversario."
     ],
-    "ocasiones": ["regalos", "san-valentin", "dia-de-la-madre", "reyes"]
+    "ocasiones": ["regalos", "san-valentin", "dia-de-la-madre", "reyes", "aniversarios", "pedida-de-mano"]
   },
   {
     "slug": "aro-eucalipto",
@@ -331,7 +331,7 @@
       "Aro decorativo con eucalipto y flor preservada.",
       "Para ambientar ceremonia, banquete o celebración, o para decorar en casa."
     ],
-    "ocasiones": ["bodas", "bautizos", "regalos", "navidad", "dia-de-la-madre"],
+    "ocasiones": ["bodas", "bautizos", "regalos", "navidad", "dia-de-la-madre", "jubilaciones", "dia-del-padre", "todos-los-santos"],
     "destacado": true
   },
   {
@@ -346,6 +346,6 @@
       "Jaula vintage decorada con flor preservada.",
       "Una pieza decorativa para regalar o para dar un toque especial a un rincón de casa."
     ],
-    "ocasiones": ["regalos", "cumpleanos", "navidad", "reyes"]
+    "ocasiones": ["regalos", "cumpleanos", "navidad", "reyes", "jubilaciones"]
   }
 ]

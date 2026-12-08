@@ -19,7 +19,8 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 |---|---|
 | Cambiar marca, dominio, envío, pasarela, activar indexación | `config.mjs` |
 | Añadir o editar productos | `data/productos.json` |
-| Editar categorías, ocasiones, festividades, talleres y guías | `data/contenido.mjs` |
+| Editar categorías, celebraciones, festividades, talleres y guías | `data/contenido.mjs` |
+| Editar los servicios para negocios y eventos | `data/servicios.mjs` (zona de montaje en `config.mjs → servicios`) |
 | Añadir fotos o cambiar logos | `static/img/fotos/` (WebP), `static/img/marca/` |
 | Cambiar el diseño | `static/css/tienda.css`, `lib/plantillas.mjs` |
 | Cambiar el carrito o el checkout | `static/js/tienda.js` |
@@ -30,7 +31,7 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 | Origen | Contenido |
 |---|---|
 | Web actual, tal cual | Logos, favicons, fotos, paleta y tipografías (Cormorant Garamond + Mulish), portada, páginas de ocasión (`/bodas/`, `/comuniones/`, `/bautizos/`, `/cumpleanos/`, `/regalos/`), `/flores-preservadas/`, `/talleres/` con sus tarifas, `/contacto/`, textos legales y datos del titular |
-| Nuevo, **a validar** | Productos de la tienda (nombres, descripciones y **precios de prueba**), categorías, páginas de festividades, guías, tarifa y margen de envío |
+| Nuevo, **a validar** | Productos de la tienda (nombres, descripciones y **precios de prueba**), categorías, páginas de festividades, guías, tarifa y margen de envío. **Servicios** (`/servicios/…`: escaparates, negocios, eventos, regalos de empresa) y su zona de montaje. **Celebraciones nuevas** (aniversarios, nacimientos, graduaciones, pedida de mano, regalos para profesores, jubilaciones) |
 | No migrado | Testimonios (el código de la web los marca como genéricos, no verificados), calendario de fechas de talleres (desactualizado), Google Analytics y aviso de cookies, crédito de diseño del pie |
 
 Las URL de la web actual se conservan, pero con barra final (`/bodas` → `/bodas/`). Al sustituir la
@@ -50,8 +51,10 @@ decide en qué páginas aparece). `personaliza` (opcional) describe qué debe in
 
 En `data/contenido.mjs`:
 
-- `ocasiones`: páginas de todo el año, con las URL de la web actual. Muestran los productos de la tienda,
-  las tarjetas de «encargos a medida» y la galería.
+- `ocasiones`: celebraciones de todo el año. Las cinco de la web actual conservan su URL y llevan
+  `tipos` (tarjetas de «encargos a medida») y `galeria`. Las nuevas llevan `bloques`, `faqs` y `ver`
+  (enlaces relacionados). Todas muestran los productos que las citan en `ocasiones`, y el generador se
+  detiene si una página se queda sin productos.
 - `festividades`: fechas señaladas, con `regla` `{ tipo: 'fija', mes, dia }` o
   `{ tipo: 'primer-domingo', mes }` (Día de la Madre en España). `{anio}` en título y descripción se
   sustituye por el año de la próxima celebración.
@@ -73,9 +76,42 @@ La cuenta atrás («Faltan N días») la calcula el navegador, de modo que la sa
 cambia cuando cambia una campaña (al cerrarse el plazo de pedido de una festividad o al pasar su fecha).
 
 **Paso manual pendiente de automatizar:** hay que ejecutar `node tienda-src/build.mjs` y publicar tras
-cada cambio de campaña (unas 12 veces al año); si no, la portada y los títulos se quedan en la campaña
+cada cambio de campaña (unas 18 veces al año); si no, la portada y los títulos se quedan en la campaña
 anterior. Se puede automatizar con una tarea programada diaria (GitHub Actions o el CI del alojamiento
 definitivo) que ejecute el generador y publique solo si la salida cambia.
+
+## Servicios
+
+`data/servicios.mjs` genera `/servicios/` y una página por servicio. Cada una lleva: qué incluye, tarjetas
+por sector o motivo, bloques de texto, pasos, preguntas frecuentes, piezas relacionadas de la tienda y
+datos estructurados `Service` + `FAQPage`. `campanas: true` añade el calendario de fechas señaladas
+(se usa en escaparates).
+
+No hay precios, clientes ni casos publicados porque no hay datos reales. Lo que más valor añadiría a
+estas páginas son **fotos de proyectos reales** (escaparates, locales, eventos): hoy se ilustran con
+piezas de la tienda, descritas como tales en el `alt`.
+
+## Directrices de Google que sigue el sitio
+
+Criterios aplicados al generar páginas (Google Search Essentials y políticas de spam):
+
+- **Una página por intención, no por variante.** No se generan páginas por ciudad o barrio
+  («escaparates en Móstoles», «en Leganés»…): serían páginas puerta. La zona se indica dentro de cada
+  servicio.
+- **Contenido propio en cada página.** Cada festividad, celebración y servicio tiene texto y selección
+  de productos distintos. Una fecha que no encaje con el catálogo no se publica.
+- **Se dice lo que el producto no hace.** Interior, sin sol directo ni humedad; no apto para cementerio
+  al aire libre, terrazas o cocinas. Evita promesas que generen devoluciones y reseñas negativas.
+- **Sin datos inventados.** Ni reseñas, ni valoraciones, ni clientes, ni «años de experiencia», ni
+  precios de servicios. Los datos estructurados solo describen lo que se ve en la página.
+- **Los precios de prueba no se indexan.** El generador se niega a compilar con `indexable: true` y
+  `datosDePrueba: true` a la vez.
+- **Migas visibles = `BreadcrumbList`.** Salen de la misma lista en todas las páginas.
+- **Títulos ≤ 65 caracteres y descripciones ≤ 165**, únicos, y un solo H1 por página.
+- **Carrito, confirmación y legales** llevan `noindex` y no entran en el sitemap.
+
+Pendiente de decidir antes de publicar: `availability` de los productos (`InStock` hoy; si todo se hace
+por encargo, valorar `MadeToOrder`) y los plazos de envío reales para los datos de comerciante.
 
 ## Pasarela de pago
 
@@ -114,6 +150,9 @@ de Stripe, solo con tests unitarios.
 ## Antes de abrir la tienda
 
 - [ ] Precios reales en `data/productos.json` y revisión de nombres y descripciones con Cristina.
+- [ ] Validar con Cristina qué servicios de `data/servicios.mjs` presta, la zona de montaje
+      (`config.mjs → servicios`) y las celebraciones nuevas; borrar lo que no ofrezca.
+- [ ] Sustituir las fotos de las páginas de servicios por fotos de proyectos reales.
 - [ ] Tarifa y plazos de envío reales en `config.mjs → envio`; después `datosDePrueba: false`.
 - [ ] Revisar con un asesor los textos legales para venta online: condiciones de venta, desistimiento,
       privacidad (pedidos y pagos) y cookies. Hoy son los de la web actual, marcados como pendientes.

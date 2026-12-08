@@ -21,6 +21,7 @@ export const iconos = {
   sol: trazo('<path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8"/><circle cx="12" cy="12" r="3.5"/>'),
   estrella: trazo('<path d="M12 3l2.09 4.26L18.8 8l-3.4 3.32.8 4.68L12 13.77 7.8 16l.8-4.68L5.2 8l4.71-.74L12 3z"/>'),
   camion: trazo('<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'),
+  flecha: trazo('<polyline points="6 9 12 15 18 9"/>'),
   instagram: trazo('<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>'),
   whatsapp: relleno('M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.967-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.626.712.226 1.36.194 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884'),
 };
@@ -64,7 +65,15 @@ ${demo ? `<div class="demo-aviso" role="note">Tienda en preparación · ${cfg.da
     <a href="${url('/')}" class="logo" aria-label="${esc(cfg.nombreCompleto)} - Inicio">${logo('logo')}</a>
     <nav class="nav" id="nav-principal" aria-label="Principal">
       <ul class="nav-list">
-        ${nav.map((n) => `<li><a href="${url(n.href)}">${esc(n.texto)}</a></li>`).join('\n        ')}
+        ${nav
+          .map((n) =>
+            n.sub
+              ? `<li class="nav-item--sub"><a href="${url(n.href)}">${esc(n.texto)}</a><button class="nav-sub-toggle" type="button" aria-expanded="false" aria-label="Mostrar ${esc(n.texto)}">${iconos.flecha}</button><ul class="nav-sub">${n.sub
+                  .map((x) => `<li><a href="${url(x.href)}">${esc(x.texto)}</a></li>`)
+                  .join('')}</ul></li>`
+              : `<li><a href="${url(n.href)}">${esc(n.texto)}</a></li>`,
+          )
+          .join('\n        ')}
       </ul>
     </nav>
     <a class="carrito-link" href="${url('/carrito/')}">${iconos.carrito} <span class="carrito-link__txt">Carrito</span> <span class="carrito-num" data-carrito-num aria-label="artículos en el carrito">0</span></a>
@@ -80,7 +89,7 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
     <div class="footer__grid">
       <div>
         <span class="footer__logo">${logo('logo-footer')}</span>
-        <p class="footer__intro">Arte floral con flor preservada, hecho a mano. Diseños a medida para bodas, celebraciones y regalos. Envíos a toda España.</p>
+        <p class="footer__intro">Arte floral con flor preservada, hecho a mano. Diseños a medida para bodas, celebraciones, regalos y negocios. Envíos a toda España.</p>
         <ul class="footer__contacto">
           <li><a href="${tel}">${iconos.telefono} ${esc(c.telefono)}</a></li>
           <li><a href="mailto:${esc(c.email)}">${iconos.correo} ${esc(c.email)}</a></li>
@@ -108,7 +117,12 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
 <div class="toast" data-toast role="status" aria-live="polite" hidden></div>`;
   }
 
+  // cabPagina() se evalúa al montar el contenido, justo antes de pagina(): así las migas visibles
+  // y el BreadcrumbList de datos estructurados salen siempre de la misma lista.
+  let migasPendientes = null;
+
   function migasHtml(migas) {
+    migasPendientes = migas && migas.length ? migas : null;
     if (!migas || !migas.length) return '';
     const items = [{ texto: 'Inicio', href: '/' }, ...migas];
     return `<nav class="breadcrumbs contenedor" aria-label="Migas de pan"><ol>${items
@@ -141,7 +155,8 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
   function pagina(o) {
     const titulo = o.tituloCompleto ? o.titulo : `${o.titulo} | ${cfg.marca}`;
     const ld = [...(o.jsonld || [])];
-    if (o.migas && o.migas.length) ld.push(migasLd(o.migas, o.ruta));
+    if (migasPendientes) ld.push(migasLd(migasPendientes, o.ruta));
+    migasPendientes = null;
     const noindex = o.noindex || !cfg.indexable;
     const publico = {
       base: cfg.base,
@@ -272,5 +287,5 @@ ${migasHtml(migas)}`;
     itemListElement: productos.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(p.ruta), name: p.nombre })),
   });
 
-  return { pagina, cabPagina, foto, tarjeta, rejilla, tipos, galeria, ctaContacto, precioHtml, faqsHtml, faqsLd, listaLd, wa, tel, externo };
+  return { pagina, cabPagina, migasHtml, foto, tarjeta, rejilla, tipos, galeria, ctaContacto, precioHtml, faqsHtml, faqsLd, listaLd, wa, tel, externo };
 }

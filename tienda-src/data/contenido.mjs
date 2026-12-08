@@ -151,7 +151,7 @@ export const ocasiones = [
     galeria: {
       h2: 'Números, letras y centros',
       fotos: [
-        { foto: 'numero-floral.webp', alt: 'Número floral personalizado', pie: 'Número' },
+        { foto: 'numero-floral.webp', alt: 'Pieza floral personalizada con el nombre sobre base de madera', pie: 'Con nombre' },
         { foto: 'letra-s-iluminada.webp', alt: 'Letra S iluminada', pie: 'Letra iluminada' },
         { foto: 'jaula-vintage-flor-preservada.webp', alt: 'Jaula vintage con flores', pie: 'Pieza decorativa' },
         { foto: 'centros-velas-botellas.webp', alt: 'Centros con velas', pie: 'Centro con velas' },
@@ -186,6 +186,188 @@ export const ocasiones = [
         { foto: 'jaula-vintage-flor-preservada.webp', alt: 'Jaula vintage decorada con flor preservada', pie: 'Jaula vintage' },
       ],
     },
+  },
+  // ---- Celebraciones nuevas (textos nuevos, no proceden de la web actual): validar antes de publicar. ----
+  {
+    slug: 'aniversarios',
+    nombre: 'Aniversarios',
+    titulo: 'Flores preservadas para aniversarios de boda',
+    h1: 'Flores preservadas para aniversarios',
+    descripcion: 'Regalos de aniversario con flor preservada: números florales para bodas de plata y de oro, corazones con rosas y ramos que duran años. Hechos a mano y a medida.',
+    intro: 'Un aniversario celebra lo que dura. Números florales para las bodas de plata y de oro, corazones con rosas y ramos de flor preservada que no se marchitan.',
+    tarjeta: { foto: 'corazon-flor-preservada-rojo.webp', alt: 'Corazón de flor preservada en rojo y rosa', texto: 'Bodas de plata y de oro, aniversarios de pareja.' },
+    bloques: [
+      {
+        h2: 'Bodas de plata, de oro y aniversarios redondos',
+        p: [
+          'El número floral iluminado se hace con la cifra que indiques: 25 para las bodas de plata, 50 para las de oro o los años que cumpláis.',
+          'Sirve de decoración durante la celebración y después se queda en casa como recuerdo.',
+        ],
+      },
+      {
+        h2: 'Aniversario de pareja',
+        p: [
+          'Los corazones de flor preservada con rosas son la pieza más pedida para regalar en pareja. Como detalle, la rosa blanca en bote de cristal; y si prefieres un ramo, el ramo preservado multicolor.',
+        ],
+      },
+      {
+        h2: 'Un ramo inspirado en el de vuestra boda',
+        p: ['Si te gustaría regalar un ramo inspirado en el de vuestra boda, envíame una foto y te digo qué se puede hacer con flor preservada.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Qué números se pueden encargar?', a: 'Cualquier cifra: el número se hace por encargo con la que indiques en el carrito.' },
+      { q: '¿Se pueden elegir los colores?', a: 'Sí. Las piezas se pueden encargar a medida en colores y tamaño.' },
+      { q: '¿Cuánto dura la flor preservada?', a: 'Se mantiene bonita durante años en interior, lejos del sol directo y de la humedad, y sin regarla nunca.' },
+    ],
+    ver: [{ texto: 'Cumpleaños', href: '/cumpleanos/' }, { texto: 'San Valentín', href: '/san-valentin/' }, { texto: 'Bodas', href: '/bodas/' }],
+  },
+  {
+    slug: 'nacimientos',
+    nombre: 'Nacimientos',
+    titulo: 'Flores preservadas para nacimientos y bebés',
+    h1: 'Flores preservadas para celebrar un nacimiento',
+    descripcion: 'Regalos de nacimiento con flor preservada: la inicial del bebé en flor, cestas y detalles que no necesitan agua ni jarrón. Hechos a mano y personalizados.',
+    intro: 'La inicial del bebé en flor preservada, cestas y detalles para dar la enhorabuena. No necesitan agua ni jarrón y se quedan en su habitación como recuerdo.',
+    tarjeta: { foto: 'letra-d-iluminada.webp', alt: 'Letra D floral iluminada de flor preservada', texto: 'La inicial del bebé y detalles para dar la enhorabuena.' },
+    bloques: [
+      {
+        h2: 'La inicial del bebé',
+        p: ['La letra floral se hace por encargo con la inicial o el nombre que indiques, con o sin luces. Es el regalo de nacimiento más personal de la tienda.'],
+      },
+      {
+        h2: 'Un regalo que no da trabajo',
+        p: [
+          'Un ramo fresco obliga a buscar un jarrón y a cambiar el agua justo en los días con menos tiempo. La flor preservada se coloca sobre un mueble y no pide nada más.',
+          'Si la visita es en el hospital, pregunta antes si el centro admite flores en la habitación.',
+        ],
+      },
+      {
+        h2: 'En la habitación del bebé',
+        p: ['Colócala fuera del alcance del bebé y de los niños pequeños: es una pieza decorativa delicada, no un juguete.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Se puede personalizar con el nombre?', a: 'Sí. Las letras florales se hacen con la inicial o el nombre que indiques en el carrito.' },
+      { q: '¿Sirve también como regalo de bautizo?', a: 'Sí. Los detalles de bautizo tienen además su propia página, con canastillas y prendidos.' },
+      { q: '¿Necesita algún cuidado?', a: 'No hay que regarla. Solo evitar el sol directo y la humedad, y retirar el polvo con un plumero o aire frío.' },
+    ],
+    ver: [{ texto: 'Bautizos', href: '/bautizos/' }, { texto: 'Letras y números', href: '/letras-y-numeros-florales/' }],
+  },
+  {
+    slug: 'graduaciones',
+    nombre: 'Graduaciones',
+    titulo: 'Ramos de graduación de flor preservada',
+    h1: 'Flores preservadas para graduaciones',
+    descripcion: 'Ramos de graduación y detalles de flor preservada que se conservan como recuerdo del día. Hechos a mano y a medida, en los colores que elijas.',
+    intro: 'El ramo de graduación que no hay que tirar a la semana: flor preservada para guardar el recuerdo del día junto a la orla.',
+    tarjeta: { foto: 'ramo-multicolor.webp', alt: 'Ramo multicolor de flor preservada', texto: 'Ramos y detalles para guardar con la orla.' },
+    bloques: [
+      {
+        h2: 'El ramo de graduación',
+        p: [
+          'El ramo preservado multicolor y el ramo pequeño son los que mejor encajan. A medida, se pueden preparar en los colores de la beca o de la facultad.',
+        ],
+      },
+      {
+        h2: 'Aguanta la ceremonia y las fotos',
+        p: ['No necesita agua, así que aguanta el acto, las fotos y la celebración sin estropearse. Solo hay que protegerlo de la lluvia.'],
+      },
+      {
+        h2: 'Un detalle para acompañar',
+        p: ['Si prefieres algo más pequeño, el prendido colorido o la rosa blanca en bote de cristal.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Con cuánta antelación hay que pedirlo?', a: 'Entre mayo y julio se concentran graduaciones, comuniones y bodas: cuanto antes lo encargues, mejor. Como no se marchita, puedes tenerlo en casa semanas antes.' },
+      { q: '¿Se puede hacer en los colores de la beca?', a: 'Sí. Los ramos se pueden encargar a medida en color y tamaño.' },
+    ],
+    ver: [{ texto: 'Ramos', href: '/ramos-preservados/' }, { texto: 'Regalos para profesores', href: '/regalos-para-profesores/' }],
+  },
+  {
+    slug: 'pedida-de-mano',
+    nombre: 'Pedida de mano',
+    titulo: 'Flores preservadas para la pedida de mano',
+    h1: 'Flores preservadas para la pedida de mano',
+    descripcion: 'Ramo y detalles de flor preservada para la pedida de mano: un regalo para la novia o para la anfitriona que se conserva como recuerdo. Hecho a mano y a medida.',
+    intro: 'El ramo para la novia o el detalle para la anfitriona, en flor preservada: el primer recuerdo de la boda que se conserva.',
+    tarjeta: { foto: 'ramo-novia-rosa-cinta.webp', alt: 'Ramo de flor preservada en tonos rosa con cinta', texto: 'El ramo para la novia o el detalle para la anfitriona.' },
+    bloques: [
+      {
+        h2: 'Qué flores llevar a una pedida',
+        p: [
+          'En una pedida es habitual llevar flores a la novia o a la anfitriona. Con flor preservada, el detalle no dura una semana: se queda como recuerdo del día.',
+          'Las piezas que mejor encajan son el ramo preservado, la cesta de mimbre en tonos rosa y, para la mesa, los centros con velas.',
+        ],
+      },
+      {
+        h2: 'A juego con la boda',
+        p: ['Si el ramo de novia también va a ser de flor preservada, la pedida es un buen momento para empezar a hablar de colores y estilo.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Se puede hacer a juego con el futuro ramo de novia?', a: 'Sí. Cuéntame qué colores tenéis pensados para la boda y lo preparo a medida.' },
+      { q: '¿Hay que ponerlo en agua?', a: 'No. La flor preservada nunca se riega: el agua estropea la conservación.' },
+    ],
+    ver: [{ texto: 'Bodas', href: '/bodas/' }, { texto: 'Ramos', href: '/ramos-preservados/' }],
+  },
+  {
+    slug: 'regalos-para-profesores',
+    nombre: 'Regalos para profesores',
+    titulo: 'Regalos para profesores de flor preservada',
+    h1: 'Regalos para profesores con flor preservada',
+    descripcion: 'Regalos de fin de curso para profesores con flor preservada: detalles hechos a mano que no se marchitan en vacaciones. Presupuesto para varias unidades.',
+    intro: 'Un detalle de fin de curso que no se marchita durante las vacaciones. Para regalar de parte de una familia o de toda la clase.',
+    tarjeta: { foto: 'centros-velas.webp', alt: 'Botes de cristal con una rosa blanca y flor preservada', texto: 'Detalles de fin de curso, de una familia o de toda la clase.' },
+    bloques: [
+      {
+        h2: 'Detalle individual o regalo de toda la clase',
+        p: [
+          'Como detalle de una familia, la rosa blanca en bote de cristal o el prendido colorido.',
+          'Como regalo conjunto de la clase, una cesta de flor preservada o una letra floral con la inicial del profesor o la profesora.',
+        ],
+      },
+      {
+        h2: 'Varios profesores',
+        p: ['Si hay que regalar a tutores, especialistas y personal del comedor, escríbeme con el número de unidades y la fecha y preparo un presupuesto.'],
+      },
+      {
+        h2: 'El final de curso llega con calor',
+        p: ['Un ramo fresco regalado el último día pasa mal el verano. La flor preservada no necesita agua: solo hay que evitar el sol directo.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Se pueden encargar varias unidades iguales?', a: 'Sí. Escríbeme con el número de unidades y la fecha y te preparo un presupuesto a medida.' },
+      { q: '¿Cuándo hay que pedirlo?', a: 'El final de curso cambia según la comunidad autónoma y el centro. Como no se marchita, se puede comprar con semanas de antelación.' },
+    ],
+    ver: [{ texto: 'Graduaciones', href: '/graduaciones/' }, { texto: 'Regalos', href: '/regalos/' }],
+  },
+  {
+    slug: 'jubilaciones',
+    nombre: 'Jubilaciones',
+    titulo: 'Regalos de jubilación con flor preservada',
+    h1: 'Regalos de jubilación con flor preservada',
+    descripcion: 'Regalos de jubilación con flor preservada hecha a mano: cestas, piezas decorativas y números personalizados para despedir a un compañero o celebrar una nueva etapa.',
+    intro: 'Para despedir a una compañera o celebrar el comienzo de una etapa: una pieza hecha a mano que se lleva a casa y se queda.',
+    tarjeta: { foto: 'jaula-vintage-flor-preservada.webp', alt: 'Jaula vintage decorada con flor preservada', texto: 'El regalo de los compañeros para una nueva etapa.' },
+    bloques: [
+      {
+        h2: 'El regalo de los compañeros',
+        p: [
+          'Para un regalo conjunto, la cesta blanca con flores, la jaula vintage o el aro de eucalipto: piezas decorativas que caben en cualquier casa.',
+          'Para personalizarlo, un número floral con los años trabajados o una letra con su inicial.',
+        ],
+      },
+      {
+        h2: 'Si lo organiza la empresa',
+        p: ['Para varias jubilaciones a lo largo del año o un detalle en un evento de despedida, consulta la página de regalos de empresa.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Se puede personalizar?', a: 'Sí. Los números y las letras se hacen con la cifra o la inicial que indiques, y el resto de piezas se pueden encargar a medida en colores y tamaño.' },
+      { q: '¿Necesita cuidados?', a: 'No necesita agua ni luz especial. Solo hay que evitar el sol directo y la humedad.' },
+    ],
+    ver: [{ texto: 'Regalos de empresa', href: '/servicios/regalos-de-empresa/' }, { texto: 'Regalos', href: '/regalos/' }],
   },
 ];
 
@@ -360,6 +542,94 @@ export const festividades = [
       { q: '¿La flor preservada necesita algún cuidado?', a: 'Casi ninguno: no regarla, no exponerla al sol directo y mantenerla lejos de la humedad. El polvo se retira con un plumero o aire frío, sin frotar.' },
     ],
   },
+  {
+    slug: 'dia-del-padre',
+    nombre: 'Día del Padre',
+    regla: { tipo: 'fija', mes: 3, dia: 19 },
+    titulo: 'Día del Padre {anio}: regalos de flor preservada',
+    h1: 'Regalos para el Día del Padre con flor preservada',
+    descripcion: 'Día del Padre {anio}, 19 de marzo: piezas de flor preservada hechas a mano, como el aro de eucalipto o una letra con su inicial. Sin riego ni cuidados.',
+    gancho: 'Verde, sobrio y sin riego: flor preservada para el 19 de marzo.',
+    intro: [
+      'En España el Día del Padre se celebra el 19 de marzo, día de San José. No es la fecha más floral del calendario, y por eso una pieza de flor preservada es un regalo distinto: decora su casa o su despacho y no le da trabajo.',
+    ],
+    bloques: [
+      {
+        h2: 'Qué regalar el Día del Padre',
+        p: [
+          'Las piezas con más verde que flor son las que mejor encajan: el aro de eucalipto preservado, para colgar en casa o en el despacho, y los centros con velas para la mesa.',
+          'Para un regalo personalizado, una letra floral con su inicial, o un número floral si coincide con un cumpleaños redondo. Los colores se eligen a medida.',
+        ],
+      },
+      {
+        h2: 'Para quien no quiere cuidar plantas',
+        p: ['La flor preservada no se riega ni necesita luz especial: solo hay que mantenerla lejos del sol directo y de la humedad.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Qué día es el Día del Padre en España?', a: 'El 19 de marzo, festividad de San José. Según el año y la comunidad autónoma puede ser festivo o laborable.' },
+      { q: '¿Se pueden pedir las piezas en otros colores?', a: 'Sí. Las piezas se pueden encargar a medida en colores y tamaño: cuéntame tu idea.' },
+    ],
+  },
+  {
+    slug: 'dia-de-los-abuelos',
+    nombre: 'Día de los Abuelos',
+    regla: { tipo: 'fija', mes: 7, dia: 26 },
+    titulo: 'Día de los Abuelos {anio}: flores preservadas',
+    h1: 'Flores preservadas para el Día de los Abuelos',
+    descripcion: 'Día de los Abuelos {anio}, 26 de julio: regalos de flor preservada hechos a mano que no necesitan riego ni cuidados. Cestas, detalles y letras con su inicial.',
+    gancho: 'Flores para los abuelos que no hay que regar ni cambiar de agua.',
+    intro: [
+      'El 26 de julio, festividad de San Joaquín y Santa Ana, se celebra en España el Día de los Abuelos. Cae en pleno verano, cuando un ramo fresco dura menos por el calor. La flor preservada no necesita agua y se mantiene igual todo el verano en interior.',
+    ],
+    bloques: [
+      {
+        h2: 'Ideas de regalo para los abuelos',
+        p: [
+          'Para decorar el salón, una cesta de mimbre en tonos rosa o la cesta multicolor. Como detalle, la rosa blanca en bote de cristal.',
+          'Para un regalo de parte de los nietos, una letra floral con la inicial de la abuela o del abuelo.',
+        ],
+      },
+      {
+        h2: 'Un regalo sin tareas',
+        p: ['No hay que cambiar el agua, podar ni recordar el riego. Solo colocarla lejos del sol directo y de la humedad.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Cuándo es el Día de los Abuelos?', a: 'El 26 de julio. La fecha límite de pedido de este año aparece al principio de esta página.' },
+      { q: '¿Necesita algún cuidado?', a: 'No necesita agua ni luz especial. El polvo se retira con un plumero o aire frío, sin frotar.' },
+    ],
+  },
+  {
+    slug: 'todos-los-santos',
+    nombre: 'Todos los Santos',
+    regla: { tipo: 'fija', mes: 11, dia: 1 },
+    titulo: 'Flores preservadas para Todos los Santos {anio}',
+    h1: 'Flores preservadas para Todos los Santos',
+    descripcion: 'Todos los Santos {anio}, 1 de noviembre: cuándo sirven las flores preservadas para recordar a un ser querido y cuándo no. Piezas de interior hechas a mano.',
+    gancho: 'Para recordar en casa o en un espacio interior, sin agua ni mantenimiento.',
+    intro: [
+      'El 1 de noviembre es tradición llevar flores a quienes ya no están. Antes de elegir flor preservada para esta fecha conviene saber una cosa: es una flor para interior.',
+      'En una lápida o un nicho al aire libre, la lluvia, el rocío y el sol la estropean en poco tiempo. Para el cementerio, la flor fresca o la artificial de exterior son mejor opción. La flor preservada tiene sentido en casa y en espacios interiores y resguardados.',
+    ],
+    bloques: [
+      {
+        h2: 'Dónde sí funciona',
+        p: [
+          'En casa, junto a una fotografía o en un rincón de recuerdo: una pieza que permanece todo el año.',
+          'En columbarios y nichos interiores o protegidos de la lluvia y del sol, si el recinto lo permite.',
+        ],
+      },
+      {
+        h2: 'Piezas sobrias',
+        p: ['La rosa blanca en bote de cristal, los centros con velas y el aro de eucalipto son las piezas más sobrias de la tienda. Una composición solo en blanco y verde se prepara a medida.'],
+      },
+    ],
+    faqs: [
+      { q: '¿Sirven las flores preservadas para el cementerio?', a: 'Solo si el lugar está a cubierto. En exterior, la lluvia, la humedad y el sol las estropean: para una lápida al aire libre es mejor la flor fresca o la artificial de exterior.' },
+      { q: '¿Cuánto duran en interior?', a: 'Se mantienen bonitas durante años, lejos del sol directo y de la humedad, y sin regarlas nunca.' },
+    ],
+  },
 ];
 
 // Textos y tarifas de comprarflorespreservadas.com/talleres.
@@ -442,7 +712,7 @@ export const guias = [
   },
   {
     slug: 'cuidados-flores-preservadas',
-    titulo: 'Cuánto duran las flores preservadas y cómo cuidarlas',
+    titulo: 'Flores preservadas: cuánto duran y cómo cuidarlas',
     descripcion: 'Cuánto dura la flor preservada y qué cuidados necesita: agua, luz, humedad y limpieza.',
     resumen: 'Duración y los cuatro cuidados que marcan la diferencia.',
     cuerpo: `
@@ -462,7 +732,7 @@ export const guias = [
   },
   {
     slug: 'flores-preservadas-secas-o-artificiales',
-    titulo: 'Flores preservadas, secas o artificiales: diferencias',
+    titulo: 'Flores preservadas, secas o artificiales',
     descripcion: 'Diferencias entre flores preservadas, flores secas y flores artificiales: origen, aspecto, tacto y cuidados, para saber cuál elegir.',
     resumen: 'Tres opciones que duran más que la flor fresca, comparadas.',
     cuerpo: `

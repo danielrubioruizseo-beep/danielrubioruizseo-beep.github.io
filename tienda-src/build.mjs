@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import cfg from './config.mjs';
 import { categorias, ocasiones, festividades, talleres, guias } from './data/contenido.mjs';
+import { servicios, serviciosHub } from './data/servicios.mjs';
 import { leerFotos } from './lib/imagenes.mjs';
 import * as F from './lib/fechas.mjs';
 import { crearPlantillas, esc, iconos } from './lib/plantillas.mjs';
@@ -40,7 +41,8 @@ const productos = JSON.parse(fs.readFileSync(path.join(AQUI, 'data/productos.jso
   categoriaNombre: catPorSlug[p.categoria]?.nombre,
 }));
 
-const ocas = ocasiones.map((o) => ({ ...o, ruta: `/${o.slug}/` }));
+// Las ocasiones con galería son las de la web actual; el resto son celebraciones nuevas.
+const ocas = ocasiones.map((o) => ({ ...o, ruta: `/${o.slug}/`, principal: Boolean(o.galeria) }));
 const fest = festividades
   .map((f) => {
     const fecha = F.proxima(f.regla, hoy);
@@ -53,6 +55,17 @@ const destinos = [...ocas, ...fest];
 const destinoPorSlug = porSlug(destinos);
 
 const rellenar = (texto, f) => texto.replaceAll('{anio}', f.anio ?? '').replace(/\s+/g, ' ').trim();
+
+// Servicios: {zona} → zona de montaje de config.mjs, en todos los textos.
+const conZona = (v) =>
+  typeof v === 'string'
+    ? v.replaceAll('{zona}', cfg.servicios.zona)
+    : Array.isArray(v)
+      ? v.map(conZona)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conZona(x)]))
+        : v;
+const servs = servicios.map((s) => ({ ...conZona(s), ruta: `/servicios/${s.slug}/` }));
 
 validar();
 
@@ -71,8 +84,16 @@ function validar() {
     if (!fotos[p.foto]) throw new Error(`Falta la foto «${p.foto}» de ${p.slug} en static/img/fotos`);
     for (const o of p.ocasiones) if (!destinoPorSlug[o]) throw new Error(`Ocasión desconocida «${o}» en ${p.slug}`);
   }
-  const rutas = [...categorias, ...destinos].map((x) => x.slug);
-  if (new Set(rutas).size !== rutas.length) throw new Error('Hay slugs repetidos entre categorías, ocasiones y festividades');
+  const reservadas = ['catalogo', 'producto', 'servicios', 'celebraciones', 'calendario-de-regalos', 'flores-preservadas', 'guia', 'talleres', 'carrito', 'pedido', 'contacto', 'legal', 'envios-y-devoluciones'];
+  const rutas = [...categorias, ...destinos].map((x) => x.slug).concat(reservadas);
+  if (new Set(rutas).size !== rutas.length) throw new Error('Hay slugs repetidos entre categorías, ocasiones, festividades y rutas reservadas');
+  for (const d of destinos) if (!productos.some((p) => p.ocasiones.includes(d.slug))) throw new Error(`«${d.slug}» no tiene ningún producto asignado`);
+  for (const s of servs) {
+    if (!fotos[s.foto]) throw new Error(`Falta la foto «${s.foto}» del servicio ${s.slug}`);
+    for (const id of s.productos) if (!slugs.has(id)) throw new Error(`Producto desconocido «${id}» en el servicio ${s.slug}`);
+  }
+  // Los precios de prueba no pueden llegar a Google (resultados enriquecidos con datos falsos).
+  if (cfg.indexable && cfg.datosDePrueba) throw new Error('config.mjs: no se puede publicar con indexable = true y datosDePrueba = true');
 }
 
 // La cuenta atrás («Faltan N días») la escribe el navegador (tienda.js), no este script:
@@ -87,23 +108,26 @@ const version = crypto
   .digest('hex')
   .slice(0, 8);
 
+const enlace = (x) => ({ texto: x.nombre, href: x.ruta });
 const nav = [
-  { texto: 'Tienda', href: '/catalogo/' },
-  ...ocas.map((o) => ({ texto: o.nombre, href: o.ruta })),
-  { texto: 'Flor preservada', href: '/flores-preservadas/' },
+  { texto: 'Tienda', href: '/catalogo/', sub: categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` })) },
+  { texto: 'Celebraciones', href: '/celebraciones/', sub: ocas.map(enlace) },
+  { texto: 'Fechas señaladas', href: '/calendario-de-regalos/', sub: fest.map(enlace) },
+  { texto: 'Servicios', href: '/servicios/', sub: servs.map(enlace) },
   { texto: 'Talleres', href: '/talleres/' },
+  { texto: 'Flor preservada', href: '/flores-preservadas/' },
 ];
 
 const pie = [
-  { titulo: 'Tienda', enlaces: [{ texto: 'Todo el catálogo', href: '/catalogo/' }, ...categorias.map((c) => ({ texto: c.nombre, href: `/${c.slug}/` }))] },
-  { titulo: 'Ocasiones', enlaces: ocas.map((o) => ({ texto: o.nombre, href: o.ruta })) },
-  { titulo: 'Fechas para regalar', enlaces: [{ texto: 'Calendario de regalos', href: '/calendario-de-regalos/' }, ...fest.map((f) => ({ texto: f.nombre, href: f.ruta }))] },
+  { titulo: 'Tienda', enlaces: [{ texto: 'Todo el catálogo', href: '/catalogo/' }, ...categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` }))] },
+  { titulo: 'Celebraciones', enlaces: ocas.map(enlace) },
+  { titulo: 'Fechas señaladas', enlaces: [{ texto: 'Calendario de regalos', href: '/calendario-de-regalos/' }, ...fest.map(enlace)] },
+  { titulo: 'Servicios', enlaces: [...servs.map(enlace), { texto: 'Talleres', href: '/talleres/' }] },
   {
     titulo: 'Información',
     enlaces: [
       { texto: 'Flor preservada', href: '/flores-preservadas/' },
       { texto: 'Guía de cuidados', href: '/guia/' },
-      { texto: 'Talleres', href: '/talleres/' },
       { texto: 'Envíos y devoluciones', href: '/envios-y-devoluciones/' },
       { texto: 'Contacto', href: '/contacto/' },
     ],
@@ -142,6 +166,23 @@ const pildoras = (lista) => `<ul class="pildoras">${lista.map((f) => `<li><a hre
 const cabSeccion = (sobre, h2, lead = '') =>
   `<div class="seccion__head"><span class="seccion__eyebrow">${esc(sobre)}</span><h2 class="h2-decorado"><span>${esc(h2)}</span></h2>${lead ? `<p class="seccion__lead">${esc(lead)}</p>` : ''}</div>`;
 const listaCheck = (items) => `<ul class="lista-check">${items.map(([t, d]) => `<li><strong>${esc(t)}:</strong> ${esc(d)}</li>`).join('')}</ul>`;
+
+/** Tarjetas de texto; con href son enlaces. */
+const tarjetasTexto = (lista, { sobre = '', cols = 3, h = 'h3' } = {}) =>
+  `<div class="fechas${cols === 3 ? ' fechas--3' : ''}">${lista
+    .map((x) => {
+      const dentro = `${sobre || x.sobre ? `<span class="fecha-dia">${esc(x.sobre || sobre)}</span>` : ''}<${h}>${esc(x.h3)}</${h}><span class="fecha-limite">${esc(x.p)}</span>`;
+      return x.href ? `<a class="fecha-tarjeta" href="${url(x.href)}">${dentro}</a>` : `<div class="fecha-tarjeta fecha-tarjeta--fija">${dentro}</div>`;
+    })
+    .join('\n')}</div>`;
+/** Tarjetas con foto de fondo (las de «ocasión» de la web actual). */
+const tarjetasFoto = (lista, clase = '') =>
+  `<div class="ocasiones${clase ? ` ${clase}` : ''}">${lista
+    .map((o) => `<a href="${url(o.href)}" class="ocasion-card">${T.foto(o.foto, o.alt)}<span class="ocasion-card__overlay"><h3>${esc(o.h3)}</h3><p>${esc(o.p)}</p><span class="ocasion-card__more">${esc(o.mas)} →</span></span></a>`)
+    .join('\n')}</div>`;
+const tarjetaOcasion = (o) => ({ href: o.ruta, foto: o.tarjeta.foto, alt: o.tarjeta.alt, h3: o.nombre, p: o.tarjeta.texto, mas: `Ver ${o.nombre.toLowerCase()}` });
+const tarjetaServicio = (s) => ({ href: s.ruta, foto: s.foto, alt: s.alt, h3: s.nombre, p: s.tarjeta, mas: 'Ver servicio' });
+const bloquesHtml = (bloques) => bloques.map((b) => `<h2>${esc(b.h2)}</h2>\n    ${b.p.map((p) => `<p>${esc(p)}</p>`).join('\n    ')}`).join('\n    ');
 
 const VENTAJAS = [
   ['Larga duración', 'se mantiene bonita durante años en interior.'],
@@ -189,14 +230,14 @@ const negocioLd = {
     ['camion', 'Envíos a toda España', 'Te llevamos tu arreglo de flor preservada a casa, esté donde esté.'],
   ];
   const tarjetasOcasion = [
-    ...ocas.map((o) => ({ href: o.ruta, foto: o.tarjeta.foto, alt: o.tarjeta.alt, h3: o.nombre, p: o.tarjeta.texto, mas: `Ver ${o.nombre.toLowerCase()}` })),
+    ...ocas.filter((o) => o.principal).map(tarjetaOcasion),
     { href: '/talleres/', foto: 'eucalipto-preservado.webp', alt: 'Eucalipto preservado para taller de arte floral', h3: 'Talleres', p: 'Aprende a crear tu propia composición.', mas: 'Ver talleres' },
   ];
   emitir({
     ruta: '/',
     titulo: `Flores preservadas y arte floral | ${cfg.marca}`,
     tituloCompleto: true,
-    descripcion: 'Arte floral con flor preservada hecho a mano: ramos de novia, arreglos para bodas y celebraciones, regalos y talleres. Compra online o pide tu diseño a medida.',
+    descripcion: 'Arte floral con flor preservada hecho a mano: ramos de novia, celebraciones, regalos, decoración de negocios y talleres. Compra online o pide tu diseño a medida.',
     jsonld: [negocioLd, { '@context': 'https://schema.org', '@type': 'WebSite', name: cfg.nombreCompleto, url: abs('/'), inLanguage: cfg.idioma }, T.faqsLd(faqs)],
     contenido: `
 <section class="hero">
@@ -237,10 +278,10 @@ const negocioLd = {
 <section class="seccion seccion--alt">
   <div class="contenedor">
     ${cabSeccion('Para cada momento', 'Arte floral por ocasión', 'Diseños pensados para acompañar los días que importan.')}
-    <div class="ocasiones">
-      ${tarjetasOcasion
-        .map((o) => `<a href="${url(o.href)}" class="ocasion-card">${T.foto(o.foto, o.alt)}<span class="ocasion-card__overlay"><h3>${esc(o.h3)}</h3><p>${esc(o.p)}</p><span class="ocasion-card__more">${esc(o.mas)} →</span></span></a>`)
-        .join('\n      ')}
+    ${tarjetasFoto(tarjetasOcasion)}
+    <div class="seccion__cta">
+      ${pildoras(ocas.filter((o) => !o.principal))}
+      <p><a href="${url('/celebraciones/')}" class="btn btn-outline">Ver todas las celebraciones</a></p>
     </div>
   </div>
 </section>
@@ -254,6 +295,14 @@ const negocioLd = {
 </section>
 
 <section class="seccion seccion--alt">
+  <div class="contenedor">
+    ${cabSeccion('Para negocios y eventos', 'Servicios de arte floral', serviciosHub.intro)}
+    ${tarjetasFoto(servs.map(tarjetaServicio), 'ocasiones--4')}
+    <p class="seccion__cta"><a href="${url('/servicios/')}" class="btn btn-outline">Ver todos los servicios</a></p>
+  </div>
+</section>
+
+<section class="seccion">
   <div class="contenedor duo">
     <div class="duo__media">${T.foto('aro-eucalipto-preservado.webp', 'Aro decorativo de eucalipto y flor preservada')}</div>
     <div>
@@ -362,7 +411,6 @@ for (const p of productos) {
     descripcion: `${p.resumen} Hecho a mano con flor preservada. Envíos a toda España.`,
     tipoOg: 'product',
     imagenOg: p.imagen,
-    migas: [{ texto: 'Tienda', href: '/catalogo/' }, { texto: x.nombre, href: `/${x.slug}/` }, { texto: p.nombre, href: p.ruta }],
     jsonld: [
       {
         '@context': 'https://schema.org',
@@ -383,6 +431,7 @@ for (const p of productos) {
       },
     ],
     contenido: `
+${T.migasHtml([{ texto: 'Tienda', href: '/catalogo/' }, { texto: x.nombre, href: `/${x.slug}/` }, { texto: p.nombre, href: p.ruta }])}
 <article class="ficha contenedor">
   <div class="ficha-img">${T.foto(p.foto, p.alt, { prioridad: true })}</div>
   <div class="ficha-txt">
@@ -431,31 +480,53 @@ for (const o of ocas) {
     ruta: o.ruta,
     titulo: o.titulo,
     descripcion: o.descripcion,
-    jsonld: [T.listaLd(lista)],
+    jsonld: [T.listaLd(lista), ...(o.faqs ? [T.faqsLd(o.faqs)] : [])],
     contenido: `
-${T.cabPagina({ sobre: o.nombre, h1: esc(o.h1), p: o.intro, migas: [{ texto: o.nombre, href: o.ruta }] })}
+${T.cabPagina({ sobre: o.nombre, h1: esc(o.h1), p: o.intro, migas: [{ texto: 'Celebraciones', href: '/celebraciones/' }, { texto: o.nombre, href: o.ruta }] })}
 <section class="seccion seccion--pegada">
   <div class="contenedor">
     ${cabSeccion('Tienda online', `${o.nombre}: piezas disponibles`)}
     ${T.rejilla(lista, { prioridad: true })}
   </div>
 </section>
-<section class="seccion seccion--alt">
+${
+  o.bloques
+    ? `<section class="seccion seccion--alt">
+  <div class="contenedor prosa">
+    ${bloquesHtml(o.bloques)}
+    <p><a href="${url('/contacto/')}" class="btn btn-outline">Pedir presupuesto a medida</a></p>
+  </div>
+</section>`
+    : ''
+}
+${
+  o.tipos
+    ? `<section class="seccion seccion--alt">
   <div class="contenedor">
     ${cabSeccion('A medida', 'Encargos a medida', 'Diseños pensados para acompañar los días que importan. Elige el tuyo y pídeme presupuesto sin compromiso.')}
     ${T.tipos(o.tipos)}
   </div>
-</section>
-<section class="seccion">
+</section>`
+    : ''
+}
+${
+  o.galeria
+    ? `<section class="seccion">
   <div class="contenedor">
     ${cabSeccion('Inspiración', o.galeria.h2)}
     ${T.galeria(o.galeria.fotos)}
   </div>
-</section>
+</section>`
+    : ''
+}
+${o.faqs ? T.faqsHtml(o.faqs, `Preguntas frecuentes sobre ${o.nombre.toLowerCase()}`) : ''}
 <section class="seccion seccion--alt">
   <div class="contenedor estrecho centrado">
-    <h2>Otras ocasiones y fechas para regalar</h2>
-    ${pildoras(destinos.filter((d) => d.slug !== o.slug))}
+    ${o.ver ? `<h2>Relacionado</h2>\n    ${pildoras(o.ver.map((v) => ({ nombre: v.texto, ruta: v.href })))}` : ''}
+    <h2>Otras celebraciones</h2>
+    ${pildoras(ocas.filter((d) => d.slug !== o.slug))}
+    <h2>Fechas señaladas</h2>
+    ${pildoras(fest)}
   </div>
 </section>
 ${T.ctaContacto()}
@@ -466,7 +537,7 @@ ${T.ctaContacto()}
 // ---------- Festividades ----------
 for (const f of fest) {
   const lista = productosDe(f);
-  const migas = [{ texto: 'Fechas para regalar', href: '/calendario-de-regalos/' }, { texto: f.nombre, href: f.ruta }];
+  const migas = [{ texto: 'Fechas señaladas', href: '/calendario-de-regalos/' }, { texto: f.nombre, href: f.ruta }];
   emitir({
     ruta: f.ruta,
     titulo: rellenar(f.titulo, f),
@@ -497,32 +568,196 @@ ${T.cabPagina({
 </section>
 <section class="seccion">
   <div class="contenedor prosa">
-    ${f.bloques.map((b) => `<h2>${esc(b.h2)}</h2>\n    ${b.p.map((p) => `<p>${esc(p)}</p>`).join('\n    ')}`).join('\n    ')}
+    ${bloquesHtml(f.bloques)}
     <p><a href="${url('/contacto/')}" class="btn btn-outline">Pedir presupuesto a medida</a></p>
   </div>
 </section>
 ${T.faqsHtml(f.faqs, `Preguntas frecuentes sobre ${f.nombre}`)}
 <section class="seccion seccion--alt">
   <div class="contenedor estrecho centrado">
-    <h2>Otras fechas y ocasiones</h2>
-    ${pildoras(destinos.filter((d) => d.slug !== f.slug))}
+    <h2>Otras fechas señaladas</h2>
+    ${pildoras(fest.filter((d) => d.slug !== f.slug))}
+    <h2>Celebraciones de todo el año</h2>
+    ${pildoras(ocas)}
   </div>
 </section>
 `,
   });
 }
 
+// ---------- Celebraciones (índice) ----------
+emitir({
+  ruta: '/celebraciones/',
+  titulo: 'Flores preservadas para celebraciones',
+  descripcion: 'Flores preservadas para cada celebración: bodas, comuniones, bautizos, cumpleaños, aniversarios, nacimientos y graduaciones. Hechas a mano y a medida.',
+  jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: ocas.map((o, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(o.ruta), name: o.nombre })) }],
+  contenido: `
+${T.cabPagina({
+  sobre: 'Para cada momento',
+  h1: 'Flores preservadas para celebraciones',
+  p: 'Bodas, comuniones, bautizos, cumpleaños, aniversarios y los demás días que merecen flores. Piezas hechas a mano que se conservan como recuerdo.',
+  migas: [{ texto: 'Celebraciones', href: '/celebraciones/' }],
+})}
+<section class="seccion seccion--pegada">
+  <div class="contenedor">
+    ${tarjetasFoto(ocas.map(tarjetaOcasion))}
+  </div>
+</section>
+<section class="seccion seccion--alt">
+  <div class="contenedor prosa">
+    <h2>Por qué flor preservada en una celebración</h2>
+    <p>La flor preservada es flor natural que conserva su aspecto durante años sin agua. En una celebración eso tiene dos consecuencias prácticas: las piezas pueden estar preparadas con antelación y, cuando termina el día, se guardan como recuerdo en lugar de tirarse.</p>
+    <p>Si la celebración tiene fecha fija en el calendario, como el Día de la Madre o San Valentín, consulta el <a href="${url('/calendario-de-regalos/')}">calendario de fechas señaladas</a>, con el último día para hacer el pedido. Para decorar el evento completo, mira la <a href="${url('/servicios/decoracion-floral-de-eventos/')}">decoración floral de eventos</a>.</p>
+  </div>
+</section>
+<section class="seccion">
+  <div class="contenedor">
+    <div class="seccion-cab"><h2>Próximas fechas señaladas</h2><a href="${url('/calendario-de-regalos/')}">Ver el calendario</a></div>
+    <div class="fechas">${fest.slice(0, 4).map((f) => tarjetaFecha(f)).join('\n')}</div>
+  </div>
+</section>
+${T.ctaContacto()}
+`,
+});
+
+// ---------- Servicios ----------
+{
+  const migaHub = { texto: 'Servicios', href: '/servicios/' };
+  const proveedor = { '@type': 'Florist', name: cfg.nombreCompleto, url: abs('/'), telephone: c.telefono, address: negocioLd.address };
+  const pasosHtml = (pasos) => `<div class="pasos${pasos.length === 4 ? ' pasos--4' : ''}">${pasos.map((p) => `<div class="paso"><h3>${esc(p.h3)}</h3><p>${esc(p.p)}</p></div>`).join('')}</div>`;
+
+  emitir({
+    ruta: '/servicios/',
+    titulo: serviciosHub.titulo,
+    descripcion: serviciosHub.descripcion,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: servs.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(s.ruta), name: s.nombre })) }],
+    contenido: `
+${T.cabPagina({ sobre: 'Para negocios y eventos', h1: esc(serviciosHub.h1), p: serviciosHub.intro, migas: [migaHub] })}
+<section class="seccion seccion--pegada">
+  <div class="contenedor">
+    ${tarjetasFoto(servs.map(tarjetaServicio), 'ocasiones--4')}
+  </div>
+</section>
+<section class="seccion seccion--alt">
+  <div class="contenedor">
+    ${cabSeccion('Cómo trabajo', 'Del primer mensaje al montaje')}
+    ${pasosHtml([
+      { h3: 'Cuéntame el proyecto', p: 'Qué necesitas, para cuándo, medidas o número de unidades y unas fotos del espacio si las hay.' },
+      { h3: 'Propuesta y presupuesto', p: 'Te envío una propuesta de diseño con las piezas y su presupuesto, sin compromiso.' },
+      { h3: 'Elaboración a mano', p: 'Preparo cada pieza artesanalmente. Al ser flor preservada, puede estar lista con antelación.' },
+      { h3: 'Montaje o envío', p: `Montaje presencial en ${cfg.servicios.zona}. Para otras zonas, te envío las piezas listas para colocar.` },
+    ])}
+  </div>
+</section>
+<section class="seccion">
+  <div class="contenedor prosa">
+    <h2>Qué aporta la flor preservada a un negocio</h2>
+    <p>Es flor natural tratada para conservar su aspecto durante años sin agua. Para un local o un evento eso significa que no hay riego, ni reposición semanal, ni jarrones que vigilar.</p>
+    <p>Tiene límites que conviene conocer antes de decidir: es para interior, pierde color con el sol directo y no tolera la humedad alta. En cada servicio explico cómo se tienen en cuenta.</p>
+  </div>
+  <div class="contenedor seccion__cta">
+    ${tarjetasTexto([
+      { href: '/talleres/', sobre: 'Aprende', h3: 'Talleres de arte floral', p: 'Presenciales y online, en grupo reducido.' },
+      { href: '/catalogo/', sobre: 'Tienda online', h3: 'Piezas listas para comprar', p: `${productos.length} piezas hechas a mano con envío a toda España.` },
+      { href: '/contacto/', sobre: 'A medida', h3: 'Otro tipo de encargo', p: 'Si lo que necesitas no está aquí, cuéntamelo.' },
+    ])}
+  </div>
+</section>
+${T.ctaContacto()}
+`,
+  });
+
+  for (const s of servs) {
+    const piezas = s.productos.map((id) => productos.find((p) => p.slug === id));
+    const waServicio = T.wa(s.mensajeWa);
+    emitir({
+      ruta: s.ruta,
+      titulo: s.titulo,
+      descripcion: s.descripcion,
+      jsonld: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: s.h1,
+          serviceType: s.tipoServicio,
+          description: s.descripcion,
+          url: abs(s.ruta),
+          provider: proveedor,
+          areaServed: s.local ? { '@type': 'AdministrativeArea', name: cfg.servicios.area } : { '@type': 'Country', name: 'España' },
+        },
+        T.faqsLd(s.faqs),
+      ],
+      contenido: `
+${T.cabPagina({ sobre: 'Servicios', h1: esc(s.h1), p: s.intro, migas: [migaHub, { texto: s.nombre, href: s.ruta }] })}
+<section class="seccion seccion--pegada">
+  <div class="contenedor duo duo--arriba">
+    <div class="duo__media">${T.foto(s.foto, s.alt, { prioridad: true })}</div>
+    <div class="prosa">
+      <h2>Qué incluye</h2>
+      ${listaCheck(s.incluye)}
+      <p class="botones"><a href="${waServicio}" ${T.externo} class="btn btn-primary">Pedir presupuesto por WhatsApp</a> <a href="${url('/contacto/')}" class="btn btn-outline">Ir al formulario</a></p>
+    </div>
+  </div>
+</section>
+<section class="seccion seccion--alt">
+  <div class="contenedor">
+    ${cabSeccion(s.tarjetas.sobre, s.tarjetas.h2)}
+    ${tarjetasTexto(s.tarjetas.lista)}
+  </div>
+</section>
+<section class="seccion">
+  <div class="contenedor prosa">
+    ${bloquesHtml(s.bloques)}
+  </div>
+</section>
+${
+  s.campanas
+    ? `<section class="seccion seccion--alt">
+  <div class="contenedor">
+    ${cabSeccion('Calendario', 'Escaparates por campaña', 'Las fechas que más mueven un escaparate a lo largo del año. Cuanto antes se encargue el diseño, mejor.')}
+    <div class="fechas">${fest
+      .map((f) => `<a class="fecha-tarjeta" href="${url(f.ruta)}"><span class="fecha-dia">${esc(F.fechaLarga(f.fecha))}</span><h3>${esc(f.nombre)}</h3><span class="fecha-cuenta" data-cuenta="${F.iso(f.fecha)}" hidden></span></a>`)
+      .join('\n')}</div>
+  </div>
+</section>`
+    : ''
+}
+<section class="seccion${s.campanas ? '' : ' seccion--alt'}">
+  <div class="contenedor">
+    ${cabSeccion('Cómo trabajo', 'Del primer mensaje al montaje')}
+    ${pasosHtml(s.pasos)}
+  </div>
+</section>
+${T.faqsHtml(s.faqs, `Preguntas frecuentes sobre ${s.nombre.toLowerCase()}`)}
+<section class="seccion seccion--alt">
+  <div class="contenedor">
+    <div class="seccion-cab"><h2>${esc(s.h2Productos)}</h2><a href="${url('/catalogo/')}">Ver la tienda</a></div>
+    ${T.rejilla(piezas)}
+  </div>
+</section>
+<section class="seccion">
+  <div class="contenedor estrecho centrado">
+    <h2>Otros servicios</h2>
+    ${pildoras(servs.filter((y) => y.slug !== s.slug))}
+  </div>
+</section>
+${T.ctaContacto()}
+`,
+    });
+  }
+}
+
 // ---------- Calendario ----------
 emitir({
   ruta: '/calendario-de-regalos/',
   titulo: 'Calendario de regalos: fechas para regalar flores',
-  descripcion: `Fechas para regalar flores en España: ${fest.map((f) => f.nombre).join(', ')}, con el último día para hacer el pedido.`,
+  descripcion: 'Fechas señaladas para regalar flores en España, del Día de la Madre a Navidad, con el día exacto de este año y el último día para hacer el pedido.',
   contenido: `
 ${T.cabPagina({
   sobre: 'Fechas para regalar',
   h1: 'Calendario de regalos',
   p: 'Las próximas fechas señaladas para regalar flores en España, con el último día para hacer el pedido y recibirlo a tiempo.',
-  migas: [{ texto: 'Fechas para regalar', href: '/calendario-de-regalos/' }],
+  migas: [{ texto: 'Fechas señaladas', href: '/calendario-de-regalos/' }],
 })}
 <section class="seccion seccion--pegada">
   <div class="contenedor">
@@ -532,13 +767,22 @@ ${T.cabPagina({
 </section>
 <section class="seccion seccion--alt">
   <div class="contenedor">
-    <h2>Regalos por ocasión</h2>
-    <div class="fechas">${ocas
-      .map((o) => `<a class="fecha-tarjeta" href="${url(o.ruta)}"><span class="fecha-dia">Todo el año</span><h3>${esc(o.nombre)}</h3><span class="fecha-limite">${esc(o.tarjeta.texto)}</span></a>`)
-      .join('\n')}</div>
+    <h2>Todas las fechas, de un vistazo</h2>
+    <div class="tabla-scroll"><table>
+      <thead><tr><th>Fecha señalada</th><th>Día</th><th>Último día para pedir</th></tr></thead>
+      <tbody>
+        ${fest.map((f) => `<tr><th><a href="${url(f.ruta)}">${esc(f.nombre)}</a></th><td>${esc(F.fechaConDia(f.fecha))} de ${f.anio}</td><td>${f.enPlazo ? esc(F.fechaConDia(f.limite)) : 'Plazo cerrado: consúltame'}</td></tr>`).join('\n        ')}
+      </tbody>
+    </table></div>
   </div>
 </section>
 <section class="seccion">
+  <div class="contenedor">
+    <div class="seccion-cab"><h2>Celebraciones de todo el año</h2><a href="${url('/celebraciones/')}">Ver celebraciones</a></div>
+    ${tarjetasTexto(ocas.map((o) => ({ href: o.ruta, h3: o.nombre, p: o.tarjeta.texto })), { sobre: 'Todo el año', cols: 4 })}
+  </div>
+</section>
+<section class="seccion seccion--alt">
   <div class="contenedor prosa">
     <h2>Cómo se calcula el último día de pedido</h2>
     <p>Restamos ${cfg.envio.margenFestividadDias} días naturales a la fecha de la celebración: es el margen para preparar la pieza y enviarla. Para encargos a medida conviene escribir con más antelación.</p>
@@ -725,7 +969,7 @@ emitir({
     ruta: '/contacto/',
     titulo: `Contacto y presupuesto | ${cfg.nombreCompleto}`,
     tituloCompleto: true,
-    descripcion: 'Pide presupuesto de flores preservadas sin compromiso: ramos de novia, celebraciones, regalos y talleres. Escríbeme por formulario, WhatsApp o teléfono.',
+    descripcion: 'Pide presupuesto de flores preservadas sin compromiso: ramos de novia, celebraciones, regalos, escaparates, eventos y talleres. Por formulario, WhatsApp o teléfono.',
     contenido: `
 ${T.cabPagina({
   sobre: 'Hablemos',
@@ -751,6 +995,7 @@ ${T.cabPagina({
             <option value="Boda (otros)">Boda · prendidos, arras, decoración</option>
             <option value="Celebración">Celebración (comunión, bautizo, cumpleaños…)</option>
             <option value="Regalo">Regalo personalizado</option>
+            ${servs.map((s) => `<option value="${esc(s.tipoFormulario)}">${esc(s.nombre)}</option>`).join('\n            ')}
             <option value="Taller">Taller (presencial u online)</option>
             <option value="Otro">Otro</option>
           </select></div>

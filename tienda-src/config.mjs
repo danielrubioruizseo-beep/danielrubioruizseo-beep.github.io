@@ -57,6 +57,15 @@ export default {
     formulario: '',
   },
 
+  // Servicios para negocios y eventos (data/servicios.mjs).
+  // PENDIENTE de confirmar con la titular: la web actual no publica zona de montaje.
+  servicios: {
+    // Texto de la zona de montaje presencial, tal como se lee en las páginas.
+    zona: 'Alcorcón y la Comunidad de Madrid',
+    // Área para los datos estructurados de los servicios con montaje.
+    area: 'Comunidad de Madrid',
+  },
+
   // Titular según el aviso legal de comprarflorespreservadas.com.
   titular: {
     razonSocial: 'Cristina Díaz Saugar',

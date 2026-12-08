@@ -306,7 +306,16 @@
       boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
     };
     boton.addEventListener('click', function () { abrir(!menu.classList.contains('open')); });
-    menu.addEventListener('click', function (ev) { if (ev.target.closest('a')) abrir(false); });
+    menu.addEventListener('click', function (ev) {
+      // Submenús: en móvil se despliegan con su botón.
+      var sub = ev.target.closest('.nav-sub-toggle');
+      if (sub) {
+        var abierto = sub.parentNode.classList.toggle('abierto');
+        sub.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+        return;
+      }
+      if (ev.target.closest('a')) abrir(false);
+    });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') abrir(false); });
   }
 
