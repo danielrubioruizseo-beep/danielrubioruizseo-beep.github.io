@@ -165,6 +165,8 @@
     }));
 
     var falta = catalogo.envio.gratisDesde - estado.subtotal;
+    var m = cfg.pago.metodos || ['tarjeta'];
+    var metodos = m.length > 1 ? m.slice(0, -1).join(', ') + ' y ' + m[m.length - 1] : m[0];
     var dedicatoria = el('textarea', { id: 'dedicatoria', rows: '3', maxlength: '300', placeholder: 'Texto para la tarjeta (opcional)' });
     var fecha = el('input', { id: 'fecha-entrega', type: 'date', min: fechaMinima() });
     var error = el('p', { class: 'error', role: 'alert', hidden: '' });
@@ -196,7 +198,9 @@
       ]),
       error,
       pagar,
-      el('p', { class: 'pequeno', text: cfg.pago.proveedor === 'demo' ? 'Modo demostración: no se realiza ningún cobro.' : 'Precios con IVA incluido. El pago se realiza en la plataforma segura de la pasarela.' }),
+      el('p', { class: 'pequeno', text: cfg.pago.proveedor === 'demo'
+        ? 'Modo demostración: no se realiza ningún cobro. En la tienda real se pagará con ' + metodos + '.'
+        : 'Precios con IVA incluido. Pago con ' + metodos + ' en la plataforma segura de Stripe.' }),
     ]);
 
     raiz.appendChild(el('div', { class: 'carrito-cols' }, [lista, resumen]));

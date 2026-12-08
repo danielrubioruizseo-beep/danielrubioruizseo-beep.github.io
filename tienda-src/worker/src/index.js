@@ -55,6 +55,8 @@ export function parametrosSesion(pedido, catalogo, env) {
   const p = new URLSearchParams();
   let subtotal = 0;
 
+  // No se fija payment_method_types: Stripe muestra los métodos activados en su panel
+  // (tarjeta, Bizum, Apple Pay…) que sean válidos para el importe, la moneda y el país del cliente.
   p.set('mode', 'payment');
   p.set('locale', 'es');
   p.set('success_url', `${sitio}/pedido/gracias/?pago=ok`);

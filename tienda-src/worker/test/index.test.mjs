@@ -37,6 +37,12 @@ test('usa el precio del catálogo y cobra envío por debajo del umbral', () => {
   assert.equal(p.get('shipping_address_collection[allowed_countries][0]'), 'ES');
 });
 
+test('deja la elección de métodos de pago (tarjeta, Bizum…) al panel de Stripe', () => {
+  const p = parametrosSesion(validarPedido({ items: [{ id: 'rosa', cant: 1 }] }), catalogo, env);
+  assert.equal([...p.keys()].some((k) => k.startsWith('payment_method_types')), false);
+  assert.equal(p.get('line_items[0][price_data][currency]'), 'eur'); // Bizum solo admite EUR
+});
+
 test('envío gratis al alcanzar el umbral', () => {
   const p = parametrosSesion(validarPedido({ items: [{ id: 'caja', cant: 1 }] }), catalogo, env);
   assert.equal(p.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'), '0');

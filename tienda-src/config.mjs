@@ -34,6 +34,9 @@ export default {
     proveedor: 'demo',
     // URL del worker desplegado, p. ej. 'https://tienda-checkout.tu-cuenta.workers.dev'
     endpoint: '',
+    // Métodos que se anuncian en la tienda. Cuáles se ofrecen de verdad lo decide el panel de
+    // Stripe (Configuración → Métodos de pago): Bizum se activa allí, sin tocar código.
+    metodos: ['tarjeta', 'Bizum'],
   },
 
   // Datos del titular: obligatorios por ley (LSSI) antes de vender. Sin rellenar a propósito.

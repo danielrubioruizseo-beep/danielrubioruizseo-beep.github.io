@@ -81,6 +81,16 @@ Activar Stripe:
 4. `npx wrangler deploy` y copiar la URL del worker en `config.mjs → pago.endpoint`; `proveedor: 'stripe'`.
 5. `node tienda-src/build.mjs`, publicar y hacer un pedido con una tarjeta de prueba de Stripe.
 
+### Bizum
+
+Stripe admite Bizum como método de pago nativo desde mayo de 2026 (según su registro de cambios; no he
+podido abrir la documentación oficial desde este entorno). No requiere código: se activa en el panel de
+Stripe (Configuración → Métodos de pago) y Checkout lo muestra junto a la tarjeta cuando el pago es en
+EUR y el cliente está en España. El worker no fija `payment_method_types` precisamente para eso.
+
+Pendiente de confirmar en el panel al dar de alta la cuenta: que Bizum esté disponible para el tipo de
+cuenta, su comisión, y los límites de importe por operación.
+
 Limitaciones actuales: no hay control de stock ni correo de pedido propio (los pedidos se gestionan desde
 el panel de Stripe, que puede enviar el recibo al cliente). El worker no se ha probado contra la API real
 de Stripe, solo con tests unitarios.

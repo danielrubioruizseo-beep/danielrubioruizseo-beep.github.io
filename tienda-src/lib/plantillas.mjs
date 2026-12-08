@@ -5,6 +5,9 @@ export const esc = (s) =>
 
 const jsonParaScript = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 
+/** ['tarjeta', 'Bizum'] → «tarjeta y Bizum». */
+export const lista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] || '');
+
 export function crearPlantillas({ cfg, url, abs, eur, version, nav, pie, aviso }) {
   const demo = cfg.pago.proveedor === 'demo';
 
@@ -39,7 +42,7 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
       .join('\n    ')}
   </div>
   <div class="contenedor pie-legal">
-    <p>© ${new Date().getUTCFullYear()} ${esc(cfg.marca)}. Precios con IVA incluido.</p>
+    <p>© ${new Date().getUTCFullYear()} ${esc(cfg.marca)}. Precios con IVA incluido. Pago con ${esc(lista(cfg.pago.metodos))}.</p>
     ${demo ? '<p>Sitio de demostración: los productos, precios e imágenes son de prueba.</p>' : ''}
   </div>
 </footer>
@@ -85,7 +88,7 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
       base: cfg.base,
       moneda: cfg.moneda,
       envio: { coste: cfg.envio.coste, gratisDesde: cfg.envio.gratisDesde, margenDias: cfg.envio.margenFestividadDias },
-      pago: { proveedor: cfg.pago.proveedor, endpoint: cfg.pago.endpoint },
+      pago: { proveedor: cfg.pago.proveedor, endpoint: cfg.pago.endpoint, metodos: cfg.pago.metodos },
     };
     return `<!doctype html>
 <html lang="es">
