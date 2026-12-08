@@ -280,9 +280,21 @@
   }
 
   /** Activa lo que haya en la vista actual. En la vista previa se llama en cada cambio de ruta. */
+  // El diseñador de piezas va en su propio archivo y solo se descarga en su página.
+  var disenadorPedido = false;
+  function cargarDisenador() {
+    if (window.tiendaDisenador) return window.tiendaDisenador();
+    if (disenadorPedido) return;
+    disenadorPedido = true;
+    var s = document.createElement('script');
+    s.src = (spa ? '' : cfg.base + '/') + 'js/disenador.js?v=' + cfg.version;
+    document.head.appendChild(s);
+  }
+
   function iniciarVista() {
     pintarContador();
     cuentaAtras();
+    if (document.querySelector('[data-disenador]')) cargarDisenador();
 
     var gracias = document.querySelector('[data-gracias]');
     if (gracias) pintarGracias(gracias);

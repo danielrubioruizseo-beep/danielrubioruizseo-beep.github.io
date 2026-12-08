@@ -21,6 +21,8 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 | Añadir o editar productos | `data/productos.json` |
 | Editar categorías, celebraciones, festividades, talleres y guías | `data/contenido.mjs` |
 | Editar los servicios para negocios y eventos | `data/servicios.mjs` (zona de montaje en `config.mjs → servicios`) |
+| Cambiar las opciones del diseñador de piezas (piezas, tamaños, colores, flores, extras) | `data/disenador.mjs` |
+| Cambiar el dibujo de la vista previa del diseñador | `static/js/disenador.js` |
 | Añadir fotos o cambiar logos | `static/img/fotos/` (WebP), `static/img/marca/` |
 | Cambiar el diseño | `static/css/tienda.css`, `lib/plantillas.mjs` |
 | Cambiar el carrito o el checkout | `static/js/tienda.js` |
@@ -100,6 +102,22 @@ No hay precios, clientes ni casos publicados porque no hay datos reales. Lo que 
 estas páginas son **fotos de proyectos reales** (escaparates, locales, eventos): hoy se ilustran con
 piezas de la tienda, descritas como tales en el `alt`.
 
+## Diseñador de piezas
+
+`/disena-tu-pieza/` es un configurador guiado: pieza → forma y tamaño → colores → flores y extras →
+ocasión y fecha. No vende ni calcula precio: monta un resumen y lo envía por WhatsApp como petición de
+presupuesto (o lo copia al portapapeles).
+
+- **Opciones**: todas salen de `data/disenador.mjs`. Son provisionales hasta que Cristina las valide
+  (piezas, tamaños, paletas, flores y extras). Los extras se muestran solo en la pieza a la que pertenecen.
+- **Vista previa**: `static/js/disenador.js` dibuja un esquema en SVG (forma y colores), no una imagen
+  de la pieza real; la página lo avisa junto al dibujo. Solo se descarga en esta página.
+- **Sin precios**: para mostrar un precio orientativo hace falta una tarifa por pieza y tamaño.
+- **Datos**: nada se guarda ni se envía hasta que la persona pulsa el botón; el envío es el propio
+  WhatsApp de la persona.
+- **Añadir una pieza**: nueva entrada en `piezas` y una función con el mismo `id` en `dibujar`
+  (`disenador.js`).
+
 ## Directrices de Google que sigue el sitio
 
 Criterios aplicados al generar páginas (Google Search Essentials y políticas de spam):
@@ -161,6 +179,8 @@ de Stripe, solo con tests unitarios.
 - [ ] Precios reales en `data/productos.json` y revisión de nombres y descripciones con Cristina.
 - [ ] Validar con Cristina qué servicios de `data/servicios.mjs` presta, la zona de montaje
       (`config.mjs → servicios`) y las celebraciones nuevas; borrar lo que no ofrezca.
+- [ ] Validar con Cristina las opciones del diseñador (`data/disenador.mjs`): piezas que acepta a medida,
+      tamaños, colores, flores y extras.
 - [ ] Sustituir las fotos de las páginas de servicios por fotos de proyectos reales.
 - [ ] Tarifa y plazos de envío reales en `config.mjs → envio`; después `datosDePrueba: false`.
 - [ ] Revisar con un asesor los textos legales para venta online: condiciones de venta, desistimiento,

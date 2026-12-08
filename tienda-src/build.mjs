@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import cfg from './config.mjs';
 import { categorias, ocasiones, festividades, talleres, guias } from './data/contenido.mjs';
 import { servicios, serviciosHub, gruposServicios } from './data/servicios.mjs';
+import { disenador } from './data/disenador.mjs';
 import { leerFotos } from './lib/imagenes.mjs';
 import * as F from './lib/fechas.mjs';
 import { crearPlantillas, esc, iconos } from './lib/plantillas.mjs';
@@ -85,7 +86,7 @@ function validar() {
     if (!fotos[p.foto]) throw new Error(`Falta la foto «${p.foto}» de ${p.slug} en static/img/fotos`);
     for (const o of p.ocasiones) if (!destinoPorSlug[o]) throw new Error(`Ocasión desconocida «${o}» en ${p.slug}`);
   }
-  const reservadas = ['catalogo', 'producto', 'servicios', 'celebraciones', 'calendario-de-regalos', 'flores-preservadas', 'guia', 'talleres', 'carrito', 'pedido', 'contacto', 'legal', 'envios-y-devoluciones'];
+  const reservadas = ['catalogo', 'producto', 'disena-tu-pieza', 'servicios', 'celebraciones', 'calendario-de-regalos', 'flores-preservadas', 'guia', 'talleres', 'carrito', 'pedido', 'contacto', 'legal', 'envios-y-devoluciones'];
   const rutas = [...categorias, ...destinos].map((x) => x.slug).concat(reservadas);
   if (new Set(rutas).size !== rutas.length) throw new Error('Hay slugs repetidos entre categorías, ocasiones, festividades y rutas reservadas');
   for (const d of destinos) if (!productos.some((p) => p.ocasiones.includes(d.slug))) throw new Error(`«${d.slug}» no tiene ningún producto asignado`);
@@ -109,12 +110,13 @@ const version = crypto
   .createHash('sha1')
   .update(fs.readFileSync(path.join(AQUI, 'static/css/tienda.css')))
   .update(fs.readFileSync(path.join(AQUI, 'static/js/tienda.js')))
+  .update(fs.readFileSync(path.join(AQUI, 'static/js/disenador.js')))
   .digest('hex')
   .slice(0, 8);
 
 const enlace = (x) => ({ texto: x.nombre, href: x.ruta });
 const nav = [
-  { texto: 'Tienda', href: '/catalogo/', sub: categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` })) },
+  { texto: 'Tienda', href: '/catalogo/', sub: [...categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` })), { texto: disenador.nombre, href: disenador.ruta }] },
   { texto: 'Celebraciones', href: '/celebraciones/', sub: ocas.map(enlace) },
   { texto: 'Fechas señaladas', href: '/calendario-de-regalos/', sub: fest.map(enlace) },
   { texto: 'Servicios', href: '/servicios/', sub: [...servsPrincipales.map(enlace), { texto: 'Todos los servicios', href: '/servicios/' }] },
@@ -123,7 +125,7 @@ const nav = [
 ];
 
 const pie = [
-  { titulo: 'Tienda', enlaces: [{ texto: 'Todo el catálogo', href: '/catalogo/' }, ...categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` }))] },
+  { titulo: 'Tienda', enlaces: [{ texto: 'Todo el catálogo', href: '/catalogo/' }, ...categorias.map((x) => ({ texto: x.nombre, href: `/${x.slug}/` })), { texto: disenador.nombre, href: disenador.ruta }] },
   { titulo: 'Celebraciones', enlaces: ocas.map(enlace) },
   { titulo: 'Fechas señaladas', enlaces: [{ texto: 'Calendario de regalos', href: '/calendario-de-regalos/' }, ...fest.map(enlace)] },
   { titulo: 'Servicios', enlaces: [...servsPrincipales.map(enlace), { texto: 'Talleres', href: '/talleres/' }, { texto: 'Todos los servicios', href: '/servicios/' }] },
@@ -279,6 +281,18 @@ const negocioLd = {
   </div>
 </section>
 
+<section class="seccion seccion--vino">
+  <div class="contenedor duo">
+    <div class="duo__media duo__media--libre">${T.foto('letra-m-rosa.webp', 'Letra M de flor preservada multicolor con un nombre en la base de madera')}</div>
+    <div>
+      <span class="seccion__eyebrow">A tu medida</span>
+      <h2>Diseña tu pieza</h2>
+      <p>Elige la pieza, el tamaño, los colores y las flores, mira un esquema de cómo quedaría y envíame tu diseño. Te respondo con el presupuesto, sin compromiso.</p>
+      <a href="${url(disenador.ruta)}" class="btn btn-secondary">Abrir el diseñador</a>
+    </div>
+  </div>
+</section>
+
 <section class="seccion seccion--alt">
   <div class="contenedor">
     ${cabSeccion('Para cada momento', 'Arte floral por ocasión', 'Diseños pensados para acompañar los días que importan.')}
@@ -389,6 +403,7 @@ ${T.cabPagina({ sobre: 'Tienda online', h1: esc(x.titulo), p: x.intro, migas: [{
   <div class="contenedor prosa">
     <h2>Sobre ${esc(x.nombre.toLowerCase())}</h2>
     ${x.cierre.map((p) => `<p>${esc(p)}</p>`).join('\n    ')}
+    <p>¿La quieres en otros colores o tamaño? <a href="${url(disenador.ruta)}">Diseña tu pieza online</a> y te preparo presupuesto.</p>
     <h2>Para regalar en</h2>
     ${pildoras(relacionadas)}
     <h2>Otras colecciones</h2>
@@ -461,7 +476,7 @@ ${T.migasHtml([{ texto: 'Tienda', href: '/catalogo/' }, { texto: x.nombre, href:
       <h2>Cuidados</h2>
       ${listaCheck(CUIDADOS)}
       <h2>¿La quieres a medida?</h2>
-      <p>Adaptamos colores, tamaño y estilo a tu evento o a quien lo recibe. <a href="${url('/contacto/')}">Pide presupuesto sin compromiso</a> o <a href="${T.wa(`Hola, me interesa «${p.nombre}» a medida`)}" ${T.externo}>escríbeme por WhatsApp</a>.</p>
+      <p>Adaptamos colores, tamaño y estilo a tu evento o a quien lo recibe. <a href="${url(disenador.ruta)}">Diseña tu pieza online</a>, <a href="${url('/contacto/')}">pide presupuesto sin compromiso</a> o <a href="${T.wa(`Hola, me interesa «${p.nombre}» a medida`)}" ${T.externo}>escríbeme por WhatsApp</a>.</p>
       <h2>Ideal para</h2>
       ${pildoras(para)}
     </div>
@@ -585,6 +600,102 @@ ${T.faqsHtml(f.faqs, `Preguntas frecuentes sobre ${f.nombre}`)}
     ${pildoras(ocas)}
   </div>
 </section>
+`,
+  });
+}
+
+// ---------- Diseñador de piezas ----------
+{
+  const d = disenador;
+  const opcion = (name, valor, dentro, { tipo = 'radio', marcado = false } = {}) =>
+    `<label class="opcion"><input type="${tipo}" name="${name}" value="${esc(valor)}"${marcado ? ' checked' : ''}><span>${dentro}</span></label>`;
+  const paso = (n, leyenda, dentro, ayuda = '') =>
+    `<fieldset class="paso-d"><legend><span class="paso-d__num" aria-hidden="true">${n}</span> ${esc(leyenda)}</legend>${ayuda ? `<p class="paso-d__ayuda">${esc(ayuda)}</p>` : ''}${dentro}</fieldset>`;
+  const conExtras = d.piezas.filter((p) => p.extras.length);
+
+  emitir({
+    ruta: d.ruta,
+    titulo: d.titulo,
+    descripcion: d.descripcion,
+    jsonld: [T.faqsLd(d.faqs)],
+    contenido: `
+${T.cabPagina({ sobre: 'A tu medida', h1: esc(d.h1), p: d.intro, migas: [{ texto: 'Tienda', href: '/catalogo/' }, { texto: d.nombre, href: d.ruta }] })}
+<section class="seccion seccion--pegada">
+  <div class="contenedor disenador" data-disenador>
+    <script type="application/json" data-disenador-datos>${JSON.stringify({ whatsapp: c.whatsapp, piezas: d.piezas.map((p) => ({ id: p.id, nombre: p.nombre })), paletas: d.paletas }).replace(/</g, '\\u003c')}</script>
+    <aside class="disenador__vista" aria-label="Vista previa del diseño">
+      <div class="disenador__lienzo" data-disenador-lienzo></div>
+      <div>
+        <p class="disenador__titulo" data-disenador-titulo aria-live="polite"></p>
+        <p class="disenador__nota">Vista previa orientativa: un esquema de forma y colores, no una foto de la pieza final.</p>
+      </div>
+    </aside>
+    <form class="disenador__form" aria-label="Diseñador de piezas">
+      <noscript><p><strong>El diseñador necesita JavaScript.</strong> Si lo prefieres, <a href="${url('/contacto/')}">cuéntame tu idea en el formulario</a>.</p></noscript>
+      ${paso(1, 'Elige la pieza', `<div class="opciones opciones--tarjetas">${d.piezas.map((p, i) => opcion('pieza', p.id, `<strong>${esc(p.nombre)}</strong><small>${esc(p.texto)}</small>`, { marcado: i === 0 })).join('')}</div>`)}
+      ${paso(
+        2,
+        'Dale forma',
+        `${d.piezas
+          .filter((p) => p.tipos)
+          .map((p) => `<div class="campo" data-para="${p.id}"><label for="d-tipo-${p.id}">Tipo</label><select id="d-tipo-${p.id}" name="tipo">${p.tipos.map((t) => `<option>${esc(t)}</option>`).join('')}</select></div>`)
+          .join('')}
+        <div class="campo--row" data-para="letra">
+          <div class="campo"><label for="d-texto">Letra o número</label><input id="d-texto" name="texto" type="text" maxlength="3" value="A" autocomplete="off" autocapitalize="characters"></div>
+          <div class="campo"><label for="d-base">Nombre en la base (opcional)</label><input id="d-base" name="nombreBase" type="text" maxlength="16" autocomplete="off"></div>
+        </div>
+        <p class="paso-d__sub">Tamaño</p>
+        <div class="opciones">${d.tamanos.map((t) => opcion('tamano', t, esc(t), { marcado: t === 'Mediano' })).join('')}</div>`,
+      )}
+      ${paso(
+        3,
+        'Elige los colores',
+        `<div class="opciones">${d.paletas
+          .map((p, i) => opcion('paleta', p.id, `<span class="muestra" aria-hidden="true">${p.colores.slice(0, 4).map((x) => `<i style="background:${x}"></i>`).join('')}</span>${esc(p.nombre)}`, { marcado: i === 0 }))
+          .join('')}</div>
+        <div class="campo"><label for="d-color">¿Algún color concreto? (opcional)</label><input id="d-color" name="color" type="text" maxlength="80" placeholder="Por ejemplo: que predomine el burdeos"></div>`,
+      )}
+      ${paso(
+        4,
+        'Flores y extras',
+        `<div class="opciones">${d.flores.map((f) => opcion('flor', f, esc(f), { tipo: 'checkbox' })).join('')}</div>
+        ${conExtras.map((p) => `<div data-para="${p.id}"><p class="paso-d__sub">Extras</p><div class="opciones">${p.extras.map((x) => opcion('extra', x, esc(x), { tipo: 'checkbox' })).join('')}</div></div>`).join('')}`,
+        'Marca las que quieras que lleve. Si no marcas ninguna, las elijo yo según los colores.',
+      )}
+      ${paso(
+        5,
+        'Para cuándo y para quién',
+        `<div class="campo--row">
+          <div class="campo"><label for="d-ocasion">Ocasión (opcional)</label><select id="d-ocasion" name="ocasion"><option value="">Sin ocasión concreta</option>${[...ocas, ...fest].map((x) => `<option>${esc(x.nombre)}</option>`).join('')}<option>Otra</option></select></div>
+          <div class="campo"><label for="d-fecha">Fecha en la que la necesitas (opcional)</label><input id="d-fecha" name="fecha" type="date"></div>
+        </div>
+        <div class="campo"><label for="d-notas">Notas (opcional)</label><textarea id="d-notas" name="notas" maxlength="600" placeholder="Para quién es, medidas, estilo, presupuesto orientativo…"></textarea></div>
+        <div class="campo"><label for="d-nombre">Tu nombre (opcional)</label><input id="d-nombre" name="nombre" type="text" maxlength="60" autocomplete="given-name"></div>`,
+      )}
+      <div class="disenador__envio">
+        <h2>Tu diseño</h2>
+        <ul class="disenador__resumen" data-disenador-resumen></ul>
+        <p class="botones"><button class="btn btn-wa" type="submit">${iconos.whatsapp} Enviar diseño por WhatsApp</button> <button class="btn btn-outline" type="button" data-disenador-copiar>Copiar el diseño</button></p>
+        <p class="form-nota" data-disenador-aviso role="status" aria-live="polite"></p>
+        <p class="form-nota">Sin compromiso: te respondo con el presupuesto. El diseño no se guarda en esta web; solo se envía cuando pulsas el botón. <a href="${url('/legal/politica-privacidad/')}">Política de privacidad</a>.</p>
+      </div>
+    </form>
+  </div>
+</section>
+<section class="seccion seccion--alt">
+  <div class="contenedor">
+    ${cabSeccion('Cómo funciona', 'Del diseño al presupuesto')}
+    <div class="pasos">${d.pasos.map((p) => `<div class="paso"><h3>${esc(p.h3)}</h3><p>${esc(p.p)}</p></div>`).join('')}</div>
+  </div>
+</section>
+<section class="seccion">
+  <div class="contenedor">
+    ${cabSeccion('Inspiración', 'Piezas ya hechas', 'Si prefieres partir de una pieza real, mira las de la tienda: todas se pueden adaptar.')}
+    ${tarjetasTexto(categorias.map((x) => ({ href: `/${x.slug}/`, sobre: 'Tienda', h3: x.nombre, p: x.intro })), { cols: 3 })}
+  </div>
+</section>
+${T.faqsHtml(d.faqs, 'Preguntas frecuentes sobre el diseñador')}
+${T.ctaContacto()}
 `,
   });
 }

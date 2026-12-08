@@ -722,3 +722,54 @@ tbody th { white-space: nowrap; color: var(--vino); }
 .fecha-tarjeta--fija:hover { transform: none; box-shadow: var(--shadow-sm); }
 .seccion__cta .fechas { text-align: left; }
 .centrado .pildoras + h2 { margin-top: 2.4rem; }
+
+/* Diseñador de piezas */
+.disenador { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.disenador__vista {
+  order: 2; position: sticky; top: 104px;
+  background: #fff; border: 1px solid var(--borde); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 1.1rem;
+}
+.disenador__lienzo { background: linear-gradient(#fbf6f0, var(--rosa-suave)); border-radius: 14px; aspect-ratio: 1; }
+.disenador__lienzo svg { display: block; width: 100%; height: 100%; }
+.disenador__titulo { margin: .9rem 0 .2rem; font-family: var(--serif, "Cormorant Garamond", serif); font-size: 1.35rem; font-weight: 600; color: var(--vino); line-height: 1.2; }
+.disenador__nota { margin: 0; font-size: .82rem; color: var(--texto-tenue); }
+.paso-d { border: 0; padding: 0; margin: 0 0 2.4rem; min-width: 0; display: grid; gap: 1rem; }
+.paso-d legend { display: flex; align-items: center; gap: .7rem; padding: 0; margin-bottom: 1rem; font-family: var(--serif, "Cormorant Garamond", serif); font-size: 1.7rem; font-weight: 600; color: var(--vino); line-height: 1.15; }
+.paso-d__num { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--rosa-osc); color: #fff; font-family: inherit; font-size: 1.15rem; }
+.paso-d__ayuda, .paso-d__sub { margin: 0; font-size: .92rem; color: var(--texto-suave); }
+.paso-d__sub { font-weight: 700; color: var(--vino); }
+.opciones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.opcion { position: relative; display: inline-flex; cursor: pointer; }
+.opcion input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opcion > span {
+  display: inline-flex; align-items: center; gap: .55rem;
+  padding: .55rem 1rem; border: 1.5px solid var(--borde); border-radius: var(--pill);
+  background: #fff; color: var(--texto); font-weight: 600; font-size: .95rem; transition: border-color .15s, background .15s;
+}
+.opcion:hover > span { border-color: var(--rosa-claro); }
+.opcion input:checked + span { border-color: var(--rosa-osc); background: var(--rosa-suave); color: var(--vino); }
+.opcion input:focus-visible + span { outline: 2px solid var(--rosa-osc); outline-offset: 2px; }
+.opciones--tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+.opciones--tarjetas .opcion { display: flex; }
+.opciones--tarjetas .opcion > span { flex: 1; flex-direction: column; align-items: flex-start; gap: .15rem; border-radius: 16px; padding: .9rem 1.1rem; }
+.opciones--tarjetas strong { font-size: 1.02rem; color: var(--vino); }
+.opciones--tarjetas small { font-weight: 400; font-size: .84rem; color: var(--texto-suave); line-height: 1.35; }
+.muestra { display: inline-flex; }
+.muestra i { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .12); margin-left: -4px; }
+.muestra i:first-child { margin-left: 0; }
+.disenador__envio { border-top: 1px solid var(--borde); padding-top: 1.6rem; }
+.disenador__envio h2 { margin: 0 0 .8rem; }
+.disenador__resumen { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.disenador__resumen strong { color: var(--vino); }
+.disenador [hidden] { display: none; }
+/* La página ya tiene su botón de WhatsApp: el flotante taparía la vista previa. */
+body:has([data-disenador]) .whatsapp-float { display: none; }
+@media (max-width: 900px) {
+  .disenador { grid-template-columns: 1fr; }
+  .disenador__vista {
+    order: -1; top: 84px; z-index: 5; padding: .6rem .8rem;
+    display: grid; grid-template-columns: 124px 1fr; gap: .9rem; align-items: center; box-shadow: var(--shadow);
+  }
+  .disenador__titulo { margin-top: 0; font-size: 1.15rem; }
+  .disenador__nota { font-size: .76rem; }
+}

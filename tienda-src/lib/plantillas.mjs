@@ -160,6 +160,7 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
     const noindex = o.noindex || !cfg.indexable;
     const publico = {
       base: cfg.base,
+      version,
       moneda: cfg.moneda,
       envio: { coste: cfg.envio.coste, gratisDesde: cfg.envio.gratisDesde, margenDias: cfg.envio.margenFestividadDias },
       pago: { proveedor: cfg.pago.proveedor, endpoint: cfg.pago.endpoint, metodos: cfg.pago.metodos },
