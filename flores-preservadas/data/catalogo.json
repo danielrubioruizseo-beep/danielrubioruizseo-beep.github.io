@@ -6,165 +6,172 @@
  },
  "productos": [
   {
-   "id": "cupula-rosa-eterna-roja",
-   "nombre": "Cúpula de cristal con rosa eterna roja",
-   "precio": 49.9,
-   "ruta": "/flores-preservadas/producto/cupula-rosa-eterna-roja/",
-   "imagen": "/flores-preservadas/img/productos/cupula-rosa-eterna-roja.svg"
+   "id": "ramo-novia-hortensia-blanca",
+   "nombre": "Ramo de novia con hortensia blanca",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-hortensia-blanca/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-blanco-hortensia.webp"
   },
   {
-   "id": "cupula-rosa-eterna-rosa-empolvado",
-   "nombre": "Cúpula de cristal con rosa eterna rosa empolvado",
-   "precio": 49.9,
-   "ruta": "/flores-preservadas/producto/cupula-rosa-eterna-rosa-empolvado/",
-   "imagen": "/flores-preservadas/img/productos/cupula-rosa-eterna-rosa-empolvado.svg"
+   "id": "ramo-novia-coral",
+   "nombre": "Ramo de novia en tonos coral",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-coral/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-coral.webp"
   },
   {
-   "id": "cupula-rosa-dorada-con-luces",
-   "nombre": "Cúpula con rosa dorada y luces LED",
-   "precio": 59.9,
-   "ruta": "/flores-preservadas/producto/cupula-rosa-dorada-con-luces/",
-   "imagen": "/flores-preservadas/img/productos/cupula-rosa-dorada-con-luces.svg"
+   "id": "ramo-novia-rosa-cinta",
+   "nombre": "Ramo de novia rosa con cinta",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-rosa-cinta/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-rosa-cinta.webp"
   },
   {
-   "id": "mini-cupula-rosa-blanca",
-   "nombre": "Mini cúpula con rosa eterna blanca",
-   "precio": 29.9,
-   "ruta": "/flores-preservadas/producto/mini-cupula-rosa-blanca/",
-   "imagen": "/flores-preservadas/img/productos/mini-cupula-rosa-blanca.svg"
+   "id": "conjunto-novia-ramo-cesta",
+   "nombre": "Conjunto de novia: ramo y cesta de esparto",
+   "precio": 210,
+   "ruta": "/flores-preservadas/producto/conjunto-novia-ramo-cesta/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-cesta-blanco.webp"
   },
   {
-   "id": "cupula-xl-tres-rosas",
-   "nombre": "Cúpula XL con tres rosas eternas",
-   "precio": 89,
-   "ruta": "/flores-preservadas/producto/cupula-xl-tres-rosas/",
-   "imagen": "/flores-preservadas/img/productos/cupula-xl-tres-rosas.svg"
-  },
-  {
-   "id": "caja-redonda-7-rosas-rojas",
-   "nombre": "Caja redonda con 7 rosas eternas rojas",
-   "precio": 69,
-   "ruta": "/flores-preservadas/producto/caja-redonda-7-rosas-rojas/",
-   "imagen": "/flores-preservadas/img/productos/caja-redonda-7-rosas-rojas.svg"
-  },
-  {
-   "id": "caja-redonda-12-rosas-pastel",
-   "nombre": "Caja redonda con 12 rosas eternas en tonos pastel",
-   "precio": 99,
-   "ruta": "/flores-preservadas/producto/caja-redonda-12-rosas-pastel/",
-   "imagen": "/flores-preservadas/img/productos/caja-redonda-12-rosas-pastel.svg"
-  },
-  {
-   "id": "caja-corazon-16-rosas-rojas",
-   "nombre": "Caja corazón con 16 rosas eternas rojas",
-   "precio": 129,
-   "ruta": "/flores-preservadas/producto/caja-corazon-16-rosas-rojas/",
-   "imagen": "/flores-preservadas/img/productos/caja-corazon-16-rosas-rojas.svg"
-  },
-  {
-   "id": "caja-cuadrada-9-rosas-blancas",
-   "nombre": "Caja cuadrada con 9 rosas eternas blancas",
-   "precio": 79,
-   "ruta": "/flores-preservadas/producto/caja-cuadrada-9-rosas-blancas/",
-   "imagen": "/flores-preservadas/img/productos/caja-cuadrada-9-rosas-blancas.svg"
-  },
-  {
-   "id": "caja-mama-rosas-rosa-y-lila",
-   "nombre": "Caja «Mamá» con 7 rosas eternas rosa y lila",
-   "precio": 72,
-   "ruta": "/flores-preservadas/producto/caja-mama-rosas-rosa-y-lila/",
-   "imagen": "/flores-preservadas/img/productos/caja-mama-rosas-rosa-y-lila.svg"
-  },
-  {
-   "id": "mini-caja-rosa-eterna-roja",
-   "nombre": "Mini caja con una rosa eterna roja",
-   "precio": 19.9,
-   "ruta": "/flores-preservadas/producto/mini-caja-rosa-eterna-roja/",
-   "imagen": "/flores-preservadas/img/productos/mini-caja-rosa-eterna-roja.svg"
-  },
-  {
-   "id": "mini-caja-rosa-eterna-azul",
-   "nombre": "Mini caja con una rosa eterna azul",
-   "precio": 19.9,
-   "ruta": "/flores-preservadas/producto/mini-caja-rosa-eterna-azul/",
-   "imagen": "/flores-preservadas/img/productos/mini-caja-rosa-eterna-azul.svg"
-  },
-  {
-   "id": "rosa-eterna-tallo-largo-roja",
-   "nombre": "Rosa eterna roja de tallo largo",
-   "precio": 24.9,
-   "ruta": "/flores-preservadas/producto/rosa-eterna-tallo-largo-roja/",
-   "imagen": "/flores-preservadas/img/productos/rosa-eterna-tallo-largo-roja.svg"
-  },
-  {
-   "id": "trio-rosas-eternas-tallo-largo",
-   "nombre": "Trío de rosas eternas de tallo largo",
-   "precio": 59.9,
-   "ruta": "/flores-preservadas/producto/trio-rosas-eternas-tallo-largo/",
-   "imagen": "/flores-preservadas/img/productos/trio-rosas-eternas-tallo-largo.svg"
-  },
-  {
-   "id": "ramo-preservado-hortensia-y-eucalipto",
-   "nombre": "Ramo preservado de hortensia y eucalipto",
-   "precio": 54,
-   "ruta": "/flores-preservadas/producto/ramo-preservado-hortensia-y-eucalipto/",
-   "imagen": "/flores-preservadas/img/productos/ramo-preservado-hortensia-y-eucalipto.svg"
-  },
-  {
-   "id": "ramo-silvestre-tonos-tierra",
-   "nombre": "Ramo silvestre preservado en tonos tierra",
+   "id": "ramo-de-dama",
+   "nombre": "Ramo de dama",
    "precio": 45,
-   "ruta": "/flores-preservadas/producto/ramo-silvestre-tonos-tierra/",
-   "imagen": "/flores-preservadas/img/productos/ramo-silvestre-tonos-tierra.svg"
+   "ruta": "/flores-preservadas/producto/ramo-de-dama/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-mini.webp"
   },
   {
-   "id": "ramo-de-novia-preservado-blanco-y-verde",
-   "nombre": "Ramo de novia preservado blanco y verde",
-   "precio": 119,
-   "ruta": "/flores-preservadas/producto/ramo-de-novia-preservado-blanco-y-verde/",
-   "imagen": "/flores-preservadas/img/productos/ramo-de-novia-preservado-blanco-y-verde.svg"
+   "id": "ramo-preservado-multicolor",
+   "nombre": "Ramo preservado multicolor",
+   "precio": 75,
+   "ruta": "/flores-preservadas/producto/ramo-preservado-multicolor/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-multicolor.webp"
   },
   {
-   "id": "ramo-lavanda-y-paniculata",
-   "nombre": "Ramo preservado de lavanda y paniculata",
-   "precio": 34.9,
-   "ruta": "/flores-preservadas/producto/ramo-lavanda-y-paniculata/",
-   "imagen": "/flores-preservadas/img/productos/ramo-lavanda-y-paniculata.svg"
+   "id": "letra-floral-con-nombre",
+   "nombre": "Letra floral con nombre",
+   "precio": 85,
+   "ruta": "/flores-preservadas/producto/letra-floral-con-nombre/",
+   "imagen": "/flores-preservadas/img/fotos/letra-m-rosa.webp"
   },
   {
-   "id": "corona-preservada-eucalipto-y-rosas",
-   "nombre": "Corona preservada de eucalipto y rosas",
-   "precio": 64,
-   "ruta": "/flores-preservadas/producto/corona-preservada-eucalipto-y-rosas/",
-   "imagen": "/flores-preservadas/img/productos/corona-preservada-eucalipto-y-rosas.svg"
+   "id": "letra-floral-iluminada",
+   "nombre": "Letra floral iluminada",
+   "precio": 105,
+   "ruta": "/flores-preservadas/producto/letra-floral-iluminada/",
+   "imagen": "/flores-preservadas/img/fotos/letra-d-iluminada.webp"
   },
   {
-   "id": "corona-de-navidad-preservada",
-   "nombre": "Corona de Navidad preservada",
-   "precio": 69,
-   "ruta": "/flores-preservadas/producto/corona-de-navidad-preservada/",
-   "imagen": "/flores-preservadas/img/productos/corona-de-navidad-preservada.svg"
+   "id": "letra-floral-rosa",
+   "nombre": "Letra floral en tonos rosa",
+   "precio": 95,
+   "ruta": "/flores-preservadas/producto/letra-floral-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/letra-floral-rosa-r.webp"
   },
   {
-   "id": "cuadro-de-flores-preservadas",
-   "nombre": "Cuadro de flores preservadas",
-   "precio": 58,
-   "ruta": "/flores-preservadas/producto/cuadro-de-flores-preservadas/",
-   "imagen": "/flores-preservadas/img/productos/cuadro-de-flores-preservadas.svg"
+   "id": "numero-floral-iluminado",
+   "nombre": "Número floral iluminado",
+   "precio": 160,
+   "ruta": "/flores-preservadas/producto/numero-floral-iluminado/",
+   "imagen": "/flores-preservadas/img/fotos/numero-50-aniversario.webp"
   },
   {
-   "id": "centro-de-mesa-navidad-preservado",
-   "nombre": "Centro de mesa de Navidad preservado",
-   "precio": 49,
-   "ruta": "/flores-preservadas/producto/centro-de-mesa-navidad-preservado/",
-   "imagen": "/flores-preservadas/img/productos/centro-de-mesa-navidad-preservado.svg"
+   "id": "canastilla-mimbre-lazo",
+   "nombre": "Canastilla de mimbre con lazo",
+   "precio": 60,
+   "ruta": "/flores-preservadas/producto/canastilla-mimbre-lazo/",
+   "imagen": "/flores-preservadas/img/fotos/canastilla-mimbre.webp"
   },
   {
-   "id": "centro-preservado-blanco-recuerdo",
-   "nombre": "Centro preservado blanco «Recuerdo»",
+   "id": "cesta-mimbre-rosa",
+   "nombre": "Cesta de mimbre en tonos rosa",
+   "precio": 65,
+   "ruta": "/flores-preservadas/producto/cesta-mimbre-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-mimbre-rosa.webp"
+  },
+  {
+   "id": "cesta-multicolor",
+   "nombre": "Cesta de flor preservada multicolor",
+   "precio": 70,
+   "ruta": "/flores-preservadas/producto/cesta-multicolor/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-multicolor.webp"
+  },
+  {
+   "id": "cesta-blanca-con-flores",
+   "nombre": "Cesta blanca con flores",
+   "precio": 80,
+   "ruta": "/flores-preservadas/producto/cesta-blanca-con-flores/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-blanca-multicolor.webp"
+  },
+  {
+   "id": "centros-con-velas",
+   "nombre": "Centros con velas en botellas de cristal",
    "precio": 55,
-   "ruta": "/flores-preservadas/producto/centro-preservado-blanco-recuerdo/",
-   "imagen": "/flores-preservadas/img/productos/centro-preservado-blanco-recuerdo.svg"
+   "ruta": "/flores-preservadas/producto/centros-con-velas/",
+   "imagen": "/flores-preservadas/img/fotos/centros-velas-botellas.webp"
+  },
+  {
+   "id": "rosa-en-bote-de-cristal",
+   "nombre": "Rosa blanca en bote de cristal",
+   "precio": 40,
+   "ruta": "/flores-preservadas/producto/rosa-en-bote-de-cristal/",
+   "imagen": "/flores-preservadas/img/fotos/centros-velas.webp"
+  },
+  {
+   "id": "prendidos-novios",
+   "nombre": "Prendidos para los novios",
+   "precio": 18,
+   "ruta": "/flores-preservadas/producto/prendidos-novios/",
+   "imagen": "/flores-preservadas/img/fotos/prendidos-novios.webp"
+  },
+  {
+   "id": "prendido-malva",
+   "nombre": "Prendido malva",
+   "precio": 18,
+   "ruta": "/flores-preservadas/producto/prendido-malva/",
+   "imagen": "/flores-preservadas/img/fotos/prendido-malva.webp"
+  },
+  {
+   "id": "prendidos-rosa-y-blanco",
+   "nombre": "Prendidos rosa y blanco",
+   "precio": 16,
+   "ruta": "/flores-preservadas/producto/prendidos-rosa-y-blanco/",
+   "imagen": "/flores-preservadas/img/fotos/prendidos-rosa-blanco.webp"
+  },
+  {
+   "id": "prendido-colorido",
+   "nombre": "Prendido colorido",
+   "precio": 16,
+   "ruta": "/flores-preservadas/producto/prendido-colorido/",
+   "imagen": "/flores-preservadas/img/fotos/prendido-vivo.webp"
+  },
+  {
+   "id": "corazon-rosas-rojas",
+   "nombre": "Corazón con rosas rojas",
+   "precio": 120,
+   "ruta": "/flores-preservadas/producto/corazon-rosas-rojas/",
+   "imagen": "/flores-preservadas/img/fotos/corazon-rojo-rosas.webp"
+  },
+  {
+   "id": "corazon-rojo-y-rosa",
+   "nombre": "Corazón en rojo y rosa",
+   "precio": 110,
+   "ruta": "/flores-preservadas/producto/corazon-rojo-y-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/corazon-flor-preservada-rojo.webp"
+  },
+  {
+   "id": "aro-eucalipto",
+   "nombre": "Aro de eucalipto y flor preservada",
+   "precio": 60,
+   "ruta": "/flores-preservadas/producto/aro-eucalipto/",
+   "imagen": "/flores-preservadas/img/fotos/aro-eucalipto-preservado.webp"
+  },
+  {
+   "id": "jaula-vintage",
+   "nombre": "Jaula vintage con flor preservada",
+   "precio": 95,
+   "ruta": "/flores-preservadas/producto/jaula-vintage/",
+   "imagen": "/flores-preservadas/img/fotos/jaula-vintage-flor-preservada.webp"
   }
  ]
 }

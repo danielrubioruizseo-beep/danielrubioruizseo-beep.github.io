@@ -1,4 +1,4 @@
-// Carrito, checkout y cuenta atrás. Sin dependencias.
+// Carrito, checkout, cuenta atrás, menú móvil y formulario de contacto. Sin dependencias.
 (function () {
   'use strict';
 
@@ -133,7 +133,7 @@
 
     if (!estado.lineas.length) {
       raiz.appendChild(el('p', { text: 'Tu carrito está vacío.' }));
-      raiz.appendChild(el('p', {}, [el('a', { class: 'btn', href: enlace('/catalogo/'), text: 'Ver el catálogo' })]));
+      raiz.appendChild(el('p', {}, [el('a', { class: 'btn btn-primary', href: enlace('/catalogo/'), text: 'Ver la tienda' })]));
       return;
     }
 
@@ -167,10 +167,10 @@
     var falta = catalogo.envio.gratisDesde - estado.subtotal;
     var m = cfg.pago.metodos || ['tarjeta'];
     var metodos = m.length > 1 ? m.slice(0, -1).join(', ') + ' y ' + m[m.length - 1] : m[0];
-    var dedicatoria = el('textarea', { id: 'dedicatoria', rows: '3', maxlength: '300', placeholder: 'Texto para la tarjeta (opcional)' });
+    var dedicatoria = el('textarea', { id: 'dedicatoria', rows: '3', maxlength: '300', placeholder: 'Letra, nombre, número, colores… (opcional)' });
     var fecha = el('input', { id: 'fecha-entrega', type: 'date', min: fechaMinima() });
     var error = el('p', { class: 'error', role: 'alert', hidden: '' });
-    var pagar = el('button', { class: 'btn', type: 'button', text: cfg.pago.proveedor === 'demo' ? 'Finalizar pedido (demo)' : 'Pagar de forma segura' });
+    var pagar = el('button', { class: 'btn btn-primary', type: 'button', text: cfg.pago.proveedor === 'demo' ? 'Finalizar pedido (demo)' : 'Pagar de forma segura' });
 
     pagar.addEventListener('click', function () {
       error.hidden = true;
@@ -190,11 +190,11 @@
         el('dt', { class: 'total', text: 'Total' }), el('dd', { class: 'total', text: eur(estado.total) }),
       ]),
       falta > 0 ? el('p', { class: 'pequeno', text: 'Te faltan ' + eur(falta) + ' para el envío gratis.' }) : null,
-      el('div', { class: 'campo' }, [el('label', { for: 'dedicatoria', text: 'Dedicatoria' }), dedicatoria]),
+      el('div', { class: 'campo' }, [el('label', { for: 'dedicatoria', text: 'Personalización y notas' }), dedicatoria]),
       el('div', { class: 'campo' }, [
-        el('label', { for: 'fecha-entrega', text: 'Fecha de entrega deseada' }),
+        el('label', { for: 'fecha-entrega', text: 'Fecha del evento o de entrega deseada' }),
         fecha,
-        el('small', { text: 'Opcional. Si no es posible cumplirla, te avisamos antes de enviar.' }),
+        el('small', { text: 'Opcional.' }),
       ]),
       error,
       pagar,
@@ -256,10 +256,10 @@
       if (pedido) {
         raiz.appendChild(el('ul', {}, pedido.lineas.map(function (l) { return el('li', { text: l.cant + ' × ' + l.nombre + ' — ' + eur(l.total) }); })));
         raiz.appendChild(el('p', { text: 'Envío: ' + (pedido.envio ? eur(pedido.envio) : 'gratis') + ' · Total: ' + eur(pedido.total) }));
-        if (pedido.dedicatoria) raiz.appendChild(el('p', { text: 'Dedicatoria: «' + pedido.dedicatoria + '»' }));
-        if (pedido.fechaEntrega) raiz.appendChild(el('p', { text: 'Fecha de entrega deseada: ' + pedido.fechaEntrega.split('-').reverse().join('/') }));
+        if (pedido.dedicatoria) raiz.appendChild(el('p', { text: 'Personalización y notas: «' + pedido.dedicatoria + '»' }));
+        if (pedido.fechaEntrega) raiz.appendChild(el('p', { text: 'Fecha del evento o de entrega deseada: ' + pedido.fechaEntrega.split('-').reverse().join('/') }));
       }
-      raiz.appendChild(el('p', {}, [el('a', { class: 'btn', href: enlace('/'), text: 'Volver a la tienda' })]));
+      raiz.appendChild(el('p', {}, [el('a', { class: 'btn btn-primary', href: enlace('/'), text: 'Volver a la tienda' })]));
     } else if (params.get('pago') === 'ok') {
       guardar([]); // pago completado en la pasarela: vaciar el carrito
     }
@@ -294,6 +294,39 @@
         .catch(function () { carrito.textContent = 'No se ha podido cargar el carrito. Recarga la página.'; });
     }
   }
+
+  // ---------- Menú móvil ----------
+
+  var boton = document.querySelector('.nav-toggle');
+  var menu = document.querySelector('.nav');
+  if (boton && menu) {
+    var abrir = function (abierto) {
+      menu.classList.toggle('open', abierto);
+      boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+      boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+    };
+    boton.addEventListener('click', function () { abrir(!menu.classList.contains('open')); });
+    menu.addEventListener('click', function (ev) { if (ev.target.closest('a')) abrir(false); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') abrir(false); });
+  }
+
+  // ---------- Formulario de contacto sin servidor: abre WhatsApp con el mensaje escrito ----------
+
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target.closest('[data-contacto-wa]');
+    if (!form) return;
+    ev.preventDefault();
+    var f = form.elements;
+    var lineas = [
+      'Hola, soy ' + f.nombre.value.trim() + '.',
+      'Necesito: ' + f.tipo.value,
+      f.fecha.value ? 'Fecha del evento: ' + f.fecha.value.split('-').reverse().join('/') : '',
+      f.mensaje.value.trim(),
+      'Email: ' + f.email.value.trim(),
+      f.telefono.value.trim() ? 'Teléfono: ' + f.telefono.value.trim() : '',
+    ].filter(Boolean);
+    window.open('https://wa.me/' + cfg.whatsapp + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');
+  });
 
   window.addEventListener('storage', function (ev) { if (ev.key === CLAVE) pintarContador(); });
   window.tiendaVista = iniciarVista;

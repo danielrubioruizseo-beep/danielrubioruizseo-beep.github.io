@@ -1,5 +1,6 @@
-# Tienda de flores preservadas
+# Tienda online de Cristina Díaz · Flores Preservadas
 
+Migración de comprarflorespreservadas.com (web de captación por presupuesto) a tienda online.
 Tienda estática generada con Node (sin dependencias). El código vive en `tienda-src/` y el resultado
 se escribe en `flores-preservadas/`, que es lo que sirve GitHub Pages.
 
@@ -18,31 +19,42 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 |---|---|
 | Cambiar marca, dominio, envío, pasarela, activar indexación | `config.mjs` |
 | Añadir o editar productos | `data/productos.json` |
-| Editar categorías, festividades, ocasiones y guías | `data/contenido.mjs` |
+| Editar categorías, ocasiones, festividades, talleres y guías | `data/contenido.mjs` |
+| Añadir fotos o cambiar logos | `static/img/fotos/` (WebP), `static/img/marca/` |
 | Cambiar el diseño | `static/css/tienda.css`, `lib/plantillas.mjs` |
 | Cambiar el carrito o el checkout | `static/js/tienda.js` |
-| Cambiar la imagen al compartir (`og.png`) | `node tienda-src/herramientas/og.cjs` (requiere Playwright) |
+| Generar la vista previa de una sola página | `node tienda-src/herramientas/vista-previa.mjs <carpeta>` |
+
+## Qué viene de la web actual y qué es nuevo
+
+| Origen | Contenido |
+|---|---|
+| Web actual, tal cual | Logos, favicons, fotos, paleta y tipografías (Cormorant Garamond + Mulish), portada, páginas de ocasión (`/bodas/`, `/comuniones/`, `/bautizos/`, `/cumpleanos/`, `/regalos/`), `/flores-preservadas/`, `/talleres/` con sus tarifas, `/contacto/`, textos legales y datos del titular |
+| Nuevo, **a validar** | Productos de la tienda (nombres, descripciones y **precios de prueba**), categorías, páginas de festividades, guías, tarifa y margen de envío |
+| No migrado | Testimonios (el código de la web los marca como genéricos, no verificados), calendario de fechas de talleres (desactualizado), Google Analytics y aviso de cookies, crédito de diseño del pie |
+
+Las URL de la web actual se conservan, pero con barra final (`/bodas` → `/bodas/`). Al sustituir la
+web hay que servirlas sin redirección o con un 301 de una a otra.
 
 ### Producto
 
-Cada producto de `productos.json` necesita `slug` (único, es su URL), `categoria` (slug de una categoría) y
-`ocasiones` (slugs de festividades u ocasiones: decide en qué landings aparece). `precioAnterior` lo marca
-como oferta y lo incluye en la página de Black Friday. El generador se detiene si alguna referencia no existe.
+Cada producto de `productos.json` necesita `slug` (único, es su URL), `categoria` (slug de una categoría),
+`foto` (archivo de `static/img/fotos/`), `alt`, `precio` y `ocasiones` (slugs de ocasiones o festividades:
+decide en qué páginas aparece). `personaliza` (opcional) describe qué debe indicar el cliente en el carrito
+(«la letra y el nombre de la base»). El generador se detiene si alguna referencia o foto no existe.
 
-Las imágenes actuales son ilustraciones generadas por `lib/ilustraciones.mjs` a partir del campo
-`ilustracion`. Para usar fotos reales: guardarlas en `static/img/productos/<slug>.webp`, cambiar en
-`build.mjs` la línea `imagen:` y quitar la línea que escribe los SVG.
+`config.mjs → datosDePrueba: true` añade «precio de prueba» y «tarifa de prueba» en las fichas. Pasarlo a
+`false` cuando los precios y el envío sean los reales.
 
-### Festividad
+### Ocasión y festividad
 
-En `data/contenido.mjs`, una entrada con `regla` es una festividad con fecha:
+En `data/contenido.mjs`:
 
-- `{ tipo: 'fija', mes, dia }`
-- `{ tipo: 'primer-domingo', mes }` (Día de la Madre en España)
-- `{ tipo: 'black-friday' }`
-
-Sin `regla` es una ocasión de todo el año (aniversario, boda…). `{anio}` en título y descripción se
-sustituye por el año de la próxima celebración.
+- `ocasiones`: páginas de todo el año, con las URL de la web actual. Muestran los productos de la tienda,
+  las tarjetas de «encargos a medida» y la galería.
+- `festividades`: fechas señaladas, con `regla` `{ tipo: 'fija', mes, dia }` o
+  `{ tipo: 'primer-domingo', mes }` (Día de la Madre en España). `{anio}` en título y descripción se
+  sustituye por el año de la próxima celebración.
 
 ## Cómo funciona el SEO por festividades
 
@@ -52,16 +64,16 @@ sustituye por el año de la próxima celebración.
   siguiente festividad cuyo plazo de pedido sigue abierto (fecha − `envio.margenFestividadDias`).
 - **Enlazado interno**: cada producto enlaza a sus ocasiones, cada categoría a las festividades de sus
   productos, y `/calendario-de-regalos/` y el pie enlazan a todas.
-- **Datos estructurados**: `Product` + `Offer`, `BreadcrumbList`, `ItemList`, `FAQPage`, `Article`,
-  `OnlineStore`. No hay valoraciones ni reseñas inventadas.
-- **`indexable: false`** en `config.mjs` pone `noindex` en todo el sitio. Debe seguir así mientras el
-  catálogo sea de prueba.
+- **Datos estructurados**: `Florist` (el de la web actual), `Product` + `Offer`, `BreadcrumbList`,
+  `ItemList`, `FAQPage`, `Article`. No hay valoraciones ni reseñas inventadas.
+- **`indexable: false`** en `config.mjs` pone `noindex` en todo el sitio. Debe seguir así hasta que la
+  tienda sustituya a la web actual en su dominio.
 
 La cuenta atrás («Faltan N días») la calcula el navegador, de modo que la salida del generador solo
 cambia cuando cambia una campaña (al cerrarse el plazo de pedido de una festividad o al pasar su fecha).
 
 **Paso manual pendiente de automatizar:** hay que ejecutar `node tienda-src/build.mjs` y publicar tras
-cada cambio de campaña (unas 16 veces al año); si no, la portada y los títulos se quedan en la campaña
+cada cambio de campaña (unas 12 veces al año); si no, la portada y los títulos se quedan en la campaña
 anterior. Se puede automatizar con una tarea programada diaria (GitHub Actions o el CI del alojamiento
 definitivo) que ejecute el generador y publique solo si la salida cambia.
 
@@ -91,24 +103,32 @@ EUR y el cliente está en España. El worker no fija `payment_method_types` prec
 Pendiente de confirmar en el panel al dar de alta la cuenta: que Bizum esté disponible para el tipo de
 cuenta, su comisión, y los límites de importe por operación.
 
+Las piezas personalizadas (letras, números) se piden con el campo «Personalización y notas» del carrito,
+que llega a Stripe como metadato del pedido. Los talleres no se venden en el carrito: se reservan por
+WhatsApp, como en la web actual.
+
 Limitaciones actuales: no hay control de stock ni correo de pedido propio (los pedidos se gestionan desde
 el panel de Stripe, que puede enviar el recibo al cliente). El worker no se ha probado contra la API real
 de Stripe, solo con tests unitarios.
 
 ## Antes de abrir la tienda
 
-- [ ] Sustituir catálogo, precios, textos de política comercial e imágenes de prueba por los reales.
-- [ ] Rellenar `config.mjs → titular` y revisar con un asesor: aviso legal, privacidad, envíos y devoluciones.
-- [ ] Ajustar `envio` (coste, umbral, plazo, margen de festividad) a la tarifa real del transportista.
-- [ ] Dominio propio y alojamiento apto para uso comercial (ver nota). Con dominio propio:
-      `dominio: 'https://…'`, `base: ''`; el generador escribe entonces `robots.txt`.
-- [ ] Activar la pasarela y hacer un pedido de prueba completo.
-- [ ] `indexable: true`, regenerar, dar de alta en Search Console y enviar `sitemap.xml`.
+- [ ] Precios reales en `data/productos.json` y revisión de nombres y descripciones con Cristina.
+- [ ] Tarifa y plazos de envío reales en `config.mjs → envio`; después `datosDePrueba: false`.
+- [ ] Revisar con un asesor los textos legales para venta online: condiciones de venta, desistimiento,
+      privacidad (pedidos y pagos) y cookies. Hoy son los de la web actual, marcados como pendientes.
+- [ ] Formulario de contacto: `contacto.formulario` vacío = abre WhatsApp. Para usar el `enviar.php` del
+      alojamiento actual, poner ahí su URL.
+- [ ] Trasladar Google Analytics con el aviso de consentimiento, si se quiere conservar la medición.
+- [ ] Activar la pasarela (Stripe + Bizum) y hacer un pedido de prueba completo.
+- [ ] Publicar en el dominio: `dominio: 'https://comprarflorespreservadas.com'`, `base: ''` (el generador
+      escribe entonces `robots.txt`), `indexable: true`, y enviar `sitemap.xml` en Search Console.
 
-**Alojamiento.** La documentación de GitHub indica que GitHub Pages no está pensado para alojar un negocio
-online o un sitio de comercio electrónico. Sirve para el prototipo; para vender, mover la carpeta generada
-a un alojamiento estático con dominio propio. El sitio no depende de GitHub: es HTML, CSS y JS.
+**Alojamiento.** La carpeta generada es HTML, CSS y JS: se puede subir al alojamiento actual de
+comprarflorespreservadas.com. GitHub Pages sirve para el prototipo, pero su documentación indica que no
+está pensado para alojar un sitio de comercio electrónico.
 
 ## Licencias
 
-Tipografía Fraunces (SIL Open Font License 1.1), en `static/fonts/` junto a su licencia.
+Tipografías Cormorant Garamond y Mulish (SIL Open Font License 1.1), en `static/fonts/` junto a sus licencias.
+Fotos y logotipos: propiedad de Cristina Díaz, tomados de comprarflorespreservadas.com.

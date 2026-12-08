@@ -24,7 +24,7 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Enlaces internos → #ruta; recursos → ruta relativa sin versión. */
 function reescribir(html) {
-  const re = new RegExp(`(href|src)="${escRe(cfg.base)}(/[^"#?]*)(?:\\?[^"#]*)?(?:#[^"]*)?"`, 'g');
+  const re = new RegExp(`(href|src|srcset)="${escRe(cfg.base)}(/[^"#?]*)(?:\\?[^"#]*)?(?:#[^"]*)?"`, 'g');
   return html.replace(re, (_, attr, ruta) => (RECURSOS.test(ruta) ? `${attr}="${ruta.slice(1)}"` : `href="#${idDe(ruta)}"`));
 }
 
@@ -40,21 +40,21 @@ function paginasHtml(dir, lista = []) {
 const paginas = paginasHtml(ORIGEN).map((archivo) => {
   const html = fs.readFileSync(archivo, 'utf8');
   const rel = path.relative(ORIGEN, path.dirname(archivo)).split(path.sep).join('/');
-  const migas = html.match(/<nav class="migas[\s\S]*?<\/nav>/);
   const main = html.match(/<main id="contenido">([\s\S]*?)<\/main>/);
   if (!main) throw new Error(`Sin <main> en ${archivo}`);
-  return { id: idDe(rel ? `/${rel}/` : '/'), h: reescribir((migas ? migas[0] : '') + main[1]).trim() };
+  return { id: idDe(rel ? `/${rel}/` : '/'), h: reescribir(main[1]).trim() };
 });
 const ids = new Set(paginas.map((p) => p.id));
 if (ids.size !== paginas.length) throw new Error('Hay rutas que colisionan al convertirlas en #ruta.');
 
 // ---------- Página contenedora: cabecera y pie de la portada ----------
 
-const TITULO = `${cfg.marca} · ${cfg.lema} (demo)`;
+const TITULO = `${cfg.nombreCompleto} · Tienda (vista previa)`;
 const BUSQUEDA =
-  'Prototipo de tienda online de flores preservadas y rosas eternas con un catálogo de prueba. ' +
-  'Se navega por colecciones, fichas de producto, páginas de regalos por festividad y guías, y se puede llenar un carrito y simular un pedido sin pagar. ' +
-  'Diseño claro de boutique en tonos crema, verde oscuro y granate, con ilustraciones de producto. Demo de ecommerce, floristería online.';
+  'Vista previa de la tienda online de Cristina Díaz, flores preservadas hechas a mano en Alcorcón (Madrid). ' +
+  'Catálogo con ramos de novia, letras y números florales, centros y cestas, prendidos y corazones; páginas de bodas, comuniones, bautizos, cumpleaños y regalos; ' +
+  'calendario de fechas para regalar, talleres con tarifas y contacto. Se puede llenar un carrito y simular un pedido sin pagar. ' +
+  'Migración de comprarflorespreservadas.com a ecommerce con Stripe y Bizum.';
 
 const ENRUTADOR = `
 document.addEventListener('DOMContentLoaded', function () {
@@ -70,8 +70,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (id !== actual) {
       actual = id;
       main.innerHTML = paginas[id]; // HTML generado por build.mjs, no datos de terceros
-      window.scrollTo(0, 0);
-      document.querySelectorAll('.nav a').forEach(function (a) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.querySelectorAll('.nav-list a').forEach(function (a) {
         if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
       });
@@ -107,8 +107,7 @@ if (!contenedor.includes('"spa":true') || !contenedor.includes('claude:search'))
 fs.rmSync(DESTINO, { recursive: true, force: true });
 fs.mkdirSync(DESTINO, { recursive: true });
 fs.writeFileSync(path.join(DESTINO, '.vista-previa'), 'Generada por tienda-src/herramientas/vista-previa.mjs\n');
-for (const carpeta of ['css', 'js', 'fonts', 'img/productos']) fs.cpSync(path.join(ORIGEN, carpeta), path.join(DESTINO, carpeta), { recursive: true });
-fs.copyFileSync(path.join(ORIGEN, 'img/favicon.svg'), path.join(DESTINO, 'img/favicon.svg'));
+for (const carpeta of ['css', 'js', 'fonts', 'img']) fs.cpSync(path.join(ORIGEN, carpeta), path.join(DESTINO, carpeta), { recursive: true });
 
 const catalogo = JSON.parse(fs.readFileSync(path.join(ORIGEN, 'data/catalogo.json'), 'utf8'));
 for (const p of catalogo.productos) {

@@ -1,31 +1,35 @@
 // Configuración única de la tienda. Tras cambiar algo aquí: `node tienda-src/build.mjs`.
 
 export default {
-  // Nombre provisional: no se ha comprobado disponibilidad de marca ni de dominio.
-  marca: 'Perenne',
-  lema: 'Flores preservadas',
-  descripcion: 'Rosas eternas y flores preservadas: cúpulas, cajas de rosas, ramos y decoración que duran años sin agua.',
+  marca: 'Cristina Díaz',
+  lema: 'Flores Preservadas',
+  nombreCompleto: 'Cristina Díaz · Flores Preservadas',
+  descripcion:
+    'Arte floral con flor preservada hecho a mano: ramos de novia, arreglos para bodas y celebraciones, regalos y talleres. Envíos a toda España.',
 
-  // Dónde se publica. Con dominio propio: dominio = 'https://tudominio.es' y base = ''.
+  // Dónde se publica. En producción: dominio = 'https://comprarflorespreservadas.com' y base = ''.
   dominio: 'https://danielrubioruizseo-beep.github.io',
   base: '/flores-preservadas',
   // Carpeta de salida, relativa a la raíz del repositorio.
   salida: 'flores-preservadas',
 
-  // false = todas las páginas llevan noindex. Mantener así mientras el catálogo sea de prueba.
+  // false = todas las páginas llevan noindex. Mantener así hasta sustituir la web actual.
   indexable: false,
+
+  // true = precios y tarifa de envío son de prueba y la tienda lo avisa en cada ficha.
+  // Pasar a false cuando los precios de data/productos.json y `envio` sean los reales.
+  datosDePrueba: true,
 
   idioma: 'es-ES',
   moneda: 'EUR',
   pais: 'ES',
 
-  // Valores de ejemplo: ajustar a la tarifa real del transportista.
+  // Valores de prueba: la web actual no publica tarifa ni plazos de envío.
   envio: {
     coste: 4.95,
     gratisDesde: 60,
-    plazo: '24-72 h laborables (Península)',
     // Días naturales de margen antes de una festividad para garantizar la entrega.
-    margenFestividadDias: 4,
+    margenFestividadDias: 7,
   },
 
   pago: {
@@ -39,12 +43,26 @@ export default {
     metodos: ['tarjeta', 'Bizum'],
   },
 
-  // Datos del titular: obligatorios por ley (LSSI) antes de vender. Sin rellenar a propósito.
+  // Datos de contacto publicados en comprarflorespreservadas.com.
+  contacto: {
+    telefono: '+34 622 02 03 04',
+    whatsapp: '34622020304',
+    email: 'info@comprarflorespreservadas.com',
+    instagram: 'https://www.instagram.com/cristina_diaz_florista/',
+    calle: 'Calle Los Pinos 48',
+    localidad: 'Alcorcón',
+    provincia: 'Madrid',
+    // URL que recibe el formulario de contacto (POST). La web actual usa '/enviar.php' en su hosting.
+    // Vacío = el formulario abre WhatsApp con el mensaje ya escrito.
+    formulario: '',
+  },
+
+  // Titular según el aviso legal de comprarflorespreservadas.com.
   titular: {
-    razonSocial: '',
-    nif: '',
-    direccion: '',
-    email: '',
-    telefono: '',
+    razonSocial: 'Cristina Díaz Saugar',
+    nif: '50446155W',
+    direccion: 'Calle Los Pinos 48, Alcorcón, Madrid (España)',
+    email: 'info@comprarflorespreservadas.com',
+    telefono: '+34 622 02 03 04',
   },
 };

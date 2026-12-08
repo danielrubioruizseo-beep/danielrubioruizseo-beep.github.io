@@ -1,405 +1,351 @@
 [
   {
-    "slug": "cupula-rosa-eterna-roja",
-    "sku": "CUP-001",
-    "nombre": "Cúpula de cristal con rosa eterna roja",
-    "categoria": "rosas-en-cupula",
-    "precio": 49.9,
-    "color": "Rojo",
-    "medidas": "22 cm de alto × 12 cm de diámetro",
-    "resumen": "Una rosa preservada roja bajo cúpula de cristal con base de madera.",
-    "descripcion": [
-      "Una rosa natural preservada de color rojo intenso, protegida por una cúpula de cristal sobre base de madera. Es el formato más reconocible de la rosa eterna y el más fácil de regalar: no necesita agua, ni luz directa, ni mantenimiento.",
-      "La cúpula evita el polvo y el roce, que son los dos factores que más acortan la vida de una flor preservada. Se entrega montada y lista para colocar."
-    ],
-    "detalles": ["1 rosa natural preservada, calibre grande", "Cúpula de cristal y base de madera", "Incluye caja de regalo y tarjeta para dedicatoria"],
-    "ocasiones": ["reyes", "san-valentin", "aniversario", "sant-jordi", "navidad", "black-friday"],
-    "destacado": true,
-    "ilustracion": { "tipo": "cupula", "colores": ["#b3202e"], "fondo": "#f1e4dc" }
-  },
-  {
-    "slug": "cupula-rosa-eterna-rosa-empolvado",
-    "sku": "CUP-002",
-    "nombre": "Cúpula de cristal con rosa eterna rosa empolvado",
-    "categoria": "rosas-en-cupula",
-    "precio": 49.9,
-    "color": "Rosa empolvado",
-    "medidas": "22 cm de alto × 12 cm de diámetro",
-    "resumen": "Rosa preservada en tono rosa empolvado bajo cúpula de cristal.",
-    "descripcion": [
-      "La misma cúpula clásica, con una rosa preservada en rosa empolvado: un tono suave que encaja en dormitorios, tocadores y escritorios sin imponerse.",
-      "Es la opción que más se elige para el Día de la Madre y para cumpleaños, cuando el rojo resulta demasiado romántico."
-    ],
-    "detalles": ["1 rosa natural preservada, calibre grande", "Cúpula de cristal y base de madera", "Incluye caja de regalo y tarjeta para dedicatoria"],
-    "ocasiones": ["dia-de-la-madre", "cumpleanos", "dia-de-la-mujer", "aniversario"],
-    "destacado": true,
-    "ilustracion": { "tipo": "cupula", "colores": ["#dc9aa6"], "fondo": "#f3e7e4" }
-  },
-  {
-    "slug": "cupula-rosa-dorada-con-luces",
-    "sku": "CUP-003",
-    "nombre": "Cúpula con rosa dorada y luces LED",
-    "categoria": "rosas-en-cupula",
-    "precio": 59.9,
-    "precioAnterior": 69.9,
-    "color": "Dorado",
-    "medidas": "22 cm de alto × 12 cm de diámetro",
-    "resumen": "Rosa preservada con acabado dorado y guirnalda de microluces cálidas.",
-    "descripcion": [
-      "Rosa natural preservada con acabado dorado, rodeada por una guirnalda de microluces LED de luz cálida. Encendida funciona como luz de ambiente; apagada, como pieza decorativa.",
-      "Las luces funcionan con pilas (no incluidas) alojadas en la base, con interruptor inferior."
-    ],
-    "detalles": ["1 rosa natural preservada con acabado dorado", "Guirnalda de 20 microluces LED de luz cálida", "Funciona con 3 pilas AAA (no incluidas)", "Incluye caja de regalo"],
-    "ocasiones": ["reyes", "navidad", "aniversario", "black-friday", "cumpleanos"],
-    "destacado": true,
-    "ilustracion": { "tipo": "cupula", "colores": ["#c9a24a"], "led": true, "fondo": "#efe6d3" }
-  },
-  {
-    "slug": "mini-cupula-rosa-blanca",
-    "sku": "CUP-004",
-    "nombre": "Mini cúpula con rosa eterna blanca",
-    "categoria": "rosas-en-cupula",
-    "precio": 29.9,
-    "color": "Blanco",
-    "medidas": "13 cm de alto × 8 cm de diámetro",
-    "resumen": "Formato pequeño: una rosa preservada blanca en mini cúpula de cristal.",
-    "descripcion": [
-      "Versión reducida de la cúpula, con una rosa preservada blanca de calibre mediano. Ocupa poco y cabe en una estantería, una mesilla o una mesa de oficina.",
-      "Por tamaño y precio es un detalle habitual para invitadas de boda, profesoras y regalos de agradecimiento."
-    ],
-    "detalles": ["1 rosa natural preservada, calibre mediano", "Mini cúpula de cristal y base de madera", "Incluye caja de regalo"],
-    "ocasiones": ["boda", "dia-de-la-madre", "todos-los-santos", "cumpleanos"],
-    "ilustracion": { "tipo": "cupula", "colores": ["#f4eee2"], "mini": true, "fondo": "#e6e3da" }
-  },
-  {
-    "slug": "cupula-xl-tres-rosas",
-    "sku": "CUP-005",
-    "nombre": "Cúpula XL con tres rosas eternas",
-    "categoria": "rosas-en-cupula",
-    "precio": 89,
-    "color": "Rojo y rosa",
-    "medidas": "30 cm de alto × 17 cm de diámetro",
-    "resumen": "Tres rosas preservadas a distintas alturas en una cúpula de gran formato.",
-    "descripcion": [
-      "Tres rosas preservadas, dos rojas y una rosa, montadas a distintas alturas dentro de una cúpula de gran formato. Tiene presencia suficiente para un aparador, una entrada o un escaparate.",
-      "Es la pieza de la colección de cúpulas pensada para aniversarios y regalos importantes."
-    ],
-    "detalles": ["3 rosas naturales preservadas, calibre grande", "Cúpula de cristal XL y base de madera maciza", "Incluye caja de regalo reforzada"],
-    "ocasiones": ["reyes", "aniversario", "san-valentin", "navidad"],
-    "ilustracion": { "tipo": "cupula", "colores": ["#b3202e", "#e3a6ad", "#b3202e"], "n": 3, "fondo": "#f1e4dc" }
-  },
-  {
-    "slug": "caja-redonda-7-rosas-rojas",
-    "sku": "CAJ-001",
-    "nombre": "Caja redonda con 7 rosas eternas rojas",
-    "categoria": "cajas-de-rosas",
-    "precio": 69,
-    "color": "Rojo",
-    "medidas": "Caja de 15 cm de diámetro × 13 cm de alto",
-    "resumen": "Sombrerera negra con siete rosas preservadas rojas.",
-    "descripcion": [
-      "Siete rosas naturales preservadas en rojo, colocadas a mano en una sombrerera negra con tapa. Al abrirla, las rosas quedan a ras del borde formando una superficie continua.",
-      "La caja se puede dejar abierta como pieza decorativa o cerrada para protegerla del polvo."
-    ],
-    "detalles": ["7 rosas naturales preservadas", "Sombrerera rígida negra con tapa", "Tarjeta para dedicatoria incluida"],
-    "ocasiones": ["san-valentin", "aniversario", "sant-jordi", "black-friday"],
-    "destacado": true,
-    "ilustracion": { "tipo": "caja", "forma": "redonda", "n": 7, "colores": ["#b3202e"], "cajaColor": "#1f1f22", "fondo": "#efe2d8" }
-  },
-  {
-    "slug": "caja-redonda-12-rosas-pastel",
-    "sku": "CAJ-002",
-    "nombre": "Caja redonda con 12 rosas eternas en tonos pastel",
-    "categoria": "cajas-de-rosas",
-    "precio": 99,
-    "color": "Rosa pastel y blanco",
-    "medidas": "Caja de 20 cm de diámetro × 14 cm de alto",
-    "resumen": "Doce rosas preservadas en rosa pastel y blanco, en sombrerera color crema.",
-    "descripcion": [
-      "Doce rosas preservadas que alternan rosa pastel y blanco roto, en una sombrerera color crema. Un conjunto luminoso, pensado para regalar a una madre, a una abuela o a una recién estrenada mamá.",
-      "Cada rosa se selecciona por calibre para que la composición quede uniforme."
-    ],
-    "detalles": ["12 rosas naturales preservadas", "Sombrerera rígida color crema con tapa", "Tarjeta para dedicatoria incluida"],
-    "ocasiones": ["reyes", "dia-de-la-madre", "cumpleanos", "dia-de-la-mujer", "boda"],
-    "destacado": true,
-    "ilustracion": { "tipo": "caja", "forma": "redonda", "n": 12, "colores": ["#f0c2c9", "#f6f1e7", "#e7a9b4"], "cajaColor": "#efe5d3", "lazoColor": "#d9a3ad", "fondo": "#f2e4e1" }
-  },
-  {
-    "slug": "caja-corazon-16-rosas-rojas",
-    "sku": "CAJ-003",
-    "nombre": "Caja corazón con 16 rosas eternas rojas",
-    "categoria": "cajas-de-rosas",
-    "precio": 129,
-    "precioAnterior": 149,
-    "color": "Rojo",
-    "medidas": "Caja de 24 × 22 cm × 12 cm de alto",
-    "resumen": "Caja con forma de corazón y dieciséis rosas preservadas rojas.",
-    "descripcion": [
-      "Dieciséis rosas preservadas rojas dentro de una caja negra con forma de corazón. Es la pieza más grande de la colección de cajas y la más solicitada para San Valentín y pedidas de mano.",
-      "Se envía con doble embalaje para que llegue sin que ninguna rosa se desplace."
-    ],
-    "detalles": ["16 rosas naturales preservadas", "Caja rígida negra con forma de corazón y tapa", "Tarjeta para dedicatoria incluida"],
-    "ocasiones": ["san-valentin", "aniversario", "black-friday"],
-    "destacado": true,
-    "ilustracion": { "tipo": "caja", "forma": "corazon", "n": 16, "colores": ["#b3202e", "#a51c29"], "cajaColor": "#1f1f22", "fondo": "#f0dfd8" }
-  },
-  {
-    "slug": "caja-cuadrada-9-rosas-blancas",
-    "sku": "CAJ-004",
-    "nombre": "Caja cuadrada con 9 rosas eternas blancas",
-    "categoria": "cajas-de-rosas",
-    "precio": 79,
-    "color": "Blanco",
-    "medidas": "Caja de 18 × 18 cm × 12 cm de alto",
-    "resumen": "Nueve rosas preservadas blancas en caja cuadrada gris piedra.",
-    "descripcion": [
-      "Nueve rosas preservadas blancas en retícula de tres por tres, dentro de una caja cuadrada gris piedra. Una composición sobria que funciona como regalo de boda, de bienvenida o como recuerdo.",
-      "El blanco preservado mantiene un tono marfil natural; no es un blanco óptico."
-    ],
-    "detalles": ["9 rosas naturales preservadas", "Caja rígida cuadrada gris piedra con tapa", "Tarjeta para dedicatoria incluida"],
-    "ocasiones": ["boda", "todos-los-santos", "aniversario", "dia-de-la-mujer"],
-    "ilustracion": { "tipo": "caja", "forma": "cuadrada", "n": 9, "colores": ["#f6f1e7", "#efe8d9"], "cajaColor": "#8c8a84", "fondo": "#e7e4dc" }
-  },
-  {
-    "slug": "caja-mama-rosas-rosa-y-lila",
-    "sku": "CAJ-005",
-    "nombre": "Caja «Mamá» con 7 rosas eternas rosa y lila",
-    "categoria": "cajas-de-rosas",
-    "precio": 72,
-    "color": "Rosa y lila",
-    "medidas": "Caja de 15 cm de diámetro × 13 cm de alto",
-    "resumen": "Siete rosas preservadas rosas y lilas en sombrerera rosa con lazo.",
-    "descripcion": [
-      "Siete rosas preservadas que combinan rosa y lila en una sombrerera rosa palo rematada con lazo. La edición pensada para el Día de la Madre.",
-      "Admite dedicatoria impresa en la tarjeta: escríbela en el carrito al hacer el pedido."
-    ],
-    "detalles": ["7 rosas naturales preservadas", "Sombrerera rígida rosa palo con tapa y lazo", "Tarjeta con dedicatoria impresa incluida"],
-    "ocasiones": ["dia-de-la-madre", "cumpleanos", "dia-de-la-mujer"],
-    "ilustracion": { "tipo": "caja", "forma": "redonda", "n": 7, "colores": ["#e7a9b4", "#b79bd1", "#f0c2c9"], "cajaColor": "#e9c6c9", "lazoColor": "#b79bd1", "fondo": "#efe3ea" }
-  },
-  {
-    "slug": "mini-caja-rosa-eterna-roja",
-    "sku": "CAJ-006",
-    "nombre": "Mini caja con una rosa eterna roja",
-    "categoria": "cajas-de-rosas",
-    "precio": 19.9,
-    "color": "Rojo",
-    "medidas": "Caja de 7 × 7 × 7 cm",
-    "resumen": "Una rosa preservada roja en caja individual negra.",
-    "descripcion": [
-      "Una sola rosa preservada roja en una caja individual negra. El detalle más sencillo de la tienda y el más versátil.",
-      "Se usa como regalo para invitados, detalle de empresa o complemento de otro regalo."
-    ],
-    "detalles": ["1 rosa natural preservada", "Caja rígida negra con tapa", "Descuento por cantidad para eventos: consúltanos"],
-    "ocasiones": ["reyes", "sant-jordi", "san-valentin", "boda", "dia-de-la-mujer", "black-friday"],
-    "ilustracion": { "tipo": "caja", "forma": "cuadrada", "n": 1, "colores": ["#b3202e"], "cajaColor": "#1f1f22", "fondo": "#efe2d8" }
-  },
-  {
-    "slug": "mini-caja-rosa-eterna-azul",
-    "sku": "CAJ-007",
-    "nombre": "Mini caja con una rosa eterna azul",
-    "categoria": "cajas-de-rosas",
-    "precio": 19.9,
-    "color": "Azul",
-    "medidas": "Caja de 7 × 7 × 7 cm",
-    "resumen": "Una rosa preservada azul en caja individual blanca.",
-    "descripcion": [
-      "Rosa preservada en azul intenso, un color que no existe en la rosa fresca y que se consigue durante el proceso de preservación.",
-      "Viene en caja individual blanca. Suele elegirse para nacimientos, graduaciones y para quien busca algo distinto del rojo."
-    ],
-    "detalles": ["1 rosa natural preservada", "Caja rígida blanca con tapa", "Descuento por cantidad para eventos: consúltanos"],
-    "ocasiones": ["cumpleanos", "boda", "sant-jordi"],
-    "ilustracion": { "tipo": "caja", "forma": "cuadrada", "n": 1, "colores": ["#3f6fb5"], "cajaColor": "#f4f1ea", "fondo": "#dfe5ea" }
-  },
-  {
-    "slug": "rosa-eterna-tallo-largo-roja",
-    "sku": "ROS-001",
-    "nombre": "Rosa eterna roja de tallo largo",
-    "categoria": "rosas-eternas",
-    "precio": 24.9,
-    "color": "Rojo",
-    "medidas": "Tallo de 50 cm",
-    "resumen": "Rosa preservada roja con tallo y hojas, en estuche alargado.",
-    "descripcion": [
-      "Una rosa preservada roja con su tallo y hojas, presentada en estuche alargado. Conserva el gesto de regalar una rosa, sin que se marchite a los pocos días.",
-      "Es la opción natural para Sant Jordi: se puede colocar en un jarrón sin agua."
-    ],
-    "detalles": ["1 rosa natural preservada con tallo de 50 cm", "Estuche de cartón con ventana", "No necesita agua"],
-    "ocasiones": ["sant-jordi", "san-valentin", "aniversario", "dia-de-la-mujer"],
-    "destacado": true,
-    "ilustracion": { "tipo": "tallo", "colores": ["#b3202e"], "fondo": "#efe6dc" }
-  },
-  {
-    "slug": "trio-rosas-eternas-tallo-largo",
-    "sku": "ROS-002",
-    "nombre": "Trío de rosas eternas de tallo largo",
-    "categoria": "rosas-eternas",
-    "precio": 59.9,
-    "color": "Rojo, rosa y blanco",
-    "medidas": "Tallos de 50 cm",
-    "resumen": "Tres rosas preservadas de tallo largo atadas con lazo.",
-    "descripcion": [
-      "Tres rosas preservadas de tallo largo, en rojo, rosa y blanco, atadas con un lazo de tela. Un ramo mínimo que dura.",
-      "Se entrega en estuche alargado; fuera de él se mantiene en un jarrón seco."
-    ],
-    "detalles": ["3 rosas naturales preservadas con tallo de 50 cm", "Lazo de tela", "Estuche de cartón con ventana"],
-    "ocasiones": ["aniversario", "san-valentin", "dia-de-la-madre", "cumpleanos"],
-    "ilustracion": { "tipo": "tallo", "n": 3, "colores": ["#b3202e", "#f4eee2", "#e3a6ad"], "fondo": "#efe6dc" }
-  },
-  {
-    "slug": "ramo-preservado-hortensia-y-eucalipto",
-    "sku": "RAM-001",
-    "nombre": "Ramo preservado de hortensia y eucalipto",
+    "slug": "ramo-novia-hortensia-blanca",
+    "nombre": "Ramo de novia con hortensia blanca",
     "categoria": "ramos-preservados",
-    "precio": 54,
-    "color": "Azul grisáceo y verde",
-    "medidas": "40 cm de alto × 28 cm de ancho aprox.",
-    "resumen": "Hortensia preservada, rosas blancas y eucalipto en papel kraft.",
+    "precio": 150,
+    "foto": "ramo-novia-blanco-hortensia.webp",
+    "alt": "Ramo de novia blanco con hortensia y eucalipto preservados",
+    "resumen": "Ramo de novia de flor preservada con hortensia blanca y eucalipto, para un estilo clásico.",
     "descripcion": [
-      "Ramo de hortensia preservada en azul grisáceo con rosas blancas y ramas de eucalipto, envuelto en papel kraft. Volumen generoso y colores fríos y tranquilos.",
-      "Colócalo en un jarrón sin agua. El eucalipto conserva parte de su aroma durante las primeras semanas."
+      "Composición elegante en blanco y verde, con hortensia y eucalipto preservados y toques de color.",
+      "Un ramo que guardarás para siempre: la flor preservada conserva su aspecto durante años, sin agua ni mantenimiento."
     ],
-    "detalles": ["Hortensia, rosa y eucalipto preservados", "Envuelto en papel kraft con lazo", "Jarrón no incluido"],
-    "ocasiones": ["reyes", "dia-de-la-madre", "cumpleanos", "dia-de-la-mujer", "boda"],
-    "destacado": true,
-    "ilustracion": { "tipo": "ramo", "flores": [{ "tipo": "hortensia", "color": "#8ea6c4" }, { "tipo": "rosa", "color": "#f4eee2" }, { "tipo": "hortensia", "color": "#a9b9d0" }], "ramas": ["eucalipto"], "fondo": "#e3e7e6" }
+    "ocasiones": ["bodas"],
+    "destacado": true
   },
   {
-    "slug": "ramo-silvestre-tonos-tierra",
-    "sku": "RAM-002",
-    "nombre": "Ramo silvestre preservado en tonos tierra",
+    "slug": "ramo-novia-coral",
+    "nombre": "Ramo de novia en tonos coral",
+    "categoria": "ramos-preservados",
+    "precio": 150,
+    "foto": "ramo-novia-coral.webp",
+    "alt": "Ramo de novia en tonos coral y rojo de flor preservada",
+    "resumen": "Ramo de novia de flor preservada en tonos coral y rojo.",
+    "descripcion": [
+      "Ramo de novia lleno de color, en tonos coral y rojo, atado con cinta.",
+      "Elaborado a mano con flor preservada para que puedas conservarlo como recuerdo de tu boda."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "ramo-novia-rosa-cinta",
+    "nombre": "Ramo de novia rosa con cinta",
+    "categoria": "ramos-preservados",
+    "precio": 150,
+    "foto": "ramo-novia-rosa-cinta.webp",
+    "alt": "Ramo de novia rosa con cinta",
+    "resumen": "Ramo de novia de flor preservada en tonos rosa, rematado con cinta.",
+    "descripcion": [
+      "Ramo de novia en tonos rosa con cinta a juego.",
+      "Se puede acompañar de prendidos y canastilla a conjunto."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "conjunto-novia-ramo-cesta",
+    "nombre": "Conjunto de novia: ramo y cesta de esparto",
+    "categoria": "ramos-preservados",
+    "precio": 210,
+    "foto": "ramo-cesta-blanco.webp",
+    "alt": "Ramo blanco en cesta de esparto",
+    "resumen": "Ramo de novia y cesta de esparto decorada, a conjunto.",
+    "descripcion": [
+      "Conjunto en blanco formado por ramo de novia y cesta de esparto decorada con flor preservada.",
+      "Pensado para que el ramo, las arras y los detalles de la ceremonia vayan a juego."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "ramo-de-dama",
+    "nombre": "Ramo de dama",
     "categoria": "ramos-preservados",
     "precio": 45,
-    "color": "Terracota, melocotón y arena",
-    "medidas": "45 cm de alto × 25 cm de ancho aprox.",
-    "resumen": "Ramo de aire campestre en terracota, melocotón y arena.",
+    "foto": "ramo-novia-mini.webp",
+    "alt": "Ramo pequeño de dama de flor preservada",
+    "resumen": "Ramo pequeño de flor preservada para damas de honor, niñas de arras o niñas de comunión.",
     "descripcion": [
-      "Ramo de estilo silvestre con rosas preservadas en melocotón y terracota, paniculata y follaje en tonos arena. Pensado para decoración de salón y para quien prefiere un aspecto menos formal.",
-      "Cada ramo se compone a mano, por lo que la disposición exacta varía ligeramente de una unidad a otra."
+      "Pequeños ramos a conjunto para tus damas de honor o niñas de arras.",
+      "También como ramo para la niña de comunión o para regalar."
     ],
-    "detalles": ["Rosas, paniculata y follaje preservados", "Envuelto en papel kraft con lazo", "Jarrón no incluido"],
-    "ocasiones": ["cumpleanos", "dia-de-la-madre", "aniversario"],
-    "ilustracion": { "tipo": "ramo", "flores": [{ "tipo": "rosa", "color": "#e8a983" }, { "tipo": "rosa", "color": "#c46f4e" }, { "tipo": "rosa", "color": "#f1d9b8" }], "ramas": ["tierra", "paniculata"], "fondo": "#efe3d2" }
+    "ocasiones": ["bodas", "comuniones"]
   },
   {
-    "slug": "ramo-de-novia-preservado-blanco-y-verde",
-    "sku": "RAM-003",
-    "nombre": "Ramo de novia preservado blanco y verde",
+    "slug": "ramo-preservado-multicolor",
+    "nombre": "Ramo preservado multicolor",
     "categoria": "ramos-preservados",
-    "precio": 119,
-    "color": "Blanco y verde",
-    "medidas": "30 cm de alto × 26 cm de diámetro aprox.",
-    "resumen": "Ramo de novia con rosas y hortensia preservadas en blanco, con eucalipto.",
+    "precio": 75,
+    "foto": "ramo-multicolor.webp",
+    "alt": "Ramo multicolor de flor preservada",
+    "resumen": "Ramo lleno de color que dura mucho más que un ramo tradicional.",
     "descripcion": [
-      "Ramo de novia de rosas y hortensia preservadas en blanco, con eucalipto y paniculata. Al ser preservado puede recibirse semanas antes de la boda y conservarse después como recuerdo.",
-      "Se elabora por encargo. Indica la fecha de la boda en las notas del pedido."
+      "Ramo de flor preservada multicolor, atado con cinta.",
+      "Un regalo que no se marchita: no necesita agua ni cuidados especiales."
     ],
-    "detalles": ["Rosas, hortensia, eucalipto y paniculata preservados", "Mango forrado con cinta de tela", "Elaboración por encargo: 7-10 días"],
-    "ocasiones": ["boda"],
-    "ilustracion": { "tipo": "ramo", "flores": [{ "tipo": "rosa", "color": "#f6f1e7" }, { "tipo": "hortensia", "color": "#eef0e6" }, { "tipo": "rosa", "color": "#efe8d9" }], "ramas": ["eucalipto", "paniculata"], "papel": "#f4efe6", "lazoColor": "#dfe6dd", "fondo": "#e2e6de" }
+    "ocasiones": ["regalos", "cumpleanos", "dia-de-la-madre", "san-valentin", "dia-de-la-mujer", "reyes"],
+    "destacado": true
   },
   {
-    "slug": "ramo-lavanda-y-paniculata",
-    "sku": "RAM-004",
-    "nombre": "Ramo preservado de lavanda y paniculata",
-    "categoria": "ramos-preservados",
-    "precio": 34.9,
-    "color": "Lila y blanco",
-    "medidas": "38 cm de alto × 20 cm de ancho aprox.",
-    "resumen": "Lavanda y paniculata preservadas con rosas lilas.",
+    "slug": "letra-floral-con-nombre",
+    "nombre": "Letra floral con nombre",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 85,
+    "foto": "letra-m-rosa.webp",
+    "alt": "Letra M floral rosa con el nombre en la base",
+    "resumen": "La inicial en flor preservada, con el nombre en la base de madera.",
     "descripcion": [
-      "Ramo ligero de lavanda y paniculata preservadas con tres rosas lilas. El más económico de los ramos y el más fácil de ubicar: cabe en un jarrón pequeño.",
-      "La lavanda conserva un aroma suave."
+      "La inicial o el nombre del niño o niña en flor preservada. El recuerdo del gran día.",
+      "La letra va montada sobre una base de madera con el nombre."
     ],
-    "detalles": ["Lavanda, paniculata y rosas preservadas", "Envuelto en papel kraft con lazo", "Jarrón no incluido"],
-    "ocasiones": ["dia-de-la-mujer", "cumpleanos", "dia-de-la-madre"],
-    "ilustracion": { "tipo": "ramo", "flores": [{ "tipo": "rosa", "color": "#b79bd1" }, { "tipo": "hortensia", "color": "#d9cfe8" }, { "tipo": "rosa", "color": "#f4eee2" }], "ramas": ["lavanda", "paniculata"], "fondo": "#e9e4ee" }
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["comuniones", "cumpleanos", "bautizos", "regalos", "reyes", "dia-de-la-madre"],
+    "destacado": true
   },
   {
-    "slug": "corona-preservada-eucalipto-y-rosas",
-    "sku": "DEC-001",
-    "nombre": "Corona preservada de eucalipto y rosas",
-    "categoria": "decoracion",
-    "precio": 64,
-    "color": "Verde y rosa",
-    "medidas": "35 cm de diámetro",
-    "resumen": "Corona de eucalipto preservado con cuatro rosas, para puerta o pared interior.",
+    "slug": "letra-floral-iluminada",
+    "nombre": "Letra floral iluminada",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 105,
+    "foto": "letra-d-iluminada.webp",
+    "alt": "Letra D floral iluminada con flor preservada",
+    "resumen": "Letra de flor preservada con luces y el nombre en la base.",
     "descripcion": [
-      "Corona de eucalipto preservado con cuatro rosas en tonos rosa y marfil. Se cuelga en una puerta interior, sobre un cabecero o en una pared.",
-      "Solo para interior: la humedad y el sol directo deterioran el material preservado."
+      "La inicial del bebé o del niño en flor preservada, dulce y delicada, con luces integradas.",
+      "Sobre base de madera con el nombre."
     ],
-    "detalles": ["Eucalipto y rosas preservados", "Base de aro metálico", "Uso exclusivo en interior"],
-    "ocasiones": ["dia-de-la-madre", "boda", "cumpleanos"],
-    "ilustracion": { "tipo": "corona", "estilo": "eucalipto", "colores": ["#e3a6ad", "#f4eee2", "#d98f9c", "#f0c2c9"], "fondo": "#ebe7dd" }
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["bautizos", "comuniones", "cumpleanos", "reyes"],
+    "destacado": true
   },
   {
-    "slug": "corona-de-navidad-preservada",
-    "sku": "DEC-002",
-    "nombre": "Corona de Navidad preservada",
-    "categoria": "decoracion",
-    "precio": 69,
-    "precioAnterior": 79,
-    "color": "Verde y rojo",
-    "medidas": "38 cm de diámetro",
-    "resumen": "Corona de abeto preservado con piñas, bayas rojas y lazo.",
+    "slug": "letra-floral-rosa",
+    "nombre": "Letra floral en tonos rosa",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 95,
+    "foto": "letra-floral-rosa-r.webp",
+    "alt": "Letra floral con el nombre para comunión",
+    "resumen": "Letra de flor preservada en tonos rosa con el nombre, para comunión.",
     "descripcion": [
-      "Corona navideña de abeto preservado con piñas naturales, bayas rojas y lazo de terciopelo. No suelta agujas y se puede guardar para la Navidad siguiente.",
-      "Para puerta interior o resguardada de la lluvia."
+      "Letra floral en tonos rosa y blanco, con el nombre en la base.",
+      "Un recuerdo personalizado del día de la comunión que dura para siempre."
     ],
-    "detalles": ["Abeto preservado, piñas naturales y bayas decorativas", "Lazo de terciopelo rojo", "Reutilizable varias temporadas si se guarda en su caja"],
-    "ocasiones": ["navidad", "black-friday"],
-    "destacado": true,
-    "ilustracion": { "tipo": "corona", "estilo": "navidad", "fondo": "#ece4d6" }
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["comuniones", "cumpleanos"]
   },
   {
-    "slug": "cuadro-de-flores-preservadas",
-    "sku": "DEC-003",
-    "nombre": "Cuadro de flores preservadas",
-    "categoria": "decoracion",
-    "precio": 58,
-    "color": "Rosa, lila y verde",
-    "medidas": "30 × 40 cm",
-    "resumen": "Composición de flores preservadas enmarcada en madera clara.",
+    "slug": "numero-floral-iluminado",
+    "nombre": "Número floral iluminado",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 160,
+    "foto": "numero-50-aniversario.webp",
+    "alt": "Número floral iluminado para aniversario",
+    "resumen": "Números de flor preservada con luces para cumpleaños redondos y aniversarios.",
     "descripcion": [
-      "Composición de rosas, lavanda, eucalipto y paniculata preservados, montada en un marco de madera clara con fondo de papel de algodón y frente de cristal.",
-      "Lista para colgar o apoyar. El cristal protege las flores del polvo."
+      "Números para cumpleaños redondos, bodas de plata y de oro.",
+      "Elaborado en flor preservada, con luces, sobre base de madera."
     ],
-    "detalles": ["Flores y follaje preservados", "Marco de madera clara con cristal", "Incluye colgador"],
-    "ocasiones": ["reyes", "dia-de-la-madre", "cumpleanos", "aniversario", "navidad"],
-    "ilustracion": { "tipo": "cuadro", "flores": [{ "tipo": "rosa", "color": "#e3a6ad" }, { "tipo": "rosa", "color": "#f4eee2" }, { "tipo": "rosa", "color": "#d98f9c" }, { "tipo": "hortensia", "color": "#c9b8de" }], "fondo": "#e8e2d8" }
+    "personaliza": "el número",
+    "ocasiones": ["cumpleanos", "regalos"],
+    "destacado": true
   },
   {
-    "slug": "centro-de-mesa-navidad-preservado",
-    "sku": "DEC-004",
-    "nombre": "Centro de mesa de Navidad preservado",
-    "categoria": "decoracion",
-    "precio": 49,
-    "color": "Rojo, verde y blanco",
-    "medidas": "30 cm de largo × 18 cm de alto",
-    "resumen": "Centro con rosas rojas preservadas, abeto y piñas en base cerámica.",
+    "slug": "canastilla-mimbre-lazo",
+    "nombre": "Canastilla de mimbre con lazo",
+    "categoria": "centros-y-cestas",
+    "precio": 60,
+    "foto": "canastilla-mimbre.webp",
+    "alt": "Canastilla de mimbre con flor preservada rosa",
+    "resumen": "Canastilla de mimbre decorada con flor preservada, eucalipto y lazo.",
     "descripcion": [
-      "Centro de mesa con rosas preservadas rojas y blancas, ramas de abeto y piñas naturales sobre base de cerámica. Aguanta toda la temporada sin riego y sin soltar agujas.",
-      "Altura contenida para que no estorbe la vista entre comensales."
+      "Cestas y canastillas decoradas para las arras y los detalles de la ceremonia.",
+      "También para el día del bautizo."
     ],
-    "detalles": ["Rosas y abeto preservados, piñas naturales", "Base de cerámica mate", "No necesita agua"],
-    "ocasiones": ["navidad", "black-friday"],
-    "ilustracion": { "tipo": "centro", "flores": [{ "tipo": "rosa", "color": "#b3202e" }, { "tipo": "pina" }, { "tipo": "rosa", "color": "#f4eee2" }], "ramas": ["pino"], "fondo": "#ece4d6" }
+    "ocasiones": ["bodas", "bautizos"]
   },
   {
-    "slug": "centro-preservado-blanco-recuerdo",
-    "sku": "DEC-005",
-    "nombre": "Centro preservado blanco «Recuerdo»",
-    "categoria": "decoracion",
+    "slug": "cesta-mimbre-rosa",
+    "nombre": "Cesta de mimbre en tonos rosa",
+    "categoria": "centros-y-cestas",
+    "precio": 65,
+    "foto": "cesta-mimbre-rosa.webp",
+    "alt": "Cesta de mimbre con flor preservada rosa",
+    "resumen": "Cesta de mimbre con flor preservada en tonos rosa.",
+    "descripcion": [
+      "Cesta de mimbre decorada con flor preservada en tonos rosa y cinta.",
+      "Para bodas y bautizos, o como regalo que perdura."
+    ],
+    "ocasiones": ["bodas", "bautizos", "regalos", "dia-de-la-madre"]
+  },
+  {
+    "slug": "cesta-multicolor",
+    "nombre": "Cesta de flor preservada multicolor",
+    "categoria": "centros-y-cestas",
+    "precio": 70,
+    "foto": "cesta-multicolor.webp",
+    "alt": "Cesta de flor preservada multicolor",
+    "resumen": "Cesta decorada con flor preservada multicolor, lista para sorprender.",
+    "descripcion": [
+      "Composición alegre en cesta, con flor preservada de muchos colores y eucalipto.",
+      "Para la mesa, para decorar o para regalar en cualquier fecha."
+    ],
+    "ocasiones": ["cumpleanos", "comuniones", "regalos", "dia-de-la-madre", "navidad", "dia-de-la-mujer"],
+    "destacado": true
+  },
+  {
+    "slug": "cesta-blanca-con-flores",
+    "nombre": "Cesta blanca con flores",
+    "categoria": "centros-y-cestas",
+    "precio": 80,
+    "foto": "cesta-blanca-multicolor.webp",
+    "alt": "Cesta blanca con flores",
+    "resumen": "Cesta blanca con flor preservada multicolor, encaje y lazo.",
+    "descripcion": [
+      "Centro en cesta blanca con flor preservada de colores.",
+      "Composiciones para la mesa, la iglesia o el photocall."
+    ],
+    "ocasiones": ["comuniones", "cumpleanos", "regalos"]
+  },
+  {
+    "slug": "centros-con-velas",
+    "nombre": "Centros con velas en botellas de cristal",
+    "categoria": "centros-y-cestas",
     "precio": 55,
-    "color": "Blanco y verde",
-    "medidas": "30 cm de largo × 18 cm de alto",
-    "resumen": "Centro de rosas y hortensia preservadas en blanco, con eucalipto.",
+    "foto": "centros-velas-botellas.webp",
+    "alt": "Centros de mesa con velas y flor preservada en botellas de cristal",
+    "resumen": "Composiciones con velas y flor preservada para decorar y regalar.",
     "descripcion": [
-      "Centro de rosas y hortensia preservadas en blanco con eucalipto, sobre base de cerámica gris. Una pieza sobria para recordar a alguien en casa.",
-      "No es apto para exterior: en cementerios debe colocarse en nichos o panteones resguardados de la lluvia y el sol."
+      "Botellas de cristal con flor preservada en su interior, preparadas para llevar una vela.",
+      "Para decorar la mesa o regalar."
     ],
-    "detalles": ["Rosas, hortensia y eucalipto preservados", "Base de cerámica gris", "Solo para espacios resguardados"],
-    "ocasiones": ["todos-los-santos"],
-    "ilustracion": { "tipo": "centro", "flores": [{ "tipo": "rosa", "color": "#f6f1e7" }, { "tipo": "hortensia", "color": "#eef0e6" }, { "tipo": "rosa", "color": "#efe8d9" }], "ramas": ["eucalipto", "paniculata"], "base": "#b9b7b0", "fondo": "#e2e4df" }
+    "ocasiones": ["regalos", "navidad", "reyes"]
+  },
+  {
+    "slug": "rosa-en-bote-de-cristal",
+    "nombre": "Rosa blanca en bote de cristal",
+    "categoria": "centros-y-cestas",
+    "precio": 40,
+    "foto": "centros-velas.webp",
+    "alt": "Botes de cristal con rosa blanca y flor preservada",
+    "resumen": "Bote de cristal con una rosa blanca en su interior y flor preservada en la tapa.",
+    "descripcion": [
+      "Rosa blanca dentro de un bote de cristal, con composición de flor preservada y lazo en la tapa.",
+      "Un detalle para regalar que no se marchita."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "dia-de-la-mujer", "navidad", "reyes"],
+    "destacado": true
+  },
+  {
+    "slug": "prendidos-novios",
+    "nombre": "Prendidos para los novios",
+    "categoria": "prendidos",
+    "precio": 18,
+    "foto": "prendidos-novios.webp",
+    "alt": "Prendidos de flor preservada para los novios",
+    "resumen": "Prendido de flor preservada para el novio, padrinos e invitados. A juego con tu ramo.",
+    "descripcion": [
+      "Para el novio, padrinos e invitados. A juego con tu ramo.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "prendido-malva",
+    "nombre": "Prendido malva",
+    "categoria": "prendidos",
+    "precio": 18,
+    "foto": "prendido-malva.webp",
+    "alt": "Prendido malva de flor preservada",
+    "resumen": "Prendido de flor preservada en tonos malva.",
+    "descripcion": [
+      "Prendido en tonos malva, presentado en tarjeta.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "prendidos-rosa-y-blanco",
+    "nombre": "Prendidos rosa y blanco",
+    "categoria": "prendidos",
+    "precio": 16,
+    "foto": "prendidos-rosa-blanco.webp",
+    "alt": "Prendidos de flor preservada rosa y blanco",
+    "resumen": "Pequeños prendidos de flor preservada para padrinos e invitados.",
+    "descripcion": [
+      "Pequeños detalles para padrinos e invitados, en tonos rosa y blanco.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas", "bautizos", "comuniones"]
+  },
+  {
+    "slug": "prendido-colorido",
+    "nombre": "Prendido colorido",
+    "categoria": "prendidos",
+    "precio": 16,
+    "foto": "prendido-vivo.webp",
+    "alt": "Prendido colorido de flor preservada",
+    "resumen": "Prendido de flor preservada en colores vivos.",
+    "descripcion": [
+      "Prendido pequeño en colores vivos, como recuerdo para acompañantes o como detalle.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["comuniones", "regalos", "dia-de-la-mujer"]
+  },
+  {
+    "slug": "corazon-rosas-rojas",
+    "nombre": "Corazón con rosas rojas",
+    "categoria": "corazones-y-decoracion",
+    "precio": 120,
+    "foto": "corazon-rojo-rosas.webp",
+    "alt": "Corazón de flor preservada con rosas rojas",
+    "resumen": "Corazón de flor preservada con rosas. El regalo romántico que perdura.",
+    "descripcion": [
+      "Corazón de flor preservada con rosas rojas, sobre base de madera.",
+      "El regalo romántico que perdura."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre"],
+    "destacado": true
+  },
+  {
+    "slug": "corazon-rojo-y-rosa",
+    "nombre": "Corazón en rojo y rosa",
+    "categoria": "corazones-y-decoracion",
+    "precio": 110,
+    "foto": "corazon-flor-preservada-rojo.webp",
+    "alt": "Corazón de flor preservada en rojo y rosa",
+    "resumen": "Corazón de flor preservada en tonos rojos y rosas, sobre base de madera.",
+    "descripcion": [
+      "Corazón de flor preservada en rojo y rosa, sobre base de madera.",
+      "Un regalo único para el Día de la Madre, San Valentín o un aniversario."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "dia-de-la-madre", "reyes"]
+  },
+  {
+    "slug": "aro-eucalipto",
+    "nombre": "Aro de eucalipto y flor preservada",
+    "categoria": "corazones-y-decoracion",
+    "precio": 60,
+    "foto": "aro-eucalipto-preservado.webp",
+    "alt": "Aro decorativo de eucalipto y flor preservada",
+    "resumen": "Aro de eucalipto y flor para colgar y decorar cualquier espacio.",
+    "descripcion": [
+      "Aro decorativo con eucalipto y flor preservada.",
+      "Para ambientar ceremonia, banquete o celebración, o para decorar en casa."
+    ],
+    "ocasiones": ["bodas", "bautizos", "regalos", "navidad", "dia-de-la-madre"],
+    "destacado": true
+  },
+  {
+    "slug": "jaula-vintage",
+    "nombre": "Jaula vintage con flor preservada",
+    "categoria": "corazones-y-decoracion",
+    "precio": 95,
+    "foto": "jaula-vintage-flor-preservada.webp",
+    "alt": "Jaula vintage decorada con flor preservada",
+    "resumen": "Pieza decorativa: jaula vintage con flor preservada en su interior.",
+    "descripcion": [
+      "Jaula vintage decorada con flor preservada.",
+      "Una pieza decorativa para regalar o para dar un toque especial a un rincón de casa."
+    ],
+    "ocasiones": ["regalos", "cumpleanos", "navidad", "reyes"]
   }
 ]
