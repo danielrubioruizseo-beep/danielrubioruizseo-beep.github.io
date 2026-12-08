@@ -13,6 +13,13 @@ export default {
   // Carpeta de salida, relativa a la raíz del repositorio.
   salida: 'flores-preservadas',
 
+  // Formato de las direcciones.
+  //   true  → '/bodas/' (carpetas con index.html): lo que necesitan GitHub Pages y la vista previa.
+  //   false → '/bodas' (archivos bodas.html servidos sin extensión por el .htaccess generado): es el
+  //           formato que la web actual ya tiene en Google. En producción debe ser false para no
+  //           cambiar ninguna dirección indexada.
+  barraFinal: true,
+
   // false = todas las páginas llevan noindex. Mantener así hasta sustituir la web actual.
   indexable: false,
 
@@ -55,6 +62,15 @@ export default {
     // URL que recibe el formulario de contacto (POST). La web actual usa '/enviar.php' en su hosting.
     // Vacío = el formulario abre WhatsApp con el mensaje ya escrito.
     formulario: '',
+  },
+
+  // Medición. Con `ga4` vacío no se muestra el aviso de cookies ni se carga nada.
+  medicion: {
+    // Propiedad de Google Analytics 4 de la web actual.
+    ga4: 'G-Q1XZGR3KZP',
+    // Solo se mide cuando la página se sirve desde este host: el prototipo y la vista previa
+    // muestran el aviso, pero no envían nada a Google.
+    host: 'comprarflorespreservadas.com',
   },
 
   // Servicios para negocios y eventos (data/servicios.mjs).

@@ -68,7 +68,7 @@ ${demo ? `<div class="demo-aviso" role="note">Tienda en preparación · ${cfg.da
         ${nav
           .map((n) =>
             n.sub
-              ? `<li class="nav-item--sub"><a href="${url(n.href)}">${esc(n.texto)}</a><button class="nav-sub-toggle" type="button" aria-expanded="false" aria-label="Mostrar ${esc(n.texto)}">${iconos.flecha}</button><ul class="nav-sub">${n.sub
+              ? `<li class="nav-item--sub"><a href="${url(n.href)}">${esc(n.texto)}</a><button class="nav-sub-toggle" type="button" aria-expanded="false" aria-label="Submenú de ${esc(n.texto)}">${iconos.flecha}</button><ul class="nav-sub">${n.sub
                   .map((x) => `<li><a href="${url(x.href)}">${esc(x.texto)}</a></li>`)
                   .join('')}</ul></li>`
               : `<li><a href="${url(n.href)}">${esc(n.texto)}</a></li>`,
@@ -82,6 +82,9 @@ ${demo ? `<div class="demo-aviso" role="note">Tienda en preparación · ${cfg.da
 </header>
 ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} <span aria-hidden="true">→</span></a></div>` : ''}`;
   }
+
+  // Hay medición (y por tanto aviso de cookies) solo si config.mjs trae un ID de Analytics.
+  const medir = Boolean(cfg.medicion && cfg.medicion.ga4);
 
   function piePagina() {
     return `<footer class="footer">
@@ -109,12 +112,25 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
       <span>© ${new Date().getUTCFullYear()} ${esc(cfg.nombreCompleto)} · Precios con IVA incluido · Pago con ${esc(lista(cfg.pago.metodos))}</span>
       <ul class="footer__legales">
         ${legales.map((e) => `<li><a href="${url(e.href)}">${esc(e.texto)}</a></li>`).join('')}
+        ${medir ? '<li><button type="button" class="footer__boton" data-cookies-abrir>Preferencias de cookies</button></li>' : ''}
       </ul>
     </div>
   </div>
 </footer>
 <a href="${wa()}" ${externo} class="whatsapp-float" aria-label="Contactar por WhatsApp">${iconos.whatsapp}<span class="whatsapp-float__label">Escríbeme</span></a>
-<div class="toast" data-toast role="status" aria-live="polite" hidden></div>`;
+<div class="toast" data-toast role="status" aria-live="polite" hidden></div>${
+      medir
+        ? `
+<aside class="cookies" data-cookies aria-label="Aviso de cookies" hidden>
+  <p class="cookies__titulo">Cookies</p>
+  <p>Esta web guarda en tu navegador lo imprescindible para que funcione el carrito. Con tu permiso usa, además, cookies analíticas de Google Analytics para saber cómo se utiliza la web. <a href="${url('/legal/politica-cookies/')}">Política de cookies</a>.</p>
+  <div class="cookies__acciones">
+    <button type="button" class="btn btn-primary" data-cookies-rechazar>Rechazar</button>
+    <button type="button" class="btn btn-primary" data-cookies-aceptar>Aceptar</button>
+  </div>
+</aside>`
+        : ''
+    }`;
   }
 
   // cabPagina() se evalúa al montar el contenido, justo antes de pagina(): así las migas visibles
@@ -160,11 +176,13 @@ ${aviso ? `<div class="franja"><a href="${url(aviso.href)}">${esc(aviso.texto)} 
     const noindex = o.noindex || !cfg.indexable;
     const publico = {
       base: cfg.base,
+      sinBarra: cfg.barraFinal === false,
       version,
       moneda: cfg.moneda,
       envio: { coste: cfg.envio.coste, gratisDesde: cfg.envio.gratisDesde, margenDias: cfg.envio.margenFestividadDias },
       pago: { proveedor: cfg.pago.proveedor, endpoint: cfg.pago.endpoint, metodos: cfg.pago.metodos },
       whatsapp: c.whatsapp,
+      ...(medir ? { medicion: { ga4: cfg.medicion.ga4, host: cfg.medicion.host } } : {}),
     };
     return `<!doctype html>
 <html lang="es">

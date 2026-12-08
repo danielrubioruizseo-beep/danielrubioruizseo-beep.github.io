@@ -59,7 +59,9 @@ export function parametrosSesion(pedido, catalogo, env) {
   // (tarjeta, Bizum, Apple Pay…) que sean válidos para el importe, la moneda y el país del cliente.
   p.set('mode', 'payment');
   p.set('locale', 'es');
-  p.set('success_url', `${sitio}/pedido/gracias/?pago=ok`);
+  // Stripe sustituye {CHECKOUT_SESSION_ID} por el identificador de la sesión: la tienda lo usa
+  // como número de transacción al medir la compra.
+  p.set('success_url', `${sitio}/pedido/gracias/?pago=ok&sesion={CHECKOUT_SESSION_ID}`);
   p.set('cancel_url', `${sitio}/carrito/`);
   p.set('phone_number_collection[enabled]', 'true');
   p.set('billing_address_collection', 'auto');

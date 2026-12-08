@@ -7,13 +7,25 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import cfg from './config.mjs';
+import cfgArchivo from './config.mjs';
 import { categorias, ocasiones, festividades, talleres, guias } from './data/contenido.mjs';
 import { servicios, serviciosHub, gruposServicios } from './data/servicios.mjs';
 import { disenador } from './data/disenador.mjs';
+import { paginasActuales, redirecciones, imagenesSinEquivalente, marcaAntigua } from './data/redirecciones.mjs';
 import { leerFotos } from './lib/imagenes.mjs';
 import * as F from './lib/fechas.mjs';
 import { crearPlantillas, esc, iconos } from './lib/plantillas.mjs';
+
+// TIENDA_CONFIG='{"base":"","barraFinal":false}' sobrescribe valores de config.mjs sin tocar el
+// archivo: sirve para ensayar la versión de producción en otra carpeta.
+const cfg = (() => {
+  const extra = process.env.TIENDA_CONFIG ? JSON.parse(process.env.TIENDA_CONFIG) : {};
+  const fusion = { ...cfgArchivo };
+  for (const [k, v] of Object.entries(extra)) {
+    fusion[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...cfgArchivo[k], ...v } : v;
+  }
+  return fusion;
+})();
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..');
@@ -23,8 +35,12 @@ const MARCA_GENERADO = '.generado';
 // TIENDA_HOY=2027-02-01 permite previsualizar el sitio en otra fecha.
 const hoy = F.hoyUTC(process.env.TIENDA_HOY ? new Date(process.env.TIENDA_HOY) : new Date());
 
-const url = (ruta) => cfg.base + ruta;
-const abs = (ruta) => cfg.dominio + cfg.base + ruta;
+// Las rutas se escriben siempre con barra final ('/bodas/'); `publica` les da el formato de
+// config.barraFinal. La portada y los archivos (/img/x.webp) no cambian.
+const sinBarra = cfg.barraFinal === false;
+const publica = (ruta) => (sinBarra ? ruta.replace(/(?<=.)\/(?=$|[?#])/, '') : ruta);
+const url = (ruta) => cfg.base + publica(ruta);
+const abs = (ruta) => cfg.dominio + cfg.base + publica(ruta);
 const moneda = new Intl.NumberFormat(cfg.idioma, { style: 'currency', currency: cfg.moneda });
 const eur = (n) => moneda.format(n);
 const eurCorto = (n) => `${n} €`;
@@ -154,7 +170,7 @@ const aviso = siguiente.enPlazo
 const T = crearPlantillas({ cfg, url, abs, eur, version, nav, pie, legales, aviso, fotos });
 
 const paginas = []; // { ruta, html, enSitemap }
-const emitir = (o, enSitemap = true) => paginas.push({ ruta: o.ruta, html: T.pagina(o), enSitemap: enSitemap && !o.noindex });
+const emitir = (o, enSitemap = true) => paginas.push({ ruta: o.ruta, archivo: o.archivo, html: T.pagina(o), enSitemap: enSitemap && !o.noindex });
 
 /** Texto del plazo: último día de pedido para recibirlo antes de la fecha. */
 const plazo = (f) => (f.enPlazo ? `Pide antes del ${F.fechaCorta(f.limite)}` : 'Plazo cerrado: consúltame');
@@ -169,6 +185,43 @@ function tarjetaFecha(f, h = 'h3') {
 }
 
 const pildoras = (lista) => `<ul class="pildoras">${lista.map((f) => `<li><a href="${url(f.ruta)}">${esc(f.nombre)}</a></li>`).join('')}</ul>`;
+const c = cfg.contacto;
+
+/** Usuario de Instagram a partir de la URL de config.mjs: '@cristina_diaz_florista'. */
+const usuarioInstagram = c.instagram ? `@${new URL(c.instagram).pathname.replace(/^\/|\/$/g, '')}` : '';
+const seguirInstagram = (clase = 'btn btn-outline') =>
+  c.instagram ? `<a class="${clase}" href="${esc(c.instagram)}" ${T.externo}>${iconos.instagram} Seguir a ${esc(usuarioInstagram)}</a>` : '';
+
+/**
+ * Bloque social de los artículos del blog: compartir y seguir en Instagram.
+ * Son enlaces normales: no cargan scripts ni cookies de las redes.
+ */
+function social(ruta, titulo) {
+  const u = encodeURIComponent(abs(ruta));
+  const t = encodeURIComponent(titulo);
+  const imagen = encodeURIComponent(abs('/img/marca/og-default.jpg'));
+  const redes = [
+    ['WhatsApp', 'whatsapp', `https://wa.me/?text=${t}%20${u}`],
+    ['Facebook', 'facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ['X', 'x', `https://twitter.com/intent/tweet?url=${u}&text=${t}`],
+    ['Pinterest', 'pinterest', `https://pinterest.com/pin/create/button/?url=${u}&media=${imagen}&description=${t}`],
+    ['Correo', 'email', `mailto:?subject=${t}&body=${u}`],
+  ];
+  return `<aside class="social" aria-label="Compartir y seguir">
+  <div>
+    <p class="social__titulo">Compartir esta guía</p>
+    <ul class="pildoras">
+      ${redes.map(([nombre, id, href]) => `<li><a href="${esc(href)}" ${id === 'email' ? '' : 'target="_blank" rel="noopener nofollow"'} data-compartir="${id}">${nombre}</a></li>`).join('\n      ')}
+      <li><button type="button" data-copiar-enlace="${esc(abs(ruta))}">Copiar enlace</button></li>
+    </ul>
+  </div>
+  ${c.instagram ? `<div>
+    <p class="social__titulo">Más flor preservada en Instagram</p>
+    ${seguirInstagram()}
+  </div>` : ''}
+</aside>`;
+}
+
 const cabSeccion = (sobre, h2, lead = '') =>
   `<div class="seccion__head"><span class="seccion__eyebrow">${esc(sobre)}</span><h2 class="h2-decorado"><span>${esc(h2)}</span></h2>${lead ? `<p class="seccion__lead">${esc(lead)}</p>` : ''}</div>`;
 const listaCheck = (items) => `<ul class="lista-check">${items.map(([t, d]) => `<li><strong>${esc(t)}:</strong> ${esc(d)}</li>`).join('')}</ul>`;
@@ -203,7 +256,6 @@ const CUIDADOS = [
   ['Limpieza suave', 'retira el polvo con un plumero o aire frío, sin frotar.'],
 ];
 
-const c = cfg.contacto;
 const negocioLd = {
   '@context': 'https://schema.org',
   '@type': 'Florist',
@@ -980,6 +1032,7 @@ ${T.cabPagina({ sobre: 'Guía', h1: 'Guía de flores preservadas', p: 'Lo que co
     <div class="fechas fechas--3">${guias
       .map((g) => `<a class="fecha-tarjeta" href="${url(`/guia/${g.slug}/`)}"><span class="fecha-dia">Guía</span><h2>${esc(g.titulo)}</h2><span class="fecha-limite">${esc(g.resumen)}</span></a>`)
       .join('\n')}</div>
+    ${c.instagram ? `<div class="social social--centro"><div><p class="social__titulo">Más flor preservada en Instagram</p>${seguirInstagram()}</div></div>` : ''}
   </div>
 </section>
 `,
@@ -1008,10 +1061,11 @@ for (const g of guias) {
 ${T.cabPagina({ sobre: 'Guía', h1: esc(g.titulo), migas: [{ texto: 'Flor preservada', href: '/flores-preservadas/' }, { texto: 'Guía', href: '/guia/' }, { texto: g.titulo, href: ruta }] })}
 <article class="seccion seccion--pegada">
   <div class="contenedor prosa">
-    ${g.cuerpo.replaceAll('{base}', cfg.base).trim()}
+    ${g.cuerpo.replace(/\{base\}(\/[^"]*)/g, (_, r) => url(r)).trim()}
     <h2>Seguir leyendo</h2>
     <ul>${guias.filter((y) => y.slug !== g.slug).map((y) => `<li><a href="${url(`/guia/${y.slug}/`)}">${esc(y.titulo)}</a></li>`).join('')}</ul>
     <p><a class="btn btn-primary" href="${url('/catalogo/')}">Ver la tienda</a></p>
+    ${social(ruta, g.titulo)}
   </div>
 </article>
 `,
@@ -1101,6 +1155,28 @@ emitir({
 </section>
 `,
 });
+
+// ---------- Página no encontrada ----------
+// Se escribe como 404.html en la raíz: es el archivo que sirven GitHub Pages y el .htaccess.
+emitir(
+  {
+    ruta: '/404/',
+    archivo: '404.html',
+    titulo: 'Página no encontrada',
+    descripcion: 'La página que buscas no existe o ha cambiado de dirección.',
+    noindex: true,
+    contenido: `
+<section class="seccion">
+  <div class="contenedor prosa centrado">
+    <h1>Página no encontrada</h1>
+    <p>La página que buscas no existe o ha cambiado de dirección. Prueba desde aquí:</p>
+    <p class="botones"><a class="btn btn-primary" href="${url('/catalogo/')}">Ver la tienda</a> <a class="btn btn-outline" href="${url('/celebraciones/')}">Celebraciones</a> <a class="btn btn-outline" href="${url('/contacto/')}">Contacto</a></p>
+  </div>
+</section>
+`,
+  },
+  false,
+);
 
 // ---------- Contacto (URL de la web actual) ----------
 {
@@ -1267,12 +1343,37 @@ legal({
   cuerpo: `
 <h2>¿Qué son las cookies?</h2>
 <p>Una cookie es un pequeño archivo que se almacena en tu dispositivo al visitar una web y permite recordar información sobre tu visita.</p>
-<h2>Cookies que utilizamos</h2>
-<ul>
-  <li><strong>Necesarias:</strong> imprescindibles para el funcionamiento del sitio. El contenido del carrito se guarda en el almacenamiento local del navegador. No requieren consentimiento.</li>
-  <li><strong>Analíticas:</strong> esta versión de la tienda no carga analítica. <mark>[pendiente: trasladar Google Analytics y el aviso de consentimiento de la web actual]</mark></li>
-  <li><strong>Marketing:</strong> actualmente no se utilizan.</li>
-</ul>
+<h2>Qué guarda esta web en tu dispositivo</h2>
+<h3>Necesario para que funcione (no requiere consentimiento)</h3>
+<p>No son cookies, sino datos guardados en el almacenamiento de tu navegador. No se envían a nadie.</p>
+<div class="tabla-scroll"><table>
+  <thead><tr><th>Nombre</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
+  <tbody>
+    <tr><td><code>tienda.carrito.v1</code></td><td>Recordar los artículos de tu carrito.</td><td>Hasta que vacías el carrito o completas el pedido.</td></tr>
+    <tr><td><code>tienda.compra</code>, <code>tienda.pedido-demo</code></td><td>Mostrar la confirmación del pedido al volver de la pasarela de pago.</td><td>Hasta que cierras la pestaña.</td></tr>
+    <tr><td><code>cdflores_cookies_v1</code></td><td>Recordar si has aceptado o rechazado las cookies analíticas.</td><td>12 meses.</td></tr>
+  </tbody>
+</table></div>
+${
+  cfg.medicion?.ga4
+    ? `<h3>Analíticas (solo si las aceptas)</h3>
+<p>Si pulsas «Aceptar» en el aviso de cookies, se carga Google Analytics 4, un servicio de Google Ireland Limited que nos permite saber de forma agregada cuántas personas visitan la web, qué páginas ven y si completan un pedido o una petición de presupuesto. Si pulsas «Rechazar», no se carga y no se crea ninguna de estas cookies.</p>
+<div class="tabla-scroll"><table>
+  <thead><tr><th>Cookie</th><th>Proveedor</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
+  <tbody>
+    <tr><td><code>_ga</code></td><td>Google Analytics</td><td>Distinguir a unas personas usuarias de otras.</td><td>2 años.</td></tr>
+    <tr><td><code>_ga_${esc(cfg.medicion.ga4.replace(/^G-/, ''))}</code></td><td>Google Analytics</td><td>Mantener el estado de la sesión.</td><td>2 años.</td></tr>
+  </tbody>
+</table></div>
+<p>Google puede tratar estos datos fuera del Espacio Económico Europeo. Más información en la <a href="https://policies.google.com/privacy" ${T.externo}>política de privacidad de Google</a>.</p>`
+    : '<h3>Analíticas</h3>\n<p>Esta web no utiliza cookies analíticas.</p>'
+}
+<h3>Publicidad</h3>
+<p>Esta web no utiliza cookies publicitarias ni de seguimiento entre sitios.</p>
+<h3>Pago</h3>
+<p>El pago se realiza en la plataforma de Stripe, fuera de esta web. Stripe utiliza sus propias cookies en su página de pago, necesarias para procesar el cobro y prevenir el fraude.</p>
+<h2>Cómo cambiar tu elección</h2>
+<p>${cfg.medicion?.ga4 ? 'Puedes aceptar o rechazar las cookies analíticas en cualquier momento: <button type="button" class="btn btn-outline" data-cookies-abrir>Abrir preferencias de cookies</button>' : 'Esta web solo guarda lo necesario para funcionar.'}</p>
 <h2>Cómo desactivarlas en tu navegador</h2>
 <p>Puedes bloquear o eliminar las cookies y el almacenamiento local desde la configuración de tu navegador (Chrome, Firefox, Safari, Edge…).</p>
 `,
@@ -1322,10 +1423,13 @@ function escribir(rel, contenido) {
   const rutas = new Set(paginas.map((p) => p.ruta));
   const rotos = [];
   for (const p of paginas) {
-    for (const m of p.html.matchAll(/href="([^"#?]+\/)(?:[#?][^"]*)?"/g)) {
+    for (const m of p.html.matchAll(/href="(\/[^"#?]*)(?:[#?][^"]*)?"/g)) {
       if (!m[1].startsWith(`${cfg.base}/`)) continue;
       const destino = m[1].slice(cfg.base.length);
-      if (!rutas.has(destino)) rotos.push(`${p.ruta} → ${destino}`);
+      if (/\.[a-z0-9]+$/i.test(destino)) continue; // archivo (imagen, hoja de estilos…)
+      // Cada enlace debe llevar ya el formato público: así ninguno pasa por una redirección.
+      if (destino !== publica(destino) || (!sinBarra && !destino.endsWith('/'))) rotos.push(`${p.ruta} → ${destino} (formato)`);
+      else if (!rutas.has(destino === '/' || destino.endsWith('/') ? destino : `${destino}/`)) rotos.push(`${p.ruta} → ${destino}`);
     }
   }
   if (rotos.length) throw new Error(`Enlaces internos rotos:\n${[...new Set(rotos)].join('\n')}`);
@@ -1334,7 +1438,9 @@ function escribir(rel, contenido) {
 limpiarSalida();
 fs.cpSync(path.join(AQUI, 'static'), SALIDA, { recursive: true });
 
-for (const p of paginas) escribir(path.join(p.ruta, 'index.html'), p.html);
+// Con barra: carpeta/index.html. Sin barra: carpeta.html (el .htaccess la sirve sin extensión).
+const archivoDe = (ruta) => (sinBarra && ruta !== '/' ? `${ruta.slice(0, -1)}.html` : path.join(ruta, 'index.html'));
+for (const p of paginas) escribir(p.archivo || archivoDe(p.ruta), p.html);
 
 // Catálogo público: lo usan el carrito (navegador) y el worker de pago (precios en servidor).
 escribir(
@@ -1356,11 +1462,142 @@ escribir(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enSitemap.map((p) => `<url><loc>${abs(p.ruta)}</loc></url>`).join('\n')}\n</urlset>\n`,
 );
 
-// robots.txt solo tiene efecto en la raíz del dominio: se genera cuando la tienda vive ahí.
+// ---------- Archivos de la raíz del dominio ----------
+// robots.txt, llms.txt y .htaccess solo tienen efecto en la raíz: se generan cuando la tienda vive ahí.
+
+/** Reglas para el alojamiento (Apache / LiteSpeed). Ver «Redirecciones» en el README. */
+function htaccess() {
+  const host = new URL(cfg.dominio).hostname;
+  const hostRe = host.replaceAll('.', '\\.');
+  // Destinos absolutos: la redirección va siempre directa a https, sin saltos intermedios.
+  const o = `https://${host}`;
+  const antiguas = redirecciones.map((r) => `RewriteRule ^${r.de}/?$ ${o}${publica(r.a)} [R=301,L]`);
+  // Páginas actuales cuya dirección cambia (con barraFinal: false no cambia ninguna).
+  const cambian = paginasActuales.filter(([de, a]) => de !== publica(a));
+  const formato = sinBarra
+    ? String.raw`# Formato de las direcciones: sin «.html» y sin barra final.
+# (THE_REQUEST es la petición original: evita bucles con la regla que sirve los archivos.)
+RewriteCond %{REQUEST_URI} !^/404\.html$
+RewriteCond %{THE_REQUEST} \.html[\s?] [NC]
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)\.html$ ${o}/$1 [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)/$ ${o}/$1 [R=301,L]
+
+# Cada página es un archivo «pagina.html» que se sirve en «/pagina».
+RewriteCond %{REQUEST_URI} !^/404$
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)$ $1.html [L]`
+    : String.raw`# Formato de las direcciones: carpetas con barra final.
+RewriteCond %{THE_REQUEST} /index\.html[\s?] [NC]
+RewriteRule ^(.+/)index\.html$ ${o}/$1 [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+RewriteRule ^(.+)\.html$ ${o}/$1/ [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+RewriteRule ^(.*[^/])$ ${o}/$1/ [R=301,L]`;
+
+  // String.raw: las barras invertidas de las expresiones regulares deben llegar tal cual.
+  return String.raw`# Generado por tienda-src/build.mjs a partir de config.mjs y data/redirecciones.mjs.
+# No editar a mano: se sobrescribe en cada generación.
+
+Options -Indexes -MultiViews
+${sinBarra ? 'DirectorySlash Off\n' : ''}AddDefaultCharset utf-8
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# Un solo origen: https://${host}
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^ https://${host}%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} !^${hostRe}$ [NC]
+RewriteRule ^ https://${host}%{REQUEST_URI} [R=301,L]
+
+# Portada: /index y /index.html llevan a /
+RewriteCond %{THE_REQUEST} \s/+index(\.html)?[\s?] [NC]
+RewriteRule ^ ${o}/ [R=301,L]
+
+# Direcciones de la web anterior que ya no existen.
+${antiguas.join('\n')}
+
+# Imágenes de la web anterior (/img/nombre-800.webp) → /img/fotos/nombre.webp
+RewriteRule ^img/(${marcaAntigua.map((x) => x.replaceAll('.', '\\.')).join('|')})$ ${o}/img/marca/$1 [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/img/fotos/$1.webp -f
+RewriteRule ^img/([a-z0-9-]+)-(?:800|1600)\.(?:webp|jpg)$ ${o}/img/fotos/$1.webp [R=301,L]
+
+${formato}
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # CSS y JS llevan ?v=<versión> en la dirección: se pueden guardar mucho tiempo.
+  <FilesMatch "\.(css|js|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(webp|png|jpg|svg|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.(html|json|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+`;
+}
+
+/** Resumen del sitio para asistentes de IA (la web actual ya publica /llms.txt). */
+function llms() {
+  const li = (lista, texto) => lista.map((x) => `- [${x.nombre || x.titulo}](${abs(x.ruta)})${texto(x) ? `: ${texto(x)}` : ''}`).join('\n');
+  return `# ${cfg.nombreCompleto}
+
+> ${cfg.descripcion}
+
+- **Negocio:** arte floral con flor preservada, hecho a mano por encargo y a medida, con tienda online.
+- **Ubicación:** ${c.localidad} (${c.provincia}, España).
+- **Contacto:** ${c.email} · teléfono y WhatsApp ${c.telefono} · [Instagram](${c.instagram}).
+- **Cómo comprar:** en la [tienda](${abs('/catalogo/')}) (pago con ${cfg.pago.metodos.join(' o ')}) o pidiendo presupuesto a medida por el [formulario](${abs('/contacto/')}), WhatsApp o el [diseñador de piezas](${abs(disenador.ruta)}).
+
+## Tienda
+${li(categorias.map((x) => ({ ...x, ruta: `/${x.slug}/` })), (x) => x.intro)}
+
+## Celebraciones
+${li(ocas, (x) => x.descripcion)}
+
+## Fechas señaladas
+${li(fest, (x) => rellenar(x.descripcion, x))}
+
+## Servicios
+${li(servs.filter((x) => !x.noindex), (x) => x.descripcion)}
+
+## Talleres
+- [${talleres.h1}](${abs('/talleres/')}): ${talleres.descripcion}
+
+## Flor preservada
+- [Qué es la flor preservada](${abs('/flores-preservadas/')})
+${li(guias.map((g) => ({ ...g, ruta: `/guia/${g.slug}/` })), (g) => g.descripcion)}
+
+## Optional
+${legales.map((e) => `- [${e.texto}](${abs(e.href)})`).join('\n')}
+`;
+}
+
+// Los destinos de data/redirecciones.mjs deben existir.
+{
+  const rutas = new Set(paginas.map((p) => p.ruta));
+  const sinDestino = [...paginasActuales.map(([, a]) => a), ...redirecciones.map((r) => r.a)].filter((a) => !rutas.has(a));
+  if (sinDestino.length) throw new Error(`data/redirecciones.mjs apunta a páginas que no existen: ${sinDestino.join(', ')}`);
+  const fotoPerdida = imagenesSinEquivalente.filter((n) => fotos[`${n}.webp`]);
+  if (fotoPerdida.length) throw new Error(`data/redirecciones.mjs: estas fotos sí existen en la tienda, quítalas de imagenesSinEquivalente: ${fotoPerdida.join(', ')}`);
+}
+
+let resumenUrls = '';
 if (cfg.base === '') {
   escribir('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
+  escribir('llms.txt', llms());
+  escribir('.htaccess', htaccess());
+  const iguales = paginasActuales.filter(([de, a]) => de === publica(a)).length;
+  resumenUrls = ` · URL de la web actual: ${iguales} sin cambios, ${paginasActuales.length - iguales} con redirección 301`;
 }
 
 console.log(
-  `Tienda generada en ${path.relative(RAIZ, SALIDA)}/ · ${paginas.length} páginas · ${productos.length} productos · fecha ${F.iso(hoy)} · próxima campaña: ${siguiente.nombre} (${F.iso(siguiente.fecha)}) · ${cfg.indexable ? 'INDEXABLE' : 'noindex'}`,
+  `Tienda generada en ${path.relative(RAIZ, SALIDA)}/ · ${paginas.length} páginas · ${productos.length} productos · fecha ${F.iso(hoy)} · próxima campaña: ${siguiente.nombre} (${F.iso(siguiente.fecha)}) · ${cfg.indexable ? 'INDEXABLE' : 'noindex'}${resumenUrls}`,
 );

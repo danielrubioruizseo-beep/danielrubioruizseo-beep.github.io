@@ -33,7 +33,7 @@ test('usa el precio del catálogo y cobra envío por debajo del umbral', () => {
   assert.equal(p.get('line_items[0][quantity]'), '2');
   assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
   assert.equal(p.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'), '495');
-  assert.equal(p.get('success_url'), 'https://tienda.test/flores/pedido/gracias/?pago=ok');
+  assert.equal(p.get('success_url'), 'https://tienda.test/flores/pedido/gracias/?pago=ok&sesion={CHECKOUT_SESSION_ID}');
   assert.equal(p.get('shipping_address_collection[allowed_countries][0]'), 'ES');
 });
 

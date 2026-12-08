@@ -162,14 +162,20 @@ strong { font-weight: 700; color: var(--texto); }
 .nav-list > li > a:hover { color: var(--vino); background: var(--rosa-suave); }
 .nav-list__seccion, .nav-list__only-mobile { display: none; }
 
-/* Submenús: al pasar el ratón o con el foco en escritorio; con botón en móvil. */
+/* Submenús. Los abre y cierra tienda.js con la clase `abierto` (botón de la flecha, teclado y
+   pantallas táctiles); con ratón se abren además al pasar por encima. `cerrado` los oculta
+   aunque el puntero siga encima, justo después de elegir un enlace. */
 .nav-item--sub { position: relative; display: flex; align-items: center; }
-.nav-item--sub > a::after {
-  content: ""; display: inline-block; margin-left: .4em; padding: 2.5px;
-  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-3px) rotate(45deg); opacity: .6;
+.nav-list > .nav-item--sub > a { padding-right: .2rem; }
+.nav-sub-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 8px; padding: .5rem .3rem; margin-right: .15rem;
+  color: var(--texto-suave); cursor: pointer;
 }
-.nav-sub-toggle { display: none; }
+.nav-sub-toggle:hover { color: var(--vino); }
+.nav-sub-toggle svg { width: 14px; height: 14px; transition: transform .15s; }
+.nav-item--sub.abierto .nav-sub-toggle svg { transform: rotate(180deg); }
+@media (pointer: coarse) { .nav-sub-toggle { padding: .75rem .55rem; } }
 .nav-sub {
   list-style: none; margin: 0; padding: .5rem; min-width: 220px;
   position: absolute; top: 100%; left: 0; z-index: 110;
@@ -177,7 +183,11 @@ strong { font-weight: 700; color: var(--texto); }
   opacity: 0; visibility: hidden; transform: translateY(6px);
   transition: opacity .15s, transform .15s, visibility .15s;
 }
-.nav-item--sub:hover > .nav-sub, .nav-item--sub:focus-within > .nav-sub { opacity: 1; visibility: visible; transform: none; }
+.nav-item--sub.abierto > .nav-sub { opacity: 1; visibility: visible; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-item--sub:hover > .nav-sub { opacity: 1; visibility: visible; transform: none; }
+}
+.nav-item--sub.cerrado > .nav-sub { opacity: 0; visibility: hidden; transform: translateY(6px); }
 .nav-sub a { display: block; padding: .5rem .8rem; border-radius: 10px; color: var(--texto); font-weight: 600; font-size: .92rem; white-space: nowrap; }
 .nav-sub a:hover, .nav-sub a[aria-current] { background: var(--rosa-suave); color: var(--vino); }
 
@@ -197,10 +207,8 @@ strong { font-weight: 700; color: var(--texto); }
   .nav-list__only-mobile { display: block; }
   .nav-item--sub { flex-wrap: wrap; }
   .nav-item--sub > a { flex: 1; }
-  .nav-item--sub > a::after { display: none; }
-  .nav-sub-toggle { display: inline-flex; background: none; border: 0; padding: .7rem; border-radius: 10px; color: var(--vino); cursor: pointer; }
-  .nav-sub-toggle svg { width: 20px; height: 20px; transition: transform .15s; }
-  .nav-item--sub.abierto .nav-sub-toggle svg { transform: rotate(180deg); }
+  .nav-sub-toggle { padding: .7rem; margin: 0; border-radius: 10px; color: var(--vino); }
+  .nav-sub-toggle svg { width: 20px; height: 20px; }
   .nav-sub {
     display: none; position: static; flex-basis: 100%; min-width: 0;
     opacity: 1; visibility: visible; transform: none; transition: none;
@@ -208,6 +216,7 @@ strong { font-weight: 700; color: var(--texto); }
     border: 0; border-left: 2px solid var(--rosa-suave); border-radius: 0; box-shadow: none;
   }
   .nav-item--sub.abierto > .nav-sub { display: block; }
+  .nav-item--sub.cerrado > .nav-sub { opacity: 1; visibility: visible; transform: none; }
   .nav-sub a { white-space: normal; padding: .6rem; font-size: 1rem; }
 }
 
@@ -519,6 +528,27 @@ strong { font-weight: 700; color: var(--texto); }
   border-top: 1px solid rgba(255,255,255,.14); margin-top: 2.5rem; padding-top: 1.4rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; font-size: .82rem;
 }
+.footer__boton { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.footer__boton:hover { text-decoration: underline; }
+
+/* Aviso de cookies: no bloquea la página; aceptar y rechazar pesan lo mismo. */
+.cookies {
+  position: fixed; left: 16px; bottom: 16px; z-index: 300; width: min(440px, calc(100vw - 32px));
+  background: #fff; border: 1px solid var(--borde); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 1.1rem 1.25rem 1.2rem; font-size: .92rem; color: var(--texto);
+}
+.cookies[hidden] { display: none; }
+.cookies p { margin: 0 0 .7rem; }
+.cookies__titulo { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; color: var(--vino); line-height: 1.2; }
+.cookies__acciones { display: flex; gap: .6rem; }
+.cookies__acciones .btn { flex: 1; justify-content: center; padding: .7rem 1rem; }
+@media (max-width: 600px) {
+  .cookies { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  body:has(.cookies:not([hidden])) .whatsapp-float { display: none; }
+}
+/* Con el menú plegado abierto, el aviso taparía sus últimas opciones: se aparta hasta cerrarlo. */
+@media (max-width: 1080px) { body:has(.nav.open) .cookies { display: none; } }
+
 .footer__legales { list-style: none; display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; }
 @media (max-width: 1180px) { .footer__grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 820px) { .footer__grid { grid-template-columns: 1fr 1fr; gap: 2rem 1.5rem; } }
@@ -614,6 +644,15 @@ a.seccion__eyebrow:hover { color: var(--vino); }
 .pildoras a { display: inline-block; padding: .45em 1.1em; border: 1px solid var(--rosa); border-radius: var(--pill); font-size: .95rem; font-weight: 600; background: #fff; color: var(--vino); }
 .pildoras a:hover { background: var(--rosa-osc); border-color: var(--rosa-osc); color: #fff; }
 .prosa .pildoras { padding: 0; }
+.pildoras button { padding: .45em 1.1em; border: 1px solid var(--rosa); border-radius: var(--pill); font: inherit; font-size: .95rem; font-weight: 600; background: #fff; color: var(--vino); cursor: pointer; }
+.pildoras button:hover { background: var(--rosa-osc); border-color: var(--rosa-osc); color: #fff; }
+
+/* Bloque social de los artículos: compartir y seguir. */
+.social { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; justify-content: space-between; align-items: flex-start; margin-top: 2.5rem; padding-top: 1.6rem; border-top: 1px solid var(--borde); }
+.social--centro { justify-content: center; text-align: center; border-top: 0; }
+.social__titulo { margin: 0 0 .7rem; font-weight: 700; color: var(--vino); }
+.prosa .social .pildoras a { text-decoration: none; }
+.social .btn svg { width: 18px; height: 18px; }
 
 /* Fechas para regalar */
 .fechas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }

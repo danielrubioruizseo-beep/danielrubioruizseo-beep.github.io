@@ -23,6 +23,8 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 | Editar los servicios para negocios y eventos | `data/servicios.mjs` (zona de montaje en `config.mjs → servicios`) |
 | Cambiar las opciones del diseñador de piezas (piezas, tamaños, colores, flores, extras) | `data/disenador.mjs` |
 | Cambiar el dibujo de la vista previa del diseñador | `static/js/disenador.js` |
+| Cambiar a dónde llevan las direcciones de la web anterior | `data/redirecciones.mjs` |
+| Cambiar el ID de Analytics o quitar la medición | `config.mjs → medicion` |
 | Añadir fotos o cambiar logos | `static/img/fotos/` (WebP), `static/img/marca/` |
 | Cambiar el diseño | `static/css/tienda.css`, `lib/plantillas.mjs` |
 | Cambiar el carrito o el checkout | `static/js/tienda.js` |
@@ -34,7 +36,7 @@ python3 -m http.server 8000                        # ver en http://localhost:800
 |---|---|
 | Web actual, tal cual | Logos, favicons, fotos, paleta y tipografías (Cormorant Garamond + Mulish), portada, páginas de ocasión (`/bodas/`, `/comuniones/`, `/bautizos/`, `/cumpleanos/`, `/regalos/`), `/flores-preservadas/`, `/talleres/` con sus tarifas, `/contacto/`, textos legales y datos del titular |
 | Nuevo, **a validar** | Productos de la tienda (nombres, descripciones y **precios de prueba**), categorías, páginas de festividades, guías, tarifa y margen de envío. **Servicios** (`/servicios/…`: escaparates, negocios, eventos, regalos de empresa) y su zona de montaje. **Celebraciones nuevas** (aniversarios, nacimientos, graduaciones, pedida de mano, regalos para profesores, jubilaciones) |
-| No migrado | Testimonios (el código de la web los marca como genéricos, no verificados), calendario de fechas de talleres (desactualizado), Google Analytics y aviso de cookies, crédito de diseño del pie |
+| No migrado | Testimonios (el código de la web los marca como genéricos, no verificados), calendario de fechas de talleres (desactualizado), crédito de diseño del pie |
 
 Las URL de la web actual se conservan, pero con barra final (`/bodas` → `/bodas/`). Al sustituir la
 web hay que servirlas sin redirección o con un 301 de una a otra.
@@ -118,6 +120,83 @@ presupuesto (o lo copia al portapapeles).
 - **Añadir una pieza**: nueva entrada en `piezas` y una función con el mismo `id` en `dibujar`
   (`disenador.js`).
 
+## Direcciones y redirecciones al publicar
+
+La web actual tiene 13 páginas en Google con direcciones **sin barra final** (`/bodas`). La tienda
+conserva esas 13 direcciones tal cual si se publica con `barraFinal: false`: ninguna página indexada
+cambia de URL y no hace falta redirigirlas.
+
+- `barraFinal: true` (prototipo): `/bodas/`, carpetas con `index.html`. Lo que necesitan GitHub Pages
+  y la vista previa.
+- `barraFinal: false` (producción): `/bodas`, archivos `bodas.html` que el `.htaccess` sirve sin extensión.
+- Con `base: ''` el generador escribe además en la raíz `.htaccess`, `robots.txt` y `llms.txt`.
+
+El `.htaccess` (Apache / LiteSpeed, el servidor del alojamiento actual) hace esto:
+
+| Petición | Respuesta |
+|---|---|
+| `http://…`, `www.…` | 301 a `https://comprarflorespreservadas.com/…` |
+| `/bodas/`, `/bodas.html`, `/index.html` | 301 a `/bodas`, `/bodas`, `/` |
+| `/gracias` (página del formulario antiguo) | 301 a `/contacto` |
+| `/img/<foto>-800.webp` o `.jpg` | 301 a `/img/fotos/<foto>.webp` |
+| `/img/logo.png` y demás archivos de marca | 301 a `/img/marca/…` |
+| Dirección que no existe | 404 con la página `404.html` |
+
+Tres fotos de la web actual no están en la tienda (`data/redirecciones.mjs → imagenesSinEquivalente`)
+y darán 404. El generador se detiene si una redirección apunta a una página que no existe.
+
+Ensayo de producción sin tocar `config.mjs`:
+
+```bash
+TIENDA_CONFIG='{"dominio":"https://comprarflorespreservadas.com","base":"","barraFinal":false,"salida":"/tmp/ensayo"}' node tienda-src/build.mjs
+```
+
+Probado con Apache 2.4 en local (direcciones antiguas, variantes con barra y `.html`, imágenes, 404 y
+rastreo completo sin redirecciones internas). No está probado en el servidor real (LiteSpeed): tras
+subirlo hay que repetir la comprobación de las 13 direcciones.
+
+Al subir la tienda hay que **borrar los archivos de la web anterior** (`css/`, `js/`, `img/*.jpg|webp`
+sueltos, su `.htaccess`). `enviar.php` solo se conserva si se usa en `contacto.formulario`.
+
+El worker de pago devuelve a `/pedido/gracias/?pago=ok…`; con `barraFinal: false` esa dirección da un
+301 a `/pedido/gracias?pago=ok…` y conserva los parámetros.
+
+## Medición
+
+Google Analytics 4 con el mismo ID que la web actual (`config.mjs → medicion.ga4`), cargado **solo
+si la persona acepta** en el aviso de cookies:
+
+- Antes de aceptar no se carga ningún script de Google ni se crea ninguna cookie.
+- Aceptar y rechazar tienen el mismo peso visual; la decisión se guarda 12 meses con la misma clave
+  que usaba la web anterior y se cambia en «Preferencias de cookies» (pie de página).
+- Al retirar el permiso se desactiva Analytics y se borran las cookies `_ga`.
+- Solo se mide en el host de `medicion.host`: el prototipo y la vista previa muestran el aviso pero
+  no envían nada.
+- Solo analítica: las señales de publicidad van denegadas (`ad_storage`, `ad_user_data`,
+  `ad_personalization`).
+
+| Evento | Cuándo |
+|---|---|
+| `page_view` | cada página (automático) |
+| `view_item` | ficha de producto |
+| `add_to_cart` | añadir al carrito |
+| `begin_checkout` | pulsar pagar |
+| `purchase` | al volver de Stripe con el pago hecho (una vez por pedido) |
+| `generate_lead` | formulario de contacto y diseño enviado desde el diseñador |
+| `contacto` (`metodo`) | clic en WhatsApp, teléfono, correo o Instagram |
+| `share` (`method`) | compartir un artículo del blog |
+
+Limitaciones: `purchase` depende de que la persona vuelva a la tienda tras pagar y haya aceptado las
+cookies, así que contará menos pedidos que Stripe (la cifra buena es la de Stripe). En modo demo no se
+envía. Para marcar `purchase` y `generate_lead` como conversiones hay que hacerlo en la propiedad de GA4.
+
+## Blog y redes sociales
+
+Los artículos de `/guia/` llevan al final un bloque para compartir (WhatsApp, Facebook, X, Pinterest,
+correo y copiar enlace) y el enlace al perfil de Instagram de `config.mjs → contacto.instagram`, que
+es la única red que publica la web actual. Son enlaces normales: no cargan scripts ni cookies de las
+redes. El perfil también va en la barra superior, el pie y los datos estructurados (`sameAs`).
+
 ## Directrices de Google que sigue el sitio
 
 Criterios aplicados al generar páginas (Google Search Essentials y políticas de spam):
@@ -187,10 +266,13 @@ de Stripe, solo con tests unitarios.
       privacidad (pedidos y pagos) y cookies. Hoy son los de la web actual, marcados como pendientes.
 - [ ] Formulario de contacto: `contacto.formulario` vacío = abre WhatsApp. Para usar el `enviar.php` del
       alojamiento actual, poner ahí su URL.
-- [ ] Trasladar Google Analytics con el aviso de consentimiento, si se quiere conservar la medición.
+- [ ] Medición: comprobar en GA4 (Tiempo real) que llegan los eventos tras aceptar las cookies y marcar
+      `purchase` y `generate_lead` como conversiones.
 - [ ] Activar la pasarela (Stripe + Bizum) y hacer un pedido de prueba completo.
-- [ ] Publicar en el dominio: `dominio: 'https://comprarflorespreservadas.com'`, `base: ''` (el generador
-      escribe entonces `robots.txt`), `indexable: true`, y enviar `sitemap.xml` en Search Console.
+- [ ] Publicar en el dominio: `dominio: 'https://comprarflorespreservadas.com'`, `base: ''`,
+      `barraFinal: false`, `indexable: true`; borrar los archivos de la web anterior, subir la carpeta
+      generada (incluido `.htaccess`), comprobar las 13 direcciones antiguas y enviar `sitemap.xml` en
+      Search Console.
 
 **Alojamiento.** La carpeta generada es HTML, CSS y JS: se puede subir al alojamiento actual de
 comprarflorespreservadas.com. GitHub Pages sirve para el prototipo, pero su documentación indica que no

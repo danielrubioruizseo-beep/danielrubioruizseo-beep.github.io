@@ -354,6 +354,7 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       window.open('https://wa.me/' + datos.whatsapp + '?text=' + encodeURIComponent(mensaje()), '_blank', 'noopener');
+      document.dispatchEvent(new CustomEvent('tienda:presupuesto', { detail: { origen: 'disenador' } }));
     });
     raiz.querySelector('[data-disenador-copiar]').addEventListener('click', function () {
       var texto = mensaje();
