@@ -1,0 +1,10 @@
+# Despliegue: cd tienda-src/worker && npx wrangler deploy
+# Secreto (no va en este archivo): npx wrangler secret put STRIPE_SECRET_KEY
+name = "tienda-checkout"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+SITE_ORIGIN = "https://danielrubioruizseo-beep.github.io"
+SITE_BASE = "/flores-preservadas"
+PAISES_ENVIO = "ES"

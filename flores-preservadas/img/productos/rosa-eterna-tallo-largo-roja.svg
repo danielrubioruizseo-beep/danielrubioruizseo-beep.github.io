@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="Rosa eterna roja de tallo largo">
+<title>Rosa eterna roja de tallo largo</title>
+<defs><radialGradient id="g" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#f6f1ec"/><stop offset="1" stop-color="#efe6dc"/></radialGradient></defs>
+<rect width="800" height="800" fill="url(#g)"/>
+<ellipse cx="400" cy="706" rx="190" ry="16" fill="#3a2a1e" fill-opacity="0.12"/><g transform="rotate(8 400 560)"><path d="M 400 700 C 408 600 394 440 400 250" stroke="#3f5a43" stroke-width="9" fill="none" stroke-linecap="round"/><g transform="translate(402 380) rotate(-34)"><path d="M 0 0 C 28.8 -34.6 72 -34.6 96 0 C 72 34.6 28.8 34.6 0 0 Z" fill="#5f7a5a"/><path d="M 0 0 L 86.4 0" stroke="#475c44" stroke-width="2.4" fill="none" stroke-opacity=".6"/></g><g transform="translate(398 450) rotate(-148)"><path d="M 0 0 C 25.8 -31 64.5 -31 86 0 C 64.5 31 25.8 31 0 0 Z" fill="#546b4f"/><path d="M 0 0 L 77.4 0" stroke="#3f503b" stroke-width="2.1" fill="none" stroke-opacity=".6"/></g><g stroke="#811721" stroke-width="2.3" stroke-opacity=".5" stroke-linejoin="round">
+<path d="M 379.2,247.2 L 356.3,271.1 L 394.8,258.6 L 400,279.4 L 405.2,258.6 L 443.7,271.1 L 420.8,247.2 Z" fill="#5f7a5a" stroke="none"/>
+<path d="M 368.8,146.3 C 318.9,158.8 310.6,219.1 362.6,248.2 C 385.4,260.7 414.6,260.7 437.4,248.2 C 489.4,219.1 481.1,158.8 431.2,146.3 Z" fill="#961b27"/>
+<path d="M 364.6,135.9 C 345.9,179.6 362.6,233.7 400,256.6 C 437.4,233.7 454.1,179.6 435.4,135.9 C 412.5,121.4 387.5,121.4 364.6,135.9 Z" fill="#b3202e"/>
+<path d="M 375,131.8 C 389.6,158.8 410.4,158.8 425,131.8 C 410.4,119.3 389.6,119.3 375,131.8 Z" fill="#7d1620"/>
+<path d="M 335.5,183.8 C 348,231.6 379.2,252.4 404.2,256.6 C 383.4,227.4 379.2,190 385.4,158.8 C 368.8,183.8 352.2,187.9 335.5,183.8 Z" fill="#bb3643"/>
+<path d="M 468.6,179.6 C 458.2,229.5 427,252.4 397.9,256.6 C 420.8,231.6 431.2,200.4 429.1,165 C 441.6,183.8 454.1,185.8 468.6,179.6 Z" fill="#b62936"/>
+</g></g>
+</svg>
