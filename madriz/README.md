@@ -12,6 +12,12 @@ pero nunca sangre ni daño a las personas.
 
 ## Controles
 
+En el móvil se juega **en horizontal**, con un pulgar a cada lado. Al pulsar «¡A la calle!» se pide pantalla
+completa y se fija la orientación donde el navegador lo permite (Android; se puede quitar en Pausa → «Pantalla
+completa»). Donde no se puede fijar (iPhone), si el móvil está en vertical aparece un aviso para girarlo, con la
+opción de seguir en vertical. En horizontal los menús van a dos columnas, las pistas salen arriba y el mapa se
+coloca apaisado.
+
 A pie: mantén el dedo en la pantalla y el personaje camina hacia él; toca un vehículo para subirte.
 
 Al volante, por defecto, se conduce con **dos pulgares**:

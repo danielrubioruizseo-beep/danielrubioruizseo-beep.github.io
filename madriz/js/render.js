@@ -17,7 +17,8 @@
     CS = lowQ ? 1 : R.dpr >= 2 ? 2 : 1.4;
     var w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
     R.W = w; R.H = h; cv.width = Math.round(w * R.dpr); cv.height = Math.round(h * R.dpr);
-    R.base = M.clamp(Math.min(w, h) / 410, 0.8, 1.7);
+    var land = w > h * 1.15;   // en horizontal se aleja un poco la cámara: hay poca altura y hace falta ver venir la calle
+    R.base = M.clamp(land ? h / 455 : Math.min(w, h) / 410, land ? 0.74 : 0.8, 1.7);
   };
 
   function ellp(c, x, y, rx, ry, f) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }

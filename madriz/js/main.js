@@ -2,8 +2,24 @@
 /* Arranque, bucle principal, guardado, menús y servicios (metro, taller, deporte) */
 (function () {
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
-  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'dedo', gpsAuto: false, luz: 'ciclo' }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
+  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'pulgares', gpsAuto: false, luz: 'ciclo', full: true }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
   var $ = function (id) { return document.getElementById(id); }, CONDUC = ['pulgares', 'dedo', 'gestos', 'libre'], LUCES = ['ciclo', 'dia', 'noche'];
+  /* En el móvil se juega mejor en horizontal: al empezar se pide pantalla completa y se fija la orientación donde el
+     navegador lo permite (Android); donde no (iPhone), un aviso pide girar el móvil y deja seguir en vertical. */
+  var giraNo = false;
+  function tactil() { return I.touchUsed || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  function completa() {
+    if (!opts.full || !tactil()) return;
+    try {
+      var d = document.documentElement, fija = function () { try { var o = screen.orientation, r = o && o.lock ? o.lock('landscape') : null; if (r && r.catch) r.catch(function () { }); } catch (e) { } };
+      if (!document.fullscreenElement && d.requestFullscreen) { var f = d.requestFullscreen({ navigationUI: 'hide' }); if (f && f.then) f.then(fija, function () { }); } else fija();
+    } catch (e) { }
+  }
+  function orienta() {
+    var ver = !giraNo && tactil() && window.innerHeight > window.innerWidth * 1.1, el = $('gira');
+    if (ver === !el.hidden) return;
+    el.hidden = !ver; if (ver && Game.state === 'play') setState('pause');
+  }
   function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; M.X.carga(s); } } catch (e) { }
@@ -17,6 +33,7 @@
     $('oCam').textContent = 'Cámara al volante: ' + (opts.cam3d ? 'trasera 3D' : 'aérea'); $('oAyuda').textContent = 'Ayuda de carril: ' + (opts.ayuda ? 'sí' : 'no');
     $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low); $('oCam').setAttribute('aria-pressed', !!opts.cam3d); $('oAyuda').setAttribute('aria-pressed', !!opts.ayuda);
     $('oCam').hidden = !(V3 && V3.ok);
+    $('oFull').hidden = !(tactil() && document.documentElement.requestFullscreen); $('oFull').textContent = 'Pantalla completa: ' + (opts.full ? 'sí' : 'no'); $('oFull').setAttribute('aria-pressed', !!opts.full);
     if (LUCES.indexOf(opts.luz) < 0) opts.luz = 'ciclo'; G.luz = opts.luz; $('oLuz').textContent = 'Luz: ' + { ciclo: 'ciclo de día y noche', dia: 'siempre de día', noche: 'siempre de noche' }[opts.luz]; $('oLuz').hidden = !!opts.low;
   }
   function spawnPlayer() {
@@ -228,9 +245,11 @@
     load(); R.init(cv); R.setQuality(!!opts.low); H.init(); I.attach(cv);
     if (V3) { try { V3.init(); } catch (e) { V3.ok = false; } }
     applyOpts();
-    window.addEventListener('resize', function () { R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); });
+    window.addEventListener('resize', function () { R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); orienta(); });
+    orienta(); on('gSeguir', function () { giraNo = true; orienta(); });
+    on('oFull', function () { opts.full = !opts.full; applyOpts(); Game.save(); if (opts.full) completa(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { if (Game.state === 'play') setState('pause'); Au.suspend(true); Game.save(); } else Au.suspend(false); });
-    on('bStart', function () { if (cargando || !M.map) return; Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
+    on('bStart', function () { if (cargando || !M.map) return; completa(); Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
     on('bPause', function () { setState('pause'); });
     on('mini', function () { setState('map'); });
     press('bAct', doAction); press('bFire', function () { E.fire(); }); press('bArma', function () { M.X.otra(); }); press('bCam', toggleCam); press('bGuia', function () { opts.conduc = opts.conduc === 'libre' ? 'gestos' : 'libre'; applyOpts(); Game.save(); tip(opts.conduc === 'gestos' ? 'Guiado: deja el dedo puesto y desliza para girar en el cruce' : 'Por libre: arrastra hacia donde quieras ir, también fuera de la calle', 6); });

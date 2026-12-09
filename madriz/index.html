@@ -192,7 +192,35 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 @media (min-height: 760px) { .logo { margin-top: 12vh; } }
 @media (max-height: 740px) { .trucos { display: none; } }
 @media (max-height: 560px) { .logo { margin-top: 2vh; } .logo b { font-size: 48px; } }
-@media (prefers-reduced-motion: reduce) { .gesto::after, #flash.on, .hoja { animation-duration: .01s !important; } }
+/* Móvil en horizontal: es como mejor se juega (un pulgar a cada lado). Menús a dos columnas, pistas arriba y mapa apaisado */
+@media (orientation: landscape) and (max-height: 540px) {
+  .hoja { width: min(100%, 680px); padding: 12px 16px; }
+  .hoja .botones.col, #shOps.col, #shOps.lista { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 8px; }
+  .hoja .botones.col .btn { min-height: 40px; box-shadow: 0 3px 0 #b9b2a2; }
+  .hoja .botones.col .btn:not(.sec) { box-shadow: 0 3px 0 #a87800; }
+  .hoja h2 { font-size: 18px; }
+  #pResume { grid-column: 1 / -1; }
+  #shTxt { margin: 6px 0; font-size: 14px; }
+  #shOps.lista .btn, #shOps.col .btn { min-height: 38px; }
+  #shIcon { width: 40px; height: 40px; font-size: 22px; }
+  #shPremio { margin: 4px 0; }
+  .capa { padding-top: calc(8px + var(--sat)); padding-bottom: calc(8px + var(--sab)); align-items: center; }
+  #hint { position: fixed; top: calc(8px + var(--sat)); left: calc(50% + 30px); transform: translateX(-50%); width: max-content; max-width: min(400px, calc(100vw - 500px)); padding: 6px 12px; font-size: 13px; line-height: 1.2; }
+  #placa { margin-top: 6px; scale: .8; transform-origin: top center; }
+  .pulgar { bottom: calc(128px + var(--sab)); height: 92px; }
+  #mapa:not([hidden]) { display: grid; grid-template-columns: auto minmax(150px, 210px); grid-template-rows: auto auto; align-content: center; justify-content: center; gap: 10px 16px; }
+  #mapCv { grid-row: 1 / span 2; align-self: center; }
+  #mapa p { align-self: end; }
+  #mapa .botones { flex-direction: column; align-self: start; width: auto; }
+  #mapa .botones .btn { flex: none; min-height: 44px; }
+  .logo b { font-size: 44px; }
+}
+#gira { z-index: 6; background: rgba(12, 13, 30, .9); }
+#gira .hoja { text-align: center; width: min(100%, 340px); }
+#gira p { margin: 8px 0 0; font-weight: 600; }
+.giro { font-size: 54px; line-height: 1; margin-bottom: 8px; animation: gira 2.2s ease-in-out infinite; }
+@keyframes gira { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .gesto::after, #flash.on, .hoja, .giro { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 </style>
 <!--/CSS-->
 </head>
@@ -262,10 +290,20 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
         <button class="btn sec" id="oLuz">Luz: ciclo de día y noche</button>
+        <button class="btn sec" id="oFull" aria-pressed="true" hidden>Pantalla completa: sí</button>
         <button class="btn sec" id="pQuit">Abandonar la misión</button>
         <button class="btn sec" id="pCity">Cambiar de ciudad</button>
         <button class="btn sec" id="pReset">Borrar partida</button>
       </div>
+    </div>
+  </div>
+
+  <div class="capa centro" id="gira" hidden>
+    <div class="hoja" role="dialog" aria-labelledby="gTit">
+      <div class="giro" aria-hidden="true">📱</div>
+      <h2 id="gTit">Gira el móvil</h2>
+      <p>Se juega mejor en horizontal, con un pulgar a cada lado.</p>
+      <div class="botones col"><button class="btn sec" id="gSeguir">Seguir en vertical</button></div>
     </div>
   </div>
 

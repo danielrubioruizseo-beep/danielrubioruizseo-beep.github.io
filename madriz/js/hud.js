@@ -69,7 +69,7 @@
   H.mapToWorld = function (px, py) { return { x: px / view.s + view.x0, y: py / view.s + view.y0 }; };
   H.drawMap = function () {
     var c = el.mapCv, dpr = Math.min(window.devicePixelRatio || 1, 2), box = el.mapa.getBoundingClientRect(), g = c.getContext('2d'), i, p = G.player, u = MS * T;
-    var bw = map.bb.x1 - map.bb.x0, bh = map.bb.y1 - map.bb.y0, aw = box.width - 20, ah = box.height - 150, s = Math.min(aw / bw, ah / bh), cw = bw * s, ch = bh * s, x0 = map.bb.x0, y0 = map.bb.y0;
+    var bw = map.bb.x1 - map.bb.x0, bh = map.bb.y1 - map.bb.y0, land = box.width > box.height * 1.2 && box.height < 540, aw = box.width - (land ? 270 : 20), ah = box.height - (land ? 44 : 150), s = Math.min(aw / bw, ah / bh), cw = bw * s, ch = bh * s, x0 = map.bb.x0, y0 = map.bb.y0;
     if (H.mapZoom) { s *= 3.2; x0 = M.clamp(p.x - cw / s / 2, map.bb.x0, map.bb.x1 - cw / s); y0 = M.clamp(p.y - ch / s / 2, map.bb.y0, map.bb.y1 - ch / s); }
     view.s = s; view.x0 = x0; view.y0 = y0;
     c.style.width = cw + 'px'; c.style.height = ch + 'px'; c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr);

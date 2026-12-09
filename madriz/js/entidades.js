@@ -1129,7 +1129,7 @@
     // cámara
     var cam = G.cam, fx = p.veh ? p.veh.vx : p.vx || 0, fy = p.veh ? p.veh.vy : p.vy || 0, spd = Math.hypot(fx, fy);
     var zz = cam.zoom * (M.R.base || 1), hw = M.R.W / 2 / zz, hh = M.R.H / 2 / zz, la = p.veh ? 0.55 : 0.25;
-    var tx = p.x + M.clamp(fx * la, -hw * 0.52, hw * 0.52), ty = p.y + M.clamp(fy * la, -hh * 0.4, hh * 0.4), kc = 1 - Math.exp(-4.5 * dt);
+    var tx = p.x + M.clamp(fx * la, -hw * 0.52, hw * 0.52), kv = M.R.W > M.R.H * 1.15 ? 0.55 : 0.4, ty = p.y + M.clamp(fy * la, -hh * kv, hh * kv), kc = 1 - Math.exp(-4.5 * dt);
     cam.vx = fx; cam.vy = fy;
     cam.x += (tx - cam.x) * kc; cam.y += (ty - cam.y) * kc;
     var zt = p.veh ? M.lerp(1.22, 0.8, M.clamp(spd / 380, 0, 1)) - M.clamp((p.veh.z || 0) / 600, 0, 0.14) : 1.45;
