@@ -1,0 +1,177 @@
+{
+ "moneda": "EUR",
+ "envio": {
+  "coste": 4.95,
+  "gratisDesde": 60
+ },
+ "productos": [
+  {
+   "id": "ramo-novia-hortensia-blanca",
+   "nombre": "Ramo de novia con hortensia blanca",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-hortensia-blanca/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-blanco-hortensia.webp"
+  },
+  {
+   "id": "ramo-novia-coral",
+   "nombre": "Ramo de novia en tonos coral",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-coral/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-coral.webp"
+  },
+  {
+   "id": "ramo-novia-rosa-cinta",
+   "nombre": "Ramo de novia rosa con cinta",
+   "precio": 150,
+   "ruta": "/flores-preservadas/producto/ramo-novia-rosa-cinta/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-rosa-cinta.webp"
+  },
+  {
+   "id": "conjunto-novia-ramo-cesta",
+   "nombre": "Conjunto de novia: ramo y cesta de esparto",
+   "precio": 210,
+   "ruta": "/flores-preservadas/producto/conjunto-novia-ramo-cesta/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-cesta-blanco.webp"
+  },
+  {
+   "id": "ramo-de-dama",
+   "nombre": "Ramo de dama",
+   "precio": 45,
+   "ruta": "/flores-preservadas/producto/ramo-de-dama/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-novia-mini.webp"
+  },
+  {
+   "id": "ramo-preservado-multicolor",
+   "nombre": "Ramo preservado multicolor",
+   "precio": 75,
+   "ruta": "/flores-preservadas/producto/ramo-preservado-multicolor/",
+   "imagen": "/flores-preservadas/img/fotos/ramo-multicolor.webp"
+  },
+  {
+   "id": "letra-floral-con-nombre",
+   "nombre": "Letra floral con nombre",
+   "precio": 85,
+   "ruta": "/flores-preservadas/producto/letra-floral-con-nombre/",
+   "imagen": "/flores-preservadas/img/fotos/letra-m-rosa.webp"
+  },
+  {
+   "id": "letra-floral-iluminada",
+   "nombre": "Letra floral iluminada",
+   "precio": 105,
+   "ruta": "/flores-preservadas/producto/letra-floral-iluminada/",
+   "imagen": "/flores-preservadas/img/fotos/letra-d-iluminada.webp"
+  },
+  {
+   "id": "letra-floral-rosa",
+   "nombre": "Letra floral en tonos rosa",
+   "precio": 95,
+   "ruta": "/flores-preservadas/producto/letra-floral-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/letra-floral-rosa-r.webp"
+  },
+  {
+   "id": "numero-floral-iluminado",
+   "nombre": "Número floral iluminado",
+   "precio": 160,
+   "ruta": "/flores-preservadas/producto/numero-floral-iluminado/",
+   "imagen": "/flores-preservadas/img/fotos/numero-50-aniversario.webp"
+  },
+  {
+   "id": "canastilla-mimbre-lazo",
+   "nombre": "Canastilla de mimbre con lazo",
+   "precio": 60,
+   "ruta": "/flores-preservadas/producto/canastilla-mimbre-lazo/",
+   "imagen": "/flores-preservadas/img/fotos/canastilla-mimbre.webp"
+  },
+  {
+   "id": "cesta-mimbre-rosa",
+   "nombre": "Cesta de mimbre en tonos rosa",
+   "precio": 65,
+   "ruta": "/flores-preservadas/producto/cesta-mimbre-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-mimbre-rosa.webp"
+  },
+  {
+   "id": "cesta-multicolor",
+   "nombre": "Cesta de flor preservada multicolor",
+   "precio": 70,
+   "ruta": "/flores-preservadas/producto/cesta-multicolor/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-multicolor.webp"
+  },
+  {
+   "id": "cesta-blanca-con-flores",
+   "nombre": "Cesta blanca con flores",
+   "precio": 80,
+   "ruta": "/flores-preservadas/producto/cesta-blanca-con-flores/",
+   "imagen": "/flores-preservadas/img/fotos/cesta-blanca-multicolor.webp"
+  },
+  {
+   "id": "centros-con-velas",
+   "nombre": "Centros con velas en botellas de cristal",
+   "precio": 55,
+   "ruta": "/flores-preservadas/producto/centros-con-velas/",
+   "imagen": "/flores-preservadas/img/fotos/centros-velas-botellas.webp"
+  },
+  {
+   "id": "rosa-en-bote-de-cristal",
+   "nombre": "Rosa blanca en bote de cristal",
+   "precio": 40,
+   "ruta": "/flores-preservadas/producto/rosa-en-bote-de-cristal/",
+   "imagen": "/flores-preservadas/img/fotos/centros-velas.webp"
+  },
+  {
+   "id": "prendidos-novios",
+   "nombre": "Prendidos para los novios",
+   "precio": 18,
+   "ruta": "/flores-preservadas/producto/prendidos-novios/",
+   "imagen": "/flores-preservadas/img/fotos/prendidos-novios.webp"
+  },
+  {
+   "id": "prendido-malva",
+   "nombre": "Prendido malva",
+   "precio": 18,
+   "ruta": "/flores-preservadas/producto/prendido-malva/",
+   "imagen": "/flores-preservadas/img/fotos/prendido-malva.webp"
+  },
+  {
+   "id": "prendidos-rosa-y-blanco",
+   "nombre": "Prendidos rosa y blanco",
+   "precio": 16,
+   "ruta": "/flores-preservadas/producto/prendidos-rosa-y-blanco/",
+   "imagen": "/flores-preservadas/img/fotos/prendidos-rosa-blanco.webp"
+  },
+  {
+   "id": "prendido-colorido",
+   "nombre": "Prendido colorido",
+   "precio": 16,
+   "ruta": "/flores-preservadas/producto/prendido-colorido/",
+   "imagen": "/flores-preservadas/img/fotos/prendido-vivo.webp"
+  },
+  {
+   "id": "corazon-rosas-rojas",
+   "nombre": "Corazón con rosas rojas",
+   "precio": 120,
+   "ruta": "/flores-preservadas/producto/corazon-rosas-rojas/",
+   "imagen": "/flores-preservadas/img/fotos/corazon-rojo-rosas.webp"
+  },
+  {
+   "id": "corazon-rojo-y-rosa",
+   "nombre": "Corazón en rojo y rosa",
+   "precio": 110,
+   "ruta": "/flores-preservadas/producto/corazon-rojo-y-rosa/",
+   "imagen": "/flores-preservadas/img/fotos/corazon-flor-preservada-rojo.webp"
+  },
+  {
+   "id": "aro-eucalipto",
+   "nombre": "Aro de eucalipto y flor preservada",
+   "precio": 60,
+   "ruta": "/flores-preservadas/producto/aro-eucalipto/",
+   "imagen": "/flores-preservadas/img/fotos/aro-eucalipto-preservado.webp"
+  },
+  {
+   "id": "jaula-vintage",
+   "nombre": "Jaula vintage con flor preservada",
+   "precio": 95,
+   "ruta": "/flores-preservadas/producto/jaula-vintage/",
+   "imagen": "/flores-preservadas/img/fotos/jaula-vintage-flor-preservada.webp"
+  }
+ ]
+}

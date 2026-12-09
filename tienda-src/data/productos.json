@@ -1,0 +1,351 @@
+[
+  {
+    "slug": "ramo-novia-hortensia-blanca",
+    "nombre": "Ramo de novia con hortensia blanca",
+    "categoria": "ramos-preservados",
+    "precio": 150,
+    "foto": "ramo-novia-blanco-hortensia.webp",
+    "alt": "Ramo de novia blanco con hortensia y eucalipto preservados",
+    "resumen": "Ramo de novia de flor preservada con hortensia blanca y eucalipto, para un estilo clásico.",
+    "descripcion": [
+      "Composición elegante en blanco y verde, con hortensia y eucalipto preservados y toques de color.",
+      "Un ramo que guardarás para siempre: la flor preservada conserva su aspecto durante años, sin agua ni mantenimiento."
+    ],
+    "ocasiones": ["bodas"],
+    "destacado": true
+  },
+  {
+    "slug": "ramo-novia-coral",
+    "nombre": "Ramo de novia en tonos coral",
+    "categoria": "ramos-preservados",
+    "precio": 150,
+    "foto": "ramo-novia-coral.webp",
+    "alt": "Ramo de novia en tonos coral y rojo de flor preservada",
+    "resumen": "Ramo de novia de flor preservada en tonos coral y rojo.",
+    "descripcion": [
+      "Ramo de novia lleno de color, en tonos coral y rojo, atado con cinta.",
+      "Elaborado a mano con flor preservada para que puedas conservarlo como recuerdo de tu boda."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "ramo-novia-rosa-cinta",
+    "nombre": "Ramo de novia rosa con cinta",
+    "categoria": "ramos-preservados",
+    "precio": 150,
+    "foto": "ramo-novia-rosa-cinta.webp",
+    "alt": "Ramo de novia rosa con cinta",
+    "resumen": "Ramo de novia de flor preservada en tonos rosa, rematado con cinta.",
+    "descripcion": [
+      "Ramo de novia en tonos rosa con cinta a juego.",
+      "Se puede acompañar de prendidos y canastilla a conjunto."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "conjunto-novia-ramo-cesta",
+    "nombre": "Conjunto de novia: ramo y cesta de esparto",
+    "categoria": "ramos-preservados",
+    "precio": 210,
+    "foto": "ramo-cesta-blanco.webp",
+    "alt": "Ramo blanco en cesta de esparto",
+    "resumen": "Ramo de novia y cesta de esparto decorada, a conjunto.",
+    "descripcion": [
+      "Conjunto en blanco formado por ramo de novia y cesta de esparto decorada con flor preservada.",
+      "Pensado para que el ramo, las arras y los detalles de la ceremonia vayan a juego."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "ramo-de-dama",
+    "nombre": "Ramo de dama",
+    "categoria": "ramos-preservados",
+    "precio": 45,
+    "foto": "ramo-novia-mini.webp",
+    "alt": "Ramo pequeño de dama de flor preservada",
+    "resumen": "Ramo pequeño de flor preservada para damas de honor, niñas de arras o niñas de comunión.",
+    "descripcion": [
+      "Pequeños ramos a conjunto para tus damas de honor o niñas de arras.",
+      "También como ramo para la niña de comunión o para regalar."
+    ],
+    "ocasiones": ["bodas", "comuniones", "graduaciones"]
+  },
+  {
+    "slug": "ramo-preservado-multicolor",
+    "nombre": "Ramo preservado multicolor",
+    "categoria": "ramos-preservados",
+    "precio": 75,
+    "foto": "ramo-multicolor.webp",
+    "alt": "Ramo multicolor de flor preservada",
+    "resumen": "Ramo lleno de color que dura mucho más que un ramo tradicional.",
+    "descripcion": [
+      "Ramo de flor preservada multicolor, atado con cinta.",
+      "Un regalo que no se marchita: no necesita agua ni cuidados especiales."
+    ],
+    "ocasiones": ["regalos", "cumpleanos", "dia-de-la-madre", "san-valentin", "dia-de-la-mujer", "reyes", "aniversarios", "graduaciones", "pedida-de-mano"],
+    "destacado": true
+  },
+  {
+    "slug": "letra-floral-con-nombre",
+    "nombre": "Letra floral con nombre",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 85,
+    "foto": "letra-m-rosa.webp",
+    "alt": "Letra M floral rosa con el nombre en la base",
+    "resumen": "La inicial en flor preservada, con el nombre en la base de madera.",
+    "descripcion": [
+      "La inicial o el nombre del niño o niña en flor preservada. El recuerdo del gran día.",
+      "La letra va montada sobre una base de madera con el nombre."
+    ],
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["comuniones", "cumpleanos", "bautizos", "regalos", "reyes", "dia-de-la-madre", "nacimientos", "regalos-para-profesores", "jubilaciones", "dia-del-padre", "dia-de-los-abuelos"],
+    "destacado": true
+  },
+  {
+    "slug": "letra-floral-iluminada",
+    "nombre": "Letra floral iluminada",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 105,
+    "foto": "letra-d-iluminada.webp",
+    "alt": "Letra D floral iluminada con flor preservada",
+    "resumen": "Letra de flor preservada con luces y el nombre en la base.",
+    "descripcion": [
+      "La inicial del bebé o del niño en flor preservada, dulce y delicada, con luces integradas.",
+      "Sobre base de madera con el nombre."
+    ],
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["bautizos", "comuniones", "cumpleanos", "reyes", "nacimientos"],
+    "destacado": true
+  },
+  {
+    "slug": "letra-floral-rosa",
+    "nombre": "Letra floral en tonos rosa",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 95,
+    "foto": "letra-floral-rosa-r.webp",
+    "alt": "Letra floral con el nombre para comunión",
+    "resumen": "Letra de flor preservada en tonos rosa con el nombre, para comunión.",
+    "descripcion": [
+      "Letra floral en tonos rosa y blanco, con el nombre en la base.",
+      "Un recuerdo personalizado del día de la comunión que dura para siempre."
+    ],
+    "personaliza": "la letra y el nombre de la base",
+    "ocasiones": ["comuniones", "cumpleanos", "nacimientos"]
+  },
+  {
+    "slug": "numero-floral-iluminado",
+    "nombre": "Número floral iluminado",
+    "categoria": "letras-y-numeros-florales",
+    "precio": 160,
+    "foto": "numero-50-aniversario.webp",
+    "alt": "Número floral iluminado para aniversario",
+    "resumen": "Números de flor preservada con luces para cumpleaños redondos y aniversarios.",
+    "descripcion": [
+      "Números para cumpleaños redondos, bodas de plata y de oro.",
+      "Elaborado en flor preservada, con luces, sobre base de madera."
+    ],
+    "personaliza": "el número",
+    "ocasiones": ["cumpleanos", "regalos", "aniversarios", "jubilaciones", "dia-del-padre"],
+    "destacado": true
+  },
+  {
+    "slug": "canastilla-mimbre-lazo",
+    "nombre": "Canastilla de mimbre con lazo",
+    "categoria": "centros-y-cestas",
+    "precio": 60,
+    "foto": "canastilla-mimbre.webp",
+    "alt": "Canastilla de mimbre con flor preservada rosa",
+    "resumen": "Canastilla de mimbre decorada con flor preservada, eucalipto y lazo.",
+    "descripcion": [
+      "Cestas y canastillas decoradas para las arras y los detalles de la ceremonia.",
+      "También para el día del bautizo."
+    ],
+    "ocasiones": ["bodas", "bautizos", "nacimientos"]
+  },
+  {
+    "slug": "cesta-mimbre-rosa",
+    "nombre": "Cesta de mimbre en tonos rosa",
+    "categoria": "centros-y-cestas",
+    "precio": 65,
+    "foto": "cesta-mimbre-rosa.webp",
+    "alt": "Cesta de mimbre con flor preservada rosa",
+    "resumen": "Cesta de mimbre con flor preservada en tonos rosa.",
+    "descripcion": [
+      "Cesta de mimbre decorada con flor preservada en tonos rosa y cinta.",
+      "Para bodas y bautizos, o como regalo que perdura."
+    ],
+    "ocasiones": ["bodas", "bautizos", "regalos", "dia-de-la-madre", "nacimientos", "pedida-de-mano", "dia-de-los-abuelos"]
+  },
+  {
+    "slug": "cesta-multicolor",
+    "nombre": "Cesta de flor preservada multicolor",
+    "categoria": "centros-y-cestas",
+    "precio": 70,
+    "foto": "cesta-multicolor.webp",
+    "alt": "Cesta de flor preservada multicolor",
+    "resumen": "Cesta decorada con flor preservada multicolor, lista para sorprender.",
+    "descripcion": [
+      "Composición alegre en cesta, con flor preservada de muchos colores y eucalipto.",
+      "Para la mesa, para decorar o para regalar en cualquier fecha."
+    ],
+    "ocasiones": ["cumpleanos", "comuniones", "regalos", "dia-de-la-madre", "navidad", "dia-de-la-mujer", "regalos-para-profesores", "dia-de-los-abuelos"],
+    "destacado": true
+  },
+  {
+    "slug": "cesta-blanca-con-flores",
+    "nombre": "Cesta blanca con flores",
+    "categoria": "centros-y-cestas",
+    "precio": 80,
+    "foto": "cesta-blanca-multicolor.webp",
+    "alt": "Cesta blanca con flores",
+    "resumen": "Cesta blanca con flor preservada multicolor, encaje y lazo.",
+    "descripcion": [
+      "Centro en cesta blanca con flor preservada de colores.",
+      "Composiciones para la mesa, la iglesia o el photocall."
+    ],
+    "ocasiones": ["comuniones", "cumpleanos", "regalos", "jubilaciones"]
+  },
+  {
+    "slug": "centros-con-velas",
+    "nombre": "Centros con velas en botellas de cristal",
+    "categoria": "centros-y-cestas",
+    "precio": 55,
+    "foto": "centros-velas-botellas.webp",
+    "alt": "Centros de mesa con velas y flor preservada en botellas de cristal",
+    "resumen": "Composiciones con velas y flor preservada para decorar y regalar.",
+    "descripcion": [
+      "Botellas de cristal con flor preservada en su interior, preparadas para llevar una vela.",
+      "Para decorar la mesa o regalar."
+    ],
+    "ocasiones": ["regalos", "navidad", "reyes", "pedida-de-mano", "dia-del-padre", "todos-los-santos"]
+  },
+  {
+    "slug": "rosa-en-bote-de-cristal",
+    "nombre": "Rosa blanca en bote de cristal",
+    "categoria": "centros-y-cestas",
+    "precio": 40,
+    "foto": "centros-velas.webp",
+    "alt": "Botes de cristal con rosa blanca y flor preservada",
+    "resumen": "Bote de cristal con una rosa blanca en su interior y flor preservada en la tapa.",
+    "descripcion": [
+      "Rosa blanca dentro de un bote de cristal, con composición de flor preservada y lazo en la tapa.",
+      "Un detalle para regalar que no se marchita."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "dia-de-la-mujer", "navidad", "reyes", "aniversarios", "graduaciones", "regalos-para-profesores", "dia-de-los-abuelos", "todos-los-santos"],
+    "destacado": true
+  },
+  {
+    "slug": "prendidos-novios",
+    "nombre": "Prendidos para los novios",
+    "categoria": "prendidos",
+    "precio": 18,
+    "foto": "prendidos-novios.webp",
+    "alt": "Prendidos de flor preservada para los novios",
+    "resumen": "Prendido de flor preservada para el novio, padrinos e invitados. A juego con tu ramo.",
+    "descripcion": [
+      "Para el novio, padrinos e invitados. A juego con tu ramo.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "prendido-malva",
+    "nombre": "Prendido malva",
+    "categoria": "prendidos",
+    "precio": 18,
+    "foto": "prendido-malva.webp",
+    "alt": "Prendido malva de flor preservada",
+    "resumen": "Prendido de flor preservada en tonos malva.",
+    "descripcion": [
+      "Prendido en tonos malva, presentado en tarjeta.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas"]
+  },
+  {
+    "slug": "prendidos-rosa-y-blanco",
+    "nombre": "Prendidos rosa y blanco",
+    "categoria": "prendidos",
+    "precio": 16,
+    "foto": "prendidos-rosa-blanco.webp",
+    "alt": "Prendidos de flor preservada rosa y blanco",
+    "resumen": "Pequeños prendidos de flor preservada para padrinos e invitados.",
+    "descripcion": [
+      "Pequeños detalles para padrinos e invitados, en tonos rosa y blanco.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["bodas", "bautizos", "comuniones"]
+  },
+  {
+    "slug": "prendido-colorido",
+    "nombre": "Prendido colorido",
+    "categoria": "prendidos",
+    "precio": 16,
+    "foto": "prendido-vivo.webp",
+    "alt": "Prendido colorido de flor preservada",
+    "resumen": "Prendido de flor preservada en colores vivos.",
+    "descripcion": [
+      "Prendido pequeño en colores vivos, como recuerdo para acompañantes o como detalle.",
+      "Precio por unidad."
+    ],
+    "ocasiones": ["comuniones", "regalos", "dia-de-la-mujer", "graduaciones", "regalos-para-profesores"]
+  },
+  {
+    "slug": "corazon-rosas-rojas",
+    "nombre": "Corazón con rosas rojas",
+    "categoria": "corazones-y-decoracion",
+    "precio": 120,
+    "foto": "corazon-rojo-rosas.webp",
+    "alt": "Corazón de flor preservada con rosas rojas",
+    "resumen": "Corazón de flor preservada con rosas. El regalo romántico que perdura.",
+    "descripcion": [
+      "Corazón de flor preservada con rosas rojas, sobre base de madera.",
+      "El regalo romántico que perdura."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "sant-jordi", "dia-de-la-madre", "aniversarios"],
+    "destacado": true
+  },
+  {
+    "slug": "corazon-rojo-y-rosa",
+    "nombre": "Corazón en rojo y rosa",
+    "categoria": "corazones-y-decoracion",
+    "precio": 110,
+    "foto": "corazon-flor-preservada-rojo.webp",
+    "alt": "Corazón de flor preservada en rojo y rosa",
+    "resumen": "Corazón de flor preservada en tonos rojos y rosas, sobre base de madera.",
+    "descripcion": [
+      "Corazón de flor preservada en rojo y rosa, sobre base de madera.",
+      "Un regalo único para el Día de la Madre, San Valentín o un aniversario."
+    ],
+    "ocasiones": ["regalos", "san-valentin", "dia-de-la-madre", "reyes", "aniversarios", "pedida-de-mano"]
+  },
+  {
+    "slug": "aro-eucalipto",
+    "nombre": "Aro de eucalipto y flor preservada",
+    "categoria": "corazones-y-decoracion",
+    "precio": 60,
+    "foto": "aro-eucalipto-preservado.webp",
+    "alt": "Aro decorativo de eucalipto y flor preservada",
+    "resumen": "Aro de eucalipto y flor para colgar y decorar cualquier espacio.",
+    "descripcion": [
+      "Aro decorativo con eucalipto y flor preservada.",
+      "Para ambientar ceremonia, banquete o celebración, o para decorar en casa."
+    ],
+    "ocasiones": ["bodas", "bautizos", "regalos", "navidad", "dia-de-la-madre", "jubilaciones", "dia-del-padre", "todos-los-santos"],
+    "destacado": true
+  },
+  {
+    "slug": "jaula-vintage",
+    "nombre": "Jaula vintage con flor preservada",
+    "categoria": "corazones-y-decoracion",
+    "precio": 95,
+    "foto": "jaula-vintage-flor-preservada.webp",
+    "alt": "Jaula vintage decorada con flor preservada",
+    "resumen": "Pieza decorativa: jaula vintage con flor preservada en su interior.",
+    "descripcion": [
+      "Jaula vintage decorada con flor preservada.",
+      "Una pieza decorativa para regalar o para dar un toque especial a un rincón de casa."
+    ],
+    "ocasiones": ["regalos", "cumpleanos", "navidad", "reyes", "jubilaciones"]
+  }
+]
