@@ -349,9 +349,9 @@
   /* ---------- armazón común ---------- */
   function mide() {
     if (!S) return;
-    var r = S.root.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, r.width), H = Math.max(1, r.height);
+    var r = M.caja(S.root), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, r.width), H = Math.max(1, r.height);
     S.W = W; S.H = H; S.dpr = dpr; S.cv.width = Math.round(W * dpr); S.cv.height = Math.round(H * dpr);
-    var tb = S.top.getBoundingClientRect(), top = Math.max(0, tb.bottom - r.top) + 6, cs = getComputedStyle(S.top), gl = parseFloat(cs.paddingLeft) || 16, gr = parseFloat(cs.paddingRight) || 16;
+    var tb = M.caja(S.top), top = Math.max(0, tb.bottom - r.top) + 6, cs = getComputedStyle(S.top), gl = parseFloat(cs.paddingLeft) || 16, gr = parseFloat(cs.paddingRight) || 16;
     var bot = 10, h = Math.max(120, H - top - bot), ratio = S.tipo === 'tenis' ? 0.8 : 1.15, w = Math.min(W - Math.max(0, gl - 16) - Math.max(0, gr - 16), h * ratio);
     S.P = { x: (W - w) / 2, y: top, w: w, h: h };
   }
@@ -433,7 +433,7 @@
     salir.addEventListener('click', function (e) { e.preventDefault(); cierra(true); });
     // puntero
     var pid = null;
-    function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function pos(e) { return M.pos(e, cv); }
     cv.addEventListener('pointerdown', function (e) {
       if (!S || S.fase !== 'juego' || pid !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (err) { }

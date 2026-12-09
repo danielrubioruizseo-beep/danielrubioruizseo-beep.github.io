@@ -4,10 +4,10 @@
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
   var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'pulgares', gpsAuto: false, luz: 'ciclo', full: true }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
   var $ = function (id) { return document.getElementById(id); }, CONDUC = ['pulgares', 'dedo', 'gestos', 'libre'], LUCES = ['ciclo', 'dia', 'noche'];
-  /* En el móvil se juega mejor en horizontal: al empezar se pide pantalla completa y se fija la orientación donde el
-     navegador lo permite (Android); donde no (iPhone), un aviso pide girar el móvil y deja seguir en vertical. */
-  var giraNo = false;
-  function tactil() { return I.touchUsed || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  /* En el móvil el juego es siempre apaisado. Al empezar se pide pantalla completa y se fija la orientación donde el
+     navegador lo permite (Android). Donde no (iPhone, giro bloqueado, visor incrustado) y la pantalla sigue en vertical,
+     todo el juego se gira 90° con CSS: hay que coger el móvil de lado sí o sí. */
+  function tactil() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
   function completa() {
     if (!opts.full || !tactil()) return;
     try {
@@ -16,9 +16,10 @@
     } catch (e) { }
   }
   function orienta() {
-    var ver = !giraNo && tactil() && window.innerHeight > window.innerWidth * 1.1, el = $('gira');
-    if (ver === !el.hidden) return;
-    el.hidden = !ver; if (ver && Game.state === 'play') setState('pause');
+    var g = $('game'), w = window.innerWidth, h = window.innerHeight, gir = tactil() && h > w * 1.05, gw = gir ? h : w, gh = gir ? w : h;
+    M.girado = gir; g.classList.toggle('girado', gir);
+    g.style.width = gir ? h + 'px' : ''; g.style.height = gir ? w + 'px' : ''; g.style.transform = gir ? 'translateX(' + w + 'px) rotate(90deg)' : '';
+    g.classList.toggle('apaisado', gw > gh * 1.15 && gh < 540);
   }
   function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
@@ -242,11 +243,10 @@
   function press(id, fn) { $(id).addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (Game.state === 'play') fn(); }); }
   Game.boot = function () {
     var cv = $('cv');
-    load(); R.init(cv); R.setQuality(!!opts.low); H.init(); I.attach(cv);
+    load(); orienta(); R.init(cv); R.setQuality(!!opts.low); H.init(); I.attach(cv);
     if (V3) { try { V3.init(); } catch (e) { V3.ok = false; } }
     applyOpts();
-    window.addEventListener('resize', function () { R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); orienta(); });
-    orienta(); on('gSeguir', function () { giraNo = true; orienta(); });
+    window.addEventListener('resize', function () { orienta(); R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); });
     on('oFull', function () { opts.full = !opts.full; applyOpts(); Game.save(); if (opts.full) completa(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { if (Game.state === 'play') setState('pause'); Au.suspend(true); Game.save(); } else Au.suspend(false); });
     on('bStart', function () { if (cargando || !M.map) return; completa(); Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
@@ -270,7 +270,7 @@
     on('pCity', function () { Ms.abandon(); Game.save(); G.heat = 0; setState('title'); });
     on('mapClear', function () { Ms.waypoint = null; Ms.refresh(); G.gps = null; H.drawMap(); });
     $('mapCv').addEventListener('click', function (e) {
-      var r = e.currentTarget.getBoundingClientRect(), w = H.mapToWorld(e.clientX - r.left, e.clientY - r.top);
+      var q = M.pos(e, e.currentTarget), w = H.mapToWorld(q.x, q.y);
       if (Ms.active) return;
       var ne = map.calle(w.x, w.y, { max: 1500 }) || map.nearestEdge(w.x, w.y);
       Ms.waypoint = { x: ne.x, y: ne.y };

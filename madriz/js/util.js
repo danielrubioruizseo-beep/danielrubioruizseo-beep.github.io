@@ -3,6 +3,14 @@
 var M = window.M = {};
 M.T = 32; // tamaño de casilla en unidades de mundo (3 unidades = 1 metro)
 M.TAU = Math.PI * 2;
+/* El juego siempre se dibuja apaisado. Si la pantalla del móvil está en vertical, #game se gira 90° con CSS (M.girado)
+   y estas dos funciones pasan los toques y las cajas de pantalla al espacio del juego ya girado. */
+M.girado = false;
+M.pos = function (e, el) { var r = el.getBoundingClientRect(); return M.girado ? { x: e.clientY - r.top, y: r.right - e.clientX } : { x: e.clientX - r.left, y: e.clientY - r.top }; };
+M.caja = function (el) {
+  var r = el.getBoundingClientRect(), g = M.girado, w = g ? r.height : r.width, h = g ? r.width : r.height, l = g ? r.top : r.left, t = g ? window.innerWidth - r.right : r.top;
+  return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h };
+};
 M.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 M.lerp = function (a, b, t) { return a + (b - a) * t; };
 M.angDiff = function (a, b) {

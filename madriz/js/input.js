@@ -4,7 +4,7 @@
 (function () {
   var I = M.input = { stick: { active: false, touch: false, ox: 0, oy: 0, dx: 0, dy: 0 }, m: 0, ang: 0, hb: false, taps: [], actionQ: false, honkQ: false, mapQ: false, pauseQ: false, fireQ: false, camQ: false, swipes: [], touchUsed: false, keys: {} };
   var MAXR = 58, DEAD = 7, sid = null, hid = null, pts = {}, t0 = 0, moved = 0, sx = 0, sy = 0, el = null, st = I.stick, gx = 0, gy = 0, SW = 34;
-  function pos(e) { var r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function pos(e) { return M.pos(e, el); }
   I.attach = function (canvas) {
     el = canvas;
     el.addEventListener('pointerdown', function (e) {
