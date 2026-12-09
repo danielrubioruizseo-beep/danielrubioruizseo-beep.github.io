@@ -154,16 +154,23 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 
 /* ---- Mapa ---- */
 #mapa { flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 13, 30, .9); }
-#mapCv { border-radius: 10px; border: 3px solid var(--cal); image-rendering: pixelated; touch-action: manipulation; }
+#mapCv { border-radius: 10px; border: 3px solid var(--cal); touch-action: manipulation; }
 #mapa p { margin: 0; font-weight: 500; text-align: center; font-size: 13.5px; }
-#mapa .botones { margin: 0; width: min(100%, 360px); }
+#mapa .botones { margin: 0; width: min(100%, 420px); }
+#mapa .botones .btn { padding-left: 8px; padding-right: 8px; }
 
 /* ---- Portada ---- */
 #portada { flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; background: linear-gradient(180deg, rgba(20, 22, 43, .15) 0%, rgba(20, 22, 43, .55) 38%, rgba(20, 22, 43, .96) 78%); }
 .logo { text-align: center; margin-bottom: auto; margin-top: 9vh; transform: rotate(-4deg); }
 .logo b { display: block; font: clamp(54px, 19vw, 96px)/.86 var(--rotulo); color: var(--albero); text-shadow: 0 5px 0 var(--clavel), 0 10px 0 var(--noche); letter-spacing: -.01em; }
 .logo span { display: inline-block; font: clamp(22px, 7.6vw, 38px)/1 var(--rotulo); background: var(--clavel); color: #fff; padding: 7px 14px 5px; margin-top: 12px; box-shadow: 0 5px 0 var(--noche); transform: rotate(2deg); }
-.lema { font-weight: 700; font-size: 16px; text-align: center; margin: 0 0 14px; text-wrap: balance; }
+.lema { font-weight: 700; font-size: 16px; text-align: center; margin: 0 0 12px; text-wrap: balance; }
+.ciudades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: min(100%, 400px); margin: 0 0 12px; }
+.ciudades button { font: 800 13px/1.1 var(--texto); color: var(--tinta); background: var(--cal); border: 3px solid var(--noche); border-radius: 12px; box-shadow: 2px 3px 0 var(--noche); min-height: 46px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ciudades button i { font-style: normal; font-size: 17px; line-height: 1; }
+.ciudades button[aria-pressed="true"] { background: var(--albero); transform: translateY(2px); box-shadow: 0 1px 0 var(--noche); }
+#carga .hoja { text-align: center; }
+#carga p { margin: 6px 0 0; font-weight: 600; }
 .trucos { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; width: min(100%, 400px); }
 .trucos li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; background: rgba(255, 250, 240, .1); border: 1px solid var(--linea); border-radius: 14px; padding: 8px 12px; font-weight: 500; line-height: 1.25; }
 .trucos b { font-weight: 800; color: var(--albero); }
@@ -178,7 +185,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #portada .btn { flex: none; width: min(100%, 400px); min-height: 60px; font-size: 21px; }
 .pie { font-size: 11.5px; opacity: .7; margin: 12px 0 0; text-align: center; }
 @media (min-height: 760px) { .logo { margin-top: 12vh; } }
-@media (max-height: 560px) { .logo { margin-top: 2vh; } .logo b { font-size: 48px; } .trucos { display: none; } }
+@media (max-height: 740px) { .trucos { display: none; } }
+@media (max-height: 560px) { .logo { margin-top: 2vh; } .logo b { font-size: 48px; } }
 @media (prefers-reduced-motion: reduce) { .gesto::after, #flash.on, .hoja { animation-duration: .01s !important; } }
 </style>
 <!--/CSS-->
@@ -246,27 +254,33 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
         <button class="btn sec" id="pQuit">Abandonar la misión</button>
+        <button class="btn sec" id="pCity">Cambiar de ciudad</button>
         <button class="btn sec" id="pReset">Borrar partida</button>
       </div>
     </div>
   </div>
 
   <div class="capa" id="mapa" hidden>
-    <canvas id="mapCv" aria-label="Mapa de Madrid"></canvas>
+    <canvas id="mapCv" aria-label="Mapa de la ciudad"></canvas>
     <p>Toca el mapa para marcar un destino. El GPS te pinta la ruta.</p>
-    <div class="botones"><button class="btn sec" id="mapClear">Quitar destino</button><button class="btn" id="mapClose">Volver</button></div>
+    <div class="botones"><button class="btn sec" id="mapZoom">Ampliar</button><button class="btn sec" id="mapClear">Quitar destino</button><button class="btn" id="mapClose">Volver</button></div>
   </div>
 
   <div class="capa" id="portada">
     <div class="logo"><b>MADRIZ</b><span>GAMBERRO</span></div>
-    <p class="lema">Lía la que quieras de Sol a la M-40. Con mucha guasa y sin una gota de sangre.</p>
+    <p class="lema" id="lema">Lía la que quieras de Sol a la M-40. Con mucha guasa y sin una gota de sangre.</p>
+    <div class="ciudades" id="ciudades" role="group" aria-label="Elige ciudad"></div>
     <ul class="trucos">
       <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte.</span></li>
       <li><i class="gesto g3"></i><span><b>Deja el dedo puesto</b> para acelerar: el coche sigue la calle solo. Suelta y frena.</span></li>
       <li><i class="gesto g1"></i><span><b>Desliza</b> a un lado y girará en el próximo cruce. Sin apuntar.</span></li>
     </ul>
     <button class="btn" id="bStart">¡A la calle!</button>
-    <p class="pie">Prototipo. Parodia sin marcas reales.</p>
+    <p class="pie">Prototipo. Parodia sin marcas reales. Callejeros © colaboradores de OpenStreetMap.</p>
+  </div>
+
+  <div class="capa centro" id="carga" hidden>
+    <div class="hoja" role="status"><h2 id="cargaT">Madrid</h2><p>Desplegando el callejero…</p></div>
   </div>
 </div>
 <!--/BODY-->
@@ -280,6 +294,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 <script src="js/audio.js"></script>
 <script src="js/deportes.js"></script>
 <script src="js/vista3d.js"></script>
+<script src="js/ciudades.js"></script>
+<script src="js/ciudades_mundo.js"></script>
 <script src="js/misiones.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js"></script>

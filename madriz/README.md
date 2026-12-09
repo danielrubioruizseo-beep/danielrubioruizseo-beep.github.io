@@ -1,6 +1,7 @@
 # Madriz Gamberro
 
-Prototipo de juego de mundo abierto ambientado en Madrid, de Sol a la M-40.
+Prototipo de juego de mundo abierto con seis ciudades de trazado real: Madrid (de Sol a la M-40),
+Nueva York, París, Londres, Roma y Tokio. La ciudad se elige en la portada o desde la pausa.
 Estética de cómic de trazo grueso. Tono gamberro con acción de dibujos animados: hay disparos y cohetes contra los coches,
 pero nunca sangre ni daño a las personas.
 
@@ -32,18 +33,25 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 
 ## Qué hay
 
-- Mapa hasta la M-40 con calles y monumentos reales en esquema, 40 estaciones de metro para viajar,
-  talleres, recintos deportivos con tres minijuegos, baches, resaltos, socavones y rampas.
+- Seis ciudades con su callejero real (OpenStreetMap): calles con su nombre y su curva, parques, ríos,
+  plazas, costa y estaciones de metro. Londres y Tokio se conducen por la izquierda.
+- En cada ciudad: monumentos dibujados, metro para viajar, talleres, recintos deportivos con tres
+  minijuegos, cajas de petardos, baches, resaltos, socavones y rampas.
 - 15 tipos de vehículo con forma, manejo, motor y claxon distintos.
 - Policía con cuatro niveles: persecución, disparos al coche y helicóptero con cohetes.
-- 34 misiones con requisitos para empezarlas y decisiones dentro de la misión.
+- Misiones propias en cada ciudad (34 en Madrid), con requisitos para empezarlas y decisiones dentro.
+- El dinero y los seguidores se comparten entre ciudades; las misiones superadas se guardan por ciudad.
 
 ## Archivos
 
 | Archivo | Contenido |
 |---|---|
 | `js/util.js` | Utilidades y espacio de nombres `M`. |
-| `js/mapa.js` | Madrid en casillas: calles, rotondas, zonas, grafo de tráfico, edificios, metro y obstáculos. |
+| `datos/<ciudad>.js` | Callejero de cada ciudad, generado desde OpenStreetMap. Se descarga al elegirla. |
+| `tools/osm_ciudad.py` | Conversor de un extracto `.osm.pbf` al formato de `datos/` (requiere `pyosmium`). |
+| `js/mapa.js` | Motor de mapa: grafo de calles, colisiones por campo de distancias, carriles, rutas y sectores. |
+| `js/ciudades.js` | Lugares, monumentos y misiones de Madrid, y montaje del contenido sobre el mapa. |
+| `js/ciudades_mundo.js` | Lugares, monumentos y misiones de Nueva York, París, Londres, Roma y Tokio. |
 | `js/arte.js` | Vehículos, mobiliario, árboles y monumentos dibujados por código. |
 | `js/render.js` | Vista aérea: suelo en trozos cacheados y dibujo de entidades. |
 | `js/vista3d.js` | Vista trasera en WebGL para conducir. |
@@ -55,4 +63,16 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 | `js/hud.js` | Marcadores, minimapa, mapa grande, menús y avisos. |
 | `js/main.js` | Arranque, bucle principal, guardado, metro, taller y deporte. |
 
+## Regenerar un callejero
+
+```
+pip install osmium
+python3 tools/osm_ciudad.py madrid Madrid.osm.pbf datos/madrid.js
+```
+
+El recorte, el centro y el sentido de circulación de cada ciudad están en `CIUDADES`, al principio del conversor.
+
+## Créditos
+
+Datos cartográficos © colaboradores de OpenStreetMap, bajo licencia ODbL (openstreetmap.org/copyright).
 Los nombres de calles, estaciones y monumentos son reales; no se usan marcas comerciales.

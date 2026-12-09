@@ -6,6 +6,7 @@
   var glc = null, ovc = null, og = null, gl = null, W = 0, H = 0, dpr = 1, odpr = 1, lost = false;
   var pC = null, pT = null, pS = null, bufDynC = null, bufDynT = null, bufSky = null;
   var chunks = {}, texSpr = {}, frameN = 0, time = 0;
+  (M.onMap = M.onMap || []).push(function () { if (gl) for (var k in chunks) freeChunk(k); chunks = {}; });
   var FOGC = [0.80, 0.87, 0.92], SKYT = [0.33, 0.60, 0.90], DRAW = 1180;
   var cam = { x: 0, y: 60, z: 0, yaw: 0, dist: 110, init: false, fx: 1, fz: 0, rx: 0, rz: 1, tx: 0, tz: 0 };
   var VP = new Float32Array(16), PM = new Float32Array(16), VM = new Float32Array(16);

@@ -1,7 +1,7 @@
 'use strict';
 /* Madriz Gamberro — utilidades compartidas */
 var M = window.M = {};
-M.T = 48; // tamaño de casilla en unidades de mundo
+M.T = 32; // tamaño de casilla en unidades de mundo (3 unidades = 1 metro)
 M.TAU = Math.PI * 2;
 M.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 M.lerp = function (a, b, t) { return a + (b - a) * t; };

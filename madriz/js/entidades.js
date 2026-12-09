@@ -1,7 +1,8 @@
 'use strict';
 /* Entidades y simulación: vehículos, tráfico, peatones, mobiliario, policía */
 (function () {
-  var T = M.T, map = M.map, VT = M.VT, A = M.art, TL = M.TILE;
+  var T = M.T, map = null, VT = M.VT, A = M.art, TL = M.TILE;
+  (M.onMap = M.onMap || []).push(function () { map = M.map; });
   var G = M.G = {
     time: 0, vehicles: [], peds: [], props: [], pigeons: [], bubbles: [], floats: [], markers: [], gps: null,
     cam: { x: 0, y: 0, zoom: 1.5, vx: 0, vy: 0 }, player: null, heat: 0, wanted: 0, seen: 0, money: 0, likes: 0,
@@ -27,25 +28,21 @@
   E.say = say; E.float = float;
 
   /* ---------- Colisión con el mundo ---------- */
-  function pushOut(cx, cy, r) {
-    var px = 0, py = 0, tx0 = Math.floor((cx - r) / T), tx1 = Math.floor((cx + r) / T), ty0 = Math.floor((cy - r) / T), ty1 = Math.floor((cy + r) / T), tx, ty;
-    for (ty = ty0; ty <= ty1; ty++) for (tx = tx0; tx <= tx1; tx++) {
-      var k = map.tAt(tx, ty);
-      if (!map.SOLID[k] || (airW && k === TL.W)) continue;
-      var x = cx + px, y = cy + py, nx = M.clamp(x, tx * T, tx * T + T), ny = M.clamp(y, ty * T, ty * T + T), dx = x - nx, dy = y - ny, d2 = dx * dx + dy * dy;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-6) { var d = Math.sqrt(d2), f = (r - d) / d; px += dx * f; py += dy * f; }
-      else { // centro dentro de la casilla: salir por el lado más cercano
-        var l = x - tx * T, rt = tx * T + T - x, u = y - ty * T, b = ty * T + T - y, m = Math.min(l, rt, u, b);
-        if (m === l) px -= l + r; else if (m === rt) px += rt + r; else if (m === u) py -= u + r; else py += b + r;
-      }
+  function pushOut(cx, cy, r) { // saca un círculo de las paredes siguiendo la forma real de la calle
+    var px = 0, py = 0, it, i;
+    for (it = 0; it < 2; it++) {
+      var x = cx + px, y = cy + py, d = map.sdfAt(x, y);
+      if (d <= -r) break;
+      if (airW && map.tileAt(x, y) === TL.W) break;
+      var gx = map.sdfAt(x + 7, y) - map.sdfAt(x - 7, y), gy = map.sdfAt(x, y + 7) - map.sdfAt(x, y - 7), gl = Math.hypot(gx, gy);
+      if (gl < 0.02) break;
+      var pen = Math.min(d + r, 40); px -= gx / gl * pen; py -= gy / gl * pen;
     }
-    var sx = Math.floor(cx / map.CH), sy = Math.floor(cy / map.CH);
-    var fx = cx / map.CH - sx, fy = cy / map.CH - sy, ax = fx < 0.1 ? -1 : fx > 0.9 ? 1 : 0, ay = fy < 0.1 ? -1 : fy > 0.9 ? 1 : 0;
+    var sx = Math.floor(cx / map.CH), sy = Math.floor(cy / map.CH), fx = cx / map.CH - sx, fy = cy / map.CH - sy, ax = fx < 0.1 ? -1 : fx > 0.9 ? 1 : 0, ay = fy < 0.1 ? -1 : fy > 0.9 ? 1 : 0;
     for (var qy = Math.min(0, ay); qy <= Math.max(0, ay); qy++) for (var qx = Math.min(0, ax); qx <= Math.max(0, ax); qx++) {
-      var si = map.secIdx(sx + qx, sy + qy); if (si < 0) continue;
-      var st = map.statics[si];
-      for (var i = 0; i < st.length; i++) {
+      var sc = map.secAt(sx + qx, sy + qy); if (!sc) continue;
+      var st = sc.statics;
+      for (i = 0; i < st.length; i++) {
         var o = st[i], ex = cx + px - o.x, ey = cy + py - o.y, rr = r + o.r, e2 = ex * ex + ey * ey;
         if (e2 < rr * rr && e2 > 1e-6) { var e = Math.sqrt(e2), g2 = (rr - e) / e; px += ex * g2; py += ey * g2; }
       }
@@ -85,32 +82,29 @@
   function removeVeh(v) { var i = G.vehicles.indexOf(v); if (i >= 0) G.vehicles.splice(i, 1); }
   E.removeVeh = removeVeh;
   var TRAF = ['compacto', 'compacto', 'compacto', 'compacto', 'berlina', 'berlina', 'berlina', 'taxi', 'taxi', 'taxi', 'furgo', 'furgo', 'moto', 'moto', 'motaza', 'bus', 'deportivo', 'descapotable', 'todoterreno', 'todoterreno', 'pickup', 'clasico', 'camion', 'limusina', 'poli'];
-  function cruise(e) { return e.m30 ? 300 : e.hw === 2 ? 220 : 175; }
-
+  function cruise(e) { return [300, 230, 200, 180, 150, 150, 90][e.cls] || 150; }
   function planNext(v) {
-    var n = v.to, opts = [], i, tot = 0;
-    for (i = 0; i < n.edges.length; i++) {
-      var e = n.edges[i]; if (e === v.edge && n.edges.length > 1) continue;
-      var d = map.edgeDir(e, n), w = (d.x === v.din.x && d.y === v.din.y) ? 2.2 : 1;
-      if (v.edge.m30 && e.m30) w *= 3;
-      if ((v.type === 'bus' || v.type === 'camion' || v.type === 'limusina') && e.hw === 1) w *= 0.3;
-      opts.push({ e: e, w: w }); tot += w;
+    var e = v.edge, N = v.dir > 0 ? e.b : e.a, q0 = map.edgePos(e, v.dir > 0 ? e.len : 0), inA = Math.atan2(q0.ty * v.dir, q0.tx * v.dir), opts = [], tot = 0, i;
+    for (i = 0; i < N.edges.length; i++) {
+      var o = N.edges[i]; if (o === e || o.peat) continue;
+      var d2 = o.a === N ? 1 : -1; if (o.oneway && d2 < 0) continue;
+      var q = map.edgePos(o, d2 > 0 ? 0 : o.len), w = 1 + 2.2 * Math.max(0, Math.cos(M.angDiff(inA, Math.atan2(q.ty * d2, q.tx * d2))));
+      if (o.name && o.name === e.name) w *= 1.5; if (e.cls === 0 && o.cls === 0) w *= 3; if (v.vt.L > 80 && o.cls >= 4) w *= 0.25;
+      opts.push({ e: o, d: d2, w: w }); tot += w;
     }
+    if (!opts.length) { if (e.oneway) { v.dead = true; return; } opts.push({ e: e, d: -v.dir, w: 1 }); tot = 1; }
     var r = Math.random() * tot, pick = opts[0];
     for (i = 0; i < opts.length; i++) { r -= opts[i].w; if (r <= 0) { pick = opts[i]; break; } }
-    var eo = pick.e, lo = eo.hw === 2 ? (v.edge.hw === 2 ? v.lane : (Math.random() < 0.5 ? 0 : 1)) : 0;
-    var pts = map.junctionPath(n, v.din, v.lane, eo, lo), end = map.edgeEnd(eo, n, lo), dd = map.edgeDir(eo, n);
-    pts.push({ x: end.x, y: end.y });
-    v.wps = pts; v.edge = eo; v.from = n; v.to = dd.to; v.din = { x: dd.x, y: dd.y }; v.lane = lo; v.cruise = cruise(eo) * v.temper;
+    var l2 = Math.min(v.lane, pick.e.lanes - 1); if (pick.e.lanes > 1 && e.lanes === 1) l2 = (Math.random() * pick.e.lanes) | 0;
+    v.wps = (pick.e === e ? [] : map.connector(N, e, v.dir, v.lane, pick.e, pick.d, l2)).concat(map.lanePath(pick.e, pick.d, l2));
+    v.edge = pick.e; v.dir = pick.d; v.lane = l2; v.cruise = cruise(pick.e) * v.temper;
   }
   function spawnTraffic(e, t, fwd, type) {
-    var from = fwd ? e.a : e.b, lane = e.hw === 2 ? (Math.random() < 0.5 ? 0 : 1) : 0, d = map.edgeDir(e, from);
-    var s = map.edgeStart(e, from, lane), en = map.edgeEnd(e, from, lane);
-    var x = M.lerp(s.x, en.x, t), y = M.lerp(s.y, en.y, t);
-    for (var i = 0; i < G.vehicles.length; i++) { var o = G.vehicles[i]; if (Math.abs(o.x - x) < 120 && Math.abs(o.y - y) < 120) return null; }
-    var v = mkVeh(type || M.pick(TRAF), x, y, Math.atan2(d.y, d.x));
-    v.ai = 'traffic'; v.driver = true; v.edge = e; v.from = from; v.to = d.to; v.din = { x: d.x, y: d.y }; v.lane = lane;
-    v.temper = 0.85 + Math.random() * 0.3; v.cruise = cruise(e) * v.temper; v.speed = v.cruise * 0.8; v.wps = [{ x: en.x, y: en.y }];
+    var dir = e.oneway ? 1 : (fwd ? 1 : -1), lane = (Math.random() * e.lanes) | 0, s = t * e.len, q = map.lanePoint(e, s, dir, lane);
+    for (var i = 0; i < G.vehicles.length; i++) { var o = G.vehicles[i]; if (Math.abs(o.x - q.x) < 120 && Math.abs(o.y - q.y) < 120) return null; }
+    var v = mkVeh(type || M.pick(TRAF), q.x, q.y, Math.atan2(q.ty, q.tx));
+    v.ai = 'traffic'; v.driver = true; v.edge = e; v.dir = dir; v.lane = lane;
+    v.temper = 0.85 + Math.random() * 0.3; v.cruise = cruise(e) * v.temper; v.speed = v.cruise * 0.8; v.wps = map.lanePath(e, dir, lane, s);
     v.rider = M.pick(['#30343c', '#d0473a', '#2e6fb7', '#3f9b55']); v.helmet = M.pick(['#e8e8e8', '#222', '#d0352c', '#f2c230']);
     return v;
   }
@@ -142,8 +136,9 @@
       collideWorld(v); return;
     }
     if (!v.wps.length) planNext(v);
+    if (v.dead || !v.wps.length) { removeVeh(v); return; }
     var wp = v.wps[0], dx = wp.x - v.x, dy = wp.y - v.y, d = Math.hypot(dx, dy);
-    if (d < 12 + v.speed * dt * 1.5) { v.wps.shift(); if (!v.wps.length) planNext(v); wp = v.wps[0]; dx = wp.x - v.x; dy = wp.y - v.y; d = Math.hypot(dx, dy); }
+    if (d < 12 + v.speed * dt * 1.5) { v.wps.shift(); if (!v.wps.length) planNext(v); if (v.dead || !v.wps.length) { removeVeh(v); return; } wp = v.wps[0]; dx = wp.x - v.x; dy = wp.y - v.y; d = Math.hypot(dx, dy); }
     var diff = M.angDiff(v.a, Math.atan2(dy, dx)), target = wp.slow ? Math.min(v.cruise, 115) : v.cruise;
     if (Math.abs(diff) > 0.5) target = Math.min(target, 85);
     var look = 30 + v.speed * 0.75 + v.vt.L / 2, gap = sense(v, look);
@@ -169,34 +164,23 @@
     for (var i = 1; i < n; i++) { var t = i / n; if (map.solidAt(ax + (bx - ax) * t, ay + (by - ay) * t)) return false; }
     return true;
   }
-  function roundGoal(v, n, after) { // rodea la rotonda por el anillo en vez de cruzar la isleta
-    var dx = v.x - n.x, dy = v.y - n.y, d = Math.hypot(dx, dy) || 1, ring = (n.isl + 1.5) * T, ac = Math.atan2(dy, dx);
-    if (d > (n.R + 1.2) * T) return { x: n.x + dx / d * ring, y: n.y + dy / d * ring };
-    if (after) { var ae = Math.atan2(after.y - n.y, after.x - n.x); if (Math.abs(M.angDiff(ac, ae)) < 0.6) return { x: after.x, y: after.y }; }
-    return { x: n.x + Math.cos(ac - 0.85) * ring, y: n.y + Math.sin(ac - 0.85) * ring };
+  var copF = { t: -9, fc: null };
+  function copField() { // un solo cálculo de rutas hacia el jugador, compartido por todos los patrullas
+    if (G.time - copF.t > 0.9 || !copF.fc) { copF.t = G.time; copF.fc = map.fieldTo(G.player.x, G.player.y); }
+    return copF.fc;
   }
   function updPolice(v, dt) {
     var p = G.player, tx = p.x, ty = p.y, pv = p.veh;
     if (v.stun > 0) { v.stun -= dt; }
     v.replan -= dt;
     var dist = Math.hypot(tx - v.x, ty - v.y);
-    if (v.goal && Math.hypot(v.goal.x - v.x, v.goal.y - v.y) < 44) v.replan = 0;
+    if (v.goal && Math.hypot(v.goal.x - v.x, v.goal.y - v.y) < 40) v.replan = 0;
     if (v.replan <= 0) {
-      v.replan = 0.4; v.goal = null;
-      var nr = null, i;
-      for (i = 0; i < map.rounds.length; i++) { var rn = map.rounds[i].node; if (Math.hypot(rn.x - v.x, rn.y - v.y) < (rn.R + 1.2) * T) nr = rn; }
-      if (dist < 420 && !nr && clearLine(v.x, v.y, tx, ty)) v.goal = null;
-      else {
-        var fc = map.fieldTo(Math.round(tx / 96) * 96, Math.round(ty / 96) * 96), f = fc.f, n;
-        if (nr) n = nr;
-        else {
-          var ne = map.nearestEdge(v.x, v.y), e = ne.e;
-          var ca = Math.hypot(v.x - e.a.x, v.y - e.a.y) + f[e.a.id], cb = Math.hypot(v.x - e.b.x, v.y - e.b.y) + f[e.b.id];
-          n = ca < cb ? e.a : e.b;
-          if (!n.R && Math.hypot(v.x - n.x, v.y - n.y) < 70) { var nx = map.nextToward(n, f); if (nx) n = nx.n; }
-        }
-        if (n.R) { var nx2 = map.nextToward(n, f), aft = nx2 ? nx2.n : (Math.hypot(tx - n.x, ty - n.y) > (n.R + 1) * T ? { x: tx, y: ty } : null); v.goal = roundGoal(v, n, aft); }
-        else v.goal = { x: n.x, y: n.y };
+      v.replan = 0.35; v.goal = null;
+      if (!(dist < 420 && clearLine(v.x, v.y, tx, ty))) {
+        var f = copField().f, ne = map.nearestEdge(v.x, v.y), e = ne.e, ca = ne.s + f[e.a.id], cb = e.len - ne.s + f[e.b.id], n = ca < cb ? e.a : e.b, rem = n === e.a ? ne.s : e.len - ne.s;
+        if (rem > 60) { var q = map.edgePos(e, n === e.a ? Math.max(0, ne.s - 130) : Math.min(e.len, ne.s + 130)); v.goal = { x: q.x, y: q.y }; }
+        else { var nx = map.nextToward(n, f); if (nx) { var q2 = map.edgePos(nx.e, nx.e.a === n ? Math.min(nx.e.len, 120) : Math.max(0, nx.e.len - 120)); v.goal = { x: q2.x, y: q2.y }; } else v.goal = { x: n.x, y: n.y }; }
       }
     }
     policeFire(v, dt, dist);
@@ -256,7 +240,7 @@
   }
   function assist(v, ang) {
     AS.ang = ang; AS.cap = 1e9;
-    if (!G.ayuda) return AS;
+    if (!G.ayuda || map.real) return AS;   // en el mapa real la ayuda es la conducción guiada
     var ne = map.nearestEdge(v.x, v.y), e = ne.e;
     if (ne.d > e.hw * T + 8) return AS;                        // fuera de la calzada: libre
     var along = e.h ? v.x : v.y, a0 = e.h ? e.a.x : e.a.y, b0 = e.h ? e.b.x : e.b.y;
@@ -336,7 +320,7 @@
     var ne = map.nearestEdge(v.x, v.y), pr = nv.e ? map.edgeProj(nv.e, v.x, v.y) : null;
     var N0 = nv.e ? (nv.dir > 0 ? nv.e.b : nv.e.a) : null, enRot = N0 && N0.R && Math.hypot(v.x - N0.x, v.y - N0.y) < (N0.R + 1.4) * T;
     if (!nv.e || (pr.d > nv.e.w + 70 && !enRot)) {
-      if (ne.d > ne.e.w + 30) { nv.e = null; G.nav = null; return null; }                 // fuera de la calzada: control libre
+      if (ne.d > ne.e.w + ne.e.sw + 12) { nv.e = null; G.nav = null; return null; }                 // fuera de la calzada: control libre
       nv.e = ne.e; pr = map.edgeProj(nv.e, v.x, v.y);
       var q0 = map.edgePos(nv.e, pr.s); nv.dir = (Math.cos(v.a) * q0.tx + Math.sin(v.a) * q0.ty) >= 0 ? 1 : -1;
       if (nv.e.oneway) nv.dir = 1;
@@ -489,7 +473,8 @@
       if (h.k === 'bache') {
         if (Math.hypot(dx, dy) < h.r + v.vt.W * 0.4 && sp > 70) { h.cool = G.time + 0.7; G.shake = Math.max(G.shake, 0.45); v.spin += (Math.random() - 0.5) * 0.9; E.damage(v, 1.5, 'bache'); if (M.audio) M.audio.bump(0.35, true); vf *= 0.93; if (Math.random() < 0.3) say(v.x, v.y, M.pick(['¡Mis amortiguadores!', '¡Vaya bache!', '¡Esto lo arreglan en 2040!'])); }
       } else if (h.k === 'resalto') {
-        if (h.h ? (Math.abs(dx) < 9 && Math.abs(dy) < T) : (Math.abs(dy) < 9 && Math.abs(dx) < T)) {
+        var ca2 = Math.cos(h.a), sa2 = Math.sin(h.a);
+        if (Math.abs(dx * ca2 + dy * sa2) < 9 && Math.abs(-dx * sa2 + dy * ca2) < h.w) {
           h.cool = G.time + 0.8;
           if (sp > 165) { v.vz = 95 + sp * 0.32; v.z = 0.1; v.air0 = G.time; p.ground = { x: v.x - v.vx * 0.05, y: v.y - v.vy * 0.05 }; }
           else if (sp > 50) { G.shake = Math.max(G.shake, 0.25); if (M.audio) M.audio.bump(0.2, true); }
@@ -498,7 +483,7 @@
         if (Math.hypot(dx, dy) < h.r + 4) {
           h.cool = G.time + 2.5; E.damage(v, 22, 'socavon'); G.shake = 1; G.fade = 0.45;
           var d = Math.hypot(v.vx, v.vy) || 1; v.x = h.x - v.vx / d * (h.r + v.vt.L * 0.7); v.y = h.y - v.vy / d * (h.r + v.vt.L * 0.7); v.vx = v.vy = 0; vf = 0;
-          if (M.hud) M.hud.flash('¡SOCAVÓN!'); if (M.audio) M.audio.bump(1); lastSay = -9; say(v.x, v.y, M.pick(['¡Llevan tres años de obras!', '¡Madrid, la ciudad del agujero!', '¡Por aquí pasaba el metro!']), 2.4);
+          if (M.hud) M.hud.flash('¡SOCAVÓN!'); if (M.audio) M.audio.bump(1); lastSay = -9; say(v.x, v.y, M.pick((map.ciu && map.ciu.socavon) || ['¡Llevan tres años de obras!', '¡La ciudad del agujero!', '¡Por aquí pasaba el metro!']), 2.4);
         }
       } else if (h.k === 'rampa') {
         var c = Math.cos(h.a), s = Math.sin(h.a), lx = dx * c + dy * s, ly = -dx * s + dy * c, va = v.vx * c + v.vy * s;
@@ -545,7 +530,7 @@
       else {
         var ne3 = map.nearestEdge(v.x, v.y), e3 = ne3.e, al3 = e3.h ? v.x : v.y;
         var n3 = (al3 - (e3.h ? e3.a.x : e3.a.y) < e3.a.box) ? e3.a : ((e3.h ? e3.b.x : e3.b.y) - al3 < e3.b.box) ? e3.b : null;
-        if (G.ayuda && ne3.d <= e3.hw * T + 8 && !(n3 && n3.R)) {
+        if (!map.real && G.ayuda && ne3.d <= e3.hw * T + 8 && !(n3 && n3.R)) {
           var base3 = Math.round(v.a / (Math.PI / 2)) * (Math.PI / 2);
           if (ax3 > 0.62) { if (p.t3 == null) { p.t3 = base3 + sg * Math.PI / 2; p.t3s = sg; } }
           else if (ax3 < 0.4) p.t3 = null;
@@ -653,7 +638,8 @@
   function spawnPolice() {
     var p = G.player, c = [], i;
     var ax = p.x + (p.veh ? p.veh.vx : 0) * 1.3, ay = p.y + (p.veh ? p.veh.vy : 0) * 1.3;
-    for (i = 0; i < map.nodes.length; i++) { var n = map.nodes[i], d = Math.hypot(n.x - ax, n.y - ay); if (!n.R && d > 420 && d < 900 && !M.R.inView(n.x, n.y, 90)) c.push(n); }
+    var near = map.edgesNear(ax, ay, 900);
+    for (i = 0; i < near.length; i++) { if (near[i].peat) continue; var n = near[i].a, d = Math.hypot(n.x - ax, n.y - ay); if (d > 420 && d < 900 && !M.R.inView(n.x, n.y, 90)) c.push(n); }
     if (!c.length) return;
     var n2 = M.pick(c), v = mkVeh('poli', n2.x, n2.y, Math.atan2(p.y - n2.y, p.x - n2.x));
     v.driver = true; makePursuer(v); v.speed = 120;
@@ -688,10 +674,9 @@
     }
   }
   function backToTraffic(v) {
-    var ne = map.nearestEdge(v.x, v.y), e = ne.e, lane = 0, fwd = Math.random() < 0.5, from = fwd ? e.a : e.b, d = map.edgeDir(e, from), en = map.edgeEnd(e, from, lane);
-    var st = map.edgeStart(e, from, lane), tt = fwd ? ne.t : 1 - ne.t;
-    v.ai = 'traffic'; v.siren = false; v.edge = e; v.from = from; v.to = d.to; v.din = { x: d.x, y: d.y }; v.lane = lane; v.temper = 1; v.cruise = cruise(e); v.stun = 0;
-    v.wps = [{ x: M.lerp(st.x, en.x, tt), y: M.lerp(st.y, en.y, tt), slow: 1 }, { x: en.x, y: en.y }];
+    var ne = map.nearestEdge(v.x, v.y), e = ne.e, dir = e.oneway ? 1 : (Math.random() < 0.5 ? 1 : -1), q = map.lanePoint(e, ne.s, dir, 0);
+    v.ai = 'traffic'; v.siren = false; v.edge = e; v.dir = dir; v.lane = 0; v.temper = 1; v.cruise = cruise(e); v.stun = 0; v.dead = false;
+    v.wps = [{ x: q.x, y: q.y, slow: 1 }].concat(map.lanePath(e, dir, 0, ne.s));
   }
   E.busted = function () {
     var p = G.player, fine = Math.min(G.money, 30 * G.wanted + 20);
@@ -768,7 +753,8 @@
     var r = Math.random() * tot;
     for (i = 0; i < 4; i++) { r -= w[i]; if (w[i] > 0 && r <= 0) break; }
     if (i > 3) i = pd.dir;
-    pd.dir = i; pd.tx = (tx + DX[i] + 0.5) * T + (Math.random() - 0.5) * 16; pd.ty = (ty + DY[i] + 0.5) * T + (Math.random() - 0.5) * 16;
+    var wx = (tx + DX[i] + 0.5) * T, wy = (ty + DY[i] + 0.5) * T, an = map.tAt(tx + DX[i], ty + DY[i]) === TL.S ? map.acera(wx, wy) : null;
+    pd.dir = i; pd.tx = (an ? an.x : wx) + (Math.random() - 0.5) * (an ? 6 : 16); pd.ty = (an ? an.y : wy) + (Math.random() - 0.5) * (an ? 6 : 16);
     if (Math.random() < 0.05) pd.pause = 1 + Math.random() * 3;
   }
   function jumpPed(pd, dx, dy, txt) {
@@ -811,11 +797,10 @@
 
   /* ---------- Sectores: aparcados, mobiliario y palomas ---------- */
   var PARKT = ['compacto', 'compacto', 'berlina', 'todoterreno', 'berlina', 'clasico', 'furgo', 'moto', 'motaza', 'compacto', 'descapotable', 'deportivo', 'pickup', 'moto', 'compacto', 'todoterreno'];
-  function activate(i) {
-    var s = map.sectors[i], scx = (i % map.SW) + map.SX0, scy = Math.floor(i / map.SW) + map.SY0;
+  function activate(i, s, scx, scy) {
     activeSec[i] = { far: function (p) { return Math.hypot((scx + 0.5) * map.CH - p.x, (scy + 0.5) * map.CH - p.y) > 2300; } };
     s.parked.forEach(function (o) {
-      var ty = PARKT[o.s % PARKT.length]; if ((ty === 'deportivo' || ty === 'descapotable') && !(o.x > 150 * T && o.x < 234 * T && o.y < 148 * T && o.y > 4 * T) && o.s % 3) ty = 'compacto';
+      var ty = PARKT[o.s % PARKT.length]; if ((ty === 'deportivo' || ty === 'descapotable') && o.s % 3) ty = 'compacto';
       var v = mkVeh(ty, o.x, o.y, o.a, ty === 'furgo' ? null : A.carColors[(o.s >> 4) % A.carColors.length]); v.ai = 'parked'; v.sec = i;
     });
     s.props.forEach(function (o) { var d = M.PROP[o.k]; G.props.push({ k: o.k, x: o.x, y: o.y, a: o.a || 0, c: o.c, vx: 0, vy: 0, va: 0, sec: i, r: d.r * 1.2, m: d.m }); });
@@ -829,10 +814,10 @@
   }
   function updSectors() {
     var p = G.player, S = map.CH, cx0 = Math.floor(p.x / S), cy0 = Math.floor(p.y / S);
-    for (var sy = cy0 - 5; sy <= cy0 + 5; sy++) for (var sx = cx0 - 5; sx <= cx0 + 5; sx++) {
+    for (var sy = cy0 - 3; sy <= cy0 + 3; sy++) for (var sx = cx0 - 3; sx <= cx0 + 3; sx++) {
       var i = map.secIdx(sx, sy); if (i < 0) continue;
       var d = Math.hypot((sx + 0.5) * S - p.x, (sy + 0.5) * S - p.y);
-      if (d < 1300 && !activeSec[i]) activate(i); else if (d > 1800 && activeSec[i]) deactivate(i);
+      if (d < 1150 && !activeSec[i]) activate(i, map.secAt(sx, sy), sx, sy); else if (d > 1650 && activeSec[i]) deactivate(i);
     }
     for (var k2 in activeSec) { if (activeSec[k2].far(p)) deactivate(+k2); }
   }
@@ -843,6 +828,7 @@
   var heavies = null, HEAVY = ['¡Larga vida al rocanrol!', 'Aquí estamos, como todas las tardes.', '¿Tú sabes la tienda de discos que había aquí?', 'Esto con vinilos no pasaba.', '¡Esos cuernos, arriba!', 'Ni lluvia ni ola de calor: aquí, firmes.', '¡Menos reguetón y más guitarras!'];
   E.HEAVY = HEAVY;
   function updHeavies() { // los dos heavies de la Gran Vía, siempre en su sitio
+    if (!map.heavies) return;
     var p = G.player, h0 = map.heavies[0], d = Math.hypot(h0.x - p.x, h0.y - p.y);
     if (d < 1100 && !heavies) { heavies = map.heavies.map(function (q, k) { var pd = mkPed(q.x, q.y); pd.fijo = true; pd.look = A.heavyLook(k); pd.a = -Math.PI / 2 + (k ? -0.3 : 0.3); return pd; }); }
     else if (d > 1500 && heavies) { heavies.forEach(function (pd) { var k = G.peds.indexOf(pd); if (k >= 0) G.peds.splice(k, 1); }); heavies = null; }
@@ -853,20 +839,20 @@
     var p = G.player, i, nT = 0, nP = G.peds.length, tries;
     for (i = 0; i < G.vehicles.length; i++) if (G.vehicles[i].ai === 'traffic') nT++;
     var maxT = G.lowFx ? 12 : 19, maxP = G.lowFx ? 16 : 28;
-    var nearE = [], mvx = p.veh ? p.veh.vx : 0, mvy = p.veh ? p.veh.vy : 0, cxp = p.x + mvx * 1.5, cyp = p.y + mvy * 1.5;
-    for (i = 0; i < map.edges.length; i++) { var ed = map.edges[i], emx = (ed.a.x + ed.b.x) / 2, emy = (ed.a.y + ed.b.y) / 2; if (Math.abs(emx - cxp) < 1500 + ed.len / 2 && Math.abs(emy - cyp) < 1500 + ed.len / 2) nearE.push(ed); }
+    var mvx = p.veh ? p.veh.vx : 0, mvy = p.veh ? p.veh.vy : 0, cxp = p.x + mvx * 1.5, cyp = p.y + mvy * 1.5;
+    var nearE = map.edgesNear(cxp, cyp, 1400).filter(function (q) { return !q.peat && q.len > 150; });
     for (tries = 0; tries < (G.boot ? 90 : 9) && nT < maxT && nearE.length; tries++) {
-      var e = M.pick(nearE), t = 0.1 + Math.random() * 0.8, x = e.h ? M.lerp(e.a.x, e.b.x, t) : e.a.x, y = e.h ? e.a.y : M.lerp(e.a.y, e.b.y, t), d = Math.hypot(x - cxp, y - cyp);
+      var e = M.pick(nearE), t = 0.15 + Math.random() * 0.7, q0 = map.edgePos(e, t * e.len), x = q0.x, y = q0.y, d = Math.hypot(x - cxp, y - cyp);
       if (d > 1400 || Math.hypot(x - p.x, y - p.y) < (G.boot ? 260 : 520)) continue;
       if (!G.boot && M.R.inView(x, y, 110)) continue;
-      var free = e.len - e.a.box - e.b.box; if (free < 60) continue;
       if (spawnTraffic(e, t, Math.random() < 0.5)) nT++;
     }
     for (tries = 0; tries < (G.boot ? 140 : 10) && nP < maxP; tries++) {
       var a = Math.random() * 6.28, rr = (G.boot ? 120 : 360) + Math.random() * 520, px = p.x + mvx * 0.9 + Math.cos(a) * rr, py = p.y + mvy * 0.9 + Math.sin(a) * rr, k = map.tileAt(px, py);
       if (!map.WALK[k] || (k === TL.G && Math.random() < 0.6)) continue;
       if (!G.boot && M.R.inView(px, py, 30)) continue;
-      var z = map.zoneAt(px, py); mkPed(px, py, k === TL.P && z && z.poi && Math.random() < 0.4); nP++;
+      if (map.sdfAt(px, py) > -3) { var an = map.acera(px, py); if (!an) continue; px = an.x; py = an.y; }
+      mkPed(px, py, k === TL.P && Math.random() < 0.35); nP++;
     }
     G.boot = false;
     for (i = G.vehicles.length - 1; i >= 0; i--) {
