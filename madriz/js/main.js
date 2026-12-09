@@ -2,8 +2,8 @@
 /* Arranque, bucle principal, guardado, menús y servicios (metro, taller, deporte) */
 (function () {
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
-  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'dedo', gpsAuto: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
-  var $ = function (id) { return document.getElementById(id); }, CONDUC = ['dedo', 'gestos', 'libre'];
+  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'dedo', gpsAuto: false, luz: 'ciclo' }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
+  var $ = function (id) { return document.getElementById(id); }, CONDUC = ['dedo', 'gestos', 'libre'], LUCES = ['ciclo', 'dia', 'noche'];
   function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; M.X.carga(s); } } catch (e) { }
@@ -17,6 +17,7 @@
     $('oCam').textContent = 'Cámara al volante: ' + (opts.cam3d ? 'trasera 3D' : 'aérea'); $('oAyuda').textContent = 'Ayuda de carril: ' + (opts.ayuda ? 'sí' : 'no');
     $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low); $('oCam').setAttribute('aria-pressed', !!opts.cam3d); $('oAyuda').setAttribute('aria-pressed', !!opts.ayuda);
     $('oCam').hidden = !(V3 && V3.ok);
+    if (LUCES.indexOf(opts.luz) < 0) opts.luz = 'ciclo'; G.luz = opts.luz; $('oLuz').textContent = 'Luz: ' + { ciclo: 'ciclo de día y noche', dia: 'siempre de día', noche: 'siempre de noche' }[opts.luz]; $('oLuz').hidden = !!opts.low;
   }
   function spawnPlayer() {
     E.resetWorld();
@@ -48,7 +49,7 @@
           var cd = M.ciudades[id];
           M.buildMap(cd, { estilo: M.CIU.estilo(id, cd) }); map = M.map; M.poblar(map, c); M.X.ciudad = id;
           (M.onMap || []).forEach(function (f) { f(); });
-          ciudad = id; ciu = c; Ms.cargar(c); delete M.ciudades[id];
+          ciudad = id; G.ciudad = id; ciu = c; Ms.cargar(c); delete M.ciudades[id];
           spawnPlayer(); R.prewarm(G.player.x, G.player.y, 700); zoneK = '';
         } catch (e) { if (window.console) console.error(e); return falla(); }
         cargando = false; H.cargando(false); setState('title'); Game.save(); if (cb) cb();
@@ -235,6 +236,7 @@
     on('oAyuda', function () { opts.ayuda = !opts.ayuda; applyOpts(); Game.save(); });
     on('oGuia', otraConduc);
     on('oGps', function () { opts.gpsAuto = !opts.gpsAuto; applyOpts(); Game.save(); });
+    on('oLuz', function () { opts.luz = LUCES[(LUCES.indexOf(opts.luz) + 1) % 3]; applyOpts(); Game.save(); });
     on('oGfx', function () { opts.low = !opts.low; Game.autoLow = true; applyOpts(); R.setQuality(opts.low); Game.save(); });
     on('pQuit', function () { Ms.abandon(); setState('play'); });
     on('pReset', function () { var b = $('pReset'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Borrar partida'; G.money = 0; G.likes = 0; G.rockets = 0; M.X.carga(null); Ms.done = {}; G.stats = {}; tut = {}; Game.save(); spawnPlayer(); R.prewarm(G.player.x, G.player.y, 700); setState('play'); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } });

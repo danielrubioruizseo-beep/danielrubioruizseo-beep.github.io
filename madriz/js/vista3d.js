@@ -7,7 +7,12 @@
   var pC = null, pT = null, pS = null, bufDynC = null, bufDynT = null, bufSky = null;
   var chunks = {}, texSpr = {}, frameN = 0, time = 0;
   (M.onMap = M.onMap || []).push(function () { if (gl) for (var k in chunks) freeChunk(k); chunks = {}; });
-  var FOGC = [0.80, 0.87, 0.92], SKYT = [0.33, 0.60, 0.90], DRAW = 1180;
+  var FOGC = [0.80, 0.87, 0.92], SKYT = [0.33, 0.60, 0.90], DRAW = 1180, LUZ = [1, 1, 1], nfL = 0;
+  var DIA = [[0.80, 0.87, 0.92], [0.33, 0.60, 0.90], [1, 1, 1]], TARDE = [[0.95, 0.66, 0.50], [0.36, 0.34, 0.62], [1, 0.80, 0.66]], NOCHE = [[0.13, 0.13, 0.27], [0.03, 0.04, 0.12], [0.44, 0.48, 0.78]];
+  function hora(nf) {   // de día a noche pasando por un atardecer naranja
+    var a = nf < 0.5 ? DIA : TARDE, b = nf < 0.5 ? TARDE : NOCHE, t = nf < 0.5 ? nf * 2 : nf * 2 - 1, d = [FOGC, SKYT, LUZ], i, k;
+    for (i = 0; i < 3; i++) for (k = 0; k < 3; k++) d[i][k] = a[i][k] + (b[i][k] - a[i][k]) * t; nfL = nf;
+  }
   var cam = { x: 0, y: 60, z: 0, yaw: 0, dist: 110, init: false, fx: 1, fz: 0, rx: 0, rz: 1, tx: 0, tz: 0 };
   var VP = new Float32Array(16), PM = new Float32Array(16), VM = new Float32Array(16);
   var FC = 10, FT = 6;                       // floats por vértice (color / textura)
@@ -53,21 +58,23 @@
   var VS_C = 'attribute vec3 a_pos;attribute vec4 a_col;attribute vec2 a_uv;attribute float a_flag;uniform mat4 u_vp;uniform vec3 u_eye;uniform vec2 u_fog;' +
     'varying vec4 v_col;varying vec2 v_uv;varying float v_flag;varying float v_fog;' +
     'void main(){gl_Position=u_vp*vec4(a_pos,1.0);v_col=a_col;v_uv=a_uv;v_flag=a_flag;v_fog=clamp((distance(a_pos,u_eye)-u_fog.x)/(u_fog.y-u_fog.x),0.0,1.0);}';
-  var FS_C = 'precision mediump float;varying vec4 v_col;varying vec2 v_uv;varying float v_flag;varying float v_fog;uniform vec3 u_fogc;' +
-    'void main(){vec3 col=v_col.rgb;float a=v_col.a;' +
+  var FS_C = 'precision mediump float;varying vec4 v_col;varying vec2 v_uv;varying float v_flag;varying float v_fog;uniform vec3 u_fogc;uniform vec3 u_luz;uniform float u_nf;' +
+    'void main(){vec3 col=v_col.rgb;float a=v_col.a;float em=0.0;' +
     'if(v_flag>2.5){vec2 q=v_uv-0.5;float r=dot(q,q);if(r>0.25)discard;a*=1.0-smoothstep(0.08,0.25,r);}' +
     'else if(v_flag>0.5){vec2 c=vec2(v_uv.x/13.0,(v_uv.y-17.0)/16.0);vec2 f=fract(c);' +
     'float win=step(0.22,f.x)*step(f.x,0.78)*step(0.24,f.y)*step(f.y,0.8)*step(17.0,v_uv.y);' +
     'float rnd=fract(sin(dot(floor(c),vec2(12.9898,78.233)))*43758.5453);' +
-    'vec3 wc=v_flag<1.5?mix(vec3(0.17,0.21,0.28),vec3(0.96,0.84,0.52),step(0.88,rnd)*0.55):vec3(0.34,0.50,0.63)*(0.78+0.4*rnd);' +
-    'col=mix(col,wc,win*0.9);' +
+    'float on=step(mix(0.88,0.5,u_nf),rnd);' +
+    'vec3 wc=v_flag<1.5?mix(vec3(0.17,0.21,0.28),vec3(0.96,0.84,0.52),on*mix(0.55,1.0,u_nf)):mix(vec3(0.34,0.50,0.63)*(0.78+0.4*rnd),vec3(0.75,0.9,1.0),on*u_nf*0.8);' +
+    'col=mix(col,wc,win*0.9);em=win*on*u_nf;' +
     'if(v_uv.y<15.0)col*=0.66+0.14*step(0.5,fract(v_uv.x/24.0));}' +
-    'gl_FragColor=vec4(mix(col,u_fogc,v_fog),a);}';
+    'if(v_flag>2.5)em=1.0;' +
+    'gl_FragColor=vec4(mix(col*mix(u_luz,vec3(1.0),em),u_fogc,v_fog),a);}';
   var VS_T = 'attribute vec3 a_pos;attribute vec2 a_uv;attribute float a_shade;uniform mat4 u_vp;uniform vec3 u_eye;uniform vec2 u_fog;' +
     'varying vec2 v_uv;varying float v_sh;varying float v_fog;' +
     'void main(){gl_Position=u_vp*vec4(a_pos,1.0);v_uv=a_uv;v_sh=a_shade;v_fog=clamp((distance(a_pos,u_eye)-u_fog.x)/(u_fog.y-u_fog.x),0.0,1.0);}';
-  var FS_T = 'precision mediump float;varying vec2 v_uv;varying float v_sh;varying float v_fog;uniform sampler2D u_tex;uniform vec3 u_fogc;' +
-    'void main(){vec4 c=texture2D(u_tex,v_uv);if(c.a<0.5)discard;gl_FragColor=vec4(mix(c.rgb*v_sh,u_fogc,v_fog),1.0);}';
+  var FS_T = 'precision mediump float;varying vec2 v_uv;varying float v_sh;varying float v_fog;uniform sampler2D u_tex;uniform vec3 u_fogc;uniform vec3 u_luz;' +
+    'void main(){vec4 c=texture2D(u_tex,v_uv);if(c.a<0.5)discard;gl_FragColor=vec4(mix(c.rgb*v_sh*u_luz,u_fogc,v_fog),1.0);}';
   var VS_S = 'attribute vec2 a_pos;varying float v_y;void main(){gl_Position=vec4(a_pos,0.999,1.0);v_y=a_pos.y;}';
   var FS_S = 'precision mediump float;varying float v_y;uniform float u_h;uniform vec3 u_top;uniform vec3 u_fogc;' +
     'void main(){float t=smoothstep(u_h,u_h+0.9,v_y);gl_FragColor=vec4(mix(u_fogc,u_top,t),1.0);}';
@@ -79,8 +86,8 @@
     var o = { p: p, u: {} }; unis.forEach(function (u) { o.u[u] = gl.getUniformLocation(p, u); }); return o;
   }
   function setup() {
-    pC = prog(VS_C, FS_C, ['a_pos', 'a_col', 'a_uv', 'a_flag'], ['u_vp', 'u_eye', 'u_fog', 'u_fogc']);
-    pT = prog(VS_T, FS_T, ['a_pos', 'a_uv', 'a_shade'], ['u_vp', 'u_eye', 'u_fog', 'u_fogc', 'u_tex']);
+    pC = prog(VS_C, FS_C, ['a_pos', 'a_col', 'a_uv', 'a_flag'], ['u_vp', 'u_eye', 'u_fog', 'u_fogc', 'u_luz', 'u_nf']);
+    pT = prog(VS_T, FS_T, ['a_pos', 'a_uv', 'a_shade'], ['u_vp', 'u_eye', 'u_fog', 'u_fogc', 'u_luz', 'u_tex']);
     pS = prog(VS_S, FS_S, ['a_pos'], ['u_h', 'u_top', 'u_fogc']);
     bufDynC = gl.createBuffer(); bufDynT = gl.createBuffer(); bufSky = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, bufSky); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
@@ -432,7 +439,7 @@
     dt = dt > 0 ? Math.min(dt, 0.1) : 0.016; frameN++; time = G.time || (time + dt);
     var host = document.getElementById('game'); if ((host.clientWidth || W) !== W || (host.clientHeight || H) !== H) V.resize();
     var map = M.map, CH = map.CH, i, k, c, p = G.player;
-    updCam(G, dt);
+    updCam(G, dt); hora(M.R.noche(G));
     gl.viewport(0, 0, glc.width, glc.height); gl.clear(gl.DEPTH_BUFFER_BIT);
     // cielo
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
@@ -455,11 +462,11 @@
     if (keys.length > 42) { keys.sort(function (a, b) { return chunks[a].used - chunks[b].used; }); for (i = 0; i < keys.length - 36; i++) if (chunks[keys[i]].used !== frameN) freeChunk(keys[i]); }
     var fog = [DRAW * 0.42, DRAW];
     // suelo y tejados
-    gl.useProgram(pT.p); attrs(3); gl.uniformMatrix4fv(pT.u.u_vp, false, VP); gl.uniform3f(pT.u.u_eye, cam.x, cam.y, cam.z); gl.uniform2fv(pT.u.u_fog, fog); gl.uniform3fv(pT.u.u_fogc, FOGC); gl.uniform1i(pT.u.u_tex, 0);
+    gl.useProgram(pT.p); attrs(3); gl.uniformMatrix4fv(pT.u.u_vp, false, VP); gl.uniform3f(pT.u.u_eye, cam.x, cam.y, cam.z); gl.uniform2fv(pT.u.u_fog, fog); gl.uniform3fv(pT.u.u_fogc, FOGC); gl.uniform3fv(pT.u.u_luz, LUZ); gl.uniform1i(pT.u.u_tex, 0);
     gl.activeTexture(gl.TEXTURE0);
     for (i = 0; i < vis.length; i++) { c = vis[i]; gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.bindBuffer(gl.ARRAY_BUFFER, c.vt); ptrT(); gl.drawArrays(gl.TRIANGLES, 0, c.tn); }
     // fachadas, árboles y farolas
-    gl.useProgram(pC.p); attrs(4); gl.uniformMatrix4fv(pC.u.u_vp, false, VP); gl.uniform3f(pC.u.u_eye, cam.x, cam.y, cam.z); gl.uniform2fv(pC.u.u_fog, fog); gl.uniform3fv(pC.u.u_fogc, FOGC);
+    gl.useProgram(pC.p); attrs(4); gl.uniformMatrix4fv(pC.u.u_vp, false, VP); gl.uniform3f(pC.u.u_eye, cam.x, cam.y, cam.z); gl.uniform2fv(pC.u.u_fog, fog); gl.uniform3fv(pC.u.u_fogc, FOGC); gl.uniform3fv(pC.u.u_luz, LUZ); gl.uniform1f(pC.u.u_nf, nfL);
     for (i = 0; i < vis.length; i++) { c = vis[i]; if (!c.vc) continue; gl.bindBuffer(gl.ARRAY_BUFFER, c.vc); ptrC(); gl.drawArrays(gl.TRIANGLES, 0, c.cn); }
     // dinámicos
     nC = 0; nA = 0;

@@ -2,7 +2,8 @@
 
 Prototipo de juego de mundo abierto con seis ciudades de trazado real: Madrid (de Sol a la M-40),
 Nueva York, París, Londres, Roma y Tokio. La ciudad se elige en la portada o desde la pausa.
-Estética de cómic de trazo grueso. Tono gamberro con acción de dibujos animados: hay disparos y cohetes contra los coches,
+Estética de maqueta: edificios con volumen, fachadas con ventanas y sombras, y un ciclo de día y noche con farolas,
+faros, ventanas encendidas y neones. Tono gamberro con acción de dibujos animados: hay disparos y cohetes contra los coches,
 pero nunca sangre ni daño a las personas.
 
 - Sin dependencias ni compilación: `index.html` carga los archivos de `js/` en orden.
@@ -41,6 +42,9 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 
 ## Qué hay
 
+- **Día y noche**: el ciclo completo dura seis minutos y la partida empieza al caer la tarde. En la pausa, «Luz» permite
+  dejarlo en ciclo, siempre de día o siempre de noche. Con «Gráficos: ligeros» (se activa solo si el móvil va justo) no hay
+  noche ni ventanas, para ahorrar.
 - Seis ciudades con su callejero real (OpenStreetMap): calles con su nombre y su curva, parques, ríos,
   plazas, costa y estaciones de metro. Londres y Tokio se conducen por la izquierda.
 - En cada ciudad: monumentos dibujados, metro para viajar, talleres, recintos deportivos con tres
@@ -70,7 +74,7 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 | `js/ciudades.js` | Lugares, monumentos y misiones de Madrid, y montaje del contenido sobre el mapa. |
 | `js/ciudades_mundo.js` | Lugares, monumentos y misiones de Nueva York, París, Londres, Roma y Tokio. |
 | `js/arte.js` | Vehículos, mobiliario, árboles y monumentos dibujados por código. |
-| `js/render.js` | Vista aérea: suelo en trozos cacheados y dibujo de entidades. |
+| `js/render.js` | Vista aérea: suelo en trozos cacheados, edificios levantados en perspectiva, luz de día y noche y dibujo de entidades. |
 | `js/vista3d.js` | Vista trasera en WebGL para conducir. |
 | `js/entidades.js` | Físicas, ayudas de conducción, tráfico, peatones, policía, daños y obstáculos. |
 | `js/input.js` | Entrada táctil de un pulgar y teclado. |

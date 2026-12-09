@@ -125,7 +125,6 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 .btn:active { box-shadow: 1px 1px 0 var(--noche); }
 .btn.sec, .btn.rojo { box-shadow: 3px 4px 0 var(--noche); }
 #hud { z-index: 2; } .capa { z-index: 3; }
-#game::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(rgba(20, 22, 43, .2) 1px, transparent 1.7px) 0 0 / 7px 7px; mask-image: radial-gradient(circle at center, transparent 52%, #000 100%); -webkit-mask-image: radial-gradient(circle at center, transparent 52%, #000 100%); }
 
 /* ---- Avisos y hojas ---- */
 .big { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0) scale(.8); width: min(86vw, 380px); background: var(--cal); color: var(--tinta); border-radius: 18px; padding: 16px 18px 14px; text-align: center; box-shadow: 0 8px 0 var(--sombra); opacity: 0; pointer-events: none; border-top: 8px solid var(--hoja); }
@@ -255,6 +254,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="oGps" aria-pressed="false">Seguir el GPS solo: no</button>
         <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>
+        <button class="btn sec" id="oLuz">Luz: ciclo de día y noche</button>
         <button class="btn sec" id="pQuit">Abandonar la misión</button>
         <button class="btn sec" id="pCity">Cambiar de ciudad</button>
         <button class="btn sec" id="pReset">Borrar partida</button>
