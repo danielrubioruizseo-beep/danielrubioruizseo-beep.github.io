@@ -11,9 +11,10 @@
     function ref(r) { return C.ref(map, ciu, r); }
     function pie(r, rad) { var w = ref(r), p = map.snapWalk(w.x, w.y); map.clearAt(p); return { x: p.x, y: p.y, r: rad || 44 }; }
     function coche(r, rad, o) { // punto sobre la calzada, alcanzable en coche y a pie
-      var w = ref(r), c = map.calle(w.x, w.y, o || { max: 900 }) || map.calle(w.x, w.y, { max: 2600 });
+      var w = ref(r), c = map.calle(w.x, w.y, { max: 900 }) || map.calle(w.x, w.y, { max: 2600 });
       if (!c) return pie(r, rad);
-      return { x: c.x, y: c.y, r: Math.max(rad || 46, c.e.w + 18), e: c.e, s: c.s };
+      var out = { x: c.x, y: c.y, r: Math.max(rad || 46, c.e.w + 18) }; if (o && o.tramo) { out.e = c.e; out.s = c.s; }
+      return out;
     }
     function mixto(r, rad, forzar) { // donde está el sitio si se llega andando; si no, en la calle de al lado
       var w = ref(r), c = map.calle(w.x, w.y, { maxW: 60, max: 500 }) || map.calle(w.x, w.y, { max: 900 });
@@ -36,7 +37,7 @@
     DEFS = Ms.defs = (ciu.mis || []).map(function (d) {
       var enC = !!d.enCoche;
       d.uid = pre + d.id; d.p = mixto(d.at, 40, enC || !!(d.req && d.req.formas));
-      if (d.veh) { var cv = coche(d.veh.a), bq = cv.e ? map.edgePos(cv.e, cv.s) : { tx: 1, ty: 0 }, sg = cv.e && !cv.e.oneway ? map.side : 1, off = cv.e ? cv.e.w + 4 : 0; d.veh.p = { x: cv.x - bq.ty * off * sg, y: cv.y + bq.tx * off * sg, ang: Math.atan2(bq.ty, bq.tx) }; }
+      if (d.veh) { var cv = coche(d.veh.a, 0, { tramo: 1 }), bq = cv.e ? map.edgePos(cv.e, cv.s) : { tx: 1, ty: 0 }, sg = cv.e && !cv.e.oneway ? map.side : 1, off = cv.e ? cv.e.w + 4 : 0; d.veh.p = { x: cv.x - bq.ty * off * sg, y: cv.y + bq.tx * off * sg, ang: Math.atan2(bq.ty, bq.tx) }; }
       d.pasos.forEach(function (st) {
         var car = enC || st.enCoche || st.conVeh;
         if (st.t === 'ruta') st.P = ruta(st);

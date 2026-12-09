@@ -59,7 +59,7 @@
     var tx = 0, ty = 0, hit = 0;
     for (var i = 0; i < 3; i++) {
       if (!pushOut(CA[i * 2] + tx, CA[i * 2 + 1] + ty, v.r)) continue;
-      var d = Math.hypot(res.x, res.y), nx = res.x / d, ny = res.y / d, vn = v.vx * nx + v.vy * ny;
+      var d = Math.hypot(res.x, res.y); if (!d) continue; var nx = res.x / d, ny = res.y / d, vn = v.vx * nx + v.vy * ny;
       tx += res.x; ty += res.y;
       if (vn < 0) { v.vx -= 1.22 * vn * nx; v.vy -= 1.22 * vn * ny; if (-vn > hit) hit = -vn; }
       var ox = CA[i * 2] - v.x, oy = CA[i * 2 + 1] - v.y;
@@ -118,7 +118,7 @@
       var f = dx * c + dy * s; if (f <= 0) continue;
       var lat = Math.abs(-dx * s + dy * c), da = o.a - v.a, ext = Math.abs(Math.cos(da)) * o.vt.L / 2 + Math.abs(Math.sin(da)) * o.vt.W / 2;
       var wext = Math.abs(Math.sin(da)) * o.vt.L / 2 + Math.abs(Math.cos(da)) * o.vt.W / 2;
-      if (lat > v.vt.W / 2 + wext + 3) continue;
+      if (lat > v.vt.W / 2 + wext + (o.ai === 'parked' && !o.vx && !o.vy ? -7 : 3)) continue;   // los aparcados junto al bordillo no cortan el carril
       if (v.ghost > 0 && o !== p.veh) continue;
       var gap = f - ext - v.vt.L / 2; if (gap < best) { best = gap; v.blocker = o; }
     }
@@ -135,6 +135,10 @@
       var k = Math.exp(-2.6 * dt); v.vx *= k; v.vy *= k; v.spin *= Math.exp(-3.5 * dt); v.speed = 0;
       collideWorld(v); return;
     }
+    if (v.backT > 0) {   // cede el paso al jugador dando un poco de marcha atrás
+      v.backT -= dt; v.speed = 0; v.x -= Math.cos(v.a) * 75 * dt; v.y -= Math.sin(v.a) * 75 * dt; v.vx = v.vy = 0; return;
+    }
+    if (v.backCd > 0) v.backCd -= dt;
     if (!v.wps.length) planNext(v);
     if (v.dead || !v.wps.length) { removeVeh(v); return; }
     var wp = v.wps[0], dx = wp.x - v.x, dy = wp.y - v.y, d = Math.hypot(dx, dy);
@@ -147,6 +151,7 @@
       v.block += dt;
       if (v.block > 2.2 && v.honkT <= 0 && R_inView(v)) { v.honkT = 2.5 + Math.random() * 3; if (M.audio) M.audio.honk(0.25, v); }
       if (v.block > 6) { v.ghost = 2.5; v.block = 0; }
+      if (v.block > 1.3 && v.blocker === G.player.veh && !(v.backCd > 0)) { v.backT = 1.1; v.backCd = 5; v.block = 0; }
     } else v.block = 0;
     if (v.ghost > 0) v.ghost -= dt;
     if (v.honkT > 0) v.honkT -= dt;
@@ -332,14 +337,16 @@
     // ¿ya estamos en el tramo siguiente?
     if (rem < Math.max(40, N.box * 0.55)) {
       var p2 = map.edgeProj(out.e, v.x, v.y), s2 = out.dir > 0 ? p2.s : out.e.len - p2.s;
-      if ((out.e !== e && s2 > 8 && p2.d < out.e.w + 40) || (out.e === e && rem < 14)) {
+      if ((out.e !== e && s2 > Math.min(8, out.e.len * 0.25) && p2.d < out.e.w + 40) || (out.e === e && rem < Math.max(30, e.w + 8))) {
         if (out.kind === nv.turn) nv.turn = null;
         nv.e = e = out.e; nv.dir = out.dir; nv.path = null; pr = p2; s = pr.s; rem = nv.dir > 0 ? e.len - s : s; N = nv.dir > 0 ? e.b : e.a; out = pickOut(N, e, nv.dir, nv.turn);
       }
     }
     if (nv.turn && ((nv.turn === 'L' && out.kind !== 'L') || (nv.turn === 'R' && out.kind !== 'R')) && rem < 60 && G.time - nv.msgT > 3) nv.msgT = G.time;
     // carril: el exterior; al adelantar, uno a la izquierda (o el contrario si no hay más)
-    var lane = e.lanes - 1 - (nv.over > 0 ? 1 : 0), LA = 50 + Math.abs(vf) * 0.3, tgt;
+    var lane = e.lanes - 1 - (nv.over > 0 ? 1 : 0), LA = (50 + Math.abs(vf) * 0.3) * (nv.skip > 0 ? 2.3 : 1), tgt;
+    if (e.oneway && lane < 0) lane = 0;
+    if (nv.skip > 0) nv.skip -= dt;
     if (N.R && rem < N.box + LA) {                              // rotonda del mapa esquemático: seguir su anillo
       if (!nv.path || nv.pathN !== N || nv.pathE !== out.e) {
         var qa = map.edgePos(e, nv.dir > 0 ? e.len : 0);
@@ -351,7 +358,12 @@
       GD.cap = 170;
     } else {
       if (rem > LA) tgt = map.lanePoint(e, s + nv.dir * LA, nv.dir, lane);
-      else { var l2 = out.e.lanes - 1 - (nv.over > 0 ? 1 : 0), d2 = Math.min(out.e.len, LA - rem + (out.kind === 'S' ? 0 : 26)); tgt = map.lanePoint(out.e, out.dir > 0 ? d2 : out.e.len - d2, out.dir, out.e === e ? lane : l2); }
+      else {   // el objetivo cae más allá del cruce: se encadenan los tramos cortos para no quedarse girando sobre uno
+        var need = LA - rem + (out.kind === 'S' ? 0 : 26), cur = out, hop = 0;
+        while (need > cur.e.len && hop++ < 4 && cur.kind !== 'U') { var Nn = cur.dir > 0 ? cur.e.b : cur.e.a, nx = pickOut(Nn, cur.e, cur.dir, null); if (!nx || nx.kind === 'U' || nx.e === cur.e) break; need -= cur.e.len; cur = nx; }
+        var l2 = cur.e.lanes - 1 - (nv.over > 0 ? 1 : 0), d2 = Math.min(cur.e.len, need); if (cur.e.oneway && l2 < 0) l2 = 0;
+        tgt = map.lanePoint(cur.e, cur.dir > 0 ? d2 : cur.e.len - d2, cur.dir, cur.e === e ? lane : l2);
+      }
       GD.cap = 1e9;
       if (out.kind !== 'S' && rem < 250) GD.cap = (out.kind === 'U' ? 105 : 175) + Math.max(0, rem - 70) * 0.55;
     }
@@ -360,10 +372,17 @@
     if (gap < look) {
       var bk = v.blocker;
       if (nv.over <= 0 && gap < 90 && inp.gas && bk && bk !== p && rem > 170 && Math.cos((bk.a || 0) - v.a) > 0.7 && Math.hypot(bk.vx || 0, bk.vy || 0) < Math.abs(vf) - 20) nv.over = 1.7;
-      if (nv.over <= 0) GD.cap = Math.min(GD.cap, Math.max(0, gap - 12) * 2.4);
+      if (nv.over <= 0 && !(nv.pushT > 0 && bk && bk.ai === 'parked')) GD.cap = Math.min(GD.cap, Math.max(0, gap - 12) * 2.4);
     }
     if (nv.over > 0) nv.over -= dt;
     if (nv.brakeT > 0) nv.brakeT -= dt;
+    // atascado sin nadie delante: se vuelve a enganchar a la calle y mira más lejos
+    if (inp.gas && Math.abs(vf) < 16 && !(gap < look)) { nv.stuckT = (nv.stuckT || 0) + dt; if (nv.stuckT > 1.5) { nv.stuckT = 0; nv.skip = 2.6; nv.e = null; } } else nv.stuckT = 0;
+    // parado tras un coche aparcado que no se va a mover: lo aparta a empujones
+    if (nv.pushT > 0) nv.pushT -= dt;
+    if (inp.gas && Math.abs(vf) < 16 && gap < look && v.blocker && v.blocker.ai === 'parked') { nv.parkT = (nv.parkT || 0) + dt; if (nv.parkT > 1.2) { nv.parkT = 0; nv.pushT = 2.5; } } else nv.parkT = 0;
+    // cola parada delante: tras esperar un poco, la rodea por el carril de al lado
+    if (inp.gas && Math.abs(vf) < 16 && gap < look && v.blocker && v.blocker.ai === 'traffic' && nv.over <= 0 && Math.hypot(v.blocker.vx || 0, v.blocker.vy || 0) < 12 && !(v.blocker.speed > 12)) { nv.waitT = (nv.waitT || 0) + dt; if (nv.waitT > 2.2) { nv.waitT = 0; nv.over = 2.6; } } else nv.waitT = 0;
     GD.ang = Math.atan2(tgt.y - v.y, tgt.x - v.x); GD.gas = !!inp.gas; GD.brake = nv.brakeT > 0;
     G.nav = { turn: nv.turn, kind: out.kind, gps: out.gps, x: N.x, y: N.y, a: out.kind === 'U' ? v.a + Math.PI : outAngle(out.e, N), rem: rem };
     return GD;
@@ -898,7 +917,11 @@
     // vehículos
     for (i = 0; i < G.vehicles.length; i++) {
       v = G.vehicles[i];
-      if (v === p.veh) updPlayerCar(v, dt, inp);
+      if (v === p.veh) {
+        updPlayerCar(v, dt, inp);
+        if (isFinite(v.x + v.y + v.a + v.vx + v.vy + v.speed)) { v.sx = v.x; v.sy = v.y; v.sa = v.a; }   // red de seguridad numérica
+        else { v.x = v.sx; v.y = v.sy; v.a = v.sa; v.vx = v.vy = v.speed = 0; v.spin = 0; if (p.nav) p.nav.e = null; }
+      }
       else if (v.ai === 'traffic') updTraffic(v, dt);
       else if (v.ai === 'police') updPolice(v, dt);
       else updParked(v, dt);

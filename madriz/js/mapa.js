@@ -47,13 +47,18 @@
     if (cd.mar && cd.mar.length && costa.length) {
       var bar = new Uint8Array(GW * GH), n = 0, st = [], idx;
       costa.forEach(function (p) { for (var q = 1; q < p.length; q++) { var l = Math.hypot(p[q].x - p[q - 1].x, p[q].y - p[q - 1].y), m = Math.max(1, Math.ceil(l / (T / 3))); for (var s = 0; s <= m; s++) { var tx = Math.floor((p[q - 1].x + (p[q].x - p[q - 1].x) * s / m) / T), ty = Math.floor((p[q - 1].y + (p[q].y - p[q - 1].y) * s / m) / T); if (inb(tx, ty)) bar[I(tx, ty)] = 1; } } });
-      var sea = new Uint8Array(GW * GH);
+      var sea = new Uint8Array(GW * GH), mx0 = Math.floor(cd.bb[0] * U / T) + OX, my0 = Math.floor(cd.bb[1] * U / T) + OY, mx1 = Math.floor(cd.bb[2] * U / T) + OX, my1 = Math.floor(cd.bb[3] * U / T) + OY;
       cd.mar.forEach(function (m) { var tx = Math.floor(m[0] * U / T), ty = Math.floor(m[1] * U / T); if (inb(tx, ty) && !bar[I(tx, ty)]) st.push(I(tx, ty)); });
       while (st.length) {
-        idx = st.pop(); if (sea[idx] || bar[idx] || tiles[idx] !== B) continue; sea[idx] = 1; n++;
-        var xx = idx % GW; if (xx > 0) st.push(idx - 1); if (xx < GW - 1) st.push(idx + 1); if (idx >= GW) st.push(idx - GW); if (idx < GW * (GH - 1)) st.push(idx + GW);
+        idx = st.pop(); if (sea[idx] || bar[idx] || tiles[idx] !== B) continue;
+        var xx = idx % GW, yy0 = (idx - xx) / GW; if (xx < mx0 || xx > mx1 || yy0 < my0 || yy0 > my1) continue;   // el margen exterior no conecta mar y tierra
+        sea[idx] = 1; n++;
+        if (xx > 0) st.push(idx - 1); if (xx < GW - 1) st.push(idx + 1); if (idx >= GW) st.push(idx - GW); if (idx < GW * (GH - 1)) st.push(idx + GW);
       }
-      if (n < GW * GH * 0.75) for (idx = 0; idx < sea.length; idx++) if (sea[idx]) tiles[idx] = W;
+      if (n < GW * GH * 0.75) for (idx = 0; idx < sea.length; idx++) {
+        var ex = idx % GW, ey = (idx - ex) / GW;
+        if (sea[idx] || (tiles[idx] === B && (ex < mx0 || ex > mx1 || ey < my0 || ey > my1) && sea[M.clamp(ey, my0, my1) * GW + M.clamp(ex, mx0, mx1)])) tiles[idx] = W;
+      }
     }
 
     /* ---------- 3. Grafo de calles ---------- */
@@ -67,6 +72,40 @@
       if (cls === 6) e.oneway = false;
       if (e.a === e.b && len < 30) return;
       edges.push(e); e.a.edges.push(e); if (e.b !== e.a) e.b.edges.push(e);
+    });
+    // Avenidas de doble calzada: dos sentidos únicos paralelos se reparten el ancho para no pisarse
+    (function () {
+      var cell = 256, grid = {}, ows = edges.filter(function (e) { return e.oneway && !e.rb && !e.peat; }), PASO = 50;
+      ows.forEach(function (e) {
+        for (var s = Math.min(15, e.len / 2); s < e.len; s += PASO) { var q = edgePos(e, s), k = Math.floor(q.x / cell) + ',' + Math.floor(q.y / cell); (grid[k] = grid[k] || []).push({ e: e, x: q.x, y: q.y, tx: q.tx, ty: q.ty }); }
+      });
+      ows.forEach(function (e) {
+        var best = 1e9, sg = 0;
+        for (var s = Math.min(15, e.len / 2); s < e.len; s += PASO) {
+          var q = edgePos(e, s), cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell);
+          for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+            var l = grid[(cx + dx) + ',' + (cy + dy)]; if (!l) continue;
+            for (var z = 0; z < l.length; z++) {
+              var o = l[z]; if (o.e === e || q.tx * o.tx + q.ty * o.ty > -0.6) continue;
+              var rx = o.x - q.x, ry = o.y - q.y, lat = -rx * q.ty + ry * q.tx; if (Math.abs(rx * q.tx + ry * q.ty) > PASO * 0.6 || Math.abs(lat) < 6) continue;
+              if (Math.abs(lat) < best) { best = Math.abs(lat); sg = lat > 0 ? 1 : -1; }
+            }
+          }
+        }
+        if (best < e.w * 2 + 6) e.dual = { d: best, sg: sg };
+      });
+      ows.forEach(function (e) {
+        if (!e.dual) return;
+        var d = e.dual.d, w = Math.max(15, Math.min(e.w, d / 2 - 1));
+        e.off = d < 32 ? -e.dual.sg * (32 - d) / 2 : 0;          // muy juntas: los carriles se abren hacia fuera
+        e.w = w; e.lanes = w >= 34 ? 2 : 1; e.lw = 2 * w / e.lanes; e.hw = w / T;
+      });
+    })();
+    // Sentidos únicos sin salida legal (recorte del mapa, peatonales…): pasan a doble sentido para poder dar la vuelta
+    edges.forEach(function (e) {
+      if (!e.oneway || e.peat) return;
+      for (var i = 0; i < e.b.edges.length; i++) { var o = e.b.edges[i]; if (o !== e && !o.peat && (!o.oneway || o.a === e.b)) return; }
+      e.oneway = false; e.lanes = Math.max(1, Math.round(e.lanes / 2)); e.lw = e.w / e.lanes; e.off = 0;
     });
     nodes.forEach(function (nd) { var m = 30; nd.edges.forEach(function (e) { if (e.w > m) m = e.w; }); nd.box = m + 18; });
 
@@ -85,7 +124,7 @@
       }
     }
     edges.forEach(function (e) { if (e.peat) paint(e.pts, e.w, e.sw, P); });
-    edges.forEach(function (e) { if (!e.peat) paint(e.pts, e.w, e.sw, R); });
+    edges.forEach(function (e) { if (!e.peat) paint(e.pts, e.w + Math.abs(e.off || 0), e.sw, R); });
     // isletas de rotonda
     var sprites = [], rbPar = {};
     function rbFind(q) { while (rbPar[q] !== undefined && rbPar[q] !== q) q = rbPar[q]; return q; }
@@ -168,7 +207,7 @@
       }
       return { s: bs, d: Math.sqrt(bd), x: bx, y: by };
     }
-    function laneOffset(e, lane) { return e.oneway ? (lane - (e.lanes - 1) / 2) * e.lw : (lane + 0.5) * e.lw * side; }
+    function laneOffset(e, lane) { return e.oneway ? (lane - (e.lanes - 1) / 2) * e.lw + (e.off || 0) : (lane + 0.5) * e.lw * side; }
     function lanePoint(e, s, dir, lane) {
       var q = edgePos(e, s), dx = q.tx * dir, dy = q.ty * dir, off = laneOffset(e, lane);
       return { x: q.x - dy * off, y: q.y + dx * off, tx: dx, ty: dy };
@@ -265,7 +304,8 @@
           if (hh < 0.05) {
             var ne = nearestEdge(wx, wy), e = ne.e, da = ne.s, db = e.len - ne.s;
             if (e.cls > 0 && !e.peat && ne.d > e.w * 0.6 && ne.d < e.w + e.sw + 26 && da > e.a.box + 40 && db > e.b.box + 40) {
-              var qd = edgePos(e, ne.s), sd = ((wx - ne.x) * -qd.ty + (wy - ne.y) * qd.tx) >= 0 ? 1 : -1, off = e.w + (e.sw > 20 ? 13 : 3);
+              var qd = edgePos(e, ne.s), sd = ((wx - ne.x) * -qd.ty + (wy - ne.y) * qd.tx) >= 0 ? 1 : -1, off = e.w + Math.abs(e.off || 0) + (e.sw > 20 ? 13 : 3);
+              if (e.dual && sd === e.dual.sg) continue;                    // nunca en la mediana de una avenida doble
               if (e.sw < 20 && sd !== ((e.id & 1) ? 1 : -1)) continue;   // en calles estrechas se aparca a un solo lado
               var dir = e.oneway ? 1 : sd * side;
               sc.parked.push({ x: ne.x - qd.ty * off * sd, y: ne.y + qd.tx * off * sd, a: Math.atan2(qd.ty * dir, qd.tx * dir), s: (hh * 1e6) | 0 });

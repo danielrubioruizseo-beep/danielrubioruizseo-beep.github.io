@@ -133,11 +133,11 @@
     var si = map.secIdx(cx, cy), es = (si >= 0 && map.edgeIdx[si] ? map.edgeIdx[si].slice() : []).sort(function (a, b) { return (a.w + a.sw) - (b.w + b.sw) || a.w - b.w; });
     var roads = es.filter(function (e) { return !e.peat; }), peat = es.filter(function (e) { return e.peat; });
     strokeBy(c, peat, INK, function (e) { return 2 * e.w + 22; });
-    strokeBy(c, roads, INK, function (e) { return 2 * (e.w + e.sw) + 7; });
+    strokeBy(c, roads, INK, function (e) { return 2 * (e.w + Math.abs(e.off || 0) + e.sw) + 7; });
     strokeBy(c, peat, '#ffe9b0', function (e) { return 2 * e.w + 15; });
-    strokeBy(c, roads, COL[TL.S], function (e) { return 2 * (e.w + e.sw); });
-    strokeBy(c, roads, INK, function (e) { return 2 * e.w + 7; });
-    strokeBy(c, roads, COL[TL.R], function (e) { return 2 * e.w; });
+    strokeBy(c, roads, COL[TL.S], function (e) { return 2 * (e.w + Math.abs(e.off || 0) + e.sw); });
+    strokeBy(c, roads, INK, function (e) { return 2 * (e.w + Math.abs(e.off || 0)) + 7; });
+    strokeBy(c, roads, COL[TL.R], function (e) { return 2 * (e.w + Math.abs(e.off || 0)); });
     strokeBy(c, peat, 'rgba(120,95,60,.28)', function () { return 2; }, [3, 13]);
     // marcas: eje en doble sentido, carriles en sentido único y flechas
     c.lineCap = 'butt';

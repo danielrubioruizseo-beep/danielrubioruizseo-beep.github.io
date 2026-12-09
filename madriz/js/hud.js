@@ -80,9 +80,10 @@
     g.textAlign = 'center'; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,253,246,.92)'; g.fillStyle = '#14162b';
     var puestos = [];
     (map.etiquetas || []).forEach(function (l) {
-      var x = X(l.x), y = Y(l.y) - (l.k ? 9 : 0); if (x < 30 || y < 12 || x > cw - 30 || y > ch - 6) return;
-      for (i = 0; i < puestos.length; i++) if (Math.abs(puestos[i].x - x) < 62 && Math.abs(puestos[i].y - y) < 13) return;
-      puestos.push({ x: x, y: y }); g.font = (l.k ? '800 10px' : '600 10px') + ' Rubik, system-ui, sans-serif'; g.strokeText(l.n, x, y); g.fillText(l.n, x, y);
+      var x = X(l.x), y = Y(l.y) - (l.k ? 9 : 0); if (x < 0 || y < 12 || x > cw || y > ch - 6) return;
+      g.font = (l.k ? '800 10px' : '600 10px') + ' Rubik, system-ui, sans-serif'; var hw = g.measureText(l.n).width / 2 + 4; if (hw * 2 > cw * 0.6) return; x = M.clamp(x, hw, cw - hw);
+      for (i = 0; i < puestos.length; i++) if (Math.abs(puestos[i].x - x) < puestos[i].hw + hw && Math.abs(puestos[i].y - y) < 13) return;
+      puestos.push({ x: x, y: y, hw: hw }); g.strokeText(l.n, x, y); g.fillText(l.n, x, y);
     });
     G.markers.forEach(function (m) {
       var x = X(m.x), y = Y(m.y), r = m.svc ? 4.2 : 7.5; if (x < -10 || y < -10 || x > cw + 10 || y > ch + 10) return;

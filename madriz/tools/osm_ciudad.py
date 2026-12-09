@@ -11,11 +11,11 @@ import osmium
 CIUDADES = {
     # centro (lat, lon), zona jugable (s, o, n, e), núcleo con callejero completo (s, o, n, e), puntos de mar (lat, lon), conduce por la izquierda
     'madrid':    dict(nombre='Madrid', c=(40.4169, -3.7035), bb=(40.335, -3.842, 40.512, -3.575), nuc=(40.385, -3.728, 40.482, -3.652), mar=[], izq=0),
-    'nuevayork': dict(nombre='Nueva York', c=(40.7580, -73.9855), bb=(40.695, -74.025, 40.830, -73.925), nuc=(40.698, -74.022, 40.802, -73.938), mar=[(40.760, -74.012), (40.745, -73.964), (40.700, -74.022), (40.790, -73.930), (40.712, -73.985)], izq=0),
+    'nuevayork': dict(nombre='Nueva York', c=(40.7580, -73.9855), bb=(40.695, -74.025, 40.830, -73.925), nuc=(40.698, -74.022, 40.802, -73.938), mar=[(40.760, -74.012), (40.745, -73.964), (40.700, -74.022), (40.790, -73.930), (40.7065, -73.9820)], izq=0),
     'paris':     dict(nombre='París', c=(48.8566, 2.3470), bb=(48.812, 2.250, 48.905, 2.420), nuc=(48.832, 2.280, 48.892, 2.392), mar=[], izq=0),
-    'londres':   dict(nombre='Londres', c=(51.5074, -0.1278), bb=(51.465, -0.215, 51.550, -0.010), nuc=(51.484, -0.190, 51.538, -0.055), mar=[], izq=1),
+    'londres':   dict(trunk1=1, nombre='Londres', c=(51.5074, -0.1278), bb=(51.465, -0.215, 51.550, -0.010), nuc=(51.484, -0.190, 51.538, -0.055), mar=[], izq=1),
     'roma':      dict(nombre='Roma', c=(41.8959, 12.4823), bb=(41.850, 12.420, 41.940, 12.550), nuc=(41.872, 12.440, 41.922, 12.520), mar=[], izq=0),
-    'tokio':     dict(nombre='Tokio', c=(35.6812, 139.7671), bb=(35.630, 139.690, 35.725, 139.815), nuc=(35.645, 139.695, 35.720, 139.805), mar=[(35.633, 139.778), (35.640, 139.800), (35.632, 139.760)], izq=1),
+    'tokio':     dict(trunk1=1, nombre='Tokio', c=(35.6812, 139.7671), bb=(35.630, 139.690, 35.725, 139.815), nuc=(35.645, 139.695, 35.720, 139.805), mar=[(35.633, 139.778), (35.640, 139.800), (35.632, 139.760)], izq=1),
 }
 CLS = {'motorway': 0, 'trunk': 0, 'primary': 1, 'secondary': 2, 'tertiary': 3, 'residential': 4, 'unclassified': 4, 'living_street': 4,
        'motorway_link': 5, 'trunk_link': 5, 'primary_link': 5, 'secondary_link': 5, 'tertiary_link': 5, 'pedestrian': 6}
@@ -64,6 +64,7 @@ class H(osmium.SimpleHandler):
         nd = [(n.ref, n.lat, n.lon) for n in w.nodes if n.location.valid()]
         if len(nd) < 2 or not any(inbb(a, b) for _, a, b in nd): return
         c = CLS[hw]
+        if hw == 'trunk' and C.get('trunk1') and t.get('motorroad') != 'yes': c = 1   # avenidas urbanas, no autopistas
         if c in (4, 6):
             mid = nd[len(nd) // 2]
             if not innuc(mid[1], mid[2]): return
