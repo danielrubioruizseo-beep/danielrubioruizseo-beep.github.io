@@ -3,16 +3,16 @@
 (function () {
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
   var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'dedo', gpsAuto: false, luz: 'ciclo' }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
-  var $ = function (id) { return document.getElementById(id); }, CONDUC = ['dedo', 'gestos', 'libre'], LUCES = ['ciclo', 'dia', 'noche'];
+  var $ = function (id) { return document.getElementById(id); }, CONDUC = ['pulgares', 'dedo', 'gestos', 'libre'], LUCES = ['ciclo', 'dia', 'noche'];
   function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; M.X.carga(s); } } catch (e) { }
   }
-  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts, mun: G.mun, arma: G.arma, casas: M.X.casas })); } catch (e) { } };
+  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts, mun: G.mun, arma: G.arma, casas: M.X.casas, kit: 1 })); } catch (e) { } };
   function applyOpts() {
-    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda; if (CONDUC.indexOf(opts.conduc) < 0) opts.conduc = 'dedo'; G.guiado = opts.conduc !== 'libre'; G.dedo = opts.conduc === 'dedo'; G.gpsAuto = !!opts.gpsAuto;
-    $('oGuia').textContent = 'Conducción: ' + { dedo: 'sigue al dedo', gestos: 'por gestos', libre: 'libre, arrastrando' }[opts.conduc]; $('oGps').textContent = 'Seguir el GPS solo: ' + (opts.gpsAuto ? 'sí' : 'no');
-    $('oGuia').setAttribute('aria-pressed', opts.conduc === 'dedo'); $('oGps').setAttribute('aria-pressed', !!opts.gpsAuto); $('oGps').hidden = opts.conduc !== 'gestos'; $('oAyuda').hidden = opts.conduc !== 'libre';
+    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda; if (CONDUC.indexOf(opts.conduc) < 0 || !opts.pv) { opts.conduc = 'pulgares'; opts.pv = 1; } G.pulg = I.pulg = opts.conduc === 'pulgares'; G.guiado = opts.conduc === 'dedo' || opts.conduc === 'gestos'; G.dedo = opts.conduc === 'dedo'; G.gpsAuto = !!opts.gpsAuto;
+    $('oGuia').textContent = 'Conducción: ' + { pulgares: 'dos pulgares', dedo: 'sigue al dedo', gestos: 'por gestos', libre: 'libre, arrastrando' }[opts.conduc]; $('oGps').textContent = 'Seguir el GPS solo: ' + (opts.gpsAuto ? 'sí' : 'no');
+    $('oGuia').setAttribute('aria-pressed', opts.conduc === 'pulgares'); $('oGps').setAttribute('aria-pressed', !!opts.gpsAuto); $('oGps').hidden = opts.conduc !== 'gestos'; $('oAyuda').hidden = opts.conduc !== 'libre';
     $('oSound').textContent = 'Sonido: ' + (opts.sound ? 'sí' : 'no'); $('oHand').textContent = 'Botones: ' + (opts.left ? 'izquierda' : 'derecha'); $('oGfx').textContent = 'Gráficos: ' + (opts.low ? 'ligeros' : 'completos');
     $('oCam').textContent = 'Cámara al volante: ' + (opts.cam3d ? 'trasera 3D' : 'aérea'); $('oAyuda').textContent = 'Ayuda de carril: ' + (opts.ayuda ? 'sí' : 'no');
     $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low); $('oCam').setAttribute('aria-pressed', !!opts.cam3d); $('oAyuda').setAttribute('aria-pressed', !!opts.ayuda);
@@ -144,7 +144,7 @@
     var p = G.player;
     while (I.taps.length) {
       var t = I.taps.shift();
-      if (p.veh) { E.honk(); continue; }
+      if (p.veh) { if (!G.pulg) E.honk(); continue; }
       var w = R.toWorld(t.x, t.y), v = E.nearestVeh(w.x, w.y, 24);
       if (v) p.auto = { veh: v }; else p.auto = { x: w.x, y: w.y };
     }
@@ -159,12 +159,17 @@
     var nv = G.nav, FL = { L: '⬅ Girará a la izquierda en el próximo cruce', R: 'Girará a la derecha en el próximo cruce ➡' };
     if (nv && nv.turn) { H.hint(FL[nv.turn]); if (!tut.giro && tut.gas) { tut.giro = 1; tut.giroT = G.time; } return; }
     if (G.view3d && G.turn3) { H.hint(G.turn3 < 0 ? FL.L : FL.R); return; }
-    if (nv && Ms.gpsTarget() && !G.gpsAuto && (nv.gps === 'L' || nv.gps === 'R') && nv.rem < 420) { H.hint(nv.gps === 'L' ? '⬅ GPS: desliza a la izquierda' : 'GPS: desliza a la derecha ➡'); return; }
+    if (nv && Ms.gpsTarget() && !G.gpsAuto && (nv.gps === 'L' || nv.gps === 'R') && nv.rem < 420) { H.hint(G.pulg ? (nv.gps === 'L' ? '⬅ GPS: gira a la izquierda' : 'GPS: gira a la derecha ➡') : nv.gps === 'L' ? '⬅ GPS: desliza a la izquierda' : 'GPS: desliza a la derecha ➡'); return; }
     if (tipT > 0) { tipT -= dt * 3.5; H.hint(tipTxt); return; }
-    var guia = G.guiado && !G.dedo, dedo = G.dedo;
+    var guia = G.guiado && !G.dedo, dedo = G.dedo, pul = G.pulg;
     if (Ms.active) t = null;
-    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : dedo ? 'Mantén el dedo en la pantalla: tu personaje va hacia él' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - map.inicio.x, p.y - map.inicio.y) > 70) tut.moved = 1; }
+    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : (dedo || pul) ? 'Mantén el dedo en la pantalla: tu personaje va hacia él' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - map.inicio.x, p.y - map.inicio.y) > 70) tut.moved = 1; }
     else if (!tut.car) { t = kb ? 'Acércate a un coche y pulsa E para subir' : 'Toca un coche o una moto para subirte'; if (p.veh) { tut.car = 1; } }
+    else if (pul && !tut.pul) { t = kb ? 'Flechas IZQUIERDA y DERECHA para girar. Si sueltas, el coche sigue la calle solo' : 'Pulgar izquierdo: gira a la izquierda. Pulgar derecho: a la derecha. Si sueltas, el coche sigue la calle solo'; if (p.veh && Math.abs(p.veh.speed) > 120) { tut.pulN = (tut.pulN || 0) + 0.35; if (tut.pulN > 7) { tut.pul = 1; tut.pulT = G.time; Game.save(); } } }
+    else if (pul && !tut.pul2) { t = kb ? 'Flecha ABAJO: frena. Mantenla para ir marcha atrás' : 'Los dos pulgares a la vez: frena. Si los mantienes, marcha atrás'; if (G.time - (tut.pulT || 0) > 10) { tut.pul2 = 1; tut.masT = G.time; Game.save(); } }
+    else if (pul && !tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } }
+    else if (pul && !tut.arm) { t = 'Llevas seis armas de broma: pulsa CAMBIAR ARMA para elegir'; tut.armN = (tut.armN || 0) + 0.35; if (tut.armN > 9) { tut.arm = 1; Game.save(); } }
+    else if (pul) { }
     else if (dedo && !kb && !tut.dedo) { t = G.view3d ? 'Deja el dedo puesto para avanzar. Ponlo a un lado para girar en el próximo cruce' : 'Mantén el dedo sobre la calle a la que quieras ir: el coche va solo hasta ahí. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.dedoN = (tut.dedoN || 0) + 0.35; if (tut.dedoN > 6) { tut.dedo = 1; tut.gas = tut.giro = tut.mas = 1; tut.masT = G.time; Game.save(); } } }
     else if (dedo && !kb) { if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } } }
     else if ((guia || dedo) && !tut.gas) { t = kb ? 'Mantén ARRIBA para acelerar. El coche sigue la calle solo' : 'Deja el dedo puesto para acelerar: el coche sigue la calle solo. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.gas = 1; tut.gasT = G.time; } }
@@ -195,7 +200,8 @@
     var st = Game.state, p = G.player;
     if (st === 'play' || st === 'title') {
       var inp = st === 'play' ? I.read() : ZERO, n = dt > 0.024 ? 2 : 1;
-      if (G.dedo && inp.px != null) { inp.fnx = inp.px / R.W * 2 - 1; inp.fny = inp.py / R.H; if (!use3d) inp.fw = R.toWorld(inp.px, inp.py); }
+      if (G.pulg && p.veh) inp.px = null;
+      if ((G.dedo || G.pulg) && inp.px != null) { inp.fnx = inp.px / R.W * 2 - 1; inp.fny = inp.py / R.H; if (!use3d) inp.fw = R.toWorld(inp.px, inp.py); }
       if (st === 'play') handleTaps();
       if (!p.veh || !G.guiado) I.swipes.length = 0;
       for (var i = 0; i < n; i++) { E.update(dt / n, inp); if (st === 'play') Ms.update(dt / n); if (Game.state !== st) break; }

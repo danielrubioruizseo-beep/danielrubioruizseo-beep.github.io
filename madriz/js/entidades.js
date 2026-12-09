@@ -339,6 +339,61 @@
     G.fing = { x: fw.x, y: fw.y, pts: null, vx: v.x, vy: v.y };
     return GD;
   }
+  /* Dos pulgares: cada uno gira hacia su lado mientras pulsa; al soltar, el coche sigue la calle solo.
+     Los dos a la vez frenan y, si se mantienen, dan marcha atrás. Hasta el primer toque el coche espera parado. */
+  var PM = { m: 0, rot: 0, thr: 0, brake: 0, cap: 1e9 };
+  function mejorCalle(v) {   // la calle cercana que mejor casa con el rumbo que lleva el coche
+    var es = map.edgesNear ? map.edgesNear(v.x, v.y, 90) : null, ca = Math.cos(v.a), sa = Math.sin(v.a), best = null, bs = 1e9, i;
+    if (!es) return null;
+    for (i = 0; i < es.length; i++) {
+      var e = es[i], pr = map.edgeProj(e, v.x, v.y); if (pr.d > e.w + 34) continue;
+      var q = map.edgePos(e, pr.s), al = ca * q.tx + sa * q.ty, sc = pr.d / (e.w + 34) + (1 - Math.abs(al)) * 2.4;
+      if (Math.abs(al) > 0.45 && sc < bs) { bs = sc; best = { e: e, dir: al >= 0 ? 1 : -1 }; }
+    }
+    return best;
+  }
+  function enCirculo(v) {
+    var Ms = M.mis, pts, i, ca = Math.cos(v.a), sa = Math.sin(v.a);
+    if (!Ms || !Ms.puntos || G.wanted > 0) return false;
+    pts = Ms.puntos();
+    for (i = 0; i < pts.length; i++) {
+      var q = pts[i], dx = q.x - v.x, dy = q.y - v.y; if (Math.abs(dx) > 160 || Math.abs(dy) > 160 || q.pie || Ms.cooldown === q.id || (q.tipo === 'mision' && Ms.active)) continue;
+      var d = Math.hypot(dx, dy); if (d < q.r + 10) return true;
+      if (d < q.r + 95 && Math.abs(dx * -sa + dy * ca) < q.r && dx * ca + dy * sa > 0) return true;   // lo tiene justo delante
+    }
+    return false;
+  }
+  function pulgares(v, inp, dt, vf) {
+    var p = G.player, pu = p.pu || (p.pu = { auto: false, hold: 0, rev: 0 }), nv = p.nav || (p.nav = { e: null, dir: 1, turn: null, over: 0, brakeT: 0, msgT: 0 });
+    var both = !!inp.pb || (inp.pl && inp.pr), side = both ? 0 : inp.pl ? -1 : inp.pr ? 1 : 0;
+    if (pu.veh !== v) { pu.veh = v; pu.auto = false; pu.hold = 0; pu.rev = 0; nv.e = null; }
+    PM.m = 0; PM.rot = 0; PM.thr = 0; PM.brake = 0; PM.cap = 1e9; G.pul = both ? 2 : side; nv.turn = null;
+    if (inp.swipes) inp.swipes.length = 0;
+    if (both) {
+      pu.hold = 0; nv.e = null; G.nav = null;
+      if (vf > 22) { PM.brake = 1; pu.rev = 0; }
+      else { pu.auto = false; pu.rev += dt; if (pu.rev > 0.22) { PM.thr = -1; PM.m = 0.2; } else PM.brake = 1; }
+      return PM;
+    }
+    pu.rev = 0;
+    if (side) {   // giro a mano: un toque corto corrige poco; mantenido, gira del todo y modera la velocidad
+      pu.auto = true; pu.hold += dt; nv.e = null; G.nav = null;
+      PM.m = 1; PM.thr = 1; PM.rot = side * Math.min(0.78, 0.3 + pu.hold * 1.5); if (pu.hold > 0.12) PM.cap = 165;
+      if (vf < -20) PM.brake = 1;
+      return PM;
+    }
+    pu.hold = 0; if (inp.pg) pu.auto = true;
+    if (!pu.auto) return PM;
+    if (!nv.e) { var c = mejorCalle(v); if (c) { nv.e = c.e; nv.dir = c.dir; nv.path = null; } }
+    inp.gas = true;
+    var g = guide(v, inp, dt, vf);
+    if (g) {
+      g.cap = Math.min(g.cap, v.vt.max * 0.85);   // de crucero no va a fondo: da tiempo a reaccionar
+      if (enCirculo(v)) g.cap = Math.min(g.cap, 68);   // sobre un círculo afloja solo, para que salte la oferta sin tener que clavar el frenazo
+      return g;
+    }
+    PM.m = 1; PM.thr = 1; PM.cap = 150; return PM;   // fuera de la calzada: recto y sin correr
+  }
   function guide(v, inp, dt, vf) {
     var p = G.player, nv = p.nav || (p.nav = { e: null, dir: 1, turn: null, over: 0, brakeT: 0, msgT: 0 }), g;
     while (inp.swipes && inp.swipes.length) {
@@ -354,7 +409,7 @@
       if (ne.d > ne.e.w + ne.e.sw + 12) { nv.e = null; nv.fr = null; G.nav = null; return G.dedo && !G.view3d && inp.fw ? alDedo(v, inp) : null; }   // fuera de la calzada: control libre
       nv.e = ne.e; pr = map.edgeProj(nv.e, v.x, v.y);
       var q0 = map.edgePos(nv.e, pr.s); nv.dir = (Math.cos(v.a) * q0.tx + Math.sin(v.a) * q0.ty) >= 0 ? 1 : -1;
-      if (nv.e.oneway && !(G.dedo && !G.view3d && inp.fw)) nv.dir = 1;
+      if (nv.e.oneway && !G.pulg && !(G.dedo && !G.view3d && inp.fw)) nv.dir = 1;
       if (nv.e === nv.uE && G.time - nv.uT < 4.5) nv.dir = nv.uDir;   // en plena media vuelta no se deshace el cambio de sentido
       nv.path = null;
     }
@@ -600,9 +655,12 @@
       return;
     }
     var m = inp.m, ang = inp.ang, rot = 0, thr = 0, brake = 0, surf = map.tileAt(v.x, v.y), off = (surf === TL.G || surf === TL.D) && !vt.campo, maxS = vt.max * (off ? 0.72 : 1) * (v.hp < 30 ? 0.8 : 1);
-    var m3 = null, gain = 2.1, gd = (G.guiado && !inp.hb) ? guide(v, inp, dt, vf) : null;
+    var m3 = null, gain = 2.1, gd = null, pm = null;
+    if (G.pulg) { pm = pulgares(v, inp, dt, vf); if (pm !== PM) { gd = pm; pm = null; } }
+    else if (G.guiado && !inp.hb) gd = guide(v, inp, dt, vf);
     G.turn3 = 0; if (!gd) G.nav = null;
     if (gd) { m = gd.gas ? 1 : 0; ang = gd.ang; gain = 2.7; }
+    else if (pm) { m = pm.m; ang = v.a + pm.rot * 0.8; }
     else if (G.view3d) {
       /* Vista trasera: con el dedo puesto, acelera solo. El pulgar a los lados no gira «a pelo»:
          cerca del centro mantiene el carril, un poco más allá cambia de carril, y a fondo pide
@@ -632,6 +690,7 @@
       else if (pivote) { brake = 1; }                       // media vuelta: frena y gira sobre sí mismo
       else if (m) { thr = 1; if (vf > cap) { thr = 0; brake = vf > cap + 40 ? 0.8 : 0.25; } else if (Math.abs(dg) > 0.9 && vf > 160) { thr = 0; brake = 0.7; } if (vf < -20) brake = 1; }
     }
+    else if (pm) { rot = pm.rot; thr = pm.thr; brake = pm.brake; p.rev = false; if (thr > 0 && vf > pm.cap) { thr = 0; brake = vf > pm.cap + 40 ? 0.7 : 0.25; } }
     else if (m > 0.08) {
       if (!m3) { var as = assist(v, ang); ang = as.ang; cap = as.cap; }
       var diff = M.angDiff(v.a, ang), ad = Math.abs(diff);
@@ -952,7 +1011,7 @@
   /* ---------- Jugador a pie ---------- */
   function updFoot(dt, inp) {
     var p = G.player, mx = 0, my = 0, sp = 138;
-    if (G.dedo && inp.fw) { var fdx = inp.fw.x - p.x, fdy = inp.fw.y - p.y, fdd = Math.hypot(fdx, fdy); if (fdd > 12 && inp.held > 0.16) { var fm = Math.min(1, fdd / 45); mx = fdx / fdd * fm; my = fdy / fdd * fm; p.auto = null; } }
+    if ((G.dedo || G.pulg) && inp.fw) { var fdx = inp.fw.x - p.x, fdy = inp.fw.y - p.y, fdd = Math.hypot(fdx, fdy); if (fdd > 12 && inp.held > 0.16) { var fm = Math.min(1, fdd / 45); mx = fdx / fdd * fm; my = fdy / fdd * fm; p.auto = null; } }
     else if (inp.m > 0.08) { mx = Math.cos(inp.ang) * inp.m; my = Math.sin(inp.ang) * inp.m; p.auto = null; }
     else if (p.auto) {
       var tx = p.auto.veh ? p.auto.veh.x : p.auto.x, ty = p.auto.veh ? p.auto.veh.y : p.auto.y, d = Math.hypot(tx - p.x, ty - p.y);

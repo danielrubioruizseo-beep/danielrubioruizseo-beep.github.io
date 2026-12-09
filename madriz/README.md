@@ -12,14 +12,22 @@ pero nunca sangre ni daño a las personas.
 
 ## Controles
 
-A pie: arrastra para andar, toca un punto para ir hasta él y toca un vehículo para subirte.
+A pie: mantén el dedo en la pantalla y el personaje camina hacia él; toca un vehículo para subirte.
 
-Al volante, por defecto, el coche **sigue al dedo**: mantén el dedo sobre la calle a la que quieras ir
-y el coche busca la ruta y va solo hasta ahí (da la vuelta si hace falta); suelta para frenar. En
-plazas y parques va directo hacia el dedo. En la vista 3D, el dedo a un lado pide girar en el
-siguiente cruce. A pie funciona igual: el personaje camina hacia el dedo.
+Al volante, por defecto, se conduce con **dos pulgares**:
 
-En Pausa → «Conducción» se puede cambiar a los otros dos modos, que a su vez se alternan con el
+| Pulsación | Qué hace |
+|---|---|
+| Mitad izquierda de la pantalla | Gira a la izquierda mientras pulsas (un toque corto corrige poco) |
+| Mitad derecha | Gira a la derecha |
+| Nada | El coche acelera y sigue la calle solo; en los cruces sigue recto |
+| Las dos mitades a la vez | Frena; si se mantiene, marcha atrás. Al soltar se queda parado hasta el siguiente toque |
+
+Al subir al coche espera parado hasta el primer toque. Dos flechas en los bordes marcan las zonas y se
+iluminan al pulsar. Funciona igual en la vista aérea y en la 3D.
+
+En Pausa → «Conducción» se puede cambiar a **sigue al dedo** (mantén el dedo sobre la calle a la que
+quieras ir y el coche busca la ruta) y a los otros dos modos, que a su vez se alternan con el
 botón «IR POR LIBRE / IR GUIADO»:
 
 | Gesto | Por gestos | Por libre |
@@ -35,14 +43,15 @@ botón «IR POR LIBRE / IR GUIADO»:
 Fuera de la calzada (plazas, parques) el control por gestos pasa a libre automáticamente.
 
 Botón rojo: usa el arma de broma seleccionada (o la salva del tanque). «CAMBIAR ARMA» pasa a la
-siguiente con munición.
+siguiente con munición. Se empieza con un poco de las seis: tomate, confeti, aceite, pompa, bafle y cohete.
 
-Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` adelantar, `E` acción,
+Teclado: flechas o WASD (con dos pulgares: izquierda y derecha giran, abajo frena y da marcha atrás;
+en los modos guiados, arriba acelera e izquierda y derecha piden giro), `Q` adelantar, `E` acción,
 `H` pitar, `F` arma, `R` cambiar de arma, `C` cámara, `Mayús` freno de mano, `M` mapa, `Esc` pausa.
 
 ## Qué hay
 
-- **Día y noche**: el ciclo completo dura seis minutos y la partida empieza al caer la tarde. En la pausa, «Luz» permite
+- **Día y noche**: diez minutos de día y diez de noche, empezando de día. En la pausa, «Luz» permite
   dejarlo en ciclo, siempre de día o siempre de noche. Con «Gráficos: ligeros» (se activa solo si el móvil va justo) no hay
   noche ni ventanas, para ahorrar.
 - Seis ciudades con su callejero real (OpenStreetMap): calles con su nombre y su curva, parques, ríos,
@@ -77,7 +86,7 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 | `js/render.js` | Vista aérea: suelo en trozos cacheados, edificios levantados en perspectiva, luz de día y noche y dibujo de entidades. |
 | `js/vista3d.js` | Vista trasera en WebGL para conducir. |
 | `js/entidades.js` | Físicas, ayudas de conducción, tráfico, peatones, policía, daños y obstáculos. |
-| `js/input.js` | Entrada táctil de un pulgar y teclado. |
+| `js/input.js` | Entrada táctil (dos pulgares, dedo y gestos) y teclado. |
 | `js/audio.js` | Sonido sintetizado con WebAudio. |
 | `js/deportes.js` | Minijuegos de fútbol, baloncesto y tenis. |
 | `js/misiones.js` | Misiones, requisitos, decisiones y puntos de interacción. |

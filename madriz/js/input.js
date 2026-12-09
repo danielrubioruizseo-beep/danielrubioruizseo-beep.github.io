@@ -1,15 +1,16 @@
 'use strict';
-/* Entrada: un solo pulgar. Arrastra en cualquier punto = dirección; toque corto = acción en el mundo */
+/* Entrada. A pie: el dedo marca adónde ir. Al volante: cada pulgar pulsa en su mitad de la pantalla (izquierda o derecha).
+   Se conservan el arrastre y los gestos para los otros modos de conducción. */
 (function () {
   var I = M.input = { stick: { active: false, touch: false, ox: 0, oy: 0, dx: 0, dy: 0 }, m: 0, ang: 0, hb: false, taps: [], actionQ: false, honkQ: false, mapQ: false, pauseQ: false, fireQ: false, camQ: false, swipes: [], touchUsed: false, keys: {} };
-  var MAXR = 58, DEAD = 7, sid = null, hid = null, t0 = 0, moved = 0, sx = 0, sy = 0, el = null, st = I.stick, gx = 0, gy = 0, SW = 34;
+  var MAXR = 58, DEAD = 7, sid = null, hid = null, pts = {}, t0 = 0, moved = 0, sx = 0, sy = 0, el = null, st = I.stick, gx = 0, gy = 0, SW = 34;
   function pos(e) { var r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   I.attach = function (canvas) {
     el = canvas;
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault(); if (e.pointerType !== 'mouse') I.touchUsed = true;
-      var p = pos(e);
+      var p = pos(e); pts[e.pointerId] = p.x < el.clientWidth / 2 ? -1 : 1;
       if (sid === null) {
         sid = e.pointerId; st.active = true; st.touch = true; I.px = p.x; I.py = p.y; st.ox = sx = gx = p.x; st.oy = sy = gy = p.y; st.dx = st.dy = 0; t0 = performance.now(); moved = 0;
         try { el.setPointerCapture(e.pointerId); } catch (err) { }
@@ -26,6 +27,7 @@
       st.dx = dx / MAXR; st.dy = dy / MAXR;
     });
     function up(e) {
+      delete pts[e.pointerId];
       if (e.pointerId === sid) {
         if (e.type === 'pointerup' && performance.now() - t0 < 300 && moved < 13) I.taps.push({ x: sx, y: sy });
         sid = null; st.active = false; st.dx = st.dy = 0;
@@ -51,9 +53,9 @@
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
     window.addEventListener('keyup', function (e) { I.keys[e.code] = false; });
-    window.addEventListener('blur', function () { I.keys = {}; sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; });
+    window.addEventListener('blur', function () { I.keys = {}; pts = {}; sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; });
   };
-  I.reset = function () { sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; I.taps.length = 0; I.swipes.length = 0; I.actionQ = I.honkQ = false; };
+  I.reset = function () { pts = {}; sid = hid = null; st.active = false; st.dx = st.dy = 0; I.hb = false; I.taps.length = 0; I.swipes.length = 0; I.actionQ = I.honkQ = false; };
   I.read = function () {
     var k = I.keys, kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
     var sx = st.dx, sy = st.dy;
@@ -63,7 +65,8 @@
       I.m = st.active && d > DEAD ? M.clamp((d - DEAD) / (MAXR - DEAD - 8), 0, 1) : 0;
       if (I.m > 0) I.ang = Math.atan2(st.dy, st.dx);
     }
-    I.hbAll = I.hb || !!(k.ShiftLeft || k.ShiftRight);
-    return { held: st.active && st.touch ? (performance.now() - t0) / 1000 : 0, px: st.active && st.touch ? I.px : null, py: I.py, m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1), touch: st.active || !!(kx || ky), gas: st.active || !!(k.ArrowUp || k.KeyW), swipes: I.swipes };
+    I.hbAll = (I.hb && !I.pulg) || !!(k.ShiftLeft || k.ShiftRight);
+    var pl = kx < 0, pr = kx > 0, id; for (id in pts) { if (pts[id] < 0) pl = true; else pr = true; }
+    return { pl: pl, pr: pr, pb: ky > 0, pg: ky < 0, held: st.active && st.touch ? (performance.now() - t0) / 1000 : 0, px: st.active && st.touch ? I.px : null, py: I.py, m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1), touch: st.active || !!(kx || ky), gas: st.active || !!(k.ArrowUp || k.KeyW), swipes: I.swipes };
   };
 })();

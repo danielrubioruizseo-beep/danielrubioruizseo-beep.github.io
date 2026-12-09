@@ -16,11 +16,14 @@
   var VENTA = [['todoterreno', 700], ['motaza', 600], ['bus', 800], ['deportivo', 1500], ['tanque', 3000]];
   var CONF = ['#ff5a8a', '#ffd23f', '#2fe6ff', '#7bd66a', '#c58bff', '#ffffff'];
   X.ARMAS = ARMAS; X.casas = {};
-  G.mun = { tomate: 6 }; G.arma = 'tomate'; G.slicks = []; G.ondas = [];
+  /* De salida se lleva un poco de todo, para que se vea que hay más armas que el tomate */
+  var KIT = { tomate: 12, confeti: 6, aceite: 4, pompa: 4, bafle: 3, cohete: 2 };
+  function kit() { for (var k in KIT) { if (k === 'cohete') G.rockets = Math.max(G.rockets || 0, KIT[k]); else G.mun[k] = Math.max(G.mun[k] || 0, KIT[k]); } }
+  G.mun = {}; G.arma = 'tomate'; G.slicks = []; G.ondas = []; kit();
 
   /* ---------- Guardado ---------- */
   X.datos = function () { return { mun: G.mun, arma: G.arma, casas: X.casas }; };
-  X.carga = function (s) { G.mun = s && s.mun ? s.mun : { tomate: 6 }; G.arma = s && s.arma && ARMAS[s.arma] ? s.arma : 'tomate'; X.casas = s && s.casas ? s.casas : {}; pinta(); };
+  X.carga = function (s) { G.mun = s && s.mun ? s.mun : {}; if (!s || !s.kit) kit(); G.arma = s && s.arma && ARMAS[s.arma] ? s.arma : 'tomate'; X.casas = s && s.casas ? s.casas : {}; pinta(); };
   function guarda() { if (M.game) M.game.save(); }
   function flash(t) { if (M.hud) M.hud.flash(t); }
   function son(k, a) { var A = M.audio; if (A && A[k]) A[k](a); }

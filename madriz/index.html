@@ -78,6 +78,11 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 .zurdo .abajo { flex-direction: row-reverse; }
 #hint { flex: 1; min-width: 0; align-self: center; background: var(--velo); border-radius: 14px; padding: 9px 14px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .3s; text-wrap: balance; line-height: 1.25; }
 #hint.on { opacity: 1; }
+.pulgar { position: absolute; left: var(--gl); bottom: calc(150px + var(--sab)); width: 66px; height: 104px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: rgba(20,22,43,.7); background: rgba(255,250,240,.26); border: 3px solid rgba(20,22,43,.5); transition: background .08s, transform .08s; }
+.pulgar.der { left: auto; right: var(--gr); }
+.pulgar.on { background: var(--albero); color: var(--tinta); border-color: var(--noche); transform: scale(1.08); }
+.pulgar.on.freno { background: var(--clavel); color: #fff; }
+.pulgar[hidden] { display: none; }
 .act { flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--albero); color: var(--tinta); box-shadow: 0 6px 0 #a87800, 0 10px 18px var(--sombra); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .act:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87800; }
 .act.pitar { background: var(--cal); box-shadow: 0 6px 0 #b9b2a2, 0 10px 18px var(--sombra); width: 76px; height: 76px; }
@@ -222,6 +227,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
     <div id="placa"><b id="placaB"></b><span id="placaS"></span></div>
     <div id="flash" aria-live="polite"></div>
     <div id="bust" hidden>¡Arranca, que te pillan!</div>
+    <div id="pulL" class="pulgar" hidden aria-hidden="true">◀</div>
+    <div id="pulR" class="pulgar der" hidden aria-hidden="true">▶</div>
     <div class="abajo">
       <div id="hint"></div>
       <button class="act arma" id="bArma" hidden><span>CAMBIAR</span><span>ARMA</span></button>
@@ -250,7 +257,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
         <button class="btn sec" id="oSound" aria-pressed="true">Sonido: sí</button>
         <button class="btn sec" id="oHand" aria-pressed="false">Botón de acción: derecha</button>
         <button class="btn sec" id="oCam" aria-pressed="false">Cámara al volante: aérea</button>
-        <button class="btn sec" id="oGuia" aria-pressed="true">Conducción: sigue al dedo</button>
+        <button class="btn sec" id="oGuia" aria-pressed="true">Conducción: dos pulgares</button>
         <button class="btn sec" id="oGps" aria-pressed="false">Seguir el GPS solo: no</button>
         <button class="btn sec" id="oAyuda" aria-pressed="true">Ayuda de carril: sí</button>
         <button class="btn sec" id="oGfx" aria-pressed="false">Gráficos: completos</button>

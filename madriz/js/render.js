@@ -124,11 +124,11 @@
     c.fillStyle = gr; for (var k = 0; k < 4; k++) { c.beginPath(); c.moveTo(0, 52 - k); c.lineTo(160, 34 - k * 10); c.lineTo(160, 86 + k * 10); c.lineTo(0, 68 + k); c.closePath(); c.fill(); }   // capas para que el borde sea suave
     return cono;
   }
-  /* Noche de 0 (día) a 1; el ciclo completo dura seis minutos y la partida empieza al caer la tarde */
+  /* Noche de 0 (día) a 1: diez minutos de día y diez de noche; el cambio dura unos cuarenta segundos */
   R.noche = function (G) {
     if (lowQ || G.luz === 'dia') return 0; if (G.luz === 'noche') return 1;
-    var t = (G.time / 360 + 0.37) % 1;
-    return t < 0.42 ? 0 : t < 0.5 ? (t - 0.42) / 0.08 : t < 0.92 ? 1 : 1 - (t - 0.92) / 0.08;
+    var t = G.time % 1200, F = 40;
+    return t < 600 - F ? 0 : t < 600 ? (t - 600 + F) / F : t < 1200 - F ? 1 : (1200 - t) / F;
   };
   function tinte(nf) {   // blanco → naranja de atardecer → azul de noche (se multiplica sobre la escena)
     var a = nf < 0.5 ? nf * 2 : 1, b = nf < 0.5 ? 0 : (nf - 0.5) * 2, r = 255 + (255 - 255) * a, gg = 255 + (196 - 255) * a, bb = 255 + (150 - 255) * a;
@@ -550,7 +550,7 @@
     }
     // mando táctil flotante
     var st = M.input && M.input.stick;
-    if (st && st.active && st.touch && !G.dedo && !(G.guiado && p.veh && G.nav)) {
+    if (st && st.active && st.touch && !G.dedo && !G.pulg && !(G.guiado && p.veh && G.nav)) {
       g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.fill();
       g.globalAlpha = 0.5; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.stroke();
       g.globalAlpha = 0.85; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(st.ox + st.dx * 52, st.oy + st.dy * 52, 21, 0, 7); g.fill();

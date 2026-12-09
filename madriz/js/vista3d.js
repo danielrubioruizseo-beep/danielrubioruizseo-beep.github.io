@@ -398,7 +398,7 @@
       g.lineWidth = 3.5; g.strokeStyle = 'rgba(20,20,40,.85)'; g.strokeText(fl.t, qf.x, qf.y); g.fillStyle = fl.col || '#ffd60a'; g.fillText(fl.t, qf.x, qf.y); g.globalAlpha = 1;
     }
     var st = M.input && M.input.stick;
-    if (st && st.active && st.touch) {
+    if (st && st.active && st.touch && !G.pulg) {
       g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.fill();
       g.globalAlpha = 0.5; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.stroke();
       g.globalAlpha = 0.85; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(st.ox + st.dx * 52, st.oy + st.dy * 52, 21, 0, 7); g.fill(); g.globalAlpha = 1;
