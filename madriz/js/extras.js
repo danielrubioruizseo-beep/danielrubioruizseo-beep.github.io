@@ -3,27 +3,31 @@
 (function () {
   var G = M.G, E = M.E, VT = M.VT, map = null, X = M.X = { ui: null };
   var ARMAS = {
-    cohete: { n: 'COHETE', pl: 'cohetes de feria', max: 9 },
-    tomate: { n: 'TOMATE', pl: 'tomates maduros', max: 30, cd: 0.3 },
+    huevo: { n: 'HUEVOS', pl: 'huevos de corral', max: 36, cd: 0.3 },
     aceite: { n: 'ACEITE', pl: 'garrafas de aceite', max: 20, cd: 0.6 },
-    bafle: { n: 'BAFLE', pl: 'bafles de verbena', max: 15, cd: 1.2 },
-    pompa: { n: 'POMPA', pl: 'pompas gigantes', max: 20, cd: 0.5 },
-    confeti: { n: 'CONFETI', pl: 'cañones de confeti', max: 25, cd: 0.6 }
-  }, ORDEN = ['cohete', 'tomate', 'aceite', 'bafle', 'pompa', 'confeti'];
-  var TIENDA = [['tomate', 8, 20], ['confeti', 5, 25], ['aceite', 4, 30], ['pompa', 4, 35], ['bafle', 3, 40], ['cohete', 3, 45]];
+    cohete: { n: 'COHETE', pl: 'cohetes de feria', max: 9 }
+  }, ORDEN = ['huevo', 'aceite', 'cohete'];
+  var TIENDA = [['huevo', 12, 20], ['aceite', 4, 30], ['cohete', 3, 45]];
   var CASAS = [{ n: 'Estudio interior', precio: 600, plazas: 2, d: 500 }, { n: 'Piso con garaje', precio: 2000, plazas: 4, d: 2800 }, { n: 'Casoplón', precio: 5000, plazas: 8, d: 6500 }];
   var MEJ = [{ k: 'm', n: 'Motor', d: 'más velocidad y aceleración' }, { k: 'r', n: 'Neumáticos', d: 'más agarre y giro' }, { k: 'b', n: 'Blindaje', d: 'aguanta más golpes' }], COSTE = [120, 250, 450];
   var VENTA = [['todoterreno', 700], ['motaza', 600], ['bus', 800], ['deportivo', 1500], ['tanque', 3000]];
-  var CONF = ['#ff5a8a', '#ffd23f', '#2fe6ff', '#7bd66a', '#c58bff', '#ffffff'];
   X.ARMAS = ARMAS; X.casas = {};
-  /* De salida se lleva un poco de todo, para que se vea que hay más armas que el tomate */
-  var KIT = { tomate: 12, confeti: 6, aceite: 4, pompa: 4, bafle: 3, cohete: 2 };
+  /* Tres armas, las tres contra coches (nunca contra personas):
+     huevos  -> le tapan el parabrisas al que reciba: hace eses hasta chocar
+     aceite  -> charco detrás de ti: quien te persiga derrapa
+     cohetes -> el coche sale por los aires y se queda ardiendo (el conductor salta a tiempo) */
+  var KIT = { huevo: 12, aceite: 5, cohete: 3 };
   function kit() { for (var k in KIT) { if (k === 'cohete') G.rockets = Math.max(G.rockets || 0, KIT[k]); else G.mun[k] = Math.max(G.mun[k] || 0, KIT[k]); } }
-  G.mun = {}; G.arma = 'tomate'; G.slicks = []; G.ondas = []; kit();
+  G.mun = {}; G.arma = 'huevo'; G.slicks = []; kit();
 
   /* ---------- Guardado ---------- */
   X.datos = function () { return { mun: G.mun, arma: G.arma, casas: X.casas }; };
-  X.carga = function (s) { G.mun = s && s.mun ? s.mun : {}; if (!s || !s.kit) kit(); G.arma = s && s.arma && ARMAS[s.arma] ? s.arma : 'tomate'; X.casas = s && s.casas ? s.casas : {}; pinta(); };
+  X.carga = function (s) {
+    var m = s && s.mun ? s.mun : {}, viejas = (m.tomate || 0) + (m.confeti || 0) + (m.pompa || 0) + (m.bafle || 0);   // partidas de antes: sus armas se canjean por huevos
+    G.mun = { huevo: Math.min(ARMAS.huevo.max, (m.huevo || 0) + viejas), aceite: Math.min(ARMAS.aceite.max, m.aceite || 0) };
+    if (!s || s.kit !== 2) kit();
+    G.arma = s && s.arma && ARMAS[s.arma] ? s.arma : 'huevo'; X.casas = s && s.casas ? s.casas : {}; pinta();
+  };
   function guarda() { if (M.game) M.game.save(); }
   function flash(t) { if (M.hud) M.hud.flash(t); }
   function son(k, a) { var A = M.audio; if (A && A[k]) A[k](a); }
@@ -59,11 +63,8 @@
     var k = actual(); if (!k) return;
     if (k === 'cohete') { G.rockets--; G.fireT = 0.45; tiro('cohete', 620, 1.25); son('shot', true); return; }
     G.mun[k]--; G.fireT = ARMAS[k].cd;
-    if (k === 'tomate') { tiro('tomate', 520, 0.85); son('shot', false); }
-    else if (k === 'pompa') { tiro('pompa', 300, 1.5); son('flutter'); }
+    if (k === 'huevo') { tiro('huevo', 540, 0.9); son('shot', false); }
     else if (k === 'aceite') aceite();
-    else if (k === 'bafle') bafle();
-    else if (k === 'confeti') confeti();
     if (!tiene(k)) actual();
   };
   E.fire = X.fire;
@@ -72,67 +73,34 @@
   function deVel(v) { if (v.ai === 'traffic' || v.ai === 'police') { v.vx = Math.cos(v.a) * v.speed; v.vy = Math.sin(v.a) * v.speed; } }
   function aceite() {
     var p = G.player, v = p.veh, a = v ? v.a : p.a, d = v ? v.vt.L / 2 + 22 : 18;
-    G.slicks.push({ x: p.x - Math.cos(a) * d, y: p.y - Math.sin(a) * d, r: 36, t: 16, rot: Math.random() * 6.28 });
+    G.slicks.push({ x: p.x - Math.cos(a) * d, y: p.y - Math.sin(a) * d, r: 42, t: 18, rot: Math.random() * 6.28 });
     if (G.slicks.length > 12) G.slicks.shift();
     E.float(p.x, p.y - 26, 'Aceite de oliva virgen extra', '#c9b03a'); son('splash');
-  }
-  function bafle() {
-    var p = G.player, i, R0 = 200, n = 0;
-    G.ondas.push({ x: p.x, y: p.y, r: 20, max: R0, t: 0.55, col: '#c58bff' }); G.ondas.push({ x: p.x, y: p.y, r: 0, max: R0 * 0.7, t: 0.7, col: '#ffd23f' });
-    E.pow(p.x, p.y - 34, '¡CHUNDA CHUNDA!', '#c58bff'); G.shake = Math.max(G.shake, 0.6); son('boom', 0.45);
-    for (i = 0; i < G.vehicles.length; i++) {
-      var v = G.vehicles[i]; if (mio(v) || v.wreck) continue;
-      var dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy); if (d > R0 + v.vt.L / 2) continue; d = d || 1;
-      var f = (1 - d / (R0 + v.vt.L / 2)) * 380 / v.vt.mass + 60;
-      deVel(v); v.vx += dx / d * f; v.vy += dy / d * f; v.spin += (Math.random() - 0.5) * 3;
-      if (v.ai === 'traffic') v.stun = Math.max(v.stun, 1.4); else if (v.ai === 'police') { v.stun = Math.max(v.stun, 2.2); v.speed = -90; }
-    }
-    for (i = 0; i < G.props.length; i++) { var o = G.props[i], ox = o.x - p.x, oy = o.y - p.y, od = Math.hypot(ox, oy); if (od < R0) { od = od || 1; o.vx = ox / od * 300 / (1 + o.m); o.vy = oy / od * 300 / (1 + o.m); o.va = (Math.random() - 0.5) * 16; } }
-    for (i = 0; i < G.peds.length; i++) { var q = G.peds[i], qx = q.x - p.x, qy = q.y - p.y, qd = Math.hypot(qx, qy); if (qd < R0 && q.jump <= 0 && !q.fijo) { qd = qd || 1; E.jumpPed(q, qx / qd * 0.35, qy / qd * 0.35, n < 2 ? M.pick(['¡Temazo!', '¡Súbelo!', '¡Esa es la mía!', '¡Que no pare la verbena!']) : null); n++; } }
-    if (n) { G.likes += Math.min(40, n * 4); E.float(p.x, p.y - 50, '+' + Math.min(40, n * 4) + ' seguidores', '#ff5a8a'); }
-    E.liada(4, 8, p.x, p.y, 'verbena ilegal');
-  }
-  function confeti() {
-    var b = boca(4), p = G.player, i, n = 0, R0 = 190, ANG = 0.62;
-    for (i = 0; i < 34; i++) { var a = b.a + (Math.random() - 0.5) * ANG * 2, sp = 120 + Math.random() * 380; E.part(b.x, b.y, 2 + Math.random() * 2.4, CONF[i % CONF.length], 0.7 + Math.random() * 0.7, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, al: 1 }); }
-    E.pow(b.x + Math.cos(b.a) * 40, b.y + Math.sin(b.a) * 40 - 16, '¡FIESTA!', '#ff5a8a'); son('shot', false); son('pick');
-    function dentro(x, y, ext) { var dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); return d < R0 + (ext || 0) && Math.abs(M.angDiff(b.a, Math.atan2(dy, dx))) < ANG; }
-    for (i = 0; i < G.peds.length; i++) { var q = G.peds[i]; if (q.jump <= 0 && !q.fijo && dentro(q.x, q.y)) { E.jumpPed(q, 0, 0, n < 2 ? M.pick(['¡Viva!', '¡Que se besen!', '¡Otra, otra!', '¡Feliz año!']) : null); n++; } }
-    for (i = 0; i < G.vehicles.length; i++) {
-      var v = G.vehicles[i]; if (mio(v) || v.wreck || !dentro(v.x, v.y, v.vt.L / 2)) continue;
-      v.mancha = { c: 'conf', t: 14 };
-      if (v.ai === 'police') { v.stun = Math.max(v.stun, 2.6); E.say(v.x, v.y, M.pick(['¡Achís!', '¡No veo nada!', '¡Central, hay confeti!'])); } else if (v.ai === 'traffic') v.stun = Math.max(v.stun, 0.9);
-    }
-    if (n) { G.likes += Math.min(45, n * 5); E.float(p.x, p.y - 44, '+' + Math.min(45, n * 5) + ' seguidores', '#ff5a8a'); }
-    E.liada(2, 3, p.x, p.y, '');
   }
   /* Impacto de los proyectiles propios (lo llama la simulación) */
   X.impacto = function (s, v) {
     var i;
     if (s.k === 'bola') { E.explode(s.x, s.y, 128, true); return true; }
-    if (s.k === 'tomate') {
-      for (i = 0; i < 10; i++) { var a = Math.random() * 6.28, sp = 40 + Math.random() * 150; E.part(s.x, s.y, 3 + Math.random() * 3, i % 4 ? '#d0352c' : '#f2c14e', 0.4 + Math.random() * 0.3, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, al: 0.95 }); }
-      E.pow(s.x, s.y - 16, '¡CHOF!', '#d0352c'); son('splash');
+    if (s.k === 'huevo') {
+      for (i = 0; i < 10; i++) { var a = Math.random() * 6.28, sp = 40 + Math.random() * 150; E.part(s.x, s.y, 3 + Math.random() * 3, i % 3 ? '#fdfaf0' : '#f4b400', 0.4 + Math.random() * 0.3, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, al: 0.95 }); }
+      E.pow(s.x, s.y - 16, '¡CHOF!', '#f4b400'); son('splash');
       if (v && !v.wreck) {
-        v.mancha = { c: 'tom', t: 22 }; deVel(v); v.vx += s.vx * 0.12 / v.vt.mass; v.vy += s.vy * 0.12 / v.vt.mass; v.spin += (Math.random() - 0.5) * 4;
-        if (v.ai === 'police') { v.stun = Math.max(v.stun, 3); E.say(v.x, v.y, M.pick(['¡El parabrisas!', '¡Esto es gazpacho!', '¡Me han tomateado!'])); }
-        else if (v.ai === 'traffic') { v.stun = Math.max(v.stun, 2); E.say(v.x, v.y, M.pick(['¡Recién lavado!', '¡Esto no es Buñol!', '¡Mi coche!'])); }
-        E.liada(5, 7, s.x, s.y, 'tomatazo');
+        v.mancha = { c: 'huevo', t: 16 };
+        if ((v.ai === 'police' || v.ai === 'traffic') && !v.ciego) {
+          E.cegar(v); G.stats.huevazos = (G.stats.huevazos || 0) + 1;
+          E.say(v.x, v.y, M.pick(v.ai === 'police' ? ['¡El parabrisas!', '¡No veo nada!', '¡Central, me han hecho una tortilla!'] : ['¡Recién lavado!', '¡Que no veo!', '¡Mi coche!']));
+          E.liada(6, v.ai === 'police' ? 4 : 7, s.x, s.y, 'huevazo');
+        }
       }
       for (i = 0; i < G.peds.length; i++) { var q = G.peds[i], qx = q.x - s.x, qy = q.y - s.y, qd = Math.hypot(qx, qy); if (qd < 46 && q.jump <= 0 && !q.fijo) { qd = qd || 1; E.jumpPed(q, qx / qd, qy / qd, '¡Casi me da!'); break; } }
-      return true;
-    }
-    if (s.k === 'pompa') {
-      if (v && !v.wreck && v.vt.mass < 5) { v.burb = 3.4; deVel(v); v.vx *= 0.25; v.vy *= 0.25; v.spin = (Math.random() < 0.5 ? -1 : 1) * 0.9; v.stun = Math.max(v.stun, 4.2); E.pow(v.x, v.y - 30, '¡BLUP!', '#8fd8ff'); E.liada(5, 6, v.x, v.y, 'coche en pompa'); son('flutter'); }
-      else { for (i = 0; i < 8; i++) { var a2 = Math.random() * 6.28; E.part(s.x, s.y, 2.5, '#d9f3ff', 0.35, { vx: Math.cos(a2) * 90, vy: Math.sin(a2) * 90, al: 0.9 }); } E.pow(s.x, s.y - 12, '¡PLOP!', '#8fd8ff'); }
       return true;
     }
     return false;
   };
   X.caja = function (p) {
-    var k = M.pick(['tomate', 'tomate', 'confeti', 'aceite', 'pompa', 'bafle']), n = k === 'tomate' ? 6 : k === 'bafle' ? 2 : 3;
-    suma('cohete', 3); suma(k, n); if (!tiene(G.arma)) G.arma = 'cohete';
-    E.float(p.x, p.y - 24, '+3 cohetes · +' + n + ' ' + ARMAS[k].pl, '#ffd60a', true);
+    var k = Math.random() < 0.6 ? 'huevo' : 'aceite', n = k === 'huevo' ? 6 : 3;
+    suma('cohete', 2); suma(k, n); if (!tiene(G.arma)) G.arma = 'cohete';
+    E.float(p.x, p.y - 24, '+2 cohetes · +' + n + ' ' + ARMAS[k].pl, '#ffd60a', true);
   };
 
   X.update = function (dt) {
@@ -149,11 +117,16 @@
     for (j = 0; j < G.vehicles.length; j++) {
       var w = G.vehicles[j];
       if (w.patina > 0) { w.patina -= dt; if (w.ai === 'police') { w.a += w.spin * dt * 0.8; w.x += w.vx * dt * 0.6; w.y += w.vy * dt * 0.6; w.vx *= 0.97; w.vy *= 0.97; w.speed = 0; } }
-      if (w.burb > 0) { w.burb -= dt; w.z = Math.min(36, (w.z || 0) + 60 * dt); w.vz = 0; if (w.ai === 'police') { w.speed = 0; w.a += w.spin * dt; } if (w.burb <= 0) { w.cae = 1; E.pow(w.x, w.y - 40, '¡PLOP!', '#8fd8ff'); } }
-      else if (w.cae) { if (mio(w)) w.cae = 0; else { w.z = (w.z || 0) - 150 * dt; if (w.z <= 0) { w.z = 0; w.cae = 0; w.spin = 0; G.shake = Math.max(G.shake, 0.3); son('bump', 0.4); if (w.ai === 'traffic' || w.ai === 'police') E.say(w.x, w.y, M.pick(['¿Qué ha sido eso?', '¡Yo no bebo más!', '¡Vaya viaje!'])); } } }
+      if (w.vuela) {   // cohetazo: el coche sube dando vueltas y cae a plomo
+        w.z = (w.z || 0) + w.vz * dt; w.vz -= 760 * dt; w.a += (w.giro || 0) * dt;
+        if (w.z <= 0 && w.vz < 0) { w.z = 0; w.vz = 0; w.vuela = 0; w.spin *= 0.25; G.shake = Math.max(G.shake, 0.55); son('bump', 0.7); E.pow(w.x, w.y - 30, '¡CATAPLÁN!', '#ff5a2a'); for (var c = 0; c < 6; c++) E.part(w.x + (Math.random() - 0.5) * 30, w.y + (Math.random() - 0.5) * 30, 9 + Math.random() * 8, '#3a3a40', 0.8, { vy: -20, grow: 1.3, al: 0.6 }); }
+      }
+      if (w.fuego > 0) {   // arde un rato; luego solo humea
+        w.fuego -= dt;
+        if (Math.random() < dt * 16 && M.R.inView(w.x, w.y, 60)) { var fa = Math.random() * 6.28, fd = Math.random() * w.vt.W * 0.45, gr = Math.random() < 0.35; E.part(w.x + Math.cos(fa) * fd, w.y + Math.sin(fa) * fd, gr ? 11 + Math.random() * 5 : 5 + Math.random() * 4, Math.random() < 0.5 ? '#ff9d2e' : Math.random() < 0.5 ? '#ffd23f' : '#ff5a1f', 0.35 + Math.random() * 0.3, { vy: -34 - Math.random() * 30, vx: (Math.random() - 0.5) * 24, grow: 0.5, al: 0.9, z: (w.z || 0) + 10 }); }
+      }
       if (w.mancha) { w.mancha.t -= dt; if (w.mancha.t <= 0) w.mancha = null; }
     }
-    for (i = G.ondas.length - 1; i >= 0; i--) { var o = G.ondas[i]; o.t -= dt; o.r += (o.max - o.r) * Math.min(1, dt * 7); if (o.t <= 0) G.ondas.splice(i, 1); }
     if (p.veh && p.veh.up && !p.veh.upOk) X.aplica(p.veh);
   };
 
@@ -169,24 +142,19 @@
     }
   };
   X.drawShot = function (g, s) {
-    if (s.k === 'tomate') { g.fillStyle = '#d0352c'; g.beginPath(); g.arc(0, 0, 5.2, 0, 7); g.fill(); g.fillStyle = '#3f9b55'; g.fillRect(-6.5, -1.5, 3, 3); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(1.6, -1.8, 1.4, 0, 7); g.fill(); return true; }
-    if (s.k === 'pompa') { var r = 11 + Math.sin(G.time * 14) * 1.2; g.fillStyle = 'rgba(160,220,255,.3)'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-3.4, -4, 2.2, 0, 7); g.fill(); return true; }
+    if (s.k === 'huevo') { g.rotate(G.time * 14); g.fillStyle = '#14162b'; g.beginPath(); g.ellipse(0, 0, 7.2, 5.6, 0, 0, 7); g.fill(); g.fillStyle = '#fdf6e3'; g.beginPath(); g.ellipse(0, 0, 5.8, 4.3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(-1.8, -1.4, 1.3, 0, 7); g.fill(); return true; }
     if (s.k === 'bola') { g.fillStyle = '#2b2f22'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,200,60,.6)'; g.fillRect(-22, -2.2, 16, 4.4); return true; }
     return false;
   };
   X.drawVeh = function (g, v) {   // en coordenadas del coche
     var vt = v.vt, i, m = v.mancha;
-    if (m) {
+    if (m) {   // huevo estrellado en el parabrisas
       g.globalAlpha = Math.min(1, m.t / 3);
-      if (m.c === 'tom') { g.fillStyle = '#d0352c'; g.beginPath(); g.ellipse(vt.L * 0.16, 0, vt.L * 0.2, vt.W * 0.36, 0, 0, 7); g.fill(); g.beginPath(); g.arc(vt.L * 0.02, vt.W * 0.24, 3.2, 0, 7); g.arc(vt.L * 0.3, -vt.W * 0.26, 2.4, 0, 7); g.fill(); g.fillStyle = '#f2c14e'; g.fillRect(vt.L * 0.13, -1, 2, 2); g.fillRect(vt.L * 0.2, 2, 1.6, 1.6); }
-      else for (i = 0; i < 16; i++) { g.fillStyle = CONF[i % CONF.length]; g.fillRect(((i * 37 + v.id * 13) % 100 / 100 - 0.5) * vt.L * 0.86, ((i * 53 + v.id * 7) % 100 / 100 - 0.5) * vt.W * 0.82, 2.4, 2.4); }
+      g.fillStyle = '#fdfaf0'; g.beginPath(); g.ellipse(vt.L * 0.17, 0, vt.L * 0.15, vt.W * 0.4, 0, 0, 7); g.fill();
+      g.beginPath(); g.arc(vt.L * 0.05, vt.W * 0.26, 3.4, 0, 7); g.arc(vt.L * 0.3, -vt.W * 0.24, 2.6, 0, 7); g.arc(vt.L * 0.29, vt.W * 0.2, 2, 0, 7); g.fill();
+      g.fillStyle = '#f4b400'; g.beginPath(); g.arc(vt.L * 0.16, -vt.W * 0.1, 3, 0, 7); g.arc(vt.L * 0.2, vt.W * 0.16, 2.4, 0, 7); g.fill();
       g.globalAlpha = 1;
     }
-    if (v.burb > 0) { var r = vt.L * 0.62 + Math.sin(G.time * 9) * 1.5; g.fillStyle = 'rgba(160,220,255,.26)'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-r * 0.4, -r * 0.45, r * 0.2, r * 0.1, -0.6, 0, 7); g.fill(); }
-  };
-  X.drawFx = function (g, inView) {
-    for (var i = 0; i < G.ondas.length; i++) { var o = G.ondas[i]; if (!inView(o.x, o.y, o.max)) continue; g.globalAlpha = Math.min(1, o.t * 2.4); g.strokeStyle = o.col; g.lineWidth = 7; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); g.strokeStyle = '#14162b'; g.lineWidth = 1.6; g.beginPath(); g.arc(o.x, o.y, o.r + 4.5, 0, 7); g.stroke(); }
-    g.globalAlpha = 1;
   };
 
   /* ---------- Mejoras ---------- */

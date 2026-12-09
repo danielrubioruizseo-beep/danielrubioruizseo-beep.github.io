@@ -16,7 +16,12 @@ En el móvil se juega **siempre en horizontal**, con un pulgar a cada lado. Al p
 pantalla completa y se fija la orientación donde el navegador lo permite (Android; se puede quitar en Pausa →
 «Pantalla completa»). Donde no se puede fijar (iPhone, giro automático bloqueado, visor incrustado) y la pantalla
 sigue en vertical, el juego entero se dibuja girado 90°: hay que coger el móvil de lado, con la parte de arriba a
-la izquierda. En horizontal los menús van a dos columnas, las pistas salen arriba y el mapa se coloca apaisado.
+la izquierda. En horizontal los menús van a dos columnas y el mapa se coloca apaisado; el panel de la misión y las
+pistas van arriba, entre los marcadores y el minimapa, para no tapar el coche ni las zonas de los pulgares, y la
+placa con el nombre de la calle sale abajo.
+
+Antes de la primera partida se muestra un **mini tutorial** de cuatro pantallas (conducir, a pie, armas, misiones y
+policía). Se puede repasar desde la portada o desde Pausa con «Cómo se juega». Con teclado enseña las teclas.
 
 A pie: mantén el dedo en la pantalla y el personaje camina hacia él; toca un vehículo para subirte.
 
@@ -48,8 +53,8 @@ botón «IR POR LIBRE / IR GUIADO»:
 
 Fuera de la calzada (plazas, parques) el control por gestos pasa a libre automáticamente.
 
-Botón rojo: usa el arma de broma seleccionada (o la salva del tanque). «CAMBIAR ARMA» pasa a la
-siguiente con munición. Se empieza con un poco de las seis: tomate, confeti, aceite, pompa, bafle y cohete.
+El botón con el nombre del arma la dispara (o la salva del tanque). «CAMBIAR ARMA» pasa a la siguiente con
+munición. Se empieza con un poco de las tres: huevos, aceite y cohetes.
 
 Teclado: flechas o WASD (con dos pulgares: izquierda y derecha giran, abajo frena y da marcha atrás;
 en los modos guiados, arriba acelera e izquierda y derecha piden giro), `Q` adelantar, `E` acción,
@@ -66,10 +71,12 @@ en los modos guiados, arriba acelera e izquierda y derecha piden giro), `Q` adel
   minijuegos, cajas de petardos, baches, resaltos, socavones y rampas.
 - 16 tipos de vehículo con forma, manejo, motor y claxon distintos, incluidos el autobús (se coge del
   tráfico o se compra) y el tanque de desfile, que dispara salvas de fogueo y apenas sufre daños.
-- Armas de broma, sin daño a personas: cohetes de feria, tomates (manchan y despistan), aceite de
-  oliva (los coches patinan), bafle de verbena (onda que aparta coches y pone a bailar), pompas
-  gigantes (levantan un coche unos segundos) y confeti (suma seguidores y ciega a la policía).
-  Se consiguen en las cajas de petardos y en las tiendas de bromas (🎭).
+- Tres armas, siempre contra coches y sin daño a personas (el conductor se baja por su pie):
+  - **Huevos**: tapan el parabrisas; el coche hace eses hasta chocar. Al segundo huevazo queda siniestro.
+  - **Aceite**: charco detrás de ti; quien te persigue derrapa y hace un trompo.
+  - **Cohetes**: el coche sale por los aires y se queda ardiendo.
+  Se consiguen en las cajas de petardos y en las tiendas de bromas (🎭). Las armas de partidas
+  anteriores (tomates, confeti, pompas, bafles) se canjean por huevos al cargar.
 - Tres casas por ciudad (🏠, 600 €, 2.000 € y 5.000 €) con garaje de 2, 4 y 8 plazas: guardan los
   coches con sus mejoras y sirven para esconderse de la policía.
 - En el taller (🔧): reparar, repintar, mejorar motor, neumáticos y blindaje (tres niveles cada uno)

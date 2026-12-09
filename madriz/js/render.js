@@ -288,7 +288,7 @@
     }
     if ((v.type === 'descapotable') && v.driver) { g.fillStyle = v.rider || '#e23b3b'; g.beginPath(); g.ellipse(-vt.L * 0.02, -vt.W * 0.2, 4.4, 5.6, 0, 0, 7); g.fill(); g.fillStyle = '#2b1d14'; g.beginPath(); g.arc(-vt.L * 0.02, -vt.W * 0.2, 3.8, 0, 7); g.fill(); }
     if (vt.forma === 'moto' && v.driver) { g.fillStyle = v.rider || '#30343c'; g.beginPath(); g.ellipse(-2, 0, 4.2, 6, 0, 0, 7); g.fill(); g.fillStyle = v.helmet || '#e8e8e8'; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(1.6, -2, 1.6, 4); }
-    if (M.X && (v.mancha || v.burb > 0)) M.X.drawVeh(g, v);
+    if (M.X && v.mancha) M.X.drawVeh(g, v);
     if (v.stun > 0 && v.ai === 'traffic') { g.fillStyle = ((G.time * 5) | 0) % 2 ? '#ffb400' : 'rgba(0,0,0,0)'; g.fillRect(vt.L / 2 - 3, -vt.W / 2, 3, 3); g.fillRect(vt.L / 2 - 3, vt.W / 2 - 3, 3, 3); g.fillRect(-vt.L / 2, -vt.W / 2, 3, 3); g.fillRect(-vt.L / 2, vt.W / 2 - 3, 3, 3); }
     g.restore();
   }
@@ -504,7 +504,6 @@
       g.beginPath(); g.arc(pt.x, pt.y - (pt.z || 0) * 0.5, pt.r * (pt.grow ? 1 + (1 - pt.life / pt.max) * pt.grow : 1), 0, 7); g.fill();
     }
     g.globalAlpha = 1;
-    if (M.X) M.X.drawFx(g, inView);
     // objetivo de subirse
     if (G.hint && G.hint.veh) {
       var hv = G.hint.veh; g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.lineDashOffset = -G.time * 30;
@@ -536,7 +535,7 @@
     // flechas hacia objetivos fuera de pantalla
     for (i = 0; i < G.markers.length; i++) {
       mk = G.markers[i]; if (!mk.arrow) continue;
-      var sp2 = R.toScreen(mk.x, mk.y), m = 46, top = G.safeTop || 96, bot = G.safeBot || 110;
+      var sp2 = R.toScreen(mk.x, mk.y), m = G.safeX || 46, top = G.safeTop || 96, bot = G.safeBot || 110;
       if (sp2.x > m && sp2.x < W - m && sp2.y > top && sp2.y < H - bot) continue;
       var dx = sp2.x - W / 2, dy = sp2.y - H / 2, an = Math.atan2(dy, dx), k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (dy < 0 ? (H / 2 - top) : (H / 2 - bot)) / Math.abs(dy || 1e-6));
       var ex = W / 2 + dx * k, ey = H / 2 + dy * k;

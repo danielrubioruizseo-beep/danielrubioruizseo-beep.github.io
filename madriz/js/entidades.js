@@ -130,6 +130,7 @@
   }
 
   function updTraffic(v, dt) {
+    if (v.ciego) return ciego(v, dt);
     if (v.stun > 0) {
       v.stun -= dt; v.x += v.vx * dt; v.y += v.vy * dt; v.a += v.spin * dt;
       var k = Math.exp(-2.6 * dt); v.vx *= k; v.vy *= k; v.spin *= Math.exp(-3.5 * dt); v.speed = 0;
@@ -170,6 +171,34 @@
     v.x += v.vx * dt; v.y += v.vy * dt;
   }
   function R_inView(v) { return M.R.inView(v.x, v.y, 60); }
+  /* Huevazo en el parabrisas: el conductor no ve, hace eses cada vez más abiertas y acaba chocando */
+  var CIEGO = 5.5;
+  E.cegar = function (v) {
+    v.ciego = { t: CIEGO, f: Math.random() * 6.28, b: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.3), v0: M.clamp(Math.abs(v.speed) + 50, 160, 270) };
+    v.stun = 0; v.backT = 0; v.aside = 0; v.block = 0;
+  };
+  function ciego(v, dt) {
+    var c = v.ciego; c.t -= dt;
+    v.speed += M.clamp(c.v0 - v.speed, -260 * dt, 220 * dt);
+    v.a += (Math.sin(G.time * 6.5 + c.f) * 1.7 + c.b * Math.min(1.6, (CIEGO - c.t) * 0.9)) * dt;
+    v.vx = Math.cos(v.a) * v.speed; v.vy = Math.sin(v.a) * v.speed; v.x += v.vx * dt; v.y += v.vy * dt;
+    var hit = collideWorld(v);
+    if (hit > 30) E.choque(v, hit);
+    else if (c.t <= 0) {   // no ha encontrado contra qué chocar: trompo y a limpiar el cristal
+      v.ciego = null; v.spin = (c.b > 0 ? 1 : -1) * 5; v.stun = v.ai === 'police' ? 2.4 : 1.8; v.speed = 0;
+      say(v.x, v.y, M.pick(['¡Por los pelos!', '¿Dónde está el limpia?', '¡Vaya trompo!']));
+    }
+  }
+  E.choque = function (v, hit) {
+    if (!v.ciego || v.ciego.t > CIEGO - 0.8) return;   // los primeros instantes solo hace eses: que se vea antes del golpe
+    var cop = v.ai === 'police', i; v.ciego = null; v.speed = 0; v.spin = (Math.random() - 0.5) * 5; v.stun = cop ? 3.2 : 2.6;
+    sparks(v.x, v.y, 9); pow(v.x, v.y - 26, '¡CRAS!', '#ffd23f');
+    for (i = 0; i < 4; i++) part(v.x + Math.cos(v.a) * v.vt.L * 0.4 + (Math.random() - 0.5) * 14, v.y + Math.sin(v.a) * v.vt.L * 0.4 + (Math.random() - 0.5) * 14, 8 + Math.random() * 6, '#c9ccd1', 0.9, { vy: -24, grow: 1.4, al: 0.6 });
+    if (R_inView(v)) { G.shake = Math.max(G.shake, 0.4); if (M.audio) M.audio.bump(0.7); }
+    E.liada(cop ? 10 : 6, 0, v.x, v.y, cop ? 'patrulla estampada' : 'estampado');
+    E.damage(v, 55, 'huevo');   // al segundo huevazo, siniestro: el conductor se baja por su pie
+    if (!v.wreck) say(v.x, v.y, M.pick(cop ? ['¡Central, he tenido un percance!', '¡Me cago en la tortilla!', '¡El parte lo rellenas tú!'] : ['¡Mi coche!', '¡Yo no he sido!', '¡Llama a la grúa!']));
+  };
 
   function clearLine(ax, ay, bx, by) { // ¿hay línea recta sin edificios entre dos puntos?
     var d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 22);
@@ -183,6 +212,7 @@
   }
   function updPolice(v, dt) {
     var p = G.player, tx = p.x, ty = p.y, pv = p.veh;
+    if (v.ciego) return ciego(v, dt);
     if (v.stun > 0) { v.stun -= dt; }
     v.replan -= dt;
     var dist = Math.hypot(tx - v.x, ty - v.y);
@@ -524,7 +554,7 @@
       if (M.mis && M.mis.onWreck) M.mis.onWreck(v);
     } else if (had) {
       var sx = -Math.sin(v.a), sy = Math.cos(v.a), pd = mkPed(v.x - sx * (v.vt.W / 2 + 14), v.y - sy * (v.vt.W / 2 + 14)); pd.pause = 2.5;
-      if (wasCop) { say(pd.x, pd.y, M.pick(['¡Central, me he quedado sin coche!', '¡Esto lo pagas tú!', '¡Mi gorra!']), 2.4); if (why === 'cohete') { G.likes += 60; float(v.x, v.y - 20, '+60 patrulla fuera', '#ffd60a', true); G.heat += 30; G.stats.patrullas = (G.stats.patrullas || 0) + 1; } }
+      if (wasCop) { say(pd.x, pd.y, M.pick(['¡Central, me he quedado sin coche!', '¡Esto lo pagas tú!', '¡Mi gorra!']), 2.4); if (why === 'cohete' || why === 'huevo') { G.likes += 60; float(v.x, v.y - 20, '+60 patrulla fuera', '#ffd60a', true); G.heat += 30; G.stats.patrullas = (G.stats.patrullas || 0) + 1; } }
       else say(pd.x, pd.y, M.pick(FR.bump), 2.2);
     }
     v.ai = 'parked'; v.driver = false; v.speed = 0; v.wps = null; v.sec = -1; v.wreckT = 40;
@@ -543,7 +573,7 @@
       if (v.ai === 'traffic' || v.ai === 'police') { v.vx = Math.cos(v.a) * v.speed; v.vy = Math.sin(v.a) * v.speed; }
       v.vx += dx / dd * k; v.vy += dy / dd * k; v.spin += (Math.random() - 0.5) * 6 * f;
       if (v === p.veh) { if (!mine) E.damage(v, 22 * f + 4, 'cohete'); else E.damage(v, 10 * f, 'cohete'); }
-      else if (mine && (v.ai === 'police' || v.ai === 'traffic')) { if (f > 0.25) E.damage(v, 200, 'cohete'); else v.stun = 1.5; if (v.ai === 'traffic' && !v.wreck) v.stun = 1.5; }
+      else if (mine && (v.ai === 'police' || v.ai === 'traffic')) { if (f > 0.25) { v.ciego = null; E.damage(v, 200, 'cohete'); if (v.wreck) { v.vuela = 1; v.z = 0.1; v.vz = 300 + Math.random() * 90; v.giro = (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 4); v.fuego = 12; } } else v.stun = 1.5; if (v.ai === 'traffic' && !v.wreck) v.stun = 1.5; }
       else if (v.ai === 'traffic') v.stun = 1.2;
     }
     for (i = 0; i < G.props.length; i++) { var o = G.props[i], px = o.x - x, py = o.y - y, pd2 = Math.hypot(px, py); if (pd2 < rad * 1.3) { pd2 = pd2 || 1; o.vx = px / pd2 * 380 / (1 + o.m); o.vy = py / pd2 * 380 / (1 + o.m); o.va = (Math.random() - 0.5) * 20; } }
@@ -1056,16 +1086,17 @@
     }
     // choques entre vehículos (al menos uno "vivo": el del jugador, un patrulla o uno empujado)
     for (i = 0; i < G.vehicles.length; i++) {
-      var a = G.vehicles[i], act = a === p.veh || a.ai === 'police' || ((a.ai === 'parked' || a.stun > 0) && (a.vx !== 0 || a.vy !== 0));
+      var a = G.vehicles[i], act = a === p.veh || a.ai === 'police' || !!a.ciego || ((a.ai === 'parked' || a.stun > 0) && (a.vx !== 0 || a.vy !== 0));
       if (!act) continue;
       for (j = 0; j < G.vehicles.length; j++) {
         var b = G.vehicles[j]; if (b === a) continue;
-        var bAct = b === p.veh || b.ai === 'police' || ((b.ai === 'parked' || b.stun > 0) && (b.vx !== 0 || b.vy !== 0));
+        var bAct = b === p.veh || b.ai === 'police' || !!b.ciego || ((b.ai === 'parked' || b.stun > 0) && (b.vx !== 0 || b.vy !== 0));
         if (bAct && j < i) continue;
-        if (a.ai === 'police' && b.ai === 'traffic') continue; if (b.ai === 'police' && a.ai !== null && a.ai !== 'police' && a !== p.veh) continue;
+        if (!a.ciego && !b.ciego) { if (a.ai === 'police' && b.ai === 'traffic') continue; if (b.ai === 'police' && a.ai !== null && a.ai !== 'police' && a !== p.veh) continue; }
         if ((a.z || 0) > 16 || (b.z || 0) > 16) continue;
         var hit = collidePair(a, b);
         if (hit > 0) {
+          if (hit > 30) { if (a.ciego) E.choque(a, hit); if (b.ciego) E.choque(b, hit); }
           if (b.ai === 'traffic' && b.stun <= 0 && hit > 25) {
             b.stun = 1 + Math.min(1, hit / 300);
             if (a === p.veh) { say(b.x, b.y, M.pick(FR.bump)); E.liada(4, 6 + hit / 40, b.x, b.y, 'golpe'); if (M.audio) M.audio.honk(0.5, b); }

@@ -235,12 +235,13 @@
   }
 
   /* ---------- objetos dinámicos ---------- */
-  var GLASS = hex('#27313d'), TYRE = hex('#17171b'), LAMPF = hex('#fff3b8'), LAMPR = hex('#d3382b'), SKINC = hex('#e0ac69');
+  var GLASS = hex('#27313d'), HUEVO = hex('#f3ead0'), TYRE = hex('#17171b'), LAMPF = hex('#fff3b8'), LAMPR = hex('#d3382b'), SKINC = hex('#e0ac69');
   var FORMAS = { tanque: 1, compacto: 1, berlina: 1, deportivo: 1, descapotable: 1, todoterreno: 1, furgo: 1, camion: 1, bus: 1, moto: 1, pickup: 1, limusina: 1 };
   function addVeh(v, G) {
     var vt = v.vt || {}, L = vt.L || 40, Wd = vt.W || 20, Hh = vt.alto || 16, f = vt.forma, hw = Wd / 2, y = (v.z || 0), ca = Math.cos(v.a), sa = Math.sin(v.a), x = v.x, z = v.y;
     if (!FORMAS[f]) f = FORMAS[v.type] ? v.type : 'berlina';
     var dark = (v.wreck || (v.hp !== undefined && v.hp < 35)) ? 0.42 : 1;
+    var gls = v.mancha && !v.wreck ? HUEVO : GLASS;   // huevazo: el cristal se ve blanco
     var c = hex(v.col || (v.type === 'taxi' ? '#f4f3ee' : v.type === 'poli' ? '#f2f4f7' : v.type === 'bus' ? '#1e73c8' : '#8a8f98'));
     var o = dynC, k = dark, wr = (f === 'todoterreno' || f === 'bus' || f === 'camion' || f === 'pickup') ? 5.6 : 4.3, hb, i;
     if (nC > 53000 - 420) return;
@@ -264,16 +265,16 @@
     var wx = [L * 0.31, -L * 0.31]; if (f === 'bus') wx = [L * 0.36, -L * 0.22, -L * 0.37]; if (f === 'camion' || f === 'limusina') wx = [L * 0.36, -L * 0.3];
     for (i = 0; i < wx.length; i++) { nC = box(o, nC, x - sa * (hw - 1.2), z + ca * (hw - 1.2), ca, sa, wx[i] - wr, wx[i] + wr, 1.9, y, y + wr * 2, TYRE, 1); nC = box(o, nC, x + sa * (hw - 1.2), z - ca * (hw - 1.2), ca, sa, wx[i] - wr, wx[i] + wr, 1.9, y, y + wr * 2, TYRE, 1); }
     var g0 = y + 3.2;
-    function cabin(a0, a1, t0, t1, wb, wt, yb, yt) { nC = slab(o, nC, x, z, ca, sa, L * a0, L * a1, hw - wb, yb, L * t0, L * t1, hw - wt, yt - 1.4, GLASS, k); nC = box(o, nC, x, z, ca, sa, L * t0, L * t1, hw - wt, yt - 1.4, yt, c, k * 1.04); }
+    function cabin(a0, a1, t0, t1, wb, wt, yb, yt) { nC = slab(o, nC, x, z, ca, sa, L * a0, L * a1, hw - wb, yb, L * t0, L * t1, hw - wt, yt - 1.4, gls, k); nC = box(o, nC, x, z, ca, sa, L * t0, L * t1, hw - wt, yt - 1.4, yt, c, k * 1.04); }
     if (f === 'bus') {
-      nC = box(o, nC, x, z, ca, sa, -L / 2, L / 2, hw, g0, y + Hh * 0.42, c, k); nC = box(o, nC, x, z, ca, sa, -L / 2 + 0.6, L / 2 - 0.3, hw - 0.5, y + Hh * 0.42, y + Hh * 0.8, GLASS, k);
+      nC = box(o, nC, x, z, ca, sa, -L / 2, L / 2, hw, g0, y + Hh * 0.42, c, k); nC = box(o, nC, x, z, ca, sa, -L / 2 + 0.6, L / 2 - 0.3, hw - 0.5, y + Hh * 0.42, y + Hh * 0.8, gls, k);
       nC = box(o, nC, x, z, ca, sa, -L / 2, L / 2, hw, y + Hh * 0.8, y + Hh, hex('#e9eef2'), k); hb = y + Hh * 0.42;
     } else if (f === 'camion') {
       nC = box(o, nC, x, z, ca, sa, -L / 2, L * 0.17, hw, y + 5, y + Hh, hex('#d9dcdf'), k);
       nC = box(o, nC, x, z, ca, sa, L * 0.2, L / 2, hw - 0.6, g0, y + Hh * 0.46, c, k); cabin(0.2, 0.5, 0.2, 0.46, 1, 1.6, y + Hh * 0.46, y + Hh * 0.82); hb = y + Hh * 0.46;
     } else if (f === 'furgo') {
       nC = box(o, nC, x, z, ca, sa, -L / 2, L * 0.24, hw, g0, y + Hh, c, k); nC = box(o, nC, x, z, ca, sa, L * 0.24, L / 2, hw, g0, y + Hh * 0.52, c, k);
-      nC = slab(o, nC, x, z, ca, sa, L * 0.24, L * 0.43, hw - 1, y + Hh * 0.52, L * 0.24, L * 0.27, hw - 1.4, y + Hh * 0.96, GLASS, k); hb = y + Hh * 0.52;
+      nC = slab(o, nC, x, z, ca, sa, L * 0.24, L * 0.43, hw - 1, y + Hh * 0.52, L * 0.24, L * 0.27, hw - 1.4, y + Hh * 0.96, gls, k); hb = y + Hh * 0.52;
     } else if (f === 'todoterreno') {
       nC = box(o, nC, x, z, ca, sa, -L / 2, L / 2, hw, y + 5, y + Hh * 0.58, c, k); cabin(-0.47, 0.2, -0.45, 0.11, 0.9, 1.7, y + Hh * 0.58, y + Hh);
       nC = box(o, nC, x, z, ca, sa, -L / 2 - 2.6, -L / 2, 4.2, y + 7, y + 16, TYRE, 1); hb = y + Hh * 0.58;
@@ -283,7 +284,7 @@
     } else if (f === 'descapotable') {
       hb = y + Hh * 0.66; nC = box(o, nC, x, z, ca, sa, -L / 2, L / 2, hw, g0, hb, c, k);
       nC = box(o, nC, x, z, ca, sa, -L * 0.24, L * 0.12, hw - 2.2, hb, hb + 0.3, hex('#3a2a22'), k);
-      nC = slab(o, nC, x, z, ca, sa, L * 0.12, L * 0.2, hw - 1.4, hb, L * 0.07, L * 0.09, hw - 1.9, y + Hh * 1.05, GLASS, k);
+      nC = slab(o, nC, x, z, ca, sa, L * 0.12, L * 0.2, hw - 1.4, hb, L * 0.07, L * 0.09, hw - 1.9, y + Hh * 1.05, gls, k);
       nC = box(o, nC, x, z, ca, sa, -L * 0.22, -L * 0.17, hw - 2.4, hb, hb + 4, hex('#5a3d2c'), k);
       if (v.driver || v === G.player.veh) { var hx = x + sa * hw * 0.42, hz = z - ca * hw * 0.42; nC = box(o, nC, hx, hz, ca, sa, -L * 0.1, -L * 0.02, 2.3, hb, hb + 4, hex(v.rider || '#e23b3b'), k); nC = box(o, nC, hx, hz, ca, sa, -L * 0.09, -L * 0.02, 1.9, hb + 4, hb + 8.2, SKINC, k); nC = box(o, nC, hx, hz, ca, sa, -L * 0.095, -L * 0.03, 2, hb + 8.2, hb + 9.3, hex('#2b1d14'), k); }
     } else if (f === 'deportivo') {
@@ -365,7 +366,7 @@
     g.setTransform(odpr, 0, 0, odpr, 0, 0); g.clearRect(0, 0, W, H);
     g.textAlign = 'center';
     for (i = 0; i < G.markers.length; i++) {
-      var mk = G.markers[i], q = project(mk.x, 46, mk.y), dm = Math.round(Math.hypot(mk.x - p.x, mk.y - p.y) / 40) * 10, top = G.safeTop || 96, bot = G.safeBot || 120, m = 46;
+      var mk = G.markers[i], q = project(mk.x, 46, mk.y), dm = Math.round(Math.hypot(mk.x - p.x, mk.y - p.y) / 40) * 10, top = G.safeTop || 96, bot = G.safeBot || 120, m = G.safeX || 46;
       var ons = q.ok && q.x > m && q.x < W - m && q.y > top && q.y < H - bot;
       if (ons) {
         if (!mk.arrow && Math.hypot(mk.x - cam.tx, mk.y - cam.tz) > 460) continue;
@@ -483,7 +484,7 @@
     for (i = 0; i < G.pigeons.length; i++) { var pg = G.pigeons[i]; if (!near(pg.x, pg.y, 380) || nC > 52000) continue; var py = pg.fly > 0 ? pg.fly * 46 : 0; nC = box(dynC, nC, pg.x, pg.y, Math.cos(pg.a), Math.sin(pg.a), -2.6, 2.6, pg.fly > 0 ? 4.5 + Math.sin(time * 30 + i) * 2 : 1.6, py, py + 2.6, pgc, 1); }
     var sl = G.slicks || []; for (i = 0; i < sl.length; i++) if (near(sl[i].x, sl[i].y, R2) && nC < 52000) nC = box(dynC, nC, sl[i].x, sl[i].y, Math.cos(sl[i].rot), Math.sin(sl[i].rot), -sl[i].r, sl[i].r, sl[i].r * 0.72, 0.3, 0.9, hex('#c9b03a'), 1.1);
     var sh = G.shots || [];
-    for (i = 0; i < sh.length; i++) { var s = sh[i], roc = s.k === 'cohete', sca = Math.cos(s.a || 0), ssa = Math.sin(s.a || 0); if (!near(s.x, s.y, R2) || nC > 52000) continue; if (s.k === 'tomate' || s.k === 'pompa' || s.k === 'bola') { var sr = s.k === 'pompa' ? 7 : 3.2; nC = box(dynC, nC, s.x, s.y, sca, ssa, -sr, sr, sr, 11 - sr * 0.5, 11 + sr * 1.5, hex(s.k === 'tomate' ? '#d0352c' : s.k === 'pompa' ? '#bfe9ff' : '#2b2f22'), 1.2); continue; } nC = box(dynC, nC, s.x, s.y, sca, ssa, roc ? -7 : -4, roc ? 7 : 4, roc ? 2 : 0.8, roc ? 10 : 9, roc ? 14 : 10.6, hex(roc ? '#f2f4f7' : '#ffe14d'), 1.3); if (roc) { nC = box(dynC, nC, s.x, s.y, sca, ssa, 7, 10, 1.4, 10.6, 13.4, hex('#d0352c'), 1.2); if (nA < 11900) nA = glow(s.x - sca * 12, 12, s.y - ssa * 12, 7, hex('#ffb347'), 0.8); } }
+    for (i = 0; i < sh.length; i++) { var s = sh[i], roc = s.k === 'cohete', sca = Math.cos(s.a || 0), ssa = Math.sin(s.a || 0); if (!near(s.x, s.y, R2) || nC > 52000) continue; if (s.k === 'huevo' || s.k === 'bola') { var sr = 3.4; nC = box(dynC, nC, s.x, s.y, sca, ssa, -sr, sr, sr * 0.8, 11 - sr * 0.5, 11 + sr * 1.3, hex(s.k === 'huevo' ? '#fdf6e3' : '#2b2f22'), 1.25); continue; } nC = box(dynC, nC, s.x, s.y, sca, ssa, roc ? -7 : -4, roc ? 7 : 4, roc ? 2 : 0.8, roc ? 10 : 9, roc ? 14 : 10.6, hex(roc ? '#f2f4f7' : '#ffe14d'), 1.3); if (roc) { nC = box(dynC, nC, s.x, s.y, sca, ssa, 7, 10, 1.4, 10.6, 13.4, hex('#d0352c'), 1.2); if (nA < 11900) nA = glow(s.x - sca * 12, 12, s.y - ssa * 12, 7, hex('#ffb347'), 0.8); } }
     var hl = G.helis || []; for (i = 0; i < hl.length; i++) if (near(hl[i].x, hl[i].y, DRAW * 1.2)) addHeli(hl[i]);
     // translúcidos pegados al suelo: ruta GPS y aros de marcador
     if (G.gps && G.gps.length > 1) {

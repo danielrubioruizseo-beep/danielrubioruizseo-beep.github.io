@@ -6,7 +6,7 @@
   function set(k, node, v) { if (last[k] !== v) { last[k] = v; node.textContent = v; } }
   function fmt(n) { return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.', ',') + ' mil' : String(Math.round(n)); }
   H.init = function () {
-    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireL', 'fireS', 'bArma', 'bCam', 'bGuia', 'pulL', 'pulR', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'snap', 'bust', 'carga', 'cargaT'].forEach(function (k) { el[k] = $(k); });
+    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireL', 'fireS', 'bArma', 'bCam', 'bGuia', 'pulL', 'pulR', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'tuto', 'snap', 'bust', 'carga', 'cargaT'].forEach(function (k) { el[k] = $(k); });
     miniG = el.miniCv.getContext('2d');
   };
   var MS = 2;   // casillas por píxel de la imagen del mapa

@@ -35,7 +35,8 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #hud { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: stretch; padding: calc(10px + var(--sat)) var(--gr) calc(14px + var(--sab)) var(--gl); transition: opacity .3s; }
 #hud.off { opacity: 0; visibility: hidden; }
 #hud button, #hud .tap { pointer-events: auto; }
-.top { display: flex; align-items: flex-start; gap: 8px; }
+.top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.medio { order: 9; flex: 0 0 100%; min-width: 0; }
 .pausa { width: 42px; height: 42px; border-radius: 12px; background: var(--velo); display: grid; place-items: center; flex: none; }
 .pausa i { display: block; width: 14px; height: 16px; border-left: 5px solid var(--cal); border-right: 5px solid var(--cal); }
 .chips { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
@@ -54,7 +55,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #mini canvas { width: 100%; height: 100%; display: block; }
 #mini span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; font-weight: 800; letter-spacing: .1em; background: var(--velo); padding: 1px 0 2px; text-align: center; }
 
-#mision { margin-top: 8px; max-width: 420px; background: var(--velo); border-radius: 14px; padding: 8px 12px; border-left: 5px solid var(--albero); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+#mision { max-width: 420px; background: var(--velo); border-radius: 14px; padding: 8px 12px; border-left: 5px solid var(--albero); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
 #misNom { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--albero); }
 #misTxt { grid-column: 1; font-weight: 700; line-height: 1.2; }
 #misTime { grid-column: 2; grid-row: 1 / span 2; font: 22px/1 var(--rotulo); font-variant-numeric: tabular-nums; }
@@ -176,21 +177,34 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 .ciudades button[aria-pressed="true"] { background: var(--albero); transform: translateY(2px); box-shadow: 0 1px 0 var(--noche); }
 #carga .hoja { text-align: center; }
 #carga p { margin: 6px 0 0; font-weight: 600; }
-.trucos { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; width: min(100%, 400px); }
-.trucos li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; background: rgba(255, 250, 240, .1); border: 1px solid var(--linea); border-radius: 14px; padding: 8px 12px; font-weight: 500; line-height: 1.25; }
-.trucos b { font-weight: 800; color: var(--albero); }
-.gesto { width: 44px; height: 44px; border-radius: 50%; border: 2px dashed var(--linea); position: relative; }
-.gesto::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--albero); left: 12px; top: 12px; }
-.gesto.g1::after { animation: arr 1.6s ease-in-out infinite; }
-.gesto.g2::after { animation: toque 1.6s ease-in-out infinite; }
-.gesto.g3::after { animation: suelta 1.6s ease-in-out infinite; }
-@keyframes arr { 0%, 100% { transform: translate(-8px, 6px); } 50% { transform: translate(9px, -7px); } }
-@keyframes toque { 0%, 60%, 100% { transform: scale(1); opacity: 1; } 30% { transform: scale(.55); opacity: .7; } }
-@keyframes suelta { 0%, 40% { transform: scale(1); opacity: 1; } 60%, 100% { transform: scale(1.6); opacity: 0; } }
-#portada .btn { flex: none; width: min(100%, 400px); min-height: 60px; font-size: 21px; }
+.inicio { display: flex; gap: 8px; width: min(100%, 400px); flex: none; }
+#portada .btn { flex: 1; min-height: 60px; font-size: 21px; }
+#portada #bAyuda { flex: 0 0 34%; font-size: 14px; padding: 0 6px; }
+/* Mini tutorial */
+#tuto .hoja { width: min(100%, 540px); text-align: center; }
+#tuPaso { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--clavel); }
+#tuTit { margin: 2px 0 0; }
+#tuDib { display: flex; align-items: stretch; justify-content: center; gap: 8px; margin: 10px 0; min-height: 96px; }
+#tuTxt { margin: 0; font-weight: 500; line-height: 1.3; text-wrap: balance; }
+.tPuntos { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.tPuntos i { width: 8px; height: 8px; border-radius: 50%; background: #cfc8b8; }
+.tPuntos i.on { background: var(--clavel); }
+.tMovil { width: min(100%, 300px); border: 4px solid var(--noche); border-radius: 18px; display: flex; overflow: hidden; background: #dbe9ef; }
+.tMitad { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; font: 10px/1.15 var(--rotulo); animation: tPulso 2.4s steps(1) infinite; }
+.tMitad + .tMitad { border-left: 3px dashed var(--noche); animation-delay: -1.2s; }
+.tMitad b { font-size: 30px; line-height: 1; }
+.tFicha { flex: 1 1 0; min-width: 0; background: #efe8d8; border: 3px solid var(--noche); border-radius: 14px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.tFicha i { font-style: normal; font-size: 28px; line-height: 1.1; }
+.tFicha b { font: 12px/1.1 var(--rotulo); }
+.tAro { width: 30px; height: 30px; border-radius: 50%; border: 6px solid var(--hoja); box-shadow: 0 0 0 2px var(--noche), inset 0 0 0 2px var(--noche); }
+.tRuta { width: 46px; height: 30px; border-left: 8px solid #d6287a; border-top: 8px solid #d6287a; border-radius: 10px 0 0 0; }
+.tSirenas { display: flex; gap: 4px; height: 30px; align-items: center; }
+.tSirenas u { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--noche); background: var(--clavel); }
+.tSirenas u + u + u { background: #fff; }
+.tTecla { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 3px solid var(--noche); border-radius: 8px; background: #fff; font: 13px/1 var(--rotulo); box-shadow: 0 3px 0 var(--noche); }
+@keyframes tPulso { 0% { background: var(--albero); } 50% { background: transparent; } }
 .pie { font-size: 11.5px; opacity: .7; margin: 12px 0 0; text-align: center; }
 @media (min-height: 760px) { .logo { margin-top: 12vh; } }
-@media (max-height: 740px) { .trucos { display: none; } }
 @media (max-height: 560px) { .logo { margin-top: 2vh; } .logo b { font-size: 48px; } }
 /* En el móvil el juego es siempre apaisado (un pulgar a cada lado). Si la pantalla está en vertical, #game se voltea 90°:
    las clases las pone main.js (orienta) porque las consultas de medios no ven ese cambio. */
@@ -206,8 +220,16 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #game.apaisado #shIcon { width: 40px; height: 40px; font-size: 22px; }
 #game.apaisado #shPremio { margin: 4px 0; }
 #game.apaisado .capa { padding-top: calc(8px + var(--sat)); padding-bottom: calc(8px + var(--sab)); align-items: center; }
-#game.apaisado #hint { position: fixed; top: calc(8px + var(--sat)); left: calc(50% + 68px); transform: translateX(-50%); width: max-content; max-width: min(400px, calc(100% - 400px)); padding: 6px 12px; font-size: 13px; line-height: 1.2; }
-#game.apaisado #placa { margin-top: 6px; scale: .8; transform-origin: top center; }
+#game.apaisado .top { flex-wrap: nowrap; }
+#game.apaisado .chips { flex: none; }
+#game.apaisado .medio { order: 0; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+#game.apaisado #mision { width: 100%; max-width: 400px; padding: 5px 10px; border-radius: 12px; }
+#game.apaisado #misTxt { font-size: 13px; line-height: 1.15; }
+#game.apaisado #misTime { font-size: 18px; }
+#game.apaisado #hint { flex: none; align-self: center; max-width: min(100%, 400px); padding: 6px 12px; font-size: 13px; line-height: 1.2; }
+#game.apaisado #hint:not(.on) { display: none; }
+#game.apaisado #placa { position: absolute; left: 42%; bottom: calc(8px + var(--sab)); margin: 0; translate: -50% 0; scale: .8; transform-origin: bottom center; max-width: 300px; }
+#game.apaisado.zurdo #placa { left: 58%; }
 #game.apaisado .pulgar { bottom: calc(128px + var(--sab)); height: 92px; }
 #game.apaisado #mapa:not([hidden]) { display: grid; grid-template-columns: auto minmax(150px, 210px); grid-template-rows: auto auto; align-content: center; justify-content: center; gap: 10px 16px; }
 #game.apaisado #mapCv { grid-row: 1 / span 2; align-self: center; }
@@ -215,11 +237,12 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
 #game.apaisado #mapa .botones { flex-direction: column; align-self: start; width: auto; }
 #game.apaisado #mapa .botones .btn { flex: none; min-height: 44px; }
 #game.apaisado .logo { margin-top: 6px; }
+#game.apaisado #tuto .hoja .btn { min-height: 42px; }
+#game.apaisado #tuDib { margin: 6px 0; min-height: 88px; }
 #game.apaisado .logo b { font-size: 44px; }
 #game.apaisado .logo span { font-size: 22px; margin-top: 8px; }
-#game.apaisado .trucos { display: none; }
 #game.apaisado .big { width: min(86%, 380px); }
-@media (prefers-reduced-motion: reduce) { .gesto::after, #flash.on, .hoja { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { #flash.on, .hoja { animation-duration: .01s !important; } .tMitad { animation: none; } }
 </style>
 <!--/CSS-->
 </head>
@@ -241,22 +264,24 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
           <div class="vida" id="vida" hidden><span>Coche</span><div><i id="vidaB"></i></div></div>
         </div>
       </div>
+      <div class="medio" id="medio">
+        <div id="mision" hidden>
+          <div id="misNom"></div><div id="misTime"></div><div id="misTxt"></div>
+          <div id="misFrag" hidden><span id="misFragN"></span><div><i id="misFragB"></i></div></div>
+        </div>
+      </div>
       <div class="derecha">
         <button id="mini" aria-label="Abrir el mapa"><canvas id="miniCv" width="192" height="192"></canvas><span>MAPA</span></button>
         <button id="bCam" class="camara" hidden>VISTA 3D</button>
         <button id="bGuia" class="camara" hidden>IR POR LIBRE</button>
       </div>
     </div>
-    <div id="mision" hidden>
-      <div id="misNom"></div><div id="misTime"></div><div id="misTxt"></div>
-      <div id="misFrag" hidden><span id="misFragN"></span><div><i id="misFragB"></i></div></div>
-    </div>
     <div id="placa"><b id="placaB"></b><span id="placaS"></span></div>
     <div id="flash" aria-live="polite"></div>
     <div id="bust" hidden>¡Arranca, que te pillan!</div>
     <div id="pulL" class="pulgar" hidden aria-hidden="true">◀</div>
     <div id="pulR" class="pulgar der" hidden aria-hidden="true">▶</div>
-    <div class="abajo">
+    <div class="abajo" id="abajo">
       <div id="hint"></div>
       <button class="act arma" id="bArma" hidden><span>CAMBIAR</span><span>ARMA</span></button>
       <button class="act fuego" id="bFire" hidden><span id="fireL">COHETE</span><span id="fireS"></span></button>
@@ -281,6 +306,7 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
       <div class="botones col">
         <button class="btn" id="pResume">Seguir liándola</button>
         <button class="btn sec" id="pMap">Ver el mapa</button>
+        <button class="btn sec" id="pAyuda">Cómo se juega</button>
         <button class="btn sec" id="oSound" aria-pressed="true">Sonido: sí</button>
         <button class="btn sec" id="oHand" aria-pressed="false">Botón de acción: derecha</button>
         <button class="btn sec" id="oCam" aria-pressed="false">Cámara al volante: aérea</button>
@@ -307,13 +333,19 @@ button:focus-visible { outline: 3px solid var(--albero); outline-offset: 2px; }
     <div class="logo"><b>MADRIZ</b><span>GAMBERRO</span></div>
     <p class="lema" id="lema">Lía la que quieras de Sol a la M-40. Con mucha guasa y sin una gota de sangre.</p>
     <div class="ciudades" id="ciudades" role="group" aria-label="Elige ciudad"></div>
-    <ul class="trucos">
-      <li><i class="gesto g2"></i><span><b>Toca</b> un coche o una moto para subirte.</span></li>
-      <li><i class="gesto g3"></i><span><b>Deja el dedo puesto</b> para acelerar: el coche sigue la calle solo. Suelta y frena.</span></li>
-      <li><i class="gesto g1"></i><span><b>Desliza</b> a un lado y girará en el próximo cruce. Sin apuntar.</span></li>
-    </ul>
-    <button class="btn" id="bStart">¡A la calle!</button>
+    <div class="inicio"><button class="btn sec" id="bAyuda">Cómo se juega</button><button class="btn" id="bStart">¡A la calle!</button></div>
     <p class="pie">Prototipo. Parodia sin marcas reales. Callejeros © colaboradores de OpenStreetMap.</p>
+  </div>
+
+  <div class="capa centro" id="tuto" hidden>
+    <div class="hoja" role="dialog" aria-labelledby="tuTit">
+      <div id="tuPaso"></div>
+      <h2 id="tuTit"></h2>
+      <div id="tuDib"></div>
+      <p id="tuTxt"></p>
+      <div class="tPuntos" id="tuPuntos"></div>
+      <div class="botones"><button class="btn sec" id="tuSaltar">Saltar</button><button class="btn" id="tuSig">Siguiente</button></div>
+    </div>
   </div>
 
   <div class="capa centro" id="carga" hidden>

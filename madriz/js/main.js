@@ -19,13 +19,16 @@
     var g = $('game'), w = window.innerWidth, h = window.innerHeight, gir = tactil() && h > w * 1.05, gw = gir ? h : w, gh = gir ? w : h;
     M.girado = gir; g.classList.toggle('girado', gir);
     g.style.width = gir ? h + 'px' : ''; g.style.height = gir ? w + 'px' : ''; g.style.transform = gir ? 'translateX(' + w + 'px) rotate(90deg)' : '';
-    g.classList.toggle('apaisado', gw > gh * 1.15 && gh < 540);
+    var ap = gw > gh * 1.15 && gh < 540, pista = $('hint'), sitio = $(ap ? 'medio' : 'abajo');
+    g.classList.toggle('apaisado', ap);
+    G.safeX = ap ? 100 : 46;   // apaisado: los avisos del borde no pisan las flechas de los pulgares
+    if (pista.parentNode !== sitio) { if (ap) sitio.appendChild(pista); else sitio.insertBefore(pista, sitio.firstChild); }   // apaisado: las pistas van arriba, bajo la misión
   }
   function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; M.X.carga(s); } } catch (e) { }
   }
-  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts, mun: G.mun, arma: G.arma, casas: M.X.casas, kit: 1 })); } catch (e) { } };
+  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts, mun: G.mun, arma: G.arma, casas: M.X.casas, kit: 2 })); } catch (e) { } };
   function applyOpts() {
     Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda; if (CONDUC.indexOf(opts.conduc) < 0 || !opts.pv) { opts.conduc = 'pulgares'; opts.pv = 1; } G.pulg = I.pulg = opts.conduc === 'pulgares'; G.guiado = opts.conduc === 'dedo' || opts.conduc === 'gestos'; G.dedo = opts.conduc === 'dedo'; G.gpsAuto = !!opts.gpsAuto;
     $('oGuia').textContent = 'Conducción: ' + { pulgares: 'dos pulgares', dedo: 'sigue al dedo', gestos: 'por gestos', libre: 'libre, arrastrando' }[opts.conduc]; $('oGps').textContent = 'Seguir el GPS solo: ' + (opts.gpsAuto ? 'sí' : 'no');
@@ -79,12 +82,45 @@
   };
   function setState(s) {
     Game.state = s; I.reset();
-    H.show('pausa', s === 'pause'); H.show('mapa', s === 'map'); H.show('sheet', s === 'sheet'); H.show('portada', s === 'title'); if (s === 'title') pintaCiudades();
-    $('hud').classList.toggle('off', s === 'title' || s === 'mini');
+    H.show('pausa', s === 'pause'); H.show('mapa', s === 'map'); H.show('sheet', s === 'sheet'); H.show('portada', s === 'title'); H.show('tuto', s === 'tuto'); if (s === 'title') pintaCiudades();
+    $('hud').classList.toggle('off', s === 'title' || s === 'mini' || s === 'tuto');
     if (s === 'map') H.drawMap();
   }
   function menu(cfg, cb) { H.menu(cfg, function (i, o) { setState('play'); cb(i, o); }); setState('sheet'); }
   function tip(t, secs) { tipTxt = t; tipT = secs || 5; }
+  /* Mini tutorial: cuatro pantallas antes de la primera partida; se repasa en Pausa o en la portada → «Cómo se juega».
+     t/d/x: título, dibujo y texto con pantalla táctil; tk/dk/xk: con teclado. */
+  function ficha(ic, tit, txt) { return '<div class="tFicha">' + ic + '<b>' + tit + '</b><span>' + txt + '</span></div>'; }
+  function tecla(t) { return '<span class="tTecla">' + t + '</span>'; }
+  var TUTO = [
+    { t: 'Conduce con los dos pulgares', tk: 'Conduce con las flechas',
+      d: '<div class="tMovil"><div class="tMitad"><b>◀</b>MITAD IZQUIERDA<br>GIRA A LA IZQUIERDA</div><div class="tMitad"><b>▶</b>MITAD DERECHA<br>GIRA A LA DERECHA</div></div>',
+      x: 'Sin tocar, el coche acelera y sigue la calle solo. Los dos pulgares a la vez: frena y, si los mantienes, marcha atrás.',
+      dk: ficha('<i>' + tecla('◀') + ' ' + tecla('▶') + '</i>', 'GIRAR', 'o las teclas A y D') + ficha('<i>' + tecla('▼') + '</i>', 'FRENAR', 'mantenla: marcha atrás'),
+      xk: 'Sin tocar nada, el coche acelera y sigue la calle solo.' },
+    { t: 'A pie y al volante',
+      d: ficha('<i>👆</i>', 'ANDAR', 'Mantén el dedo: vas hacia él') + ficha('<i>🚗</i>', 'SUBIR', 'Toca un coche o una moto') + ficha('<i>🔘</i>', 'BOTÓN GRANDE', 'Parado: bajar. En marcha: pitar'),
+      x: 'Cualquier coche vale. Si se rompe, bájate y coge otro.',
+      dk: ficha('<i>' + tecla('W') + tecla('A') + tecla('S') + tecla('D') + '</i>', 'ANDAR', 'o las flechas') + ficha('<i>' + tecla('E') + '</i>', 'SUBIR Y BAJAR', 'junto a un coche o una moto') + ficha('<i>' + tecla('H') + '</i>', 'PITAR', 'C cambia la cámara') },
+    { t: 'Tus tres armas',
+      d: ficha('<i>🥚</i>', 'HUEVOS', 'Le tapas el cristal: hace eses hasta chocar') + ficha('<i>🛢️</i>', 'ACEITE', 'Quien te persigue derrapa') + ficha('<i>🚀</i>', 'COHETE', 'El coche salta por los aires y arde'),
+      x: 'Dispara con el botón que lleva el nombre del arma. CAMBIAR ARMA elige otra. Hay más en las tiendas de bromas 🎭 y en las cajas de la calle.',
+      xk: 'F dispara y R cambia de arma. Hay más en las tiendas de bromas 🎭 y en las cajas de la calle.' },
+    { t: 'Misiones y policía',
+      d: ficha('<i class="tAro"></i>', 'MISIONES', 'Entra en un círculo de color') + ficha('<i class="tRuta"></i>', 'GPS', 'Sigue la línea rosa hasta la bandera') + ficha('<i class="tSirenas"><u></u><u></u><u></u><u></u></i>', 'SIRENAS', 'Te busca la policía: piérdela de vista'),
+      x: 'El mapa de arriba a la derecha se abre al tocarlo. Arriba a la izquierda tienes la pausa.',
+      xk: 'M abre el mapa y P pausa la partida.' }
+  ], tuN = 0, tuDesde = 'title';
+  function tutoPinta() {
+    var t = TUTO[tuN], tac = tactil(), i, pts = '';
+    $('tuPaso').textContent = 'Cómo se juega · ' + (tuN + 1) + ' de ' + TUTO.length; $('tuTit').textContent = tac ? t.t : (t.tk || t.t);
+    $('tuDib').innerHTML = tac ? t.d : (t.dk || t.d); $('tuTxt').textContent = tac ? t.x : (t.xk || t.x);
+    for (i = 0; i < TUTO.length; i++) pts += '<i' + (i === tuN ? ' class="on"' : '') + '></i>';
+    $('tuPuntos').innerHTML = pts; $('tuSig').textContent = tuN === TUTO.length - 1 ? (tuDesde === 'title' ? '¡A la calle!' : 'Entendido') : 'Siguiente'; $('tuSaltar').hidden = tuN === TUTO.length - 1;
+  }
+  function tutoAbre(desde) { tuDesde = desde; tuN = 0; tutoPinta(); setState('tuto'); }
+  function tutoCierra() { if (!tut.intro) { tut.intro = 1; Game.save(); } if (tuDesde === 'title') empieza(); else setState(tuDesde === 'portada' ? 'title' : 'play'); }
+  function empieza() { G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; }
   M.X.ui = { menu: menu, offer: function (q) { Game.offer(q); } };
   Game.tip = function (k) { if (k === 'cohete' && !tut.cohete) { tut.cohete = 1; tip(I.touchUsed ? 'Botón rojo: usar el arma. CAMBIAR ARMA: elegir otra' : 'F usa el arma de broma y R cambia de arma', 6); } };
 
@@ -186,7 +222,7 @@
     else if (pul && !tut.pul) { t = kb ? 'Flechas IZQUIERDA y DERECHA para girar. Si sueltas, el coche sigue la calle solo' : 'Pulgar izquierdo: gira a la izquierda. Pulgar derecho: a la derecha. Si sueltas, el coche sigue la calle solo'; if (p.veh && Math.abs(p.veh.speed) > 120) { tut.pulN = (tut.pulN || 0) + 0.35; if (tut.pulN > 7) { tut.pul = 1; tut.pulT = G.time; Game.save(); } } }
     else if (pul && !tut.pul2) { t = kb ? 'Flecha ABAJO: frena. Mantenla para ir marcha atrás' : 'Los dos pulgares a la vez: frena. Si los mantienes, marcha atrás'; if (G.time - (tut.pulT || 0) > 10) { tut.pul2 = 1; tut.masT = G.time; Game.save(); } }
     else if (pul && !tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } }
-    else if (pul && !tut.arm) { t = 'Llevas seis armas de broma: pulsa CAMBIAR ARMA para elegir'; tut.armN = (tut.armN || 0) + 0.35; if (tut.armN > 9) { tut.arm = 1; Game.save(); } }
+    else if (pul && !tut.arm) { t = kb ? 'F dispara y R cambia de arma: huevos, aceite y cohetes' : 'Botón rojo: disparar. CAMBIAR ARMA: huevos, aceite o cohetes'; tut.armN = (tut.armN || 0) + 0.35; if (tut.armN > 9) { tut.arm = 1; Game.save(); } }
     else if (pul) { }
     else if (dedo && !kb && !tut.dedo) { t = G.view3d ? 'Deja el dedo puesto para avanzar. Ponlo a un lado para girar en el próximo cruce' : 'Mantén el dedo sobre la calle a la que quieras ir: el coche va solo hasta ahí. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.dedoN = (tut.dedoN || 0) + 0.35; if (tut.dedoN > 6) { tut.dedo = 1; tut.gas = tut.giro = tut.mas = 1; tut.masT = G.time; Game.save(); } } }
     else if (dedo && !kb) { if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } } }
@@ -249,7 +285,11 @@
     window.addEventListener('resize', function () { orienta(); R.resize(); if (V3 && V3.ok) V3.resize(); if (Game.state === 'map') H.drawMap(); });
     on('oFull', function () { opts.full = !opts.full; applyOpts(); Game.save(); if (opts.full) completa(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { if (Game.state === 'play') setState('pause'); Au.suspend(true); Game.save(); } else Au.suspend(false); });
-    on('bStart', function () { if (cargando || !M.map) return; completa(); Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
+    on('bStart', function () { if (cargando || !M.map) return; completa(); Au.start(); Au.setOn(opts.sound); if (tut.intro) empieza(); else tutoAbre('title'); });
+    on('bAyuda', function () { if (cargando || !M.map) return; tutoAbre('portada'); });
+    on('pAyuda', function () { tutoAbre('pausa'); });
+    on('tuSig', function () { if (tuN < TUTO.length - 1) { tuN++; tutoPinta(); } else tutoCierra(); });
+    on('tuSaltar', tutoCierra);
     on('bPause', function () { setState('pause'); });
     on('mini', function () { setState('map'); });
     press('bAct', doAction); press('bFire', function () { E.fire(); }); press('bArma', function () { M.X.otra(); }); press('bCam', toggleCam); press('bGuia', function () { opts.conduc = opts.conduc === 'libre' ? 'gestos' : 'libre'; applyOpts(); Game.save(); tip(opts.conduc === 'gestos' ? 'Guiado: deja el dedo puesto y desliza para girar en el cruce' : 'Por libre: arrastra hacia donde quieras ir, también fuera de la calle', 6); });
