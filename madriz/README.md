@@ -85,6 +85,7 @@ en los modos guiados, arriba acelera e izquierda y derecha piden giro), `Q` adel
 | `js/util.js` | Utilidades y espacio de nombres `M`. |
 | `datos/<ciudad>.js` | Callejero de cada ciudad, generado desde OpenStreetMap. Se descarga al elegirla. |
 | `tools/osm_ciudad.py` | Conversor de un extracto `.osm.pbf` al formato de `datos/` (requiere `pyosmium`). |
+| `tools/android/` | Envoltorio Android de pruebas (WebView con el juego dentro) y su script de compilación. |
 | `js/mapa.js` | Motor de mapa: grafo de calles, colisiones por campo de distancias, carriles, rutas y sectores. |
 | `js/ciudades.js` | Lugares, monumentos y misiones de Madrid, y montaje del contenido sobre el mapa. |
 | `js/ciudades_mundo.js` | Lugares, monumentos y misiones de Nueva York, París, Londres, Roma y Tokio. |
@@ -108,6 +109,22 @@ python3 tools/osm_ciudad.py madrid Madrid.osm.pbf datos/madrid.js
 ```
 
 El recorte, el centro y el sentido de circulación de cada ciudad están en `CIUDADES`, al principio del conversor.
+
+## App Android de pruebas
+
+`tools/android/construir.sh` genera `tools/android/salida/madriz-gamberro-pruebas.apk`: una app mínima con un WebView
+que lleva el juego entero dentro (funciona sin conexión), siempre en horizontal y a pantalla completa. El botón Atrás
+pausa la partida. El guardado es independiente del de la web.
+
+```
+cd tools/android && ./construir.sh
+```
+
+- Necesita Java 17 o superior, `python3`, `curl`, `unzip` y Linux de 64 bits. No hace falta Android Studio: las
+  herramientas se bajan una vez de Maven Central a `.cache/`.
+- Se firma con una clave de pruebas (`pruebas.keystore`, se crea sola y no se sube al repositorio). Un APK firmado con
+  otra clave no se instala encima del anterior: hay que desinstalar primero, y con ello se pierde la partida.
+- Para instalarlo hay que permitir en el móvil «Instalar aplicaciones desconocidas». No sirve para publicar en una tienda.
 
 ## Créditos
 
