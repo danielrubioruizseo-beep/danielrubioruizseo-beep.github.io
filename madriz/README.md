@@ -13,9 +13,15 @@ pero nunca sangre ni daño a las personas.
 
 A pie: arrastra para andar, toca un punto para ir hasta él y toca un vehículo para subirte.
 
-Al volante hay dos modos, que se cambian con el botón «IR POR LIBRE / IR GUIADO»:
+Al volante, por defecto, el coche **sigue al dedo**: mantén el dedo sobre la calle a la que quieras ir
+y el coche busca la ruta y va solo hasta ahí (da la vuelta si hace falta); suelta para frenar. En
+plazas y parques va directo hacia el dedo. En la vista 3D, el dedo a un lado pide girar en el
+siguiente cruce. A pie funciona igual: el personaje camina hacia el dedo.
 
-| Gesto | Guiado (por defecto) | Por libre |
+En Pausa → «Conducción» se puede cambiar a los otros dos modos, que a su vez se alternan con el
+botón «IR POR LIBRE / IR GUIADO»:
+
+| Gesto | Por gestos | Por libre |
 |---|---|---|
 | Dedo puesto | Acelera; el coche sigue su carril solo | — |
 | Soltar | Frena | Frena |
@@ -25,11 +31,13 @@ Al volante hay dos modos, que se cambian con el botón «IR POR LIBRE / IR GUIAD
 | Toque corto | Pitar | Pitar |
 | Segundo dedo | Freno de mano (pasa a control libre) | Freno de mano |
 
-Fuera de la calzada (plazas, parques) el control pasa a libre automáticamente.
-La vista 3D se conduce con los mismos gestos.
+Fuera de la calzada (plazas, parques) el control por gestos pasa a libre automáticamente.
+
+Botón rojo: usa el arma de broma seleccionada (o la salva del tanque). «CAMBIAR ARMA» pasa a la
+siguiente con munición.
 
 Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` adelantar, `E` acción,
-`H` pitar, `F` cohete, `C` cámara, `Mayús` freno de mano, `M` mapa, `Esc` pausa.
+`H` pitar, `F` arma, `R` cambiar de arma, `C` cámara, `Mayús` freno de mano, `M` mapa, `Esc` pausa.
 
 ## Qué hay
 
@@ -37,7 +45,16 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
   plazas, costa y estaciones de metro. Londres y Tokio se conducen por la izquierda.
 - En cada ciudad: monumentos dibujados, metro para viajar, talleres, recintos deportivos con tres
   minijuegos, cajas de petardos, baches, resaltos, socavones y rampas.
-- 15 tipos de vehículo con forma, manejo, motor y claxon distintos.
+- 16 tipos de vehículo con forma, manejo, motor y claxon distintos, incluidos el autobús (se coge del
+  tráfico o se compra) y el tanque de desfile, que dispara salvas de fogueo y apenas sufre daños.
+- Armas de broma, sin daño a personas: cohetes de feria, tomates (manchan y despistan), aceite de
+  oliva (los coches patinan), bafle de verbena (onda que aparta coches y pone a bailar), pompas
+  gigantes (levantan un coche unos segundos) y confeti (suma seguidores y ciega a la policía).
+  Se consiguen en las cajas de petardos y en las tiendas de bromas (🎭).
+- Tres casas por ciudad (🏠, 600 €, 2.000 € y 5.000 €) con garaje de 2, 4 y 8 plazas: guardan los
+  coches con sus mejoras y sirven para esconderse de la policía.
+- En el taller (🔧): reparar, repintar, mejorar motor, neumáticos y blindaje (tres niveles cada uno)
+  y comprar vehículos. Las mejoras van con el coche: si no se guarda en un garaje, se pierden con él.
 - Policía con cuatro niveles: persecución, disparos al coche y helicóptero con cohetes.
 - Misiones propias en cada ciudad (34 en Madrid), con requisitos para empezarlas y decisiones dentro.
 - El dinero y los seguidores se comparten entre ciudades; las misiones superadas se guardan por ciudad.
@@ -61,6 +78,7 @@ Teclado: flechas o WASD (arriba acelera; izquierda y derecha piden giro), `Q` ad
 | `js/deportes.js` | Minijuegos de fútbol, baloncesto y tenis. |
 | `js/misiones.js` | Misiones, requisitos, decisiones y puntos de interacción. |
 | `js/hud.js` | Marcadores, minimapa, mapa grande, menús y avisos. |
+| `js/extras.js` | Armas de broma, tiendas, casas con garaje, mejoras del taller y compra de vehículos. |
 | `js/main.js` | Arranque, bucle principal, guardado, metro, taller y deporte. |
 
 ## Regenerar un callejero

@@ -6,7 +6,7 @@
   function set(k, node, v) { if (last[k] !== v) { last[k] = v; node.textContent = v; } }
   function fmt(n) { return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.', ',') + ' mil' : String(Math.round(n)); }
   H.init = function () {
-    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireS', 'bCam', 'bGuia', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'snap', 'bust', 'carga', 'cargaT'].forEach(function (k) { el[k] = $(k); });
+    ['hud', 'cMoney', 'cLikes', 'sirens', 'mision', 'misNom', 'misTxt', 'misTime', 'misFrag', 'misFragB', 'misFragN', 'placa', 'placaB', 'placaS', 'flash', 'hint', 'bAct', 'actL', 'actS', 'bFire', 'fireL', 'fireS', 'bArma', 'bCam', 'bGuia', 'vida', 'vidaB', 'miniCv', 'sheet', 'shIcon', 'shNom', 'shQuien', 'shTxt', 'shPremio', 'shOps', 'big', 'bigT', 'bigS', 'mapa', 'mapCv', 'pausa', 'portada', 'snap', 'bust', 'carga', 'cargaT'].forEach(function (k) { el[k] = $(k); });
     miniG = el.miniCv.getContext('2d');
   };
   var MS = 2;   // casillas por píxel de la imagen del mapa
@@ -107,10 +107,11 @@
       else if (G.hint && G.hint.veh) { lab = 'SUBIR'; sub = G.hint.veh.vt.nombre; }
     }
     if (last.act !== lab + sub) { last.act = lab + sub; el.actL.textContent = lab; el.actS.textContent = sub; el.bAct.hidden = !lab; el.bAct.className = 'act ' + (lab === 'PITAR' ? 'pitar' : lab === 'BAJAR' ? 'bajar' : 'subir'); }
-    var rk = play ? G.rockets : 0; if (last.rk !== rk) { last.rk = rk; el.bFire.hidden = !(rk > 0); el.fireS.textContent = '×' + rk; }
+    var fx = play ? M.X.hud() : null, rk = fx ? fx.lab + fx.sub + (fx.multi ? '+' : '') : '';
+    if (last.rk !== rk) { last.rk = rk; el.bFire.hidden = !fx; el.bArma.hidden = !(fx && fx.multi); if (fx) { el.fireL.textContent = fx.lab; el.fireS.textContent = fx.sub; } }
     var cam = play && v && M.V3 && M.V3.ok ? (G.view3d ? 'VISTA AÉREA' : 'VISTA 3D') : '';
     if (last.cam !== cam) { last.cam = cam; el.bCam.hidden = !cam; el.bCam.textContent = cam; }
-    var gu = play && v ? (G.guiado ? 'IR POR LIBRE' : 'IR GUIADO') : '';
+    var gu = play && v && !G.dedo ? (G.guiado ? 'IR POR LIBRE' : 'IR GUIADO') : '';
     if (last.gu !== gu) { last.gu = gu; el.bGuia.hidden = !gu; el.bGuia.textContent = gu; }
     // misión
     var mh = M.mis.hud();

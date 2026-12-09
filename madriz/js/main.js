@@ -2,16 +2,17 @@
 /* Arranque, bucle principal, guardado, menús y servicios (metro, taller, deporte) */
 (function () {
   var T = M.T, G = M.G, E = M.E, R = M.R, map = M.map, I = M.input, H = M.hud, Ms = M.mis, Au = M.audio, V3 = M.V3;
-  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, guiado: true, gpsAuto: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
-  var $ = function (id) { return document.getElementById(id); };
+  var Game = M.game = { state: 'title' }, last = 0, KEY = 'madriz-gamberro-v3', ciudad = 'madrid', ciu = null, cargando = false, andando = false, opts = { sound: true, left: false, low: false, ayuda: true, cam3d: false, conduc: 'dedo', gpsAuto: false }, tut = {}, slowT = 0, zoneK = '', saveT = 0, fpsAcc = 0, fpsN = 0, ZERO = { m: 0, ang: 0, hb: false, sx: 0, sy: 0, touch: false }, use3d = false, tipT = 0, tipTxt = null;
+  var $ = function (id) { return document.getElementById(id); }, CONDUC = ['dedo', 'gestos', 'libre'];
+  function otraConduc() { opts.conduc = CONDUC[(CONDUC.indexOf(opts.conduc) + 1) % CONDUC.length]; applyOpts(); Game.save(); }
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; } } catch (e) { }
+    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { G.money = s.money || 0; G.likes = s.likes || 0; G.rockets = s.rockets || 0; Ms.done = s.done || {}; G.stats = s.stats || {}; tut = s.tut || {}; if (s.ciudad && M.CIU[s.ciudad]) ciudad = s.ciudad; if (s.opts) for (var k in s.opts) opts[k] = s.opts[k]; M.X.carga(s); } } catch (e) { }
   }
-  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts })); } catch (e) { } };
+  Game.save = function () { try { localStorage.setItem(KEY, JSON.stringify({ ciudad: ciudad, money: G.money, likes: G.likes, rockets: G.rockets, done: Ms.done, stats: G.stats, tut: tut, opts: opts, mun: G.mun, arma: G.arma, casas: M.X.casas })); } catch (e) { } };
   function applyOpts() {
-    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda; G.guiado = !!opts.guiado; G.gpsAuto = !!opts.gpsAuto;
-    $('oGuia').textContent = 'Conducción: ' + (opts.guiado ? 'por gestos' : 'libre, arrastrando'); $('oGps').textContent = 'Seguir el GPS solo: ' + (opts.gpsAuto ? 'sí' : 'no');
-    $('oGuia').setAttribute('aria-pressed', !!opts.guiado); $('oGps').setAttribute('aria-pressed', !!opts.gpsAuto); $('oGps').hidden = !opts.guiado; $('oAyuda').hidden = !!opts.guiado;
+    Au.setOn(opts.sound); $('game').classList.toggle('zurdo', !!opts.left); G.lowFx = !!opts.low; G.ayuda = !!opts.ayuda; if (CONDUC.indexOf(opts.conduc) < 0) opts.conduc = 'dedo'; G.guiado = opts.conduc !== 'libre'; G.dedo = opts.conduc === 'dedo'; G.gpsAuto = !!opts.gpsAuto;
+    $('oGuia').textContent = 'Conducción: ' + { dedo: 'sigue al dedo', gestos: 'por gestos', libre: 'libre, arrastrando' }[opts.conduc]; $('oGps').textContent = 'Seguir el GPS solo: ' + (opts.gpsAuto ? 'sí' : 'no');
+    $('oGuia').setAttribute('aria-pressed', opts.conduc === 'dedo'); $('oGps').setAttribute('aria-pressed', !!opts.gpsAuto); $('oGps').hidden = opts.conduc !== 'gestos'; $('oAyuda').hidden = opts.conduc !== 'libre';
     $('oSound').textContent = 'Sonido: ' + (opts.sound ? 'sí' : 'no'); $('oHand').textContent = 'Botones: ' + (opts.left ? 'izquierda' : 'derecha'); $('oGfx').textContent = 'Gráficos: ' + (opts.low ? 'ligeros' : 'completos');
     $('oCam').textContent = 'Cámara al volante: ' + (opts.cam3d ? 'trasera 3D' : 'aérea'); $('oAyuda').textContent = 'Ayuda de carril: ' + (opts.ayuda ? 'sí' : 'no');
     $('oSound').setAttribute('aria-pressed', opts.sound); $('oHand').setAttribute('aria-pressed', !!opts.left); $('oGfx').setAttribute('aria-pressed', !!opts.low); $('oCam').setAttribute('aria-pressed', !!opts.cam3d); $('oAyuda').setAttribute('aria-pressed', !!opts.ayuda);
@@ -45,7 +46,7 @@
       setTimeout(function () {   // deja pintar el aviso antes del cálculo
         try {
           var cd = M.ciudades[id];
-          M.buildMap(cd, { estilo: M.CIU.estilo(id, cd) }); map = M.map; M.poblar(map, c);
+          M.buildMap(cd, { estilo: M.CIU.estilo(id, cd) }); map = M.map; M.poblar(map, c); M.X.ciudad = id;
           (M.onMap || []).forEach(function (f) { f(); });
           ciudad = id; ciu = c; Ms.cargar(c); delete M.ciudades[id];
           spawnPlayer(); R.prewarm(G.player.x, G.player.y, 700); zoneK = '';
@@ -65,11 +66,13 @@
   }
   function menu(cfg, cb) { H.menu(cfg, function (i, o) { setState('play'); cb(i, o); }); setState('sheet'); }
   function tip(t, secs) { tipTxt = t; tipT = secs || 5; }
-  Game.tip = function (k) { if (k === 'cohete' && !tut.cohete) { tut.cohete = 1; tip(I.touchUsed ? 'Pulsa COHETE para lanzar un petardo de feria' : 'Pulsa F para lanzar un cohete de feria', 6); } };
+  M.X.ui = { menu: menu, offer: function (q) { Game.offer(q); } };
+  Game.tip = function (k) { if (k === 'cohete' && !tut.cohete) { tut.cohete = 1; tip(I.touchUsed ? 'Botón rojo: usar el arma. CAMBIAR ARMA: elegir otra' : 'F usa el arma de broma y R cambia de arma', 6); } };
 
   /* ----- Ofertas al entrar en un círculo ----- */
   Game.offer = function (q) {
     var p = G.player;
+    if (M.X.oferta(q)) return;
     if (q.tipo === 'mision') {
       var d = q.def, c = Ms.cumple(d);
       menu({ icon: d.icon, col: d.col, titulo: d.nombre, quien: d.quien, txt: d.intro, col2: true,
@@ -84,10 +87,11 @@
     } else if (q.tipo === 'taller') {
       var v = p.veh, lvl = Math.max(1, G.wanted), c2 = 60 * lvl, roto = v.hp < 100;
       menu({ icon: '🔧', col: '#5a5f6a', titulo: ciu.taller || 'El taller', quien: 'Chapa, pintura y discreción', txt: (ciu.tallerDice || ['«Esto te lo dejo niquelao en un momento.»', '«El coche está perfecto. ¿Un cambio de color, por si acaso?»'])[roto ? 0 : 1],
-        ops: [{ txt: 'Reparar el coche', sub: '30 €', dis: !roto || G.money < 30 }, { txt: G.wanted ? 'Repintar y despistar a la poli' : 'Repintar', sub: c2 + ' €', dis: G.money < c2 }, { txt: 'Ahora no', sec: 1 }] },
+        ops: [{ txt: 'Reparar el coche', sub: '30 €', dis: !roto || G.money < 30 }, { txt: G.wanted ? 'Repintar y despistar a la poli' : 'Repintar', sub: c2 + ' €', dis: G.money < c2 }].concat(M.X.tallerOps(), [{ txt: 'Ahora no', sec: 1 }]) },
         function (i) {
           if (i === 0) { G.money -= 30; v.hp = 100; H.flash('¡Como nuevo!'); Au.pick(); }
           else if (i === 1) { G.money -= c2; v.hp = 100; if (v.col) v.col = M.pick(M.art.carColors.filter(function (k) { return k !== v.col; })); if (G.wanted) { G.heat = 0; H.flash('¿Qué coche? Yo no he visto nada'); } else H.flash('¡Qué color más torero!'); Au.pick(); }
+          else if (i === 2 || i === 3) return M.X.taller(i - 2, q);
           Game.save();
         });
     } else if (q.tipo === 'deporte') {
@@ -134,7 +138,7 @@
     if (p.veh) { if (Math.abs(p.veh.speed) < 70) E.exitVeh(); else E.honk(); }
     else if (G.hint && G.hint.veh) p.auto = { veh: G.hint.veh };
   }
-  function toggleCam() { opts.cam3d = !opts.cam3d; applyOpts(); Game.save(); if (opts.cam3d && (tut.cam || 0) < 3) { tut.cam = (tut.cam || 0) + 1; tip('Vista 3D: se conduce igual, con los mismos gestos', 6); } }
+  function toggleCam() { opts.cam3d = !opts.cam3d; applyOpts(); Game.save(); if (opts.cam3d && (tut.cam || 0) < 3) { tut.cam = (tut.cam || 0) + 1; tip(G.dedo ? 'Vista 3D: deja el dedo puesto para avanzar; ponlo a un lado para girar en el próximo cruce' : 'Vista 3D: se conduce igual, con los mismos gestos', 7); } }
   function handleTaps() {
     var p = G.player;
     while (I.taps.length) {
@@ -146,6 +150,7 @@
     if (I.actionQ) { I.actionQ = false; doAction(); }
     if (I.honkQ) { I.honkQ = false; E.honk(); }
     if (I.fireQ) { I.fireQ = false; E.fire(); }
+    if (I.armaQ) { I.armaQ = false; M.X.otra(); }
     if (I.camQ) { I.camQ = false; if (V3 && V3.ok) toggleCam(); }
   }
   function hints(dt) {
@@ -155,15 +160,17 @@
     if (G.view3d && G.turn3) { H.hint(G.turn3 < 0 ? FL.L : FL.R); return; }
     if (nv && Ms.gpsTarget() && !G.gpsAuto && (nv.gps === 'L' || nv.gps === 'R') && nv.rem < 420) { H.hint(nv.gps === 'L' ? '⬅ GPS: desliza a la izquierda' : 'GPS: desliza a la derecha ➡'); return; }
     if (tipT > 0) { tipT -= dt * 3.5; H.hint(tipTxt); return; }
-    var guia = G.guiado;
+    var guia = G.guiado && !G.dedo, dedo = G.dedo;
     if (Ms.active) t = null;
-    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - map.inicio.x, p.y - map.inicio.y) > 70) tut.moved = 1; }
+    else if (!tut.moved) { t = kb ? 'Muévete con WASD o las flechas' : dedo ? 'Mantén el dedo en la pantalla: tu personaje va hacia él' : 'Arrastra el dedo por la pantalla para andar'; if (Math.hypot(p.x - map.inicio.x, p.y - map.inicio.y) > 70) tut.moved = 1; }
     else if (!tut.car) { t = kb ? 'Acércate a un coche y pulsa E para subir' : 'Toca un coche o una moto para subirte'; if (p.veh) { tut.car = 1; } }
-    else if (guia && !tut.gas) { t = kb ? 'Mantén ARRIBA para acelerar. El coche sigue la calle solo' : 'Deja el dedo puesto para acelerar: el coche sigue la calle solo. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.gas = 1; tut.gasT = G.time; } }
-    else if (guia && !tut.giro) { t = kb ? 'Pulsa IZQUIERDA o DERECHA: girará en el próximo cruce' : 'Desliza el dedo a un lado: girará en el próximo cruce'; if (G.time - (tut.gasT || 0) > 14) { tut.giro = 1; tut.giroT = G.time; } }
-    else if (guia && !tut.mas) { t = kb ? 'ABAJO: frenazo o media vuelta · Q: adelantar' : 'Desliza abajo: frenazo o media vuelta · arriba: adelantar'; if (G.time - (tut.giroT || 0) > 9) { tut.mas = 1; tut.masT = G.time; Game.save(); } }
+    else if (dedo && !kb && !tut.dedo) { t = G.view3d ? 'Deja el dedo puesto para avanzar. Ponlo a un lado para girar en el próximo cruce' : 'Mantén el dedo sobre la calle a la que quieras ir: el coche va solo hasta ahí. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.dedoN = (tut.dedoN || 0) + 0.35; if (tut.dedoN > 6) { tut.dedo = 1; tut.gas = tut.giro = tut.mas = 1; tut.masT = G.time; Game.save(); } } }
+    else if (dedo && !kb) { if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } } }
+    else if ((guia || dedo) && !tut.gas) { t = kb ? 'Mantén ARRIBA para acelerar. El coche sigue la calle solo' : 'Deja el dedo puesto para acelerar: el coche sigue la calle solo. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.gas = 1; tut.gasT = G.time; } }
+    else if ((guia || dedo) && !tut.giro) { t = kb ? 'Pulsa IZQUIERDA o DERECHA: girará en el próximo cruce' : 'Desliza el dedo a un lado: girará en el próximo cruce'; if (G.time - (tut.gasT || 0) > 14) { tut.giro = 1; tut.giroT = G.time; } }
+    else if ((guia || dedo) && !tut.mas) { t = kb ? 'ABAJO: frenazo o media vuelta · Q: adelantar' : 'Desliza abajo: frenazo o media vuelta · arriba: adelantar'; if (G.time - (tut.giroT || 0) > 9) { tut.mas = 1; tut.masT = G.time; Game.save(); } }
     else if (!guia && !tut.drove) { t = kb ? 'Apunta con las flechas: el coche gira solo. Suelta para frenar' : 'Arrastra hacia donde quieras ir. Suelta para frenar'; if (p.veh && Math.abs(p.veh.speed) > 150) { tut.drove = 1; tut.masT = G.time; } }
-    else if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, ⚽ deporte'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } }
+    else if (!tut.mis) { t = 'Círculos de color: misiones. 🚇 metro, 🔧 taller, 🏠 casas, 🎭 bromas'; if (G.time - (tut.masT || 0) > 9) { tut.mis = 1; Game.save(); } }
     H.hint(t);
   }
   function slow(dt) {
@@ -187,6 +194,7 @@
     var st = Game.state, p = G.player;
     if (st === 'play' || st === 'title') {
       var inp = st === 'play' ? I.read() : ZERO, n = dt > 0.024 ? 2 : 1;
+      if (G.dedo && inp.px != null) { inp.fnx = inp.px / R.W * 2 - 1; inp.fny = inp.py / R.H; if (!use3d) inp.fw = R.toWorld(inp.px, inp.py); }
       if (st === 'play') handleTaps();
       if (!p.veh || !G.guiado) I.swipes.length = 0;
       for (var i = 0; i < n; i++) { E.update(dt / n, inp); if (st === 'play') Ms.update(dt / n); if (Game.state !== st) break; }
@@ -218,18 +226,18 @@
     on('bStart', function () { if (cargando || !M.map) return; Au.start(); Au.setOn(opts.sound); G.fade = 0.6; G.cam.x = G.player.x; G.cam.y = G.player.y; setState('play'); zoneK = ''; });
     on('bPause', function () { setState('pause'); });
     on('mini', function () { setState('map'); });
-    press('bAct', doAction); press('bFire', function () { E.fire(); }); press('bCam', toggleCam); press('bGuia', function () { opts.guiado = !opts.guiado; applyOpts(); Game.save(); tip(opts.guiado ? 'Guiado: deja el dedo puesto y desliza para girar en el cruce' : 'Por libre: arrastra hacia donde quieras ir, también fuera de la calle', 6); });
+    press('bAct', doAction); press('bFire', function () { E.fire(); }); press('bArma', function () { M.X.otra(); }); press('bCam', toggleCam); press('bGuia', function () { opts.conduc = opts.conduc === 'libre' ? 'gestos' : 'libre'; applyOpts(); Game.save(); tip(opts.conduc === 'gestos' ? 'Guiado: deja el dedo puesto y desliza para girar en el cruce' : 'Por libre: arrastra hacia donde quieras ir, también fuera de la calle', 6); });
     on('pResume', function () { setState('play'); });
     on('pMap', function () { setState('map'); });
     on('oSound', function () { opts.sound = !opts.sound; applyOpts(); Game.save(); });
     on('oHand', function () { opts.left = !opts.left; applyOpts(); Game.save(); });
     on('oCam', function () { toggleCam(); });
     on('oAyuda', function () { opts.ayuda = !opts.ayuda; applyOpts(); Game.save(); });
-    on('oGuia', function () { opts.guiado = !opts.guiado; applyOpts(); Game.save(); });
+    on('oGuia', otraConduc);
     on('oGps', function () { opts.gpsAuto = !opts.gpsAuto; applyOpts(); Game.save(); });
     on('oGfx', function () { opts.low = !opts.low; Game.autoLow = true; applyOpts(); R.setQuality(opts.low); Game.save(); });
     on('pQuit', function () { Ms.abandon(); setState('play'); });
-    on('pReset', function () { var b = $('pReset'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Borrar partida'; G.money = 0; G.likes = 0; G.rockets = 0; Ms.done = {}; G.stats = {}; tut = {}; Game.save(); spawnPlayer(); R.prewarm(G.player.x, G.player.y, 700); setState('play'); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } });
+    on('pReset', function () { var b = $('pReset'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Borrar partida'; G.money = 0; G.likes = 0; G.rockets = 0; M.X.carga(null); Ms.done = {}; G.stats = {}; tut = {}; Game.save(); spawnPlayer(); R.prewarm(G.player.x, G.player.y, 700); setState('play'); } else { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; } });
     on('mapClose', function () { setState('play'); });
     on('mapZoom', function () { H.mapZoom = !H.mapZoom; $('mapZoom').textContent = H.mapZoom ? 'Ver todo' : 'Ampliar'; H.drawMap(); });
     on('pCity', function () { Ms.abandon(); Game.save(); G.heat = 0; setState('title'); });

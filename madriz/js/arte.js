@@ -60,6 +60,7 @@
     furgo: { forma: 'furgo', alto: 26, L: 50, W: 23, max: 255, acc: 190, grip: 7, mass: 1.7, turn: 2.8, nombre: 'Furgoneta', son: { w: 'square', f: 42, k: 0.25, q: 210, rat: 11 } },
     camion: { forma: 'camion', alto: 32, L: 72, W: 26, max: 215, acc: 120, grip: 6.5, mass: 3.6, turn: 2, nombre: 'Camión de reparto', son: { w: 'square', f: 30, k: 0.2, q: 170, rat: 13 } },
     bus: { forma: 'bus', alto: 34, L: 92, W: 25, max: 220, acc: 130, grip: 6.5, mass: 4, turn: 1.9, nombre: 'Autobús', son: { w: 'square', f: 34, k: 0.2, q: 180, rat: 8 } },
+    tanque: { forma: 'tanque', alto: 20, L: 50, W: 27, max: 190, acc: 180, grip: 11, mass: 8, turn: 2.7, nombre: 'Tanque de desfile', campo: 1, son: { w: 'square', f: 26, k: 0.17, q: 150, rat: 16 } },
     moto: { forma: 'moto', alto: 14, L: 24, W: 10, max: 330, acc: 380, grip: 9.5, mass: 0.4, turn: 4.3, nombre: 'Ciclomotor', son: { w: 'square', f: 95, k: 0.55, q: 900, rat: 22 } },
     motaza: { forma: 'moto', alto: 15, L: 30, W: 11, max: 450, acc: 470, grip: 9.5, mass: 0.5, turn: 4, nombre: 'Moto gorda', son: { w: 'sawtooth', f: 78, k: 0.62, q: 800, det: 1.26 } },
     poli: { forma: 'berlina', alto: 16, L: 44, W: 20, max: 390, acc: 330, grip: 8.5, mass: 1.3, turn: 3.4, nombre: 'Coche patrulla', son: { w: 'sawtooth', f: 50, k: 0.34, q: 320 } }
@@ -115,6 +116,16 @@
       poly(g, [v.L * 0.78, v.W * 0.1, v.L * 0.88, v.W * 0.06, v.L * 0.88, v.W * 0.94, v.L * 0.78, v.W * 0.9], '#27313d');
       g.fillStyle = '#fff3b8'; g.fillRect(v.L - 2, 2, 2, 4); g.fillRect(v.L - 2, v.W - 6, 2, 4);
       g.fillStyle = '#d3382b'; g.fillRect(0, 2, 1.8, 4); g.fillRect(0, v.W - 6, 1.8, 4);
+    },
+    tanque: function (g, v, col) {
+      var c = col && col !== '#888' ? col : '#6f8f3d';
+      g.fillStyle = '#2b2f22'; rr(g, 0, -1, v.L, 8.5, 3); g.fill(); rr(g, 0, v.W - 7.5, v.L, 8.5, 3); g.fill();
+      g.fillStyle = '#565c46'; for (var i = 3; i < v.L - 3; i += 5) { g.fillRect(i, -0.2, 2.2, 6.6); g.fillRect(i, v.W - 6.4, 2.2, 6.6); }
+      rr(g, 2, 5, v.L - 4, v.W - 10, 4); g.fillStyle = c; g.fill(); g.strokeStyle = shade(c, -0.4); g.lineWidth = 1; g.stroke();
+      box(g, v.L * 0.76, 7.5, 3.5, v.W - 15, shade(c, -0.22)); box(g, 4, 7.5, 5, v.W - 15, shade(c, -0.18));
+      box(g, v.L * 0.42, v.W / 2 - 2.3, v.L * 0.56, 4.6, shade(c, -0.38)); box(g, v.L * 0.9, v.W / 2 - 3.2, v.L * 0.09, 6.4, shade(c, -0.52));
+      circ(g, v.L * 0.42, v.W / 2, v.W * 0.31, shade(c, 0.16)); g.strokeStyle = shade(c, -0.4); g.stroke();
+      circ(g, v.L * 0.36, v.W / 2 - 3.2, 2.8, shade(c, -0.28)); circ(g, v.L * 0.5, v.W / 2 + 3, 1.5, '#ffd23f');
     },
     bus: function (g, v) {
       g.fillStyle = '#17171b';
@@ -434,6 +445,24 @@
     rr(g, -13, -42, 26, 20, 3); g.fillStyle = '#1d4f91'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke();
     g.fillStyle = '#fff'; g.font = 'bold 7.5px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('METRO', 0, -29.5);
     box(g, -11, -1, 22, 5, '#3a3d44'); for (var i = 0; i < 4; i++) box(g, -10 + i * 5.2, 0, 4, 3.2, '#8a8f98');
+  } };
+  function casa(g, wall, roof, mia) {
+    shadow(g, 62);
+    box(g, -30, -38, 60, 38, wall); box(g, 2, -38, 28, 38, shade(wall, -0.07));
+    poly(g, [-35, -37, 0, -62, 35, -37], roof); poly(g, [0, -62, 35, -37, 0, -37], shade(roof, -0.16));
+    box(g, -25, -23, 23, 23, '#6b7280'); for (var i = 0; i < 4; i++) box(g, -25, -22 + i * 5.6, 23, 1.3, '#4b5160');
+    box(g, 9, -20, 11, 20, '#7a4a2a'); circ(g, 17.5, -10, 1.1, '#f4d21f'); box(g, 7, -34, 15, 9, '#8fb9d4'); box(g, 14, -34, 1, 9, '#f4efe6');
+    box(g, 29, -30, 1.8, 30, '#5a5f6a'); rr(g, 19, -47, 24, 14, 2.5); g.fillStyle = mia ? '#2f9e62' : '#d0352c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 5.4px Arial, sans-serif'; g.textAlign = 'center'; g.fillText(mia ? 'TU' : 'SE', 31, -41.5); g.fillText(mia ? 'CASA' : 'VENDE', 31, -35.6);
+  }
+  SPR.casa = { w: 88, h: 66, b: 6, d: function (g) { casa(g, '#f1e3c4', '#c9573f', false); } };
+  SPR.casaMia = { w: 88, h: 66, b: 6, d: function (g) { casa(g, '#fff3d6', '#2f7fe0', true); } };
+  SPR.bromas = { w: 70, h: 56, b: 6, d: function (g) {
+    shadow(g, 56); box(g, -26, -30, 52, 30, '#f4efe6'); box(g, 2, -30, 24, 30, '#e6dfd0');
+    for (var i = 0; i < 8; i++) poly(g, [-30 + i * 7.5, -31, -22.5 + i * 7.5, -31, -23.5 + i * 7.5, -20, -31 + i * 7.5, -20], i % 2 ? '#fff' : '#9b4fd0');
+    box(g, -21, -16, 42, 16, '#27313d'); circ(g, -11, -8, 4.2, '#ff5a8a'); circ(g, 1, -8, 4.2, '#ffd23f'); circ(g, 12.5, -9, 3.6, '#2fe6ff'); box(g, -12, -4, 1, 4, '#fff'); box(g, 0.5, -4, 1, 4, '#fff');
+    rr(g, -25, -52, 50, 17, 4); g.fillStyle = '#9b4fd0'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 9px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('BROMAS', 0, -40.5);
   } };
   SPR.noria = { w: 190, h: 200, b: 8, d: function (g) {
     shadow(g, 120); g.strokeStyle = '#c9ccd1'; g.lineWidth = 4; g.beginPath(); g.moveTo(-46, 0); g.lineTo(0, -100); g.lineTo(46, 0); g.stroke();

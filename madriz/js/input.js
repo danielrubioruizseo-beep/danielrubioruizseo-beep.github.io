@@ -11,13 +11,13 @@
       e.preventDefault(); if (e.pointerType !== 'mouse') I.touchUsed = true;
       var p = pos(e);
       if (sid === null) {
-        sid = e.pointerId; st.active = true; st.touch = true; st.ox = sx = gx = p.x; st.oy = sy = gy = p.y; st.dx = st.dy = 0; t0 = performance.now(); moved = 0;
+        sid = e.pointerId; st.active = true; st.touch = true; I.px = p.x; I.py = p.y; st.ox = sx = gx = p.x; st.oy = sy = gy = p.y; st.dx = st.dy = 0; t0 = performance.now(); moved = 0;
         try { el.setPointerCapture(e.pointerId); } catch (err) { }
       } else if (hid === null) { hid = e.pointerId; I.hb = true; }
     });
     el.addEventListener('pointermove', function (e) {
       if (e.pointerId !== sid) return;
-      var p = pos(e), dx = p.x - st.ox, dy = p.y - st.oy, d = Math.hypot(dx, dy);
+      var p = pos(e), dx = p.x - st.ox, dy = p.y - st.oy, d = Math.hypot(dx, dy); I.px = p.x; I.py = p.y;
       moved = Math.max(moved, Math.hypot(p.x - sx, p.y - sy));
       // gesto: un desplazamiento claro en una dirección; el punto de referencia se recoloca para encadenar gestos sin levantar el dedo
       var ex = p.x - gx, ey = p.y - gy;
@@ -41,6 +41,7 @@
       if (e.code === 'KeyH') I.honkQ = true;
       if (e.code === 'KeyF' || e.code === 'KeyX') I.fireQ = true;
       if (e.code === 'KeyC') I.camQ = true;
+      if (e.code === 'KeyR') I.armaQ = true;
       if (e.code === 'KeyM') I.mapQ = true;
       if (e.code === 'Escape' || e.code === 'KeyP') I.pauseQ = true;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') I.swipes.push('L');
@@ -63,6 +64,6 @@
       if (I.m > 0) I.ang = Math.atan2(st.dy, st.dx);
     }
     I.hbAll = I.hb || !!(k.ShiftLeft || k.ShiftRight);
-    return { m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1), touch: st.active || !!(kx || ky), gas: st.active || !!(k.ArrowUp || k.KeyW), swipes: I.swipes };
+    return { held: st.active && st.touch ? (performance.now() - t0) / 1000 : 0, px: st.active && st.touch ? I.px : null, py: I.py, m: I.m, ang: I.ang, hb: I.hbAll, sx: M.clamp(sx, -1, 1), sy: M.clamp(sy, -1, 1), touch: st.active || !!(kx || ky), gas: st.active || !!(k.ArrowUp || k.KeyW), swipes: I.swipes };
   };
 })();

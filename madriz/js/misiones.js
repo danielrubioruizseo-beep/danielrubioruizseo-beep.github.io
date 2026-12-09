@@ -83,6 +83,8 @@
     DEFS.forEach(function (d) { puntos.push({ id: 'm:' + d.id, tipo: 'mision', def: d, x: d.p.x, y: d.p.y, r: d.p.r, col: d.col, icon: d.icon }); });
     map.metro.forEach(function (m) { puntos.push({ id: 'e:' + m.n, tipo: 'metro', est: m, x: m.x, y: m.y, r: 30, col: '#1d4f91', icon: '🚇', svc: 1, pie: 1 }); });
     map.talleres.forEach(function (t, i) { puntos.push({ id: 't:' + i, tipo: 'taller', x: t.x, y: t.y, r: t.r || 40, col: '#5a5f6a', icon: '🔧', svc: 1, coche: 1 }); });
+    (map.casas || []).forEach(function (c, i) { puntos.push({ id: 'c:' + i, tipo: 'casa', casa: c, x: c.x, y: c.y, r: c.r, col: '#2f7fe0', icon: '🏠', svc: 1 }); });
+    (map.tiendas || []).forEach(function (t, i) { puntos.push({ id: 'b:' + i, tipo: 'tienda', x: t.x, y: t.y, r: t.r, col: '#9b4fd0', icon: '🎭', svc: 1 }); });
     map.deportes.forEach(function (d, i) { puntos.push({ id: 'd:' + i, tipo: 'deporte', dep: d, x: d.x, y: d.y, r: 36, col: '#2f9e62', icon: d.k === 'futbol' ? '⚽' : d.k === 'basket' ? '🏀' : '🎾', svc: 1, pie: 1 }); });
     return puntos;
   };
@@ -101,6 +103,7 @@
     if (Ms.waypoint) mk.push({ x: Ms.waypoint.x, y: Ms.waypoint.y, r: 30, col: '#d6287a', icon: '📍', arrow: true });
     G.markers = mk;
   };
+  Ms.pide = function () { var st = Ms.active && cur(); return st ? st.t : null; };
   Ms.gpsTarget = function () {
     var p = G.player, ts = Ms.targets(), best = null, bd = 1e9;
     ts.forEach(function (t) { var d = Math.hypot(t.x - p.x, t.y - p.y); if (d < bd) { bd = d; best = t; } });

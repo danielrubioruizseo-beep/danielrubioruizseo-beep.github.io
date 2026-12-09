@@ -229,7 +229,7 @@
 
   /* ---------- objetos dinámicos ---------- */
   var GLASS = hex('#27313d'), TYRE = hex('#17171b'), LAMPF = hex('#fff3b8'), LAMPR = hex('#d3382b'), SKINC = hex('#e0ac69');
-  var FORMAS = { compacto: 1, berlina: 1, deportivo: 1, descapotable: 1, todoterreno: 1, furgo: 1, camion: 1, bus: 1, moto: 1, pickup: 1, limusina: 1 };
+  var FORMAS = { tanque: 1, compacto: 1, berlina: 1, deportivo: 1, descapotable: 1, todoterreno: 1, furgo: 1, camion: 1, bus: 1, moto: 1, pickup: 1, limusina: 1 };
   function addVeh(v, G) {
     var vt = v.vt || {}, L = vt.L || 40, Wd = vt.W || 20, Hh = vt.alto || 16, f = vt.forma, hw = Wd / 2, y = (v.z || 0), ca = Math.cos(v.a), sa = Math.sin(v.a), x = v.x, z = v.y;
     if (!FORMAS[f]) f = FORMAS[v.type] ? v.type : 'berlina';
@@ -244,6 +244,14 @@
       nC = slab(o, nC, x, z, ca, sa, -L * 0.36, L * 0.34, 2.4, y + 4, -L * 0.3, L * 0.22, 2, y + 11.5, c, k);
       nC = box(o, nC, x, z, ca, sa, L * 0.2, L * 0.27, hw, y + 12.5, y + 14, hex('#555b66'), k);
       if (v.driver) { nC = slab(o, nC, x, z, ca, sa, -L * 0.2, L * 0.06, 3.4, y + 11, -L * 0.12, L * 0.1, 3, y + 21, hex(v.rider || '#30343c'), k); nC = box(o, nC, x, z, ca, sa, -L * 0.1, L * 0.13, 2.6, y + 21, y + 26.5, hex(v.helmet || '#e8e8e8'), k); }
+      return;
+    }
+    if (f === 'tanque') {
+      var tc = hex(v.col || '#6f8f3d');
+      nC = box(o, nC, x - sa * (hw - 3.2), z + ca * (hw - 3.2), ca, sa, -L / 2, L / 2, 3.6, y, y + 9, TYRE, 1); nC = box(o, nC, x + sa * (hw - 3.2), z - ca * (hw - 3.2), ca, sa, -L / 2, L / 2, 3.6, y, y + 9, TYRE, 1);
+      nC = box(o, nC, x, z, ca, sa, -L / 2 + 1, L / 2 - 1, hw - 3.4, y + 4, y + 13, tc, k);
+      nC = box(o, nC, x, z, ca, sa, -L * 0.22, L * 0.14, hw * 0.52, y + 13, y + 20, tc, k * 1.12);
+      nC = box(o, nC, x, z, ca, sa, L * 0.14, L * 0.6, 1.9, y + 15, y + 18.6, tc, k * 0.68);
       return;
     }
     var wx = [L * 0.31, -L * 0.31]; if (f === 'bus') wx = [L * 0.36, -L * 0.22, -L * 0.37]; if (f === 'camion' || f === 'limusina') wx = [L * 0.36, -L * 0.3];
@@ -466,8 +474,9 @@
     for (i = 0; i < G.props.length; i++) { var o = G.props[i]; if (near(o.x, o.y, 600)) addProp(o); }
     var pgc = hex('#7d838e');
     for (i = 0; i < G.pigeons.length; i++) { var pg = G.pigeons[i]; if (!near(pg.x, pg.y, 380) || nC > 52000) continue; var py = pg.fly > 0 ? pg.fly * 46 : 0; nC = box(dynC, nC, pg.x, pg.y, Math.cos(pg.a), Math.sin(pg.a), -2.6, 2.6, pg.fly > 0 ? 4.5 + Math.sin(time * 30 + i) * 2 : 1.6, py, py + 2.6, pgc, 1); }
+    var sl = G.slicks || []; for (i = 0; i < sl.length; i++) if (near(sl[i].x, sl[i].y, R2) && nC < 52000) nC = box(dynC, nC, sl[i].x, sl[i].y, Math.cos(sl[i].rot), Math.sin(sl[i].rot), -sl[i].r, sl[i].r, sl[i].r * 0.72, 0.3, 0.9, hex('#c9b03a'), 1.1);
     var sh = G.shots || [];
-    for (i = 0; i < sh.length; i++) { var s = sh[i], roc = s.k === 'cohete', sca = Math.cos(s.a || 0), ssa = Math.sin(s.a || 0); if (!near(s.x, s.y, R2) || nC > 52000) continue; nC = box(dynC, nC, s.x, s.y, sca, ssa, roc ? -7 : -4, roc ? 7 : 4, roc ? 2 : 0.8, roc ? 10 : 9, roc ? 14 : 10.6, hex(roc ? '#f2f4f7' : '#ffe14d'), 1.3); if (roc) { nC = box(dynC, nC, s.x, s.y, sca, ssa, 7, 10, 1.4, 10.6, 13.4, hex('#d0352c'), 1.2); if (nA < 11900) nA = glow(s.x - sca * 12, 12, s.y - ssa * 12, 7, hex('#ffb347'), 0.8); } }
+    for (i = 0; i < sh.length; i++) { var s = sh[i], roc = s.k === 'cohete', sca = Math.cos(s.a || 0), ssa = Math.sin(s.a || 0); if (!near(s.x, s.y, R2) || nC > 52000) continue; if (s.k === 'tomate' || s.k === 'pompa' || s.k === 'bola') { var sr = s.k === 'pompa' ? 7 : 3.2; nC = box(dynC, nC, s.x, s.y, sca, ssa, -sr, sr, sr, 11 - sr * 0.5, 11 + sr * 1.5, hex(s.k === 'tomate' ? '#d0352c' : s.k === 'pompa' ? '#bfe9ff' : '#2b2f22'), 1.2); continue; } nC = box(dynC, nC, s.x, s.y, sca, ssa, roc ? -7 : -4, roc ? 7 : 4, roc ? 2 : 0.8, roc ? 10 : 9, roc ? 14 : 10.6, hex(roc ? '#f2f4f7' : '#ffe14d'), 1.3); if (roc) { nC = box(dynC, nC, s.x, s.y, sca, ssa, 7, 10, 1.4, 10.6, 13.4, hex('#d0352c'), 1.2); if (nA < 11900) nA = glow(s.x - sca * 12, 12, s.y - ssa * 12, 7, hex('#ffb347'), 0.8); } }
     var hl = G.helis || []; for (i = 0; i < hl.length; i++) if (near(hl[i].x, hl[i].y, DRAW * 1.2)) addHeli(hl[i]);
     // translúcidos pegados al suelo: ruta GPS y aros de marcador
     if (G.gps && G.gps.length > 1) {

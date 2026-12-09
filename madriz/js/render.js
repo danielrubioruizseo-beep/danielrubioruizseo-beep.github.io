@@ -216,6 +216,7 @@
     }
     if ((v.type === 'descapotable') && v.driver) { g.fillStyle = v.rider || '#e23b3b'; g.beginPath(); g.ellipse(-vt.L * 0.02, -vt.W * 0.2, 4.4, 5.6, 0, 0, 7); g.fill(); g.fillStyle = '#2b1d14'; g.beginPath(); g.arc(-vt.L * 0.02, -vt.W * 0.2, 3.8, 0, 7); g.fill(); }
     if (vt.forma === 'moto' && v.driver) { g.fillStyle = v.rider || '#30343c'; g.beginPath(); g.ellipse(-2, 0, 4.2, 6, 0, 0, 7); g.fill(); g.fillStyle = v.helmet || '#e8e8e8'; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(1.6, -2, 1.6, 4); }
+    if (M.X && (v.mancha || v.burb > 0)) M.X.drawVeh(g, v);
     if (v.stun > 0 && v.ai === 'traffic') { g.fillStyle = ((G.time * 5) | 0) % 2 ? '#ffb400' : 'rgba(0,0,0,0)'; g.fillRect(vt.L / 2 - 3, -vt.W / 2, 3, 3); g.fillRect(vt.L / 2 - 3, vt.W / 2 - 3, 3, 3); g.fillRect(-vt.L / 2, -vt.W / 2, 3, 3); g.fillRect(-vt.L / 2, vt.W / 2 - 3, 3, 3); }
     g.restore();
   }
@@ -258,6 +259,16 @@
       g.lineJoin = 'round'; g.lineCap = 'round';
       g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 15; g.beginPath(); g.moveTo(G.gps[0].x, G.gps[0].y); for (i = 1; i < G.gps.length; i++) g.lineTo(G.gps[i].x, G.gps[i].y); g.stroke();
       g.strokeStyle = 'rgba(214,40,120,.8)'; g.lineWidth = 9; g.stroke();
+    }
+    // sigue al dedo: camino que va a tomar el coche y diana bajo el dedo
+    if (G.fing && p.veh) {
+      var fg = G.fing, fp = fg.pts;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      if (fp && fp.length) {
+        g.setLineDash([2, 22]); g.lineWidth = 9; g.strokeStyle = 'rgba(20,22,43,.55)'; g.beginPath(); g.moveTo(fg.vx, fg.vy); for (i = 0; i < fp.length; i++) g.lineTo(fp[i].x, fp[i].y); g.stroke();
+        g.lineWidth = 6; g.strokeStyle = '#ffd60a'; g.stroke(); g.setLineDash([]);
+        var fe = fp[fp.length - 1]; g.fillStyle = 'rgba(255,214,10,.3)'; g.beginPath(); g.arc(fe.x, fe.y, 20 + Math.sin(G.time * 7) * 3, 0, 7); g.fill(); g.strokeStyle = '#14162b'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(fe.x, fe.y, 7, 0, 7); g.fill();
+      } else { g.setLineDash([2, 22]); g.lineWidth = 6; g.strokeStyle = 'rgba(255,214,10,.8)'; g.beginPath(); g.moveTo(fg.vx, fg.vy); g.lineTo(fg.x, fg.y); g.stroke(); g.setLineDash([]); }
     }
     // flecha del giro pedido (o del que toca) en el próximo cruce
     if (G.nav && (G.nav.turn || G.nav.kind !== 'S') && G.nav.rem < 520 && inView(G.nav.x, G.nav.y, 120)) {
@@ -303,13 +314,15 @@
       g.strokeStyle = 'rgba(255,214,10,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 14 + Math.sin(G.time * 4) * 1.4, 0, 7); g.stroke();
       A.drawPed(g, p.x, p.y, p.a, p.look, p.walk, 1.4);
     }
+    if (M.X) M.X.drawSuelo(g, inView);
     // vehículos
     for (i = 0; i < G.vehicles.length; i++) { var v = G.vehicles[i]; if (inView(v.x, v.y, 70)) drawVehicle(v, G); }
     // disparos y cohetes
     if (G.shots) for (i = 0; i < G.shots.length; i++) {
       var sh = G.shots[i]; if (!inView(sh.x, sh.y, 40)) continue;
       g.save(); g.translate(sh.x, sh.y); g.rotate(sh.a);
-      if (sh.k === 'bala') { g.fillStyle = 'rgba(255,240,150,.95)'; g.fillRect(-9, -1.4, 14, 2.8); g.fillStyle = 'rgba(255,200,60,.4)'; g.fillRect(-22, -1, 14, 2); }
+      if (M.X && M.X.drawShot(g, sh)) { }
+      else if (sh.k === 'bala') { g.fillStyle = 'rgba(255,240,150,.95)'; g.fillRect(-9, -1.4, 14, 2.8); g.fillStyle = 'rgba(255,200,60,.4)'; g.fillRect(-22, -1, 14, 2); }
       else { g.fillStyle = sh.mine ? '#e23b3b' : '#5a5f6a'; A.rr(g, -9, -3.5, 16, 7, 3); g.fill(); g.fillStyle = '#f4d21f'; g.beginPath(); g.moveTo(7, -3.5); g.lineTo(13, 0); g.lineTo(7, 3.5); g.fill(); g.fillStyle = 'rgba(255,160,40,.9)'; g.beginPath(); g.moveTo(-9, -3); g.lineTo(-20 - Math.random() * 8, 0); g.lineTo(-9, 3); g.fill(); }
       g.restore();
     }
@@ -319,6 +332,7 @@
       g.beginPath(); g.arc(pt.x, pt.y - (pt.z || 0) * 0.5, pt.r * (pt.grow ? 1 + (1 - pt.life / pt.max) * pt.grow : 1), 0, 7); g.fill();
     }
     g.globalAlpha = 1;
+    if (M.X) M.X.drawFx(g, inView);
     // objetivo de subirse
     if (G.hint && G.hint.veh) {
       var hv = G.hint.veh; g.strokeStyle = '#ffd60a'; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.lineDashOffset = -G.time * 30;
@@ -398,7 +412,7 @@
     }
     // mando táctil flotante
     var st = M.input && M.input.stick;
-    if (st && st.active && st.touch && !(G.guiado && p.veh && G.nav)) {
+    if (st && st.active && st.touch && !G.dedo && !(G.guiado && p.veh && G.nav)) {
       g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.fill();
       g.globalAlpha = 0.5; g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(st.ox, st.oy, 52, 0, 7); g.stroke();
       g.globalAlpha = 0.85; g.fillStyle = '#ffd60a'; g.beginPath(); g.arc(st.ox + st.dx * 52, st.oy + st.dy * 52, 21, 0, 7); g.fill();

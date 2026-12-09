@@ -107,6 +107,27 @@
       for (var i = 0; i < e.b.edges.length; i++) { var o = e.b.edges[i]; if (o !== e && !o.peat && (!o.oneway || o.a === e.b)) return; }
       e.oneway = false; e.lanes = Math.max(1, Math.round(e.lanes / 2)); e.lw = e.w / e.lanes; e.off = 0;
     });
+    // Bolsas de calles de las que solo se sale a contramano: el sentido único por el que se entra pasa a doble sentido
+    var nBolsas = 0;
+    (function () {
+      function otro(o, n) { return o.a === n ? o.b : o.a; }
+      function alcance(n0, atras) {   // nodos a los que se llega desde n0 (o, hacia atrás, desde los que se llega a n0)
+        var seen = {}, st = [n0], c = 0; seen[n0.id] = 1;
+        while (st.length) {
+          var n = st.pop(); c++;
+          for (var i = 0; i < n.edges.length; i++) { var o = n.edges[i]; if (o.peat) continue; var y = otro(o, n); if (seen[y.id]) continue; if (o.oneway && (atras ? o.b !== n : o.a !== n)) continue; seen[y.id] = 1; st.push(y); }
+        }
+        return { seen: seen, n: c };
+      }
+      var cand = nodes.filter(function (n) { return n.edges.length >= 4; }), seed = null, best = 0, k, vuelta;
+      for (k = 0; k < 6 && cand.length; k++) { var c0 = cand[Math.floor(cand.length * (k + 0.5) / 6)], r = alcance(c0, false).n; if (r > best) { best = r; seed = c0; } }
+      nBolsas = 0;
+      for (vuelta = 0; seed && vuelta < 6; vuelta++) {
+        var ok = alcance(seed, true).seen, cambios = 0;
+        edges.forEach(function (e) { if (e.oneway && !e.peat && ok[e.a.id] && !ok[e.b.id]) { e.oneway = false; e.lanes = Math.max(1, Math.round(e.lanes / 2)); e.lw = e.w / e.lanes; e.off = 0; cambios++; } });
+        nBolsas += cambios; if (!cambios) break;
+      }
+    })();
     nodes.forEach(function (nd) { var m = 30; nd.edges.forEach(function (e) { if (e.w > m) m = e.w; }); nd.box = m + 18; });
 
     /* ---------- 4. Rasterizado de calles: casillas y campo de distancias ---------- */
@@ -277,6 +298,46 @@
       return pts;
     }
 
+    /* Ruta corta y acotada, para conducir siguiendo el dedo: desde el tramo e0 (posición s0, sentido dir0)
+       hasta el punto ts del tramo te. Va por donde el jugador señala: admite media vuelta y sentido contrario
+       (con recargo, para preferir el camino legal si es parecido), salvo en autopista. */
+    function rutaCorta(e0, s0, dir0, te, ts, lim) {
+      lim = lim || 3400;
+      var rem = dir0 > 0 ? e0.len - s0 : s0, UP = 190, pts = [], q;
+      function tramo(ed, a, b2) { var c = ed.cum, k; if (b2 > a) { for (k = 1; k < c.length - 1; k++) if (c[k] > a && c[k] < b2) pts.push(ed.pts[k]); } else { for (k = c.length - 2; k > 0; k--) if (c[k] < a && c[k] > b2) pts.push(ed.pts[k]); } var z = edgePos(ed, b2); pts.push({ x: z.x, y: z.y }); }
+      if (te === e0) {
+        var ah = dir0 * (ts - s0);
+        if (ah >= -8) { tramo(e0, s0, ts); return { same: 1, nodes: [], eds: [], te: te, ts: ts, tdir: dir0, cost: Math.max(0, ah), pts: pts }; }
+        if (!(e0.oneway && e0.cls === 0)) { tramo(e0, s0, ts); return { same: 1, uturn: 1, nodes: [], eds: [], te: te, ts: ts, tdir: -dir0, cost: -ah + UP, pts: pts }; }
+      }
+      var dist = {}, prev = {}, pe = {}, heap = [], hn = 0, N0 = dir0 > 0 ? e0.b : e0.a, B0 = dir0 > 0 ? e0.a : e0.b;
+      function push(d, n) { var i = hn++; heap[i] = [d, n]; while (i > 0) { var pi = (i - 1) >> 1; if (heap[pi][0] <= heap[i][0]) break; var t = heap[pi]; heap[pi] = heap[i]; heap[i] = t; i = pi; } }
+      function pop() { var top = heap[0]; hn--; if (hn > 0) { heap[0] = heap[hn]; var i = 0; for (;;) { var l = i * 2 + 1, r = l + 1, m = i; if (l < hn && heap[l][0] < heap[m][0]) m = l; if (r < hn && heap[r][0] < heap[m][0]) m = r; if (m === i) break; var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; } } return top; }
+      function rel(d, n, from, ed) { if (dist[n.id] === undefined || d < dist[n.id]) { dist[n.id] = d; prev[n.id] = from; pe[n.id] = ed; push(d, n); } }
+      rel(rem, N0, null, null);
+      if (!(e0.oneway && e0.cls === 0) && B0 !== N0) rel((e0.len - rem) * (e0.oneway && dir0 > 0 ? 1.6 : 1) + UP, B0, null, null);
+      var best = 1e9, goal = null, gdir = 1;
+      while (hn) {
+        var it = pop(), d = it[0], u = it[1]; if (d > dist[u.id]) continue; if (d >= best || d > lim) break;
+        if (u === te.a && d + ts < best && !(prev[u.id] === null && te === e0)) { best = d + ts; goal = u; gdir = 1; }
+        var wb = (te.len - ts) * (te.oneway ? 1.6 : 1);
+        if (u === te.b && !(te.oneway && te.cls === 0) && d + wb < best && !(prev[u.id] === null && te === e0)) { best = d + wb; goal = u; gdir = -1; }
+        for (q = 0; q < u.edges.length; q++) {
+          var ed = u.edges[q], contra = ed.oneway && ed.a !== u; if (contra && ed.cls === 0) continue; if (prev[u.id] === null && ed === e0) continue;
+          var o = ed.a === u ? ed.b : ed.a; if (o === u) continue;
+          rel(d + ed.len * (ed.cls === 0 ? 0.7 : ed.cls <= 2 ? 0.85 : ed.cls === 6 ? 3 : 1) * (contra ? 1.6 : 1), o, u, ed);
+        }
+      }
+      if (!goal) return null;
+      var nodes = [goal], eds = [te], n = goal;
+      while (prev[n.id]) { eds.unshift(pe[n.id]); n = prev[n.id]; nodes.unshift(n); }
+      var ut = n === B0 && B0 !== N0;
+      tramo(e0, s0, n === e0.b ? e0.len : 0);
+      for (q = 0; q < eds.length - 1; q++) tramo(eds[q], eds[q].a === nodes[q] ? 0 : eds[q].len, eds[q].a === nodes[q] ? eds[q].len : 0);
+      tramo(te, gdir > 0 ? 0 : te.len, ts);
+      return { nodes: nodes, eds: eds, te: te, ts: ts, tdir: gdir, cost: best, uturn: ut ? 1 : 0, pts: pts };
+    }
+
     /* ---------- 7. Sectores: edificios, árboles, aparcados y mobiliario, generados al acercarse ---------- */
     var secs = {}, sprIdx = {}, BINS = ['binY', 'binB', 'binG', 'binK'], extraHaz = {};
     function addSprite(o) { sprites.push(o); }
@@ -421,7 +482,7 @@
       return c;
     }
 
-    var map = M.map = {
+    var map = M.map = { bolsas: nBolsas,
       real: true, T: T, id: cd.id, nombre: cd.nombre, izq: !!cd.izq, GW: GW, GH: GH, SEC: SEC, SW: SW, SH: SH, CH: CH, OX: OX, OY: OY, K: 1, U: U,
       X0: X0, Y0: Y0, X1: X1, Y1: Y1, SX0: SX0, SY0: SY0, SX1: SX1, SY1: SY1, bb: { x0: cd.bb[0] * U, y0: cd.bb[1] * U, x1: cd.bb[2] * U, y1: cd.bb[3] * U },
       tiles: tiles, sdf: sdf, zones: zones, nodes: nodes, edges: edges, peat: peat, polys: polys, costa: costa, rounds: [], sprites: sprites,
@@ -429,7 +490,7 @@
       walkAt: function (wx, wy) { return WALK[tileAt(wx, wy)] === 1; },
       secAt: secAt, secIdx: secIdx, sec: function (wx, wy) { return secAt(M.clamp(Math.floor(wx / CH), SX0, SX1 - 1), M.clamp(Math.floor(wy / CH), SY0, SY1 - 1)); },
       edgeIdx: edgeIdx, edgesNear: edgesNear, nearestEdge: nearestEdge, edgePos: edgePos, edgeProj: edgeProj, lanePoint: lanePoint, lanePath: lanePath, connector: connector, laneOffset: laneOffset,
-      fieldTo: fieldTo, nextToward: nextToward, route: route, bHeight: bHeight, zoneAt: zoneAt, barrioAt: barrioAt,
+      fieldTo: fieldTo, nextToward: nextToward, route: route, rutaCorta: rutaCorta, bHeight: bHeight, zoneAt: zoneAt, barrioAt: barrioAt,
       LL: LL, calle: calle, side: side, acera: acera, snap: snap, snapWalk: snapWalk, snapRoad: snapRoad, spread: spread, clearAt: clearAt, addHaz: addHaz, addSprite: addSprite, bucket: bucket, miniCanvas: miniCanvas,
       metroTodo: cd.metro.map(function (m) { return { n: m[0], x: m[1] * U, y: m[2] * U }; }),
       barrios: cd.barrios.map(function (b) { return { n: b[0], x: b[1] * U, y: b[2] * U }; }),
