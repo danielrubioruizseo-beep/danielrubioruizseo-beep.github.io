@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Legislatura Z</title>
-<meta name="claude:search" content="Legislatura Z es un juego de disparos 2D de scroll lateral para jugar en horizontal con cuatro botones: andar, saltar, disparar y cambiar de arma. Se recorren cinco niveles ambientados en Madrid, París, Londres, Washington y Tokio eliminando políticos zombis ficticios con cinco armas, entre explosiones y sangre. Sátira de acción tipo run and gun, shooter arcade de zombis.">
+<meta name="claude:search" content="Legislatura Z es un juego de disparos 2D de scroll lateral para jugar en horizontal con un joystick para avanzar y retroceder y tres botones: saltar, disparar y cambiar de arma. Se recorren cinco niveles ambientados en Madrid, París, Londres, Washington y Tokio eliminando políticos zombis ficticios con cinco armas, entre explosiones y sangre. Sátira de acción tipo run and gun, shooter arcade de zombis.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0606">
@@ -23,8 +23,13 @@
   .pb { position: absolute; border-radius: 50%; border: 2px solid rgba(239, 230, 210, .5); background: rgba(10, 6, 6, .38); color: var(--bone); display: grid; place-items: center; align-content: center; gap: .2vh; padding: 0; font: 700 clamp(9px, 2.5vh, 14px)/1 var(--disp); letter-spacing: .06em; pointer-events: none; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .pb svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .pb.on { background: rgba(196, 22, 28, .62); border-color: #fff; transform: scale(.94); }
-  #b-walk { left: calc(3vw + env(safe-area-inset-left)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 25vh; height: 25vh; }
-  #b-swap { left: calc(3vw + 4vh + env(safe-area-inset-left)); bottom: calc(34vh + env(safe-area-inset-bottom)); width: 17vh; height: 17vh; }
+  #stick { position: absolute; left: calc(3vw + env(safe-area-inset-left)); bottom: calc(6vh + env(safe-area-inset-bottom)); width: 48vh; height: 23vh; border-radius: 11.5vh; border: 2px solid rgba(239, 230, 210, .42); background: rgba(10, 6, 6, .34); pointer-events: none; }
+  #stick svg { position: absolute; top: 50%; width: 6vh; height: 6vh; margin-top: -3vh; fill: none; stroke: rgba(239, 230, 210, .6); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #stick svg.l { left: 3.4vh; } #stick svg.r { right: 3.4vh; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 18vh; height: 18vh; margin: -9vh 0 0 -9vh; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); background: radial-gradient(circle at 38% 32%, rgba(120, 112, 104, .9), rgba(34, 30, 28, .92) 70%); box-shadow: 0 .6vh 1.6vh rgba(0, 0, 0, .6); }
+  #stick.on { border-color: rgba(255, 255, 255, .75); } #stick.on #knob { background: radial-gradient(circle at 38% 32%, #e0474c, #8f0f14 72%); }
+  body.nopad #stick { display: none; }
+  #b-swap { right: calc(3vw + 4vh + env(safe-area-inset-right)); bottom: calc(34vh + env(safe-area-inset-bottom)); width: 17vh; height: 17vh; }
   #b-fire { right: calc(3vw + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 25vh; height: 25vh; }
   #b-jump { right: calc(3vw + 28vh + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 21vh; height: 21vh; }
   body.nopad #pad .pb { display: none; }
@@ -67,7 +72,7 @@
   <canvas id="c" aria-label="Legislatura Z"></canvas>
 
   <div id="pad" hidden>
-    <div class="pb" id="b-walk" data-b="walk"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>ANDAR</div>
+    <div id="stick"><svg class="l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><svg class="r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><div id="knob"></div></div>
     <div class="pb" id="b-swap" data-b="swap"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>ARMA</div>
     <div class="pb" id="b-jump" data-b="jump"><svg viewBox="0 0 24 24"><path d="M4 19C6 9 13 6 20 8M20 8l-5-3M20 8l-3 5"/></svg>SALTAR</div>
     <div class="pb" id="b-fire" data-b="fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>DISPARAR</div>
@@ -83,7 +88,7 @@
         <button class="btn" id="go">Jugar</button>
       </div>
       <div class="lv" id="lv"></div>
-      <p class="keys" id="keys"><kbd>→</kbd>/<kbd>D</kbd> andar · <kbd>↑</kbd>/<kbd>Espacio</kbd> saltar · <kbd>J</kbd>/<kbd>X</kbd> disparar · <kbd>K</kbd>/<kbd>C</kbd> arma · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
+      <p class="keys" id="keys"><kbd>←</kbd> <kbd>→</kbd> moverse · <kbd>↑</kbd>/<kbd>Espacio</kbd> saltar · <kbd>J</kbd>/<kbd>X</kbd> disparar · <kbd>K</kbd>/<kbd>C</kbd> arma · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
       <p class="note">Sátira de ficción: ningún personaje representa a una persona real. Contiene violencia y sangre de dibujos.</p>
     </div>
   </div>

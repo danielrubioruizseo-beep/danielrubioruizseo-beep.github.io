@@ -4,12 +4,29 @@
 /* ---------- utilidades de esqueleto ---------- */
 function capPath(g, len, w0, w1) { const r0 = w0 / 2, r1 = w1 / 2; g.beginPath(); g.arc(0, 0, r0, PI, 0); g.lineTo(r1, len); g.arc(0, len, r1, 0, PI); g.closePath(); }
 function limbFill(g, col, hw) { return hgrad(g, -hw, hw, [[0, shade(col, -.45)], [.35, col], [.75, shade(col, .2)], [1, shade(col, -.08)]]); }
-function edge(g, a = .4) { g.strokeStyle = `rgba(0,0,0,${a})`; g.lineWidth = .8; g.stroke(); }
+function edge(g, a = .24) { g.strokeStyle = `rgba(0,0,0,${a})`; g.lineWidth = .8; g.stroke(); }
 function makeLimb(len, w0, w1, paint, o = {}) {
   const hw = Math.max(w0, w1) / 2, padL = o.padL || 3, padR = o.padR || 3, padT = 3, padB = o.padB || 3;
   const W = hw * 2 + padL + padR, H = len + w0 / 2 + w1 / 2 + padT + padB, px = padL + hw, py = padT + w0 / 2;
-  const s = spr(W, H, g => { g.translate(px, py); paint(g); }, o.ss || SS);
+  const s = spr(W, H, g => { g.translate(px, py); paint(g); tex(g, -px, -py, W, H, .5); }, o.ss || SS);
   s.px = px; s.py = py; s.len = len; return s;
+}
+/* Luz ambiente de la ciudad: tiñe los sprites para que el personaje pertenezca a la escena */
+let AMB = null;
+function setAmbient(a) { AMB = a; for (const k in _zcache) delete _zcache[k]; }
+function ambient(s, top) {
+  if (!AMB) return;
+  const c = s.c, w = c.width, h = c.height, t = cv(w, h), tg = t.getContext('2d');
+  tg.drawImage(c, 0, 0);
+  tg.globalCompositeOperation = 'multiply'; tg.fillStyle = AMB.mul; tg.fillRect(0, 0, w, h);
+  tg.globalCompositeOperation = 'destination-in'; tg.drawImage(c, 0, 0);
+  if (top) { // luz principal desde arriba y contraluz
+    tg.globalCompositeOperation = 'source-atop';
+    const gr = tg.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, rgba(AMB.key, AMB.ka)); gr.addColorStop(.5, rgba(AMB.key, 0)); tg.fillStyle = gr; tg.fillRect(0, 0, w, h);
+    const g2 = tg.createLinearGradient(0, 0, w, 0); g2.addColorStop(0, rgba(AMB.key, AMB.ka * .7)); g2.addColorStop(.3, rgba(AMB.key, 0)); tg.fillStyle = g2; tg.fillRect(0, 0, w, h);
+    const g3 = tg.createLinearGradient(0, h * .55, 0, h); g3.addColorStop(0, 'rgba(0,0,0,0)'); g3.addColorStop(1, 'rgba(0,0,0,.28)'); tg.fillStyle = g3; tg.fillRect(0, 0, w, h);
+  }
+  const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(t, 0, 0); g.restore();
 }
 function darker(s, a) { const c = cv(s.c.width, s.c.height), g = c.getContext('2d'); g.drawImage(s.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(6,5,10,${a})`; g.fillRect(0, 0, c.width, c.height); return Object.assign({}, s, { c }); }
 /* ángulo: 0 = hacia abajo, positivo = hacia delante */
@@ -21,7 +38,7 @@ function ik2(sx, sy, tx, ty, l1, l2, bend) {
   const a1 = base + bend * A, ex = sx + l1 * Math.sin(a1), ey = sy + l1 * Math.cos(a1);
   return [a1, Math.atan2(tx - ex, ty - ey), ex, ey];
 }
-function centered(w, h, px, py, paint, ss) { const s = spr(w, h, g => { g.translate(px, py); paint(g); }, ss || SS); s.px = px; s.py = py; return s; }
+function centered(w, h, px, py, paint, ss, grain) { const s = spr(w, h, g => { g.translate(px, py); paint(g); if (grain) tex(g, -px - 80, -py - 80, w + 160, h + 160, .5); }, ss || SS); s.px = px; s.py = py; return s; }
 
 /* ---------- armas ---------- */
 const WEAPONS = [
@@ -103,7 +120,7 @@ function buildWeapons() {
 }
 
 /* ---------- héroe ---------- */
-const HD = { L1: 22, L2: 22, FH: 5, UA: 20, FA: 22, sh: [-5, -42], neck: [-2, -49] };
+const HD = { L1: 27, L2: 27, FH: 5, UA: 20, FA: 22, sh: [-5, -42], neck: [-2, -49], hs: .68 };
 let Hero = null;
 
 function buildHero() {
@@ -128,19 +145,20 @@ function buildHero() {
     g.fillStyle = hgrad(g, -6, 6, [[0, '#0e0d0d'], [.6, '#2e2b29'], [1, '#161514']]); g.beginPath(); g.ellipse(.4, 22, 6, 6.2, 0, 0, TAU); g.fill(); edge(g, .5);
     g.fillStyle = sk; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-2.6 + i * 3, 26.4, 1.5, 0, TAU); g.fill(); }
   }, { padB: 12 });
-  H.thigh = makeLimb(22, 18, 14, g => {
-    capPath(g, 22, 18, 14); g.fillStyle = limbFill(g, '#48512f', 9); g.fill(); edge(g);
-    g.save(); g.clip(); g.globalAlpha = .75; camo(g, RNG(5), -10, -9, 20, 40); g.globalAlpha = 1;
-    g.fillStyle = hgrad(g, -9, 9, [[0, 'rgba(0,0,0,.4)'], [.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(-10, -10, 20, 44);
+  H.thigh = makeLimb(27, 17, 13.5, g => {
+    capPath(g, 27, 17, 13.5); g.fillStyle = limbFill(g, '#48512f', 8.5); g.fill(); edge(g);
+    g.save(); g.clip(); g.globalAlpha = .75; camo(g, RNG(5), -10, -9, 20, 46); g.globalAlpha = 1;
+    g.fillStyle = hgrad(g, -9, 9, [[0, 'rgba(0,0,0,.4)'], [.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(-10, -10, 20, 50);
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .8; g.strokeRect(-2.5, 6, 8, 9); g.beginPath(); g.moveTo(-2.5, 8.5); g.lineTo(5.5, 8.5); g.stroke();
     g.restore();
   });
-  H.shin = makeLimb(22, 14, 11, g => {
-    capPath(g, 22, 14, 11); g.fillStyle = limbFill(g, '#48512f', 7); g.fill(); edge(g);
-    g.save(); g.clip(); g.globalAlpha = .75; camo(g, RNG(9), -8, -7, 16, 22); g.globalAlpha = 1;
-    g.fillStyle = hgrad(g, -7, 7, [[0, 'rgba(0,0,0,.4)'], [.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(-8, -8, 16, 40);
+  H.shin = makeLimb(27, 13.5, 10.5, g => {
+    capPath(g, 27, 13.5, 10.5); g.fillStyle = limbFill(g, '#48512f', 6.75); g.fill(); edge(g);
+    g.save(); g.clip(); g.globalAlpha = .75; camo(g, RNG(9), -8, -7, 16, 27); g.globalAlpha = 1;
+    g.fillStyle = hgrad(g, -7, 7, [[0, 'rgba(0,0,0,.4)'], [.4, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.12)']]); g.fillRect(-8, -8, 16, 46);
     g.restore();
     // bota
+    g.translate(0, 5);
     g.fillStyle = hgrad(g, -7, 16, [[0, '#090909'], [.4, '#2b2826'], [1, '#121110']]);
     g.beginPath(); g.moveTo(-6.5, 11); g.lineTo(6.5, 11); g.lineTo(7, 19); g.quadraticCurveTo(16, 20, 17, 25.5); g.lineTo(17, 27.5); g.lineTo(-7.5, 27.5); g.closePath(); g.fill(); edge(g, .6);
     g.fillStyle = '#050505'; g.fillRect(-7.5, 26, 24.5, 2.2);
@@ -175,8 +193,8 @@ function buildHero() {
     // placas
     g.strokeStyle = 'rgba(220,220,220,.7)'; g.lineWidth = .6; g.beginPath(); g.moveTo(21, 6); g.quadraticCurveTo(27, 16, 31, 18); g.stroke();
     g.fillStyle = '#c9ccd1'; g.fillRect(30, 17, 2.8, 4.6);
-    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = .8; g.stroke(T);
-  }, SS);
+    g.strokeStyle = 'rgba(0,0,0,.26)'; g.lineWidth = .8; g.stroke(T);
+  }, SS, true);
   // cabeza
   H.head = centered(38, 40, 15, 35, g => {
     g.translate(-15, -35);
@@ -197,8 +215,10 @@ function buildHero() {
     g.fillStyle = '#120c08'; g.beginPath(); g.arc(27, 13.4, 1.15, 0, TAU); g.fill();
     g.strokeStyle = '#0c0807'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(22.5, 10.4); g.lineTo(29.6, 11.7); g.stroke();
     g.lineWidth = 1; g.beginPath(); g.moveTo(27.5, 24.4); g.lineTo(31, 23.8); g.stroke();
-    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = .8; g.stroke(P);
-  }, SS);
+    g.strokeStyle = 'rgba(0,0,0,.26)'; g.lineWidth = .8; g.stroke(P);
+  }, 3, true);
+  for (const k of ['uarm', 'farm', 'thigh', 'shin']) ambient(H[k]);
+  ambient(H.torso, true); ambient(H.head, true);
   H.uarmB = darker(H.uarm, .42); H.farmB = darker(H.farm, .42); H.thighB = darker(H.thigh, .42); H.shinB = darker(H.shin, .42);
   Hero = H;
 }
@@ -209,7 +229,7 @@ function bloodyHero(n) {
   const parts = [Hero.torso, Hero.torso, Hero.torso, Hero.head, Hero.uarm, Hero.farm, Hero.thigh, Hero.shin];
   for (let i = 0; i < n; i++) {
     const s = pick(parts), g = s.c.getContext('2d'), sp = pick(Splats), z = rnd(7, 16);
-    g.save(); g.setTransform(SS, 0, 0, SS, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .9;
+    const k = s.c.width / s.w; g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .9;
     g.translate(rnd(s.w), rnd(s.h)); g.rotate(rnd(TAU)); g.drawImage(sp.c, -z / 2, -z / 2, z, z); g.restore();
   }
 }
@@ -217,10 +237,10 @@ function bloodyHero(n) {
 function heroPose(p) {
   const D = HD; let tf, kf, tb, kb, lean, bob = 0;
   if (!p.onGround) { if (p.vy < 0) { tf = 1.0; kf = 1.5; tb = -.3; kb = 1.0; } else { tf = .55; kf = .6; tb = -.25; kb = .6; } lean = .2; }
-  else if (Math.abs(p.vx) > 25) { const ph = p.walkPh; tf = .6 * Math.sin(ph); kf = .12 + Math.max(0, Math.cos(ph)); tb = -.6 * Math.sin(ph); kb = .12 + Math.max(0, -Math.cos(ph)); lean = .13 * p.face; }
+  else if (Math.abs(p.vx) > 25) { const ph = p.walkPh; tf = .6 * Math.sin(ph); kf = .12 + Math.max(0, Math.cos(ph)); tb = -.6 * Math.sin(ph); kb = .12 + Math.max(0, -Math.cos(ph)); lean = .13 * Math.sign(p.vx) * p.face; }
   else { tf = .2; kf = .16; tb = -.24; kb = .2; lean = .05; bob = Math.sin(p.t * 2.4) * .7; }
   const fy = (t, k) => D.L1 * Math.cos(t) + D.L2 * Math.cos(t - k);
-  const hipY = p.onGround ? -(Math.max(fy(tf, kf), fy(tb, kb)) + D.FH) + bob : -46;
+  const hipY = p.onGround ? -(Math.max(fy(tf, kf), fy(tb, kb)) + D.FH) + bob : -55;
   const cl = Math.cos(lean), sl = Math.sin(lean);
   const sx = D.sh[0] * cl - D.sh[1] * sl, sy = hipY + D.sh[0] * sl + D.sh[1] * cl;
   const nx = D.neck[0] * cl - D.neck[1] * sl, ny = hipY + D.neck[0] * sl + D.neck[1] * cl;
@@ -241,7 +261,7 @@ function drawHero(g, p) {
   leg(g, H.thighB, H.shinB, -2, P.hipY, P.tb, P.kb);
   leg(g, H.thigh, H.shin, 2, P.hipY, P.tf, P.kf);
   g.save(); g.translate(0, P.hipY); g.rotate(P.lean); g.drawImage(H.torso.c, -H.torso.px, -H.torso.py, H.torso.w, H.torso.h); g.restore();
-  g.save(); g.translate(P.nx, P.ny); g.rotate(P.lean * .5 + clamp(P.a, -.6, .4) * .5); g.drawImage(H.head.c, -H.head.px, -H.head.py, H.head.w, H.head.h); g.restore();
+  g.save(); g.translate(P.nx, P.ny); g.rotate(P.lean * .5 + clamp(P.a, -.6, .4) * .5); g.scale(D.hs, D.hs); g.drawImage(H.head.c, -H.head.px, -H.head.py, H.head.w, H.head.h); g.restore();
   g.save(); g.translate(P.gx, P.gy); g.rotate(P.a);
   g.drawImage(W.spr.c, -W.spr.px - W.grip[0], -W.spr.py - W.grip[1], W.spr.w, W.spr.h);
   if (W.id === 'mocion' && p.spin > 0) { g.fillStyle = 'rgba(255,255,255,.28)'; const o = (p.t * 60 * p.spin) % 5; for (let i = 0; i < 3; i++) g.fillRect(19 - W.grip[0], -8 + ((i * 5 + o) % 15) - W.grip[1], 44, .9); }
@@ -254,7 +274,7 @@ function drawHero(g, p) {
 }
 
 /* ---------- zombis ---------- */
-const ZD = { L1: 21, L2: 21, FH: 5, UA: 19, FA: 21, sh: [-4, -42], neck: [-1, -49] };
+const ZD = { L1: 26, L2: 26, FH: 5, UA: 19, FA: 21, sh: [-4, -42], neck: [-1, -49], hs: .7 };
 
 function buildZombie(o) {
   const ss = o.ss || SS, sk = o.skin || '#8b9a6d', skD = shade(sk, -.45), J = o.jacket, J2 = o.jacket2 || J, TR = o.trousers || shade(J, -.25);
@@ -278,9 +298,10 @@ function buildZombie(o) {
     for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(1 + i * 2.4, 23); g.lineTo(2.6 + i * 3.2, 28.5); g.stroke(); }
     g.fillStyle = '#5a0707'; g.beginPath(); g.arc(-1, 15.5, 1.6, 0, TAU); g.fill();
   }, { ss, padB: 12 });
-  Z.thigh = makeLimb(21, 14, 11, g => { capPath(g, 21, 14, 11); g.fillStyle = limbFill(g, TR, 7); g.fill(); edge(g); g.save(); g.clip(); if (r.c(.5)) wound(g, r.r(-3, 3), r.r(6, 16), 3); g.restore(); }, { ss });
-  Z.shin = makeLimb(21, 11, 9, g => {
-    capPath(g, 21, 11, 9); g.fillStyle = limbFill(g, TR, 5.5); g.fill(); edge(g);
+  Z.thigh = makeLimb(26, 13.5, 10.5, g => { capPath(g, 26, 13.5, 10.5); g.fillStyle = limbFill(g, TR, 7); g.fill(); edge(g); g.save(); g.clip(); if (r.c(.5)) wound(g, r.r(-3, 3), r.r(6, 20), 3); g.restore(); }, { ss });
+  Z.shin = makeLimb(26, 10.5, 8.5, g => {
+    capPath(g, 26, 10.5, 8.5); g.fillStyle = limbFill(g, TR, 5.25); g.fill(); edge(g);
+    g.translate(0, 5);
     g.fillStyle = hgrad(g, -6, 14, [[0, '#070707'], [.5, '#2a2624'], [1, '#0e0d0d']]);
     g.beginPath(); g.moveTo(-5, 17); g.lineTo(5, 17); g.quadraticCurveTo(13, 19.5, 14.5, 24); g.lineTo(14.5, 26); g.lineTo(-6, 26); g.closePath(); g.fill(); edge(g, .6);
     g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(9, 21.5, 3.4, 1.1, .35, 0, TAU); g.fill();
@@ -317,8 +338,8 @@ function buildZombie(o) {
     // cuello
     g.fillStyle = hgrad(g, 15, 28, [[0, skD], [.6, sk], [1, shade(sk, .12)]]); poly(g, [18, 7, 19.5, 0, 26, 0, 27, 7, 25, 9, 20, 9]); g.fill();
     if (o.armor) { g.fillStyle = hgrad(g, 0, 16, [[0, '#737a85'], [1, '#3a3e46']]); rr(g, 0, 0, 16, 13, 2); g.fill(); edge(g, .6); g.fillStyle = '#b3121d'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(4 + i * 4, 3.5, 1.5, 0, TAU); g.fill(); } }
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .8; g.stroke(T);
-  }, ss);
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = .8; g.stroke(T);
+  }, ss, true);
   // cabeza (con margen para sombreros y pelucas)
   Z.head = centered(52, 60, 22, 51, g => {
     g.translate(-22 + 8, -51 + 18);
@@ -346,26 +367,28 @@ function buildZombie(o) {
     g.strokeStyle = '#8f0d0d'; g.lineWidth = 1; g.beginPath(); g.moveTo(27, 30); g.lineTo(27.3, 36); g.stroke();
     // ojo
     g.fillStyle = '#140d0a'; g.beginPath(); g.ellipse(24, 13.5, 3.5, 2.7, .1, 0, TAU); g.fill();
-    g.fillStyle = o.visor ? '#ff3b2f' : '#ffe9a0'; g.beginPath(); g.arc(24.8, 13.6, 1.25, 0, TAU); g.fill();
+    g.fillStyle = o.visor ? '#ff3b2f' : '#d9d5c6'; g.beginPath(); g.arc(24.8, 13.6, 1.35, 0, TAU); g.fill();
     g.strokeStyle = skD; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(20.5, 10.6); g.lineTo(28, 10.2); g.stroke();
     g.fillStyle = skD; g.beginPath(); g.ellipse(13.5, 17.5, 2.5, 4, 0, 0, TAU); g.fill();
     if (o.glasses) { g.strokeStyle = '#111'; g.lineWidth = .9; g.strokeRect(20.5, 10.8, 7.5, 5.6); g.beginPath(); g.moveTo(20.5, 12.5); g.lineTo(13.5, 14.5); g.stroke(); g.fillStyle = 'rgba(180,220,255,.25)'; g.fillRect(20.5, 10.8, 7.5, 5.6); }
     if (o.goatee) { g.fillStyle = '#d9d5c9'; poly(g, [24, 32.5, 27.5, 32, 28, 41, 25, 38]); g.fill(); }
     if (o.visor) { g.fillStyle = '#2b2e35'; g.fillRect(17, 9.2, 15, 7); g.fillStyle = '#ff3b2f'; g.fillRect(19, 11, 13, 3.2); g.fillStyle = '#ffd0c0'; g.fillRect(27, 11.7, 4, 1.4); g.fillStyle = hgrad(g, 18, 30, [[0, '#4a4f58'], [1, '#8b929c']]); poly(g, [21, 27, 27.5, 29.5, 25.5, 33.5, 18, 34]); g.fill(); g.fillStyle = '#f2ecdd'; g.fillRect(5, 5.5, 23, 3.4); g.fillStyle = '#c8102e'; g.beginPath(); g.arc(24, 7.2, 1.5, 0, TAU); g.fill(); }
     if (o.tophat) { g.fillStyle = hgrad(g, 4, 26, [[0, '#0e1a44'], [.6, '#24398a'], [1, '#162458']]); g.fillRect(5.5, -14, 20, 16); g.fillStyle = '#f2f2f2'; g.fillRect(5.5, -4.5, 20, 6); g.fillStyle = '#b3121d'; for (let i = 0; i < 4; i++) g.fillRect(6.5 + i * 5, -4.5, 2.5, 6); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(8 + i * 5, -9.5, 1.1, 0, TAU); g.fill(); } g.fillStyle = '#1a2a6a'; g.beginPath(); g.ellipse(15.5, 2.5, 17, 2.6, -.05, 0, TAU); g.fill(); }
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .8; g.stroke(P);
-  }, ss);
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = .8; g.stroke(P);
+  }, Math.max(3, ss), true);
+  for (const k of ['uarm', 'farm', 'thigh', 'shin']) ambient(Z[k]);
+  ambient(Z.torso, true); ambient(Z.head, true);
   Z.uarmB = darker(Z.uarm, .45); Z.farmB = darker(Z.farm, .45); Z.thighB = darker(Z.thigh, .45); Z.shinB = darker(Z.shin, .45);
   return Z;
 }
 
-const ZPAL = { jackets: ['#27324a', '#3a3f48', '#26262b', '#4a3b33', '#2f3d38', '#4a2630'], ties: ['#a31420', '#1f4ea8', '#c9a227', '#2e7d4f', '#7a2a8a', '#d0661a'], pins: ['#e0a800', '#d04a8c', '#3aa6a0', '#8f4fd0', '#e0622a'], hairs: ['#2a2522', '#6f6a62', '#4a3525', '#9a958b'], skins: ['#8b9a6d', '#7f8f84', '#96a078', '#869274'] };
+const ZPAL = { jackets: ['#232c42', '#3a3f48', '#25262b', '#4b4f57', '#2c3440', '#1d2233', '#514a44'], ties: ['#a31420', '#1f4ea8', '#c9a227', '#2e7d4f', '#7a2a8a', '#d0661a'], pins: ['#e0a800', '#d04a8c', '#3aa6a0', '#8f4fd0', '#e0622a'], hairs: ['#2a2522', '#6f6a62', '#4a3525', '#9a958b'], skins: ['#8f917a', '#868d86', '#9b947e', '#7f8778'] };
 const _zcache = {};
 function zombieSet(kind, v) {
   const key = kind + v; if (_zcache[key]) return _zcache[key];
   const r = RNG(kind.length * 97 + v * 31 + 5);
   const o = { seed: 11 + v * 7 + kind.length, jacket: r.p(ZPAL.jackets), tie: r.p(ZPAL.ties), pin: r.c(.7) ? r.p(ZPAL.pins) : null, hair: r.i(0, 3), hairCol: r.p(ZPAL.hairs), skin: r.p(ZPAL.skins), glasses: r.c(.3) };
-  if (kind === 'runner') { o.jacket2 = r.p(ZPAL.jackets.filter(c => c !== o.jacket)); o.jacket = '#7a2a2a'; o.jacket2 = '#2a4a7a'; if (v % 2) { o.jacket = '#2f6a45'; o.jacket2 = '#6a3a7a'; } }
+  if (kind === 'runner') { o.jacket2 = r.p(ZPAL.jackets.filter(c => c !== o.jacket)); o.jacket = '#6a2c2c'; o.jacket2 = '#2c456a'; if (v % 2) { o.jacket = '#2f5a41'; o.jacket2 = '#5a3a6a'; } }
   if (kind === 'tank') { o.fat = true; o.stripes = true; o.jacket = '#24242b'; o.sash = [r.p(ZPAL.pins)]; o.ss = 3; }
   if (kind === 'shooter') o.jacket = r.p(['#5a2230', '#4a2630', '#3d2a45']);
   if (kind === 'thrower') { o.jacket = r.p(['#55585e', '#4c4a45', '#3f4650']); o.notes = true; }
@@ -401,7 +424,7 @@ function drawZombie(g, e) {
   if (e.burn > 0 && k !== 'boss') { af = 2.4 + Math.sin(t * 23); ef = af + .4; ab = 2.2 + Math.sin(t * 19 + 1); eb = ab + .4; }
   if (!e.onGround && !air) { tf = .6; kf = .9; tb = -.3; kb = .7; }
   const fy = (a, b) => D.L1 * Math.cos(a) + D.L2 * Math.cos(a - b);
-  const hipY = (air || !e.onGround) ? -47 : -(Math.max(fy(tf, kf), fy(tb, kb)) + D.FH);
+  const hipY = (air || !e.onGround) ? -56 : -(Math.max(fy(tf, kf), fy(tb, kb)) + D.FH);
   const cl = Math.cos(lean), sl = Math.sin(lean);
   const sx = D.sh[0] * cl - D.sh[1] * sl, sy = hipY + D.sh[0] * sl + D.sh[1] * cl;
   const nx = D.neck[0] * cl - D.neck[1] * sl, ny = hipY + D.neck[0] * sl + D.neck[1] * cl;
@@ -426,13 +449,13 @@ function drawZombie(g, e) {
   leg(g, Z.thighB, Z.shinB, -2, hipY, tb, kb);
   leg(g, Z.thigh, Z.shin, 2, hipY, tf, kf);
   g.save(); g.translate(0, hipY); g.rotate(lean); g.drawImage(Z.torso.c, -Z.torso.px, -Z.torso.py, Z.torso.w, Z.torso.h); g.restore();
-  g.save(); g.translate(nx, ny); g.rotate(lean * .4 + hd); g.drawImage(Z.head.c, -Z.head.px, -Z.head.py, Z.head.w, Z.head.h); g.restore();
+  g.save(); g.translate(nx, ny); g.rotate(lean * .4 + hd); g.scale(D.hs, D.hs); g.drawImage(Z.head.c, -Z.head.px, -Z.head.py, Z.head.w, Z.head.h); g.restore();
   limb(g, Z.uarm, sx, sy, af); limb(g, Z.farm, sx + D.UA * Math.sin(af), sy + D.UA * Math.cos(af), ef);
   if (k === 'shooter') { const m = Props.megaphone; g.save(); g.translate(hf[0], hf[1]); g.rotate(-.08); g.drawImage(m.c, -4, -m.h / 2 - 2, m.w, m.h); g.restore(); }
   else if (k === 'thrower' && !(e.atk > 0 && e.atk < .3)) { const m = Props.sobre; g.save(); g.translate(hf[0], hf[1]); g.rotate(.5 - ef * .3); g.drawImage(m.c, -m.w / 2, -m.h / 2, m.w, m.h); g.restore(); }
   g.restore();
   e.hx = e.x + e.dir * e.sc * hf[0]; e.hy = e.y + e.sc * hf[1];   // mano delantera (para lanzar)
-  e.mx = e.x + e.dir * e.sc * (nx + 12); e.my = e.y + e.sc * (ny - 16); // boca
+  e.mx = e.x + e.dir * e.sc * (nx + 12 * D.hs); e.my = e.y + e.sc * (ny - 16 * D.hs); // boca
 }
 
 /* ---------- atrezo ---------- */

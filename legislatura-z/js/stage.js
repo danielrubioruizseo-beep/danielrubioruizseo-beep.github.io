@@ -628,7 +628,7 @@ const World = {
       mx += w + (r.c(.14) ? r.r(14, 40) : 0);
     }
     mid.sort((a, b) => (a.w ? 1 : 0) - (b.w ? 1 : 0));
-    this.mid = new Layer(.35, Q > 1 ? 1.25 : 1, mid, {
+    this.mid = new Layer(.35, Q > 1 ? .9 : .75, mid, {
       post(g, x0, x1) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = vgrad(g, 60, MIDB, [[0, rgba(T.haze, T.hazeA * .55)], [1, rgba(T.haze, T.hazeA)]]); g.fillRect(x0, 0, CW, VH); g.restore(); }
     });
 
@@ -644,7 +644,7 @@ const World = {
     else if (id === 'londres') { fl(330, g => lmEye(g, 74, mix(T.far, '#ffffff', .2))); fl(800, g => lmGlass(g, 'shard', mix(T.far, '#bcd0d8', .3))); fl(880, g => lmGlass(g, 'gherkin', mix(T.far, '#bcd0d8', .2))); fl(1200, g => lmGlass(g, 'stpaul', fc)); fl(1620, g => lmTowerBridge(g, 1, fc), 260); }
     else if (id === 'washington') { fl(560, g => lmObelisk(g, 220, '#e6dcc8')); fl(1250, g => lmObelisk(g, 150, '#cfc0b0')); }
     else if (id === 'tokio') { fl(470, g => lmTower(g, 310, { base: .3, k: 3.3, col: '#ff6a2a', col2: '#fff2e6', glow: '#ff3b10', decks: [[.4, 2.2, .03, '#fff2e6'], [.72, 2.6, .022, '#fff2e6']] })); fl(1180, g => lmSkytree(g, 340, '#8a86c8')); }
-    this.far = new Layer(.12, 1, far, {
+    this.far = new Layer(.12, Q > 1 ? .6 : .5, far, {
       post(g, x0) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = vgrad(g, 200, FARB, [[0, rgba(T.haze, 0)], [1, rgba(T.haze, .5)]]); g.fillRect(x0, 0, CW, VH); g.restore(); }
     });
 

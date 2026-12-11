@@ -78,21 +78,21 @@ function makeSplat(seed, size) {
     for (let i = 0; i < rays; i++) {
       const a = r() * TAU, L = base * r.r(1.2, 2.3), w = base * r.r(.07, .2);
       g.save(); g.rotate(a);
-      g.fillStyle = '#6d0709';
+      g.fillStyle = '#4c0406';
       g.beginPath(); g.moveTo(0, -w); g.quadraticCurveTo(L * .6, -w * .5, L, 0); g.quadraticCurveTo(L * .6, w * .5, 0, w); g.fill();
       if (r.c(.7)) { g.beginPath(); g.arc(L + r.r(1, 5), 0, w * r.r(.7, 1.5), 0, TAU); g.fill(); }
       g.restore();
     }
     // mancha principal
     blob(g, r, 16, base, .7);
-    g.fillStyle = rgrad(g, -base * .2, -base * .2, 0, base * 1.3, [[0, '#a40d12'], [.55, '#7c0709'], [1, '#560305']]);
+    g.fillStyle = rgrad(g, -base * .2, -base * .2, 0, base * 1.3, [[0, '#84090d'], [.55, '#5e0508'], [1, '#380204']]);
     g.fill();
     // gotas satélite
-    g.fillStyle = '#74080a';
+    g.fillStyle = '#560507';
     const sat = r.i(10, 22);
     for (let i = 0; i < sat; i++) { const a = r() * TAU, d = base * r.r(1.1, 2.35); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r.r(.5, base * .16), 0, TAU); g.fill(); }
     // brillo húmedo
-    g.strokeStyle = 'rgba(255,120,110,.35)'; g.lineWidth = Math.max(.6, base * .06); g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,150,140,.3)'; g.lineWidth = Math.max(.6, base * .05); g.lineCap = 'round';
     g.beginPath(); g.arc(-base * .15, -base * .1, base * .55, PI * 1.05, PI * 1.5); g.stroke();
   }, 2);
 }
@@ -102,7 +102,7 @@ function makeMeat(seed, size) {
     const r = RNG(seed), c = size / 2;
     g.translate(c, c);
     blob(g, r, 9, size * .38, .6);
-    g.fillStyle = rgrad(g, -2, -2, 0, size * .5, [[0, '#c9463f'], [.6, '#8e1a1a'], [1, '#4d0707']]); g.fill();
+    g.fillStyle = rgrad(g, -2, -2, 0, size * .5, [[0, '#a8372f'], [.6, '#741414'], [1, '#3a0505']]); g.fill();
     g.strokeStyle = 'rgba(40,0,0,.6)'; g.lineWidth = .8; g.stroke();
     if (r.c(.6)) { // hueso
       g.strokeStyle = '#e8dfc9'; g.lineWidth = size * .14; g.lineCap = 'round';
@@ -122,7 +122,7 @@ function initCore() {
   Soft.glow = softSprite(128, [[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.55)'], [.6, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']]);
   Soft.fire = softSprite(64, [[0, 'rgba(255,250,210,1)'], [.3, 'rgba(255,190,60,.9)'], [.65, 'rgba(230,70,10,.45)'], [1, 'rgba(120,10,0,0)']]);
   Soft.ember = softSprite(64, [[0, 'rgba(255,170,60,.9)'], [.5, 'rgba(210,50,10,.4)'], [1, 'rgba(90,0,0,0)']]);
-  Soft.mist = softSprite(96, [[0, 'rgba(140,8,10,.75)'], [.5, 'rgba(110,4,6,.35)'], [1, 'rgba(90,0,0,0)']]);
+  Soft.mist = softSprite(96, [[0, 'rgba(112,6,9,.75)'], [.5, 'rgba(92,4,6,.35)'], [1, 'rgba(70,0,0,0)']]);
   Soft.plasma = softSprite(64, [[0, 'rgba(255,255,255,1)'], [.3, 'rgba(120,240,255,.8)'], [.7, 'rgba(0,140,255,.25)'], [1, 'rgba(0,60,255,0)']]);
   Soft.soot = softSprite(96, [[0, 'rgba(8,6,6,.8)'], [.5, 'rgba(8,6,6,.4)'], [1, 'rgba(8,6,6,0)']]);
   // humo: varias bolas blandas
@@ -144,17 +144,18 @@ function initCore() {
 
 /* Entrada: teclado y botones táctiles */
 const Input = {
-  walk: false, fire: false, jumpQ: false, swapQ: false, pauseQ: false, muteQ: false,
-  pad: { walk: 0, fire: 0, jump: 0, swap: 0 }, down: new Set(),
-  refresh() {
-    let w = this.pad.walk > 0, f = this.pad.fire > 0;
-    for (const c of this.down) { const a = KEYS[c]; if (a === 'walk') w = true; else if (a === 'fire') f = true; }
-    this.walk = w; this.fire = f;
+  axis: 0, fire: false, jumpQ: false, swapQ: false, pauseQ: false, muteQ: false,
+  stick: 0, pad: { fire: 0, jump: 0, swap: 0 }, down: new Set(),
+  refresh() { // axis: -1 atrás … 1 adelante (joystick analógico o flechas)
+    let ax = this.stick, f = this.pad.fire > 0, l = false, r = false;
+    for (const c of this.down) { const a = KEYS[c]; if (a === 'right') r = true; else if (a === 'left') l = true; else if (a === 'fire') f = true; }
+    if (l || r) ax = (r ? 1 : 0) - (l ? 1 : 0);
+    this.axis = ax; this.fire = f;
   },
   clear() { this.jumpQ = this.swapQ = false; }
 };
 const KEYS = {
-  ArrowRight: 'walk', KeyD: 'walk',
+  ArrowRight: 'right', KeyD: 'right', ArrowLeft: 'left', KeyA: 'left',
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
   KeyJ: 'fire', KeyX: 'fire', KeyF: 'fire', ControlLeft: 'fire', ControlRight: 'fire',
   KeyK: 'swap', KeyC: 'swap', KeyQ: 'swap', KeyE: 'swap', ShiftLeft: 'swap', ShiftRight: 'swap',
@@ -193,10 +194,24 @@ function bindPad(el) {
     if (b) { const k = b.dataset.b; Input.pad[k]++; b.classList.add('on'); if (k === 'jump') Input.jumpQ = true; if (k === 'swap') Input.swapQ = true; ptr.set(id, b); }
     else ptr.delete(id);
   };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); set(e.pointerId, hit(e.clientX, e.clientY)); if (!ptr.has(e.pointerId)) ptr.set(e.pointerId, null); });
-  el.addEventListener('pointermove', e => { if (ptr.has(e.pointerId)) { const b = hit(e.clientX, e.clientY); set(e.pointerId, b); if (!b) ptr.set(e.pointerId, null); } });
-  const up = e => { set(e.pointerId, null); ptr.delete(e.pointerId); };
+  // joystick horizontal: toda la mitad izquierda de la pantalla lo mueve
+  const stick = el.querySelector('#stick'), knob = el.querySelector('#knob'); let sid = null;
+  const stickSet = x => {
+    const r = stick.getBoundingClientRect(), R = Math.max(10, (r.width - knob.offsetWidth) / 2 - 3), v = clamp((x - (r.left + r.width / 2)) / R, -1, 1);
+    Input.stick = Math.abs(v) < .2 ? 0 : v; knob.style.transform = `translate(${(v * R).toFixed(1)}px,0)`; stick.classList.toggle('on', Input.stick !== 0);
+  };
+  const stickEnd = () => { sid = null; Input.stick = 0; knob.style.transform = ''; stick.classList.remove('on'); };
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); const b = hit(e.clientX, e.clientY);
+    if (!b && sid === null && e.clientX < innerWidth * .46) { sid = e.pointerId; stickSet(e.clientX); return; }
+    set(e.pointerId, b); if (!ptr.has(e.pointerId)) ptr.set(e.pointerId, null);
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId === sid) { stickSet(e.clientX); return; }
+    if (ptr.has(e.pointerId)) { const b = hit(e.clientX, e.clientY); set(e.pointerId, b); if (!b) ptr.set(e.pointerId, null); }
+  });
+  const up = e => { if (e.pointerId === sid) { stickEnd(); return; } set(e.pointerId, null); ptr.delete(e.pointerId); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
   el.addEventListener('contextmenu', e => e.preventDefault());
-  Input.resetPad = () => { for (const [id] of [...ptr]) set(id, null); ptr.clear(); for (const k in Input.pad) Input.pad[k] = 0; btns.forEach(b => b.classList.remove('on')); };
+  Input.resetPad = () => { stickEnd(); for (const [id] of [...ptr]) set(id, null); ptr.clear(); for (const k in Input.pad) Input.pad[k] = 0; btns.forEach(b => b.classList.remove('on')); };
 }
