@@ -14,10 +14,17 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Misiones:** cada misión es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
   etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad la misión queda completada,
   se cobra el premio y se abre el país siguiente. Sin tiempo, la misión se pierde.
+- **Estrellas:** cada misión se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
+  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 2 toques.
+  Se guarda la mejor marca de cada misión y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
+  misión; ★★★: 300 + 100 por misión). El menú muestra las estrellas de la misión, el objetivo y el total; el
+  marcador de partida, los toques que llevas. Umbrales en `STARS` (`js/config.js`), calibrados con el piloto
+  automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar la misión
+  y la ★★★ uno claramente más rápido conducido casi sin toques.
 - **Monumentos:** junto a la carretera se levantan los edificios característicos de cada ciudad (modelos 3D
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos, y la pantalla se llena de gotas, vaho, escarcha o barro. Dentro de los túneles el firme está seco.
-- **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. Las más cerradas no se pueden tomar a fondo: hay que frenar o el coche se abre hacia el quitamiedos.
+- **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
 - **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran vehículos en el garaje.
 - **Vehículos:** 14, de un utilitario de salida a deportivos, dos motos, un F1 y un coche volador (ver «Vehículos»).
 - **Vallas publicitarias:** cada 340 m hay una valla de 14 × 7 m (ver «Espacios publicitarios»).

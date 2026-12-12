@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, laneX, stageOf } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, laneX, stageOf } from './config.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -240,7 +240,13 @@ const lines = new THREE.LineSegments(lineGeo, lineMat); lines.frustumCulled = fa
 // ───────── Estado ─────────
 const S0 = 62;                       // punto de salida (m)
 const GEARS = [0.25, 0.41, 0.57, 0.73, 0.88, 1.03];
-const KCF = 0.36;                    // cuánto empuja la curva hacia fuera
+// Empuje de la curva hacia fuera (m/s de deriva lateral). Hasta KCF_V0 crece con v²; por encima, solo con v
+// (apoyo aerodinámico), para que los vehículos rápidos sigan pudiendo girar a su velocidad punta: en la curva
+// más cerrada piden casi todo el volante a fondo y solo con turbo obligan a levantar.
+const KCF = 0.30, KCF_V0 = 58;       // KCF_V0 en m/s (~210 km/h)
+const curveF = (c, v) => c * KCF * v * Math.min(v, KCF_V0);
+// velocidad a la que una curva de curvatura c consume un desplazamiento lateral `lat`
+const curveV = (c, lat) => { const k = lat / (Math.max(c, 1e-5) * KCF); return k <= KCF_V0 * KCF_V0 ? Math.sqrt(k) : k / KCF_V0; };
 const G = { state: 'menu' };
 function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
@@ -295,8 +301,8 @@ function autoSteer(c) {
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
   const lat = Math.max(1, Math.min(G.v * 0.22, P.def.lat) * G.grip);
   let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
-  G.autoBrake = G.v > Math.sqrt(P.def.lat * G.grip * 0.95 / (Math.max(cm, 1e-5) * KCF)) || dist(G.autoLane) < 10 + G.v * 0.45;
-  return clamp((laneX(G.autoLane) - G.x) * 0.9 / lat * 3 + c * G.v * G.v * KCF / lat, -1, 1);
+  G.autoBrake = G.v > curveV(cm, P.def.lat * G.grip * 0.95) || dist(G.autoLane) < 10 + G.v * 0.45;
+  return clamp((laneX(G.autoLane) - G.x) * 0.9 / lat * 3 + curveF(c, G.v) / lat, -1, 1);
 }
 
 // ───────── Física ─────────
@@ -355,7 +361,7 @@ function step(h) {
       G.rpm = clamp(0.12 + 0.88 * G.v / hi, 0, 1) + (G.v > hi ? Math.sin(G.t * 90) * 0.012 : 0);
     }
     // lateral
-    const latMax = Math.min(G.v * 0.22, def.lat) * grip, cf = c * G.v * G.v * KCF;
+    const latMax = Math.min(G.v * 0.22, def.lat) * grip, cf = curveF(c, G.v);
     G.steer = steer;
     G.vx = damp(G.vx, steer * latMax, 9 * grip * grip, h);
     G.kick = damp(G.kick, 0, 5, h);
@@ -494,7 +500,11 @@ function step(h) {
 function finish(won) {
   G.state = 'over';
   const M = MISSIONS[G.mis], first = won && !save.won.includes(G.mis), next = G.mis + 1 < NMIS;
-  const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0);
+  // estrellas: segundos que sobran en el reloj al cruzar la meta y toques; cada estrella nueva da monedas una sola vez
+  const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[G.mis] || 0;
+  let starCoins = 0; for (let k = had + 1; k <= stars; k++) starCoins += STARS.coins(G.mis, k);
+  if (stars > had) save.stars[G.mis] = stars;
+  const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0) + starCoins;
   const prev = save.times[G.mis], record = won && (!prev || G.clock < prev);
   save.coins += G.coinsRun + bonus;
   if (first) save.won.push(G.mis);
@@ -502,12 +512,15 @@ function finish(won) {
   persist();
   $('oTitle').textContent = won ? 'MISIÓN COMPLETADA' : 'TIEMPO AGOTADO';
   $('rMis').textContent = M.country;
-  $('rStage').textContent = won ? `${MIS_STAGES} de ${MIS_STAGES}` : `${stageOf(G.base + G.stage).name} · ${G.stage + 1} de ${MIS_STAGES}`;
+  $('rStageL').textContent = won ? 'Tiempo de sobra' : 'Ciudades';
+  $('rStage').textContent = won ? `${spare} s` : `${stageOf(G.base + G.stage).name} · ${G.stage + 1} de ${MIS_STAGES}`;
   $('rTime').textContent = fmtTime(G.clock);
+  $('rStars').innerHTML = starsHtml(stars); $('rStars').hidden = !won;
   $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
   $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '+' + fmt(bonus);
   $('rBest').textContent = won
-    ? (record ? '¡NUEVO MEJOR TIEMPO!' : `Mejor tiempo: ${fmtTime(prev)}`) + (first && next ? `\nNueva misión: ${MISSIONS[G.mis + 1].country}` : '')
+    ? (stars > had && stars > 1 ? `¡${stars} ESTRELLAS! +${fmt(starCoins)} monedas · ` : '') + (record ? '¡NUEVO MEJOR TIEMPO!' : `Mejor tiempo: ${fmtTime(prev)}`)
+      + (first && next ? `\nNueva misión: ${MISSIONS[G.mis + 1].country}` : '') + (Math.max(stars, had) < 3 ? '\n' + starGoal(G.mis, Math.max(stars, had) + 1) : '')
     : `Te han faltado ${((MIS_STAGES * STAGE_LEN - G.s) / 1000).toFixed(1).replace('.', ',')} km para la meta`;
   $('bNextM').hidden = !(won && next);
   $('bAgain').className = 'btn' + (won && next ? ' alt' : '');
@@ -671,7 +684,7 @@ function updateHud() {
   setText('hTime', G.time < 10 ? G.time.toFixed(1).replace('.', ',') : Math.ceil(G.time));
   $('hTime').classList.toggle('low', G.time < 10);
   setText('hStage', `${stageOf(G.base + G.stage).name} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`);
-  setText('hDist', (G.dist / 1000).toFixed(2).replace('.', ',') + ' km');
+  setText('hDist', (G.dist / 1000).toFixed(2).replace('.', ',') + ' km · ' + (G.hits === 1 ? '1 toque' : G.hits + ' toques'));
   setText('hCoins', fmt(G.coinsRun));
   setText('hGear', P.def.ev ? 'D' : G.gear + 'ª');
   setText('hTurbo', Math.round(G.turbo * 100) + ' %');
@@ -719,6 +732,9 @@ const pct = (v, a, b) => clamp((v - a) / (b - a), 0.06, 1) * 100 + '%';
 const eur = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'F1', fly: 'VOLADOR' };
+// ★★☆: n estrellas encendidas de 3
+const starsHtml = (n) => [1, 2, 3].map((k) => `<i${k <= n ? ' class="on"' : ''}>★</i>`).join('');
+const starGoal = (m, k) => (k === 2 ? `Para ★★: llega con ${STARS.spare2(m)} s de sobra` : `Para ★★★: llega con ${STARS.spare3(m)} s de sobra y como mucho ${STARS.hits3} toques`);
 function renderGarage() {
   const def = CARS[idx], owned = owns(def.id);
   $('cName').textContent = def.name; $('cTag').textContent = def.tag;
@@ -728,7 +744,10 @@ function renderGarage() {
   $('sG').style.width = pct(def.lat, 5.4, 9.2); $('sT').style.width = pct(def.turboVmax, 245, 455);
   $('mCoins').textContent = fmt(save.coins);
   const M = MISSIONS[mis], open = unlocked(mis), bt = save.times[mis];
-  $('mNum').textContent = `MISIÓN ${mis + 1} DE ${NMIS}` + (save.won.includes(mis) ? ' · COMPLETADA' : '');
+  const st = save.stars[mis] || 0; let tot = 0; for (let m = 0; m < NMIS; m++) tot += save.stars[m] || 0;
+  $('mNum').innerHTML = `MISIÓN ${mis + 1} DE ${NMIS} <span class="stars">${starsHtml(st)}</span>`;
+  $('mStarsTot').textContent = `${tot}/${NMIS * 3}`;
+  $('mGoal').textContent = `★★ sobran ${STARS.spare2(mis)} s · ★★★ ${STARS.spare3(mis)} s, máx. ${STARS.hits3} toques`;
   $('mName').textContent = M.country;
   $('mCities').textContent = open ? M.cities.map((c) => c.name).join(' › ') : `Bloqueada: completa ${MISSIONS[mis - 1].country}`;
   $('mBest').textContent = bt ? fmtTime(bt) : '—';

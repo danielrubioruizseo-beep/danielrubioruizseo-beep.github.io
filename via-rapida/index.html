@@ -80,6 +80,15 @@
   #menu { --pw: min(350px, 46%); }
   .mtop { padding: calc(env(safe-area-inset-top) + 16px) calc(var(--pw) + var(--sr) + 14px) 0 calc(var(--sl) + 20px); display: flex; justify-content: space-between; align-items: start; }
   .pill { background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 800; }
+  .pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
+  .pill, #testTag { white-space: nowrap; }
+  .star { color: var(--amber); margin-right: 5px; }
+  .stars { letter-spacing: .08em; white-space: nowrap; }
+  .stars i { font-style: normal; opacity: .28; }
+  .stars i.on { opacity: 1; color: var(--amber); }
+  .stars.big { font-size: 28px; line-height: 1; }
+  .stars.big i.on { text-shadow: 0 0 18px rgba(242, 192, 120, .7); }
+  #mGoal { opacity: .75; font-size: 10px; margin-top: 2px; white-space: nowrap; letter-spacing: 0; }
   /* garaje: columna a la derecha; el coche se ve a la izquierda */
   .mpanel { position: absolute; top: 0; bottom: 0; right: 0; width: calc(var(--pw) + var(--sr)); padding: 10px calc(var(--sr) + 16px) calc(env(safe-area-inset-bottom) + 10px) 26px; background: linear-gradient(90deg, transparent, rgba(5, 7, 10, .9) 26px); display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
   .mpanel > :first-child { margin-top: auto; }
@@ -120,7 +129,7 @@
   .res { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; text-align: left; background: var(--panel); border-radius: 14px; padding: 12px 18px; min-width: 270px; }
   /* fin de partida: resultados a la izquierda, botones a la derecha */
   #over { flex-flow: row wrap; align-content: center; gap: 10px 18px; }
-  #over h2, #rBest { flex: 0 0 100%; margin: 0; }
+  #over h2, #rBest, #rStars { flex: 0 0 100%; margin: 0; }
   #rBest { order: 3; }
   .res b { text-align: right; }
   .stack { display: grid; gap: 8px; width: min(100%, 280px); }
@@ -167,12 +176,12 @@
   <div id="menu" class="screen">
     <div class="mtop">
       <div><h1>VÍA<br><span>RÁPIDA</span></h1><i class="kind" id="testTag" hidden>MODO PRUEBAS · TODO ABIERTO</i></div>
-      <div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div>
+      <div class="pills"><div class="pill"><span class="star">★</span><span id="mStarsTot" class="num">0/24</span></div><div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div></div>
     </div>
     <div class="mpanel">
       <div class="carrow mis">
         <button class="arrow" id="mPrev" aria-label="Misión anterior">‹</button>
-        <div class="cname"><small id="mNum">MISIÓN 1 DE 8</small><b id="mName">ESPAÑA</b><small id="mCities"></small></div>
+        <div class="cname"><small id="mNum">MISIÓN 1 DE 8</small><b id="mName">ESPAÑA</b><small id="mCities"></small><small id="mGoal"></small></div>
         <button class="arrow" id="mNext" aria-label="Misión siguiente">›</button>
       </div>
       <div class="carrow">
@@ -220,9 +229,10 @@
 
   <div id="over" class="screen scrim" hidden>
     <h2 id="oTitle">FIN DE LA PARTIDA</h2>
+    <div id="rStars" class="stars big" hidden></div>
     <div class="res">
       <span>Misión</span><b id="rMis"></b>
-      <span>Ciudades</span><b id="rStage"></b>
+      <span id="rStageL">Ciudades</span><b id="rStage"></b>
       <span>Tiempo</span><b id="rTime" class="num"></b>
       <span>Velocidad máxima</span><b id="rTop" class="num"></b>
       <span>Toques</span><b id="rHits" class="num"></b>

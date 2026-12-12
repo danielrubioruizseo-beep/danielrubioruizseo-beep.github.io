@@ -34,6 +34,18 @@ export const RULES = {
   reward: (m, first) => (first ? 200 + 60 * m : 60 + 20 * m),     // monedas por completar la misión
 };
 
+// Estrellas por misión (m = número de misión, de 0 a 7). ★ = llegar a la meta. ★★ y ★★★ piden llegar con
+// segundos de sobra en el reloj (lo que marca TIEMPO al cruzar la meta) y la tercera, además, conducir limpio.
+// Umbrales calibrados con el piloto automático: la ★★ pide un vehículo algo mejor que el mínimo para acabar
+// la misión (o una carrera muy buena) y la ★★★ uno claramente más rápido y casi sin toques.
+export const STARS = {
+  spare2: (m) => 30,                 // s de sobra para ★★
+  spare3: (m) => 65 - 2 * m,         // s de sobra para ★★★
+  hits3: 2,                          // toques máximos para ★★★
+  coins: (m, star) => (star === 3 ? 300 + 100 * m : star === 2 ? 150 + 50 * m : 0),   // premio la primera vez que se logra cada estrella
+};
+export const starsFor = (m, spare, hits) => (spare >= STARS.spare3(m) && hits <= STARS.hits3 ? 3 : spare >= STARS.spare2(m) ? 2 : 1);
+
 // MODO PRUEBAS (temporal): con true, todos los vehículos y todas las misiones están abiertos sin comprar
 // ni completar nada. No modifica el progreso guardado (monedas, compras, misiones ganadas): al ponerlo en
 // false vuelve la progresión normal tal como estaba. PONER EN false ANTES DE PUBLICAR.

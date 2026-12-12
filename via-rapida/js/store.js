@@ -5,8 +5,8 @@ const KEY = 'viaRapida.v1';
 // Vehículo de salida: siempre en propiedad. Las partidas guardadas con versiones anteriores
 // conservan lo que ya tenían (el BRISA GT era entonces el coche inicial).
 const STARTER = 'urbano';
-// won: misiones completadas · times: mejor tiempo (s) de cada misión · mission: la elegida
-const DEF = { coins: 0, owned: [STARTER], car: STARTER, colors: {}, mission: 0, won: [], times: {}, sens: 1, sound: true, invert: false };
+// won: misiones completadas · times: mejor tiempo (s) de cada misión · stars: estrellas (1-3) de cada misión · mission: la elegida
+const DEF = { coins: 0, owned: [STARTER], car: STARTER, colors: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false };
 
 function load() {
   try {
@@ -19,8 +19,11 @@ function load() {
     if (!s.colors || typeof s.colors !== 'object') s.colors = {};
     if (!Array.isArray(s.won)) s.won = [];
     if (!s.times || typeof s.times !== 'object') s.times = {};
+    if (!s.stars || typeof s.stars !== 'object') s.stars = {};
+    for (const k of Object.keys(s.stars)) s.stars[k] = Math.max(0, Math.min(3, Math.floor(+s.stars[k] || 0)));
+    for (const m of s.won) if (!s.stars[m]) s.stars[m] = 1;      // partidas guardadas antes de que hubiera estrellas
     return s;
-  } catch (e) { return { ...DEF, owned: [STARTER], colors: {}, won: [], times: {} }; }
+  } catch (e) { return { ...DEF, owned: [STARTER], colors: {}, won: [], times: {}, stars: {} }; }
 }
 
 export const save = load();
