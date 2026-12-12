@@ -426,12 +426,34 @@ const OBST = {
   crates: { w: 68, solids: [[1, 66, 66]] },
   sandbags: { w: 124, solids: [[4, 116, 38]] },
   dumpster: { w: 124, solids: [[2, 120, 74]] },
-  car: { w: 240, solids: [[4, 60, 50], [62, 118, 78], [178, 58, 52]] }
+  car: { w: 240, solids: [[4, 60, 50], [62, 118, 78], [178, 58, 52]] },
+  scaffold: { w: 300, solids: [[4, 292, 104, 1], [84, 212, 208, 1]] }   // 4.º valor: plataforma atravesable desde abajo
 };
 function drawObst(g, kind, T, r) {
   const B = GROUND + 6;   // base
   g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(OBST[kind].w / 2, B, OBST[kind].w * .54, 7, 0, 0, TAU); g.fill();
-  if (kind === 'barrier') {
+  if (kind === 'scaffold') { // andamio de obra con dos alturas
+    const tube = (x, y0, y1) => { g.fillStyle = hgrad(g, x - 3, x + 3, [[0, '#3c4046'], [.4, '#aeb4bc'], [1, '#4a4e55']]); g.fillRect(x - 3, y0, 6, y1 - y0); };
+    const deck = (x0, x1, y) => {
+      g.fillStyle = vgrad(g, y, y + 10, [[0, '#b08a56'], [.5, '#8a6638'], [1, '#4f3819']]); g.fillRect(x0, y, x1 - x0, 10);
+      g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = x0 + 46; x < x1 - 8; x += 54) g.fillRect(x, y, 1.5, 10);
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x0, y, x1 - x0, 1.4); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0, y + 10, x1 - x0, 3);
+      g.fillStyle = hgrad(g, x0, x1, [[0, '#e6c21a'], [1, '#c9a812']]); g.fillRect(x0, y - 7, x1 - x0, 4);                    // rodapié
+      g.strokeStyle = '#8f959d'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x0, y - 44); g.lineTo(x1, y - 44); g.stroke();  // barandilla
+    };
+    const y1 = GROUND - 104, y2 = GROUND - 208;
+    g.strokeStyle = 'rgba(150,156,164,.9)'; g.lineWidth = 2.2; g.beginPath();
+    g.moveTo(8, B); g.lineTo(150, y1 + 12); g.moveTo(150, B); g.lineTo(292, y1 + 12); g.moveTo(88, y1); g.lineTo(190, y2 + 12); g.moveTo(190, y1); g.lineTo(292, y2 + 12); g.stroke();
+    for (const x of [8, 150, 292]) tube(x, y1 - 44, B);
+    for (const x of [88, 190, 292]) tube(x, y2 - 44, y1);
+    // malla de seguridad y escalera
+    g.fillStyle = 'rgba(40,120,70,.34)'; g.fillRect(196, y2 - 40, 92, 36); g.strokeStyle = 'rgba(20,70,40,.5)'; g.lineWidth = .6;
+    for (let x = 196; x < 288; x += 6) { g.beginPath(); g.moveTo(x, y2 - 40); g.lineTo(x, y2 - 4); g.stroke(); }
+    g.strokeStyle = '#7d838b'; g.lineWidth = 2; g.beginPath(); g.moveTo(22, B); g.lineTo(22, y1); g.moveTo(40, B); g.lineTo(40, y1); for (let y = B - 12; y > y1 + 6; y -= 14) { g.moveTo(22, y); g.lineTo(40, y); } g.stroke();
+    deck(4, 296, y1); deck(84, 296, y2);
+    g.fillStyle = '#c4161c'; g.fillRect(104, y1 - 40, 54, 26); g.fillStyle = '#f2ecdd'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.fillText('OBRAS', 131, y1 - 30); g.font = 'bold 6px sans-serif'; g.fillText('SIN LICENCIA', 131, y1 - 20);
+    tex(g, 0, y2 - 46, 300, B - y2 + 46, 1);
+  } else if (kind === 'barrier') {
     g.fillStyle = vgrad(g, B - 50, B, [[0, '#b9b5ac'], [.6, '#8d8a83'], [1, '#55534f']]);
     poly(g, [0, B, 4, B - 12, 16, B - 22, 22, B - 50, 62, B - 50, 68, B - 22, 80, B - 12, 84, B]); g.fill();
     g.save(); g.clip(); g.fillStyle = '#e6c21a'; g.fillRect(0, B - 44, 84, 12); g.fillStyle = '#18181a'; for (let x = -10; x < 90; x += 16) { poly(g, [x, B - 32, x + 8, B - 32, x + 16, B - 44, x + 8, B - 44]); g.fill(); }
@@ -583,7 +605,7 @@ const World = {
     this.solids = []; let gx = -400;
     for (const p of L.pits) { this.solids.push({ x: gx, y: GROUND, w: p.x - gx, h: 300, ground: true }); gx = p.x + p.w; }
     this.solids.push({ x: gx, y: GROUND, w: L.len + 800 - gx, h: 300, ground: true });
-    for (const o of L.obst) for (const s of OBST[o.kind].solids) this.solids.push({ x: o.x + s[0], y: GROUND - s[2], w: s[1], h: s[2] });
+    for (const o of L.obst) for (const s of OBST[o.kind].solids) this.solids.push({ x: o.x + s[0], y: GROUND - s[2], w: s[1], h: s[3] ? 10 : s[2], plat: !!s[3] });
 
     // --- plano de juego ---
     const segs = [], arenaX = L.len - 1320; let x = -260, i = 0;
@@ -606,7 +628,7 @@ const World = {
     this.stage = new Layer(1, Q, items, {
       post(g, x0, x1) {
         paintGround(g, x0, x1, T, self);
-        for (const o of L.obst) { if (o.x + 260 < x0 || o.x - 20 > x1) continue; g.save(); g.translate(o.x, 0); drawObst(g, o.kind, T, RNG(Math.round(o.x))); g.restore(); }
+        for (const o of L.obst) { if (o.x + 340 < x0 || o.x - 30 > x1) continue; g.save(); g.translate(o.x, 0); drawObst(g, o.kind, T, RNG(Math.round(o.x))); g.restore(); }
         for (const p of L.pits) if (p.x + p.w + 30 > x0 && p.x - 30 < x1) paintPit(g, p);
       }
     });

@@ -6,16 +6,35 @@ const $ = id => document.getElementById(id);
 const FONT = 'Impact, Haettenschweiler, "Arial Narrow Bold", "Roboto Condensed", sans-serif';
 
 const LEVELS = [
-  { id: 'madrid', shout: ['¡NO ME CONSTA!', '¡ES TODO FALSO!', '¡SIN PREGUNTAS!'], city: 'Madrid', title: 'Operación Caja B', len: 5600, seed: 101, boss: 'tesorero', bossName: 'EL TESORERO', bossHp: 320, pats: ['lows', 'rain', 'mix', 'summon'], proj: 'case', minions: ['walker', 'walker'], pool: ['pack', 'pack', 'thrower', 'pit', 'crates', 'car', 'sandbags'] },
-  { id: 'paris', shout: ['NON !', 'PAS DE QUESTIONS !', 'CIRCULEZ !'], city: 'París', title: 'La République des morts', len: 6200, seed: 202, boss: 'president', bossName: 'LE PRÉSIDENT', bossHp: 410, pats: ['mix', 'stomp', 'lows', 'summon'], proj: 'DÉCRET', minions: ['runner', 'walker'], pool: ['pack', 'runners', 'thrower', 'shooter', 'pit', 'crates', 'car', 'dumpster'] },
-  { id: 'londres', shout: ['ORDER!', 'OUT OF ORDER!', 'SIT DOWN!'], city: 'Londres', title: 'Order! Order!', len: 6800, seed: 303, boss: 'speaker', bossName: 'THE SPEAKER', bossHp: 500, pats: ['stomp', 'mix', 'rain', 'mix', 'summon'], proj: 'ORDER!', minions: ['walker', 'shooter'], pool: ['pack', 'runners', 'shooter', 'flyers', 'pit', 'car', 'dumpster', 'thrower', 'sandbags'] },
-  { id: 'washington', shout: ['NO COMMENT!', 'OBJECTION!', 'I YIELD NOTHING!'], city: 'Washington D. C.', title: 'Filibusterismo terminal', len: 7400, seed: 404, boss: 'filibuster', bossName: 'THE FILIBUSTER', bossHp: 590, pats: ['spray', 'rain', 'stomp', 'summon', 'mix'], proj: 'BLA', minions: ['runner', 'runner'], pool: ['pack', 'runners', 'shooter', 'flyers', 'tank', 'pit', 'car', 'sandbags', 'thrower', 'crates'] },
-  { id: 'tokio', shout: ['ERROR 403', 'ACCESO DENEGADO', 'SIN COMENTARIOS'], city: 'Tokio', title: 'Dieta de carne', len: 8000, seed: 505, boss: 'mecha', bossName: 'PRIMER MINISTRO MECHA', bossHp: 720, pats: ['missiles', 'spray', 'stomp', 'mix', 'summon', 'rain'], proj: 'plasma', minions: ['runner', 'flyer'], pool: ['pack', 'runners', 'shooter', 'flyers', 'tank', 'pit', 'car', 'dumpster', 'thrower', 'tank', 'flyers'] }
+  { id: 'madrid', shout: ['¡NO ME CONSTA!', '¡ES TODO FALSO!', '¡SIN PREGUNTAS!'], city: 'Madrid', title: 'Operación Caja B', len: 6700, seed: 101, boss: 'tesorero', bossName: 'EL TESORERO', bossHp: 320,
+    pats: ['lows', 'cajab', 'rain', 'mix', 'summon', 'cajab'], proj: 'case', minions: ['walker', 'walker'], pool: ['pack', 'scaffold', 'thrower', 'pit', 'crates', 'car', 'sandbags', 'mob'],
+    event: { type: 'horde', name: 'MANIFESTACIÓN', sub: 'Te rodean por los dos lados', waves: ['R:walker*3,L:walker*2', 'R:thrower*1,R:walker*2,L:walker*3', 'L:walker*4,R:walker*4,R:thrower*1'] } },
+  { id: 'paris', shout: ['NON !', 'PAS DE QUESTIONS !', 'CIRCULEZ !'], city: 'París', title: 'La République des morts', len: 7400, seed: 202, boss: 'president', bossName: 'LE PRÉSIDENT', bossHp: 410,
+    pats: ['mix', 'guillotina', 'stomp', 'lows', 'summon', 'guillotina'], proj: 'DÉCRET', minions: ['runner', 'walker'], pool: ['pack', 'runners', 'scaffold', 'shooter', 'pit', 'aforado', 'car', 'dumpster', 'mob', 'thrower'],
+    event: { type: 'horde', dark: true, name: 'APAGÓN', sub: 'Solo ves lo que alumbra tu arma', waves: ['R:walker*3,L:runner*2', 'L:walker*3,R:runner*2,R:shooter*1', 'R:aforado*1,L:runner*3,R:walker*3'] } },
+  { id: 'londres', shout: ['ORDER!', 'OUT OF ORDER!', 'SIT DOWN!'], city: 'Londres', title: 'Order! Order!', len: 8100, seed: 303, boss: 'speaker', bossName: 'THE SPEAKER', bossHp: 500,
+    pats: ['mazo', 'mix', 'rain', 'mix', 'summon', 'mazo'], proj: 'ORDER!', minions: ['walker', 'shooter'], pool: ['pack', 'runners', 'shooter', 'flyers', 'pit', 'car', 'scaffold', 'aforado', 'thrower', 'sandbags', 'mob'],
+    event: { type: 'chase', name: 'COCHE OFICIAL', sub: '¡Corre! Viene sin frenos', speed: 150 } },
+  { id: 'washington', shout: ['NO COMMENT!', 'OBJECTION!', 'I YIELD NOTHING!'], city: 'Washington D. C.', title: 'Filibusterismo terminal', len: 8700, seed: 404, boss: 'filibuster', bossName: 'THE FILIBUSTER', bossHp: 590,
+    pats: ['spray', 'cinta', 'rain', 'summon', 'mix', 'cinta', 'stomp'], proj: 'BLA', minions: ['runner', 'runner'], pool: ['pack', 'runners', 'shooter', 'flyers', 'tank', 'pit', 'scaffold', 'aforado', 'car', 'sandbags', 'mob', 'crates'],
+    event: { type: 'raid', name: 'LLUVIA DE SOBRES', sub: 'Aguanta 18 segundos', time: 18 } },
+  { id: 'tokio', shout: ['ERROR 403', 'ACCESO DENEGADO', 'SIN COMENTARIOS'], city: 'Tokio', title: 'Dieta de carne', len: 9400, seed: 505, boss: 'mecha', bossName: 'PRIMER MINISTRO MECHA', bossHp: 720,
+    pats: ['missiles', 'laser', 'spray', 'stomp', 'laser', 'summon', 'mix'], proj: 'plasma', minions: ['runner', 'flyer'], pool: ['pack', 'runners', 'shooter', 'flyers', 'tank', 'pit', 'scaffold', 'aforado', 'dumpster', 'mob', 'aforado', 'flyers'],
+    event: { type: 'horde', name: 'MOCIÓN DE CENSURA', sub: 'La élite del hemiciclo', waves: ['R:runner*3,L:runner*2', 'R:aforado*2,L:walker*3', 'R:tank*1,L:runner*3,R:aforado*1,L:flyer*1'] } }
 ];
 const EDEF = {
   walker: { hp: 4, sp: [46, 72], pts: 100 }, runner: { hp: 2.5, sp: [185, 235], pts: 150 }, thrower: { hp: 3.5, sp: [40, 56], range: 430, pts: 200 },
-  shooter: { hp: 3.5, sp: [40, 56], range: 500, pts: 200 }, tank: { hp: 24, sp: [30, 38], sc: 1.42, pts: 600 }, flyer: { hp: 2.5, sp: [80, 110], pts: 250 }
+  shooter: { hp: 3.5, sp: [40, 56], range: 500, pts: 200 }, tank: { hp: 24, sp: [30, 38], sc: 1.42, pts: 600 }, flyer: { hp: 2.5, sp: [80, 110], pts: 250 },
+  aforado: { hp: 9, sp: [50, 64], sc: 1.07, pts: 350, armor: true }   // blindado: solo le atraviesan El Decretazo y El Veto
 };
+const DIFFS = [
+  { id: 'facil', name: 'Fácil', lives: 7, hp: .85, extra: -.3, shot: .9, drop: 1.5, score: .7 },
+  { id: 'normal', name: 'Normal', lives: 5, hp: 1, extra: 0, shot: 1, drop: 1, score: 1 },
+  { id: 'hardcore', name: 'Hardcore', lives: 3, hp: 1.2, extra: .35, shot: 1.18, drop: .65, score: 1.5 }
+];
+const DF = () => DIFFS[G.diff];
+const store = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* sin almacenamiento */ } };
+const load = (k, d) => { try { const v = parseInt(localStorage.getItem(k), 10); return isNaN(v) ? d : v; } catch (e) { return d; } };
 const WALK = 205, JUMPV = 610, JUMPVX = 255, STEP = 30;
 /* luz ambiente (mul), luz principal (key) y sombra proyectada [desplazamiento, largo] de cada ciudad */
 const LIGHT = {
@@ -27,9 +46,9 @@ const LIGHT = {
 };
 let SHADOW = null, BL = null;
 
-const G = { state: 'title', li: 0, t: 0, time: 0, cam: 0, shake: 0, sx: 0, sy: 0, hitstop: 0, slow: 0, kills: 0, score: 0, boss: null, bossOn: false, bossDie: 0, clearT: 0, overT: 0, red: 0, flash: 0, banner: null, introT: 0, tKills: 0, tScore: 0, max: 0 };
+const G = { state: 'title', li: 0, t: 0, time: 0, cam: 0, shake: 0, sx: 0, sy: 0, hitstop: 0, slow: 0, kills: 0, score: 0, boss: null, bossOn: false, bossDie: 0, clearT: 0, overT: 0, red: 0, flash: 0, banner: null, introT: 0, tKills: 0, tScore: 0, max: 0, diff: 1, mode: 'campaign', combo: 0, comboT: 0, ev: null, cp: null, hint: null, best: 0, bestWave: 0, dark: 0, car: null, seenAf: false };
 let P = null;
-const enemies = [], eshots = [], rockets = [], gibs = [], blood = [], parts = [], tracers = [], picks = [], texts = [], drips = [], lens = [], marks = [];
+const enemies = [], eshots = [], rockets = [], gibs = [], blood = [], parts = [], tracers = [], picks = [], texts = [], drips = [], lens = [], marks = [], beams = [];
 
 /* ---------- generación de nivel ---------- */
 function genLevel(i) {
@@ -49,16 +68,24 @@ function genLevel(i) {
     car(x) { ob('car', x + 210); sp(i > 0 && r.c(.5) ? 'shooter' : 'thrower', x + 332, { elev: 80, hold: true }); sp('walker', x + 540); if (i > 2) sp('runner', x + 640); return 680; },
     dumpster(x) { ob('dumpster', x + 240); sp('walker', x + 440); if (i > 0) sp('runner', x + 580); return 620; },
     sandbags(x) { ob('sandbags', x + 250); sp('thrower', x + 430); sp('walker', x + 500); if (i > 1) sp('shooter', x + 560); return 620; },
+    mob(x) { const n = 5 + Math.min(3, i); for (let k = 0; k < n; k++) sp('walker', x + 300 + k * 27 + r.r(-6, 6)); return 540; },   // piña: pide El Veto
+    aforado(x) { sp('aforado', x + 420); sp('walker', x + 250); if (i > 2) sp('aforado', x + 510); return 580; },
+    scaffold(x) { ob('scaffold', x + 220); sp(i > 0 ? 'shooter' : 'thrower', x + 330, { elev: 104, hold: true }); pk(r.c(.5) ? 'life' : 'ammo', x + 420, 208); sp('walker', x + 610); return 730; },
     rest(x) { pk('ammo', x + 160); if (r.c(.5)) pk('life', x + 230); return 320; }
   };
   const end = D.len - 1340 - 420; let x = 620, n = 0, bag = [];
   const next = () => { // bolsa barajada: todos los tipos de tramo salen antes de repetirse
-    if (!bag.length) { bag = D.pool.slice(); for (let j = bag.length - 1; j > 0; j--) { const q = Math.floor(r.r(0, j + .999)); [bag[j], bag[q]] = [bag[q], bag[j]]; } }
+    if (!bag.length) { bag = D.pool.slice(); for (let j = bag.length - 1; j > 0; j--) { const q = Math.floor(r.r(0, j + .999)); [bag[j], bag[q]] = [bag[q], bag[j]]; } const key = k => +['scaffold', 'pit', 'aforado', 'mob', 'tank', 'flyers'].includes(k); bag.sort((a, b) => key(a) - key(b)); }
     return bag.pop();
   };
+  const EV = D.event, mid = 620 + (end - 620) * .44, ex = DF().extra;
   while (x < end) {
+    if (!L.event && x >= mid) { // evento de la ciudad: persecución (sigue el nivel) o zona despejada con cámara fija
+      if (EV.type === 'chase') L.event = { x: x - 200, x2: x + 1900 };
+      else { L.event = { x: x + 40 }; pk('ammo', x + 300); x += 1500; continue; }
+    }
     const k = n % 5 === 4 ? 'rest' : next(), w = B[k](x) * .9;
-    if (k !== 'rest') { sp('walker', x + w - r.r(20, 80)); if (r.c(.3 + i * .12)) sp(i > 0 ? 'runner' : 'walker', x + w - r.r(90, 130)); }
+    if (k !== 'rest') { const a = r.c(1 + ex), b = r.c(.3 + i * .12 + ex); if (a) sp('walker', x + w - r.r(20, 80)); if (b) sp(i > 0 ? 'runner' : 'walker', x + w - r.r(90, 130)); }
     x += w; n++;
   }
   L.pits = L.pits.filter(p => p.x + p.w < end + 300);
@@ -72,7 +99,7 @@ function moveActor(a, dt) {
   const hw = a.w / 2, S = World.solids, tol = a.onGround ? STEP : 12;
   let nx = a.x + a.vx * dt; a.blocked = false;
   for (const s of S) {
-    if (nx + hw <= s.x || nx - hw >= s.x + s.w) continue;
+    if (s.plat || nx + hw <= s.x || nx - hw >= s.x + s.w) continue;
     if (a.y <= s.y + .5 || a.y - a.h >= s.y + s.h) continue;
     if (a.y - s.y <= tol) continue;
     if (a.vx > 0 && a.x + hw <= s.x + 3) { nx = s.x - hw; a.blocked = true; }
@@ -83,7 +110,7 @@ function moveActor(a, dt) {
   for (const s of S) {
     if (a.x + hw <= s.x || a.x - hw >= s.x + s.w) continue;
     if (a.vy >= 0 && a.y <= s.y + .5 && ny >= s.y) best = Math.min(best, s.y);
-    else if (a.vy >= 0 && a.y > s.y && a.y - s.y <= tol) best = Math.min(best, s.y);
+    else if (!s.plat && a.vy >= 0 && a.y > s.y && a.y - s.y <= tol) best = Math.min(best, s.y);
   }
   const was = a.onGround;
   if (best < 1e9) { a.landed = !was && a.vy > 260; a.y = best; a.vy = 0; a.onGround = true; a.gKind = best === GROUND; }
@@ -118,7 +145,7 @@ function explode(x, y, R, dmg) {
   for (const e of enemies) {
     if (e.dead || !e.active) continue;
     const cx = clamp(x, e.x - e.w / 2, e.x + e.w / 2), cy = clamp(y, e.y - e.h, e.y), d = Math.hypot(cx - x, cy - y);
-    if (d < R) damage(e, dmg * (1 - .55 * d / R), e.x, e.y - e.h * .5, e.x >= x ? 1 : -1, { kb: 420, power: 1.7 });
+    if (d < R) damage(e, dmg * (1 - .55 * d / R), e.x, e.y - e.h * .5, e.x >= x ? 1 : -1, { kb: 420, power: 1.7, pierce: true });
   }
   puff(Soft.glow, x, y, { size: R * 2.6, grow: 0, life: .12, add: true });
   for (let i = 0; i < 14; i++) puff(Soft.fire, x + rnd(-R, R) * .45, y + rnd(-R, R) * .4, { size: rnd(40, 80), grow: 120, life: rnd(.25, .5), add: true, vx: rnd(-80, 80), vy: rnd(-160, -20) });
@@ -156,8 +183,15 @@ function gore(e, o) {
 
 function damage(e, dmg, hx, hy, dirx, o) {
   if (e.dead) return;
+  const shielded = e.armor && !o.pierce;
+  if (shielded) { // aforado: las balas rebotan y el fuego apenas le hace nada
+    dmg *= o.fire ? .15 : .12;
+    if (!o.fire) sparks(hx, hy, 2, 240, '200,225,255');
+    if (!(e.immT > 0)) { e.immT = 1; floatText(e.x, e.y - e.h - 8, 'AFORADO', '#9fd8ff', 13); Snd.play('empty'); }
+  }
   e.hp -= dmg;
-  if (!o.fire) { spawnBlood(hx, hy, Math.ceil(dmg * 3) + 2, dirx, -.3, 330, .75); if (Math.random() < .35) puff(Soft.mist, hx, hy, { size: 16, grow: 70, life: .25, vx: dirx * 60 }); Snd.play('hit'); }
+  if (shielded) { /* sin sangre ni llamas */ }
+  else if (!o.fire) { spawnBlood(hx, hy, Math.ceil(dmg * 3) + 2, dirx, -.3, 330, .75); if (Math.random() < .35) puff(Soft.mist, hx, hy, { size: 16, grow: 70, life: .25, vx: dirx * 60 }); Snd.play('hit'); }
   else e.burn = Math.max(e.burn, 2.6);
   if (!e.boss) { e.kx += dirx * (o.kb || 0) / (e.kind === 'tank' ? 3.5 : 1); e.sacc = (e.sacc || 0) + dmg; if (e.sacc >= (e.kind === 'tank' ? 7 : 1.2)) { e.stag = .22; e.sacc = 0; } }
   if (e.hp <= 0) kill(e, { dirx, power: o.power || 1, fire: o.fire });
@@ -166,21 +200,23 @@ function damage(e, dmg, hx, hy, dirx, o) {
 function kill(e, o) {
   if (e.dead) return; e.dead = true;
   if (e.boss) { G.bossDie = 2.3; G.slow = 1.2; e.dead = false; e.dying = true; e.hp = 0; Snd.stopMusic(); Snd.play('roar'); for (const m of enemies) if (m !== e && !m.dead && m.active) { m.dead = true; gore(m, { power: 1.2 }); } eshots.length = 0; marks.length = 0; return; }
-  G.kills++; const pts = EDEF[e.kind].pts; G.score += pts; floatText(e.x, e.y - e.h - 10, '+' + pts, '#ffe08a', 15);
+  G.kills++; G.combo++; G.comboT = 2.8;
+  const mult = Math.min(6, 1 + Math.floor(G.combo / 4)), pts = Math.round(EDEF[e.kind].pts * DF().score * mult / 10) * 10;
+  G.score += pts; floatText(e.x, e.y - e.h - 10, '+' + pts + (mult > 1 ? ' ×' + mult : ''), mult > 1 ? '#ffb347' : '#ffe08a', mult > 1 ? 18 : 15);
   gore(e, o);
-  if (!e.minion) { const q = Math.random(); if (q < .24) dropPick('ammo', e.x, e.y - 40); else if (q < .24 + (P.lives < 3 ? .17 : .07)) dropPick('life', e.x, e.y - 40); }
+  if (!e.minion) { const q = Math.random() / DF().drop; if (q < .24) dropPick('ammo', e.x, e.y - 40); else if (q < .24 + (P.lives < 3 ? .17 : .07)) dropPick('life', e.x, e.y - 40); }
 }
 function dropPick(kind, x, y, vy) { picks.push({ kind, x, y, vx: 0, vy: vy === undefined ? -320 : vy, w: 22, h: 22, onGround: false, t: rnd(6) }); }
 
 /* ---------- jugador ---------- */
 function newPlayer(keep) {
   const ammo = WEAPONS.map((w, i) => keep ? Math.max(keep.ammo[i], w.start) : w.start);
-  return { x: 130, y: GROUND, vx: 0, vy: 0, w: 26, h: 120, onGround: true, face: 1, aim: 0, lives: 5, inv: 0, wi: 0, ammo, cd: 0, recoil: 0, walkPh: 0, t: 0, dead: false, deadT: 0, kx: 0, spin: 0, jumpBuf: 0, coy: 0, safeX: 130, pose: null, step: 0 };
+  return { x: 130, y: GROUND, vx: 0, vy: 0, w: 26, h: 120, onGround: true, face: 1, aim: 0, lives: DF().lives, inv: 0, wi: 0, ammo, cd: 0, recoil: 0, walkPh: 0, t: 0, dead: false, deadT: 0, kx: 0, spin: 0, jumpBuf: 0, coy: 0, safeX: 130, pose: null, step: 0 };
 }
 
 function hurt(srcX) {
   const p = P; if (p.inv > 0 || p.dead || G.bossDie > 0 || G.state !== 'play') return;
-  p.lives--; p.inv = 1.6; p.kx = (srcX > p.x ? -1 : 1) * 330; if (p.onGround) { p.vy = -250; p.onGround = false; }
+  p.lives--; p.inv = 1.6; G.combo = 0; p.kx = (srcX > p.x ? -1 : 1) * 330; if (p.onGround) { p.vy = -250; p.onGround = false; }
   shake(11); G.red = 1; lensSplat(2); spawnBlood(p.x, p.y - 70, 14, srcX > p.x ? -1 : 1, -.5, 300, 1);
   if (p.lives <= 0) { p.dead = true; p.deadT = 0; p.inv = 0; G.overT = 1.9; Snd.play('die'); Snd.flameOn(false); Snd.stopMusic(); spawnBlood(p.x, p.y - 60, 50, 0, -1, 420, PI); }
   else Snd.play('hurt');
@@ -245,7 +281,7 @@ function fireWeapon() {
     for (const e of enemies) {
       if (e.dead || !e.active || e.dying) continue;
       const t = rayBox(ox, oy, dx, dy, e.x - e.w / 2, e.y - e.h, e.x + e.w / 2, e.y);
-      if (t !== null && t < end) damage(e, 14, ox + dx * t, oy + dy * t, dx >= 0 ? 1 : -1, { kb: 260, power: 1.5 });
+      if (t !== null && t < end) damage(e, 14, ox + dx * t, oy + dy * t, dx >= 0 ? 1 : -1, { kb: 260, power: 1.5, pierce: true });
     }
     tracers.push({ x0: mx, y0: my, x1: ox + dx * end, y1: oy + dy * end, life: .3, max: .3, w: 7, col: '120,235,255', rail: true });
     puff(Soft.plasma, mx, my, { size: 70, grow: 60, life: .18, add: true }); sparks(ox + dx * end, oy + dy * end, 10, 300, '140,230,255');
@@ -271,11 +307,12 @@ function updPlayer(dt, live) {
   const v = p.vx; p.vx += p.kx; moveActor(p, dt); p.vx = v; p.kx = approach(p.kx, 0, 900 * dt);
   if (p.blocked && p.onGround) p.vx = clamp(p.vx, -20, 20);
   if (p.landed) { Snd.play('land'); for (let i = 0; i < 3; i++) puff(Soft.smoke, p.x + rnd(-12, 12), p.y, { size: 14, grow: 40, life: .4, a: .35, vx: rnd(-40, 40), vy: -10 }); }
-  p.x = clamp(p.x, G.cam + 22, World.len - 30);
+  const evOn = G.ev && G.ev.state === 'on';
+  p.x = clamp(p.x, G.cam + 22, evOn && G.ev.lock ? G.cam + VW - 24 : World.len - 30);
   if (p.onGround && p.gKind && !World.overPit(p.x - 20) && !World.overPit(p.x + 20)) p.safeX = p.x;
   if (p.onGround && Math.abs(p.vx) > 25) p.walkPh += dt * p.vx * .046 * p.face;
   if (p.y > VH + 70) { // socavón
-    p.x = p.safeX - 8; p.y = GROUND - 2; p.vx = p.vy = 0; p.kx = 0; p.onGround = true; p.inv = 0; hurt(p.x + 50); p.kx = 0; p.vy = 0;
+    p.x = Math.max(p.safeX - 8, G.cam + (evOn && !G.ev.lock ? 200 : 30)); p.y = GROUND - 2; p.vx = p.vy = 0; p.kx = 0; p.onGround = true; p.inv = 0; hurt(p.x + 50); p.kx = 0; p.vy = 0;
   }
   // objetivo y puntería automática
   let best = null, bd = 1e9; const sy = p.y - 98;
@@ -301,8 +338,8 @@ function updPlayer(dt, live) {
 
 /* ---------- enemigos ---------- */
 function spawnEnemy(kind, x, o = {}) {
-  const d = EDEF[kind], sc = (d.sc || 1) * rnd(.96, 1.06), hp = d.hp * (1 + G.li * .12);
-  const e = { kind, look: kind === 'tank' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7) };
+  const d = EDEF[kind], sc = (d.sc || 1) * rnd(.96, 1.06), hp = d.hp * (G.mode === 'horde' ? 1 : 1 + G.li * .12) * DF().hp;
+  const e = { kind, armor: !!d.armor, look: kind === 'tank' || kind === 'aforado' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7) };
   if (kind === 'flyer') { e.fly = true; e.y = GROUND - rnd(165, 200); e.baseY = e.y; e.cols = [pick(ZPAL.ties), pick(ZPAL.pins), pick(ZPAL.ties)]; e.onGround = false; }
   enemies.push(e); return e;
 }
@@ -315,13 +352,13 @@ function fireEnemy(e) {
     Snd.play('throw');
   } else {
     const low = Math.random() < .65;
-    eshots.push({ kind: 'bla', txt: 'BLA', col: '#ffe08a', x: (e.mx || e.x) + e.dir * 22, y: e.my || e.y - 100, ty: low ? GROUND - 22 : GROUND - 156, vx: e.dir * (250 + G.li * 14), vy: 0, g: 0, r: 15, life: 3.4 });
+    eshots.push({ kind: 'bla', txt: 'BLA', col: '#ffe08a', x: (e.mx || e.x) + e.dir * 22, y: e.my || e.y - 100, ty: low ? GROUND - 22 : GROUND - 156, vx: e.dir * (250 + G.li * 14) * DF().shot, vy: 0, g: 0, r: 15, life: 3.4 });
     Snd.play('bla');
   }
 }
 
 function updEnemy(e, dt) {
-  e.t += dt; if (e.stag > 0) e.stag -= dt; if (e.atk > 0) e.atk -= dt / (e.adur || .5);
+  e.t += dt; if (e.immT > 0) e.immT -= dt; if (e.stag > 0) e.stag -= dt; if (e.atk > 0) e.atk -= dt / (e.adur || .5);
   if (e.burn > 0) {
     e.burn -= dt; e.hp -= 5 * dt;
     if (Math.random() < dt * 22) puff(Soft.fire, e.x + rnd(-12, 12) * e.sc, e.y - rnd(20, 100) * e.sc, { size: rnd(18, 30) * e.sc, grow: 50, life: rnd(.25, .45), add: true, vy: -110 });
@@ -343,7 +380,7 @@ function updEnemy(e, dt) {
   let want = 0;
   if (e.stag <= 0 && !P.dead) {
     if (e.hold) { if (adx < 230) e.hold = false; }
-    else if (e.kind === 'thrower' || e.kind === 'shooter') { if (adx > EDEF[e.kind].range) want = e.dir * e.sp; }
+    else if (e.kind === 'thrower' || e.kind === 'shooter') { if (adx > EDEF[e.kind].range || !onScreen(e, -30)) want = e.dir * e.sp; }
     else if (adx > 24) want = e.dir * e.sp * (e.burn > 0 ? 1.7 : 1) * (e.kind === 'tank' && e.hp < 10 ? 1.8 : 1);
     if ((e.kind === 'thrower' || e.kind === 'shooter') && adx < 580 && onScreen(e, 0)) {
       e.cd -= dt;
@@ -360,7 +397,7 @@ function updEnemy(e, dt) {
 }
 
 function bossShot(e, lane) {
-  const D = LEVELS[G.li], rage = 1 - e.hp / e.maxhp, s = { x: (e.mx || e.x - 60) - 20, y: e.my || e.y - 150, ty: lane === 'low' ? GROUND - 22 : GROUND - 158, vx: -(300 + G.li * 16 + rage * 70), vy: 0, g: 0, r: 16, life: 6 };
+  const D = LEVELS[G.li], rage = 1 - e.hp / e.maxhp, s = { x: (e.mx || e.x - 60) - 20, y: e.my || e.y - 150, ty: lane === 'low' ? GROUND - 22 : GROUND - 158, vx: -(300 + G.li * 16 + rage * 70) * DF().shot, vy: 0, g: 0, r: 16, life: 6 };
   if (D.proj === 'case') { s.kind = lane === 'low' ? 'case' : 'sobre'; s.rot = 0; s.vr = -9; s.big = true; }
   else if (D.proj === 'plasma') s.kind = 'plasma';
   else { s.kind = 'bla'; s.txt = D.proj; s.col = '#ff9a8a'; }
@@ -397,6 +434,30 @@ function updBoss(e, dt) {
       e.cast = .5 + n * g2;
       for (let k = 0; k < n; k++) { const high = !lastHigh && Math.random() < .42; lastHigh = high; e.q.push({ t: .45 + k * g2, fn: () => bossShot(e, high ? 'high' : 'low') }); }
     }
+    else if (pat === 'cajab') { // Tesorero: maletines en parábola que revientan en onda a ambos lados
+      e.cast = 1.7;
+      for (let k = 0; k < 3; k++) e.q.push({ t: .45 + k * .4, fn: () => {
+        const tx = clamp(P.x + (k - 1) * 150, G.cam + 60, e.x - 170), T = 1.05, gr = 900, x = e.hx || e.x - 60, y = e.hy || e.y - 150;
+        eshots.push({ kind: 'case', big: true, split: true, x, y, vx: (tx - x) / T, vy: (GROUND - 12 - y - .5 * gr * T * T) / T, g: gr, r: 14, rot: 0, vr: -8, life: 4 }); Snd.play('throw');
+      } });
+    }
+    else if (pat === 'guillotina') { // Président: cuchillas en fila; hay que colocarse en los huecos
+      e.cast = 2.3; Snd.play('throw'); let k = 0;
+      for (let x = e.x - 190; x > G.cam + 40; x -= 128) marks.push({ x, t: 1.1 + (k++) * .2, kind: 'blade', done: false });
+    }
+    else if (pat === 'mazo') { // Speaker: tres mazazos seguidos, cada onda más rápida
+      e.cast = 3;
+      for (let k = 0; k < 3; k++) e.q.push({ t: .45 + k * .86, fn: () => { e.vy = -540; e.onGround = false; e.stomp = true; e.stompV = 330 + k * 75; Snd.play('groan', .6); } });
+    }
+    else if (pat === 'cinta') { // Filibuster: ondas rasantes a ritmo fijo con gritos altos intercalados
+      const n = 5; e.cast = .6 + n * .62;
+      for (let k = 0; k < n; k++) e.q.push({ t: .5 + k * .62, fn: () => { eshots.push({ kind: 'wave', tape: true, x: e.x - 60, y: GROUND, vx: -(340 + rage * 60) * DF().shot, vy: 0, g: 0, r: 20, life: 5 }); Snd.play('stomp'); shake(4); } });
+      e.q.push({ t: .5 + 1.5 * .62, fn: () => bossShot(e, 'high') }); e.q.push({ t: .5 + 3.5 * .62, fn: () => bossShot(e, 'high') });
+    }
+    else if (pat === 'laser') { // Mecha: rayo bajo (salta) y rayo alto (no saltes)
+      const seq = rage > .45 ? ['low', 'high', 'low'] : ['low', 'high']; e.cast = .6 + seq.length * 1.5;
+      seq.forEach((ln, k) => e.q.push({ t: .3 + k * 1.5, fn: () => beams.push({ y: ln === 'low' ? GROUND - 26 : GROUND - 150, warn: .85, on: .55, t: 0 }) }));
+    }
     else if (pat === 'stomp') { e.cast = 1; e.q.push({ t: .5, fn: () => { e.vy = -640; e.onGround = false; e.stomp = true; Snd.play('groan', .6); } }); }
     else if (pat === 'rain' || pat === 'missiles') {
       e.cast = 1.2; const mis = pat === 'missiles'; Snd.play('throw');
@@ -409,7 +470,7 @@ function updBoss(e, dt) {
   e.x = clamp(e.x, G.cam + VW * .55, World.len - 70);
   if (e.stomp && e.onGround) {
     e.stomp = false; shake(17); Snd.play('stomp');
-    eshots.push({ kind: 'wave', x: e.x - 50, y: GROUND, vx: -(330 + rage * 80), vy: 0, g: 0, r: 20, life: 5 });
+    eshots.push({ kind: 'wave', x: e.x - 50, y: GROUND, vx: -((e.stompV || 330) + rage * 80), vy: 0, g: 0, r: 20, life: 5 }); e.stompV = 0;
     for (let i = 0; i < 8; i++) puff(Soft.smoke, e.x + rnd(-70, 70), GROUND, { size: 30, grow: 80, life: .7, a: .5, vx: rnd(-120, 120), vy: -30 });
   }
   e.ph += dt * (Math.abs(e.vx) > 5 ? 4 : 1);
@@ -441,11 +502,20 @@ function updShots(dt) {
   for (let i = eshots.length - 1; i >= 0; i--) if (eshots[i].life <= 0) eshots.splice(i, 1);
   for (const m of marks) {
     m.t -= dt;
-    if (!m.done && m.t <= .42) { m.done = true; eshots.push({ kind: m.mis ? 'missile' : 'sobre', big: true, x: m.x, y: GROUND - 400, vx: 0, vy: 950, g: 1, r: 15, rot: m.mis ? PI / 2 : 0, vr: m.mis ? 0 : 7, life: 2, mis: m.mis }); }
+    if (!m.done && m.t <= .42) { m.done = true; eshots.push({ kind: m.kind || (m.mis ? 'missile' : 'sobre'), big: true, x: m.x, y: GROUND - 400, vx: 0, vy: 950, g: 1, r: 15, rot: m.mis ? PI / 2 : 0, vr: m.mis ? 0 : 7, life: 2, mis: m.mis }); }
   }
   for (let i = marks.length - 1; i >= 0; i--) if (marks[i].t <= 0) marks.splice(i, 1);
+  // rayos del jefe mecánico
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const b = beams[i]; b.t += dt; const act = b.t > b.warn && b.t < b.warn + b.on;
+    if (act && !b.snd) { b.snd = true; Snd.play('rail'); shake(8); G.flash = 1; }
+    if (act && !P.dead && G.boss && P.x < G.boss.x - 50 && py0 < b.y + 9 && py1 > b.y - 9) hurt(P.x + 60);
+    if (b.t > b.warn + b.on + .12 || !G.boss || G.boss.dying) beams.splice(i, 1);
+  }
 }
 function burst(s) {
+  if (s.kind === 'blade') { sparks(s.x, GROUND, 8, 300, '230,235,240'); shake(3); Snd.play('hit'); return; }
+  if (s.split) { for (const d of [-1, 1]) eshots.push({ kind: 'wave', x: s.x + d * 14, y: GROUND, vx: d * 270, vy: 0, g: 0, r: 18, life: .7 }); shake(5); Snd.play('stomp'); }
   if (s.mis || s.kind === 'missile') { puff(Soft.glow, s.x, s.y, { size: 150, grow: 0, life: .1, add: true }); for (let i = 0; i < 7; i++) puff(Soft.fire, s.x + rnd(-24, 24), s.y + rnd(-24, 10), { size: rnd(30, 56), grow: 90, life: rnd(.2, .45), add: true, vy: -60 }); sparks(s.x, s.y, 12, 420); shake(8); Snd.play('boom'); if (!World.overPit(s.x)) World.stage.stamp(Soft.soot.c, s.x, GROUND + 12, 110, 0, .7, .3); return; }
   if (s.kind === 'sobre' || s.kind === 'bundle' || s.kind === 'case') { const n = s.big ? 5 : 3; for (let i = 0; i < n; i++) gibs.push({ img: pick(Props.notes), note: true, x: s.x, y: s.y - 6, vx: rnd(-170, 170), vy: rnd(-330, -120), rot: rnd(TAU), vr: rnd(-6, 6), sc: 1, gy: GROUND + rnd(0, 50), bn: 0, life: 6, ph: rnd(TAU) }); puff(Soft.smoke, s.x, s.y, { size: 16, grow: 50, life: .35, a: .4 }); Snd.play('hit'); }
 }
@@ -507,13 +577,88 @@ function updFx(dt) {
   }
 }
 
+/* ---------- eventos de ciudad, modo horda y punto de control ---------- */
+function evSpawn(spec, hpMul) { // 'R:walker*3,L:runner*2' → lado:tipo*cantidad
+  let nl = 0, nr = 0;
+  for (const part of spec.split(',')) {
+    const [side, rest] = part.split(':'), [kind, n] = rest.split('*');
+    for (let k = 0; k < (+n || 1); k++) {
+      const e = spawnEnemy(kind, side === 'L' ? G.cam - 36 - (nl++) * 34 : G.cam + VW + 36 + (nr++) * 40, { active: true });
+      e.ev = true; if (hpMul) e.hp *= hpMul;
+    }
+  }
+}
+const evAlive = () => enemies.reduce((n, e) => n + (e.ev && !e.dead ? 1 : 0), 0);
+function startEvent() {
+  const ev = G.ev, D = LEVELS[G.li].event;
+  ev.state = 'on'; ev.t = 0; ev.wave = 0; ev.next = 1.7; ev.lock = D.type !== 'chase'; ev.carX = G.cam - 300;
+  G.banner = { txt: D.name, sub: D.sub.toUpperCase(), t: 2.6 }; Snd.play('roar'); Snd.music(G.li, true);
+}
+function endEvent() {
+  const ev = G.ev; ev.state = 'done'; ev.lock = false; ev.label = '';
+  G.cp = { x: P.safeX, score: G.score, kills: G.kills, time: G.time };
+  floatText(P.x, P.y - 150, 'PUNTO DE CONTROL', '#8affa0', 22); Snd.play('pick'); Snd.music(G.li);
+  dropPick('life', P.x + 110, GROUND - 220); dropPick('ammo', P.x + 170, GROUND - 220);
+}
+function updEvent(dt) {
+  const ev = G.ev; if (!ev || ev.state === 'done' || P.dead) return;
+  if (G.mode === 'horde') { updHorde(dt); return; }
+  const D = LEVELS[G.li].event;
+  if (ev.state === 'wait') { if (G.cam >= ev.x) startEvent(); return; }
+  ev.t += dt;
+  if (D.type === 'horde') { // oleadas por los dos lados con la cámara fija
+    if (evAlive() === 0 && (ev.next -= dt) <= 0) {
+      if (ev.wave >= D.waves.length) { endEvent(); return; }
+      evSpawn(D.waves[ev.wave++]); ev.next = 1.2;
+    }
+    ev.label = `${D.name} · OLEADA ${Math.max(1, ev.wave)}/${D.waves.length}`;
+  } else if (D.type === 'raid') { // lluvia de sobres con marcas en el suelo
+    ev.drop = (ev.drop === undefined ? 1.5 : ev.drop) - dt;
+    if (ev.drop <= 0 && ev.t < D.time - 1) {
+      ev.n = (ev.n || 0) + 1; ev.drop = lerp(.6, .38, ev.t / D.time);
+      marks.push({ x: clamp(ev.n % 3 === 0 ? P.x + P.vx * .5 : G.cam + rnd(40, VW - 40), G.cam + 30, G.cam + VW - 30), t: 1.15, done: false });
+    }
+    if (ev.t > 2 && !ev.f1) { ev.f1 = true; evSpawn('R:flyer*2,R:walker*2'); }
+    if (ev.t > D.time * .5 && !ev.f2) { ev.f2 = true; evSpawn('L:walker*2,R:flyer*1,R:shooter*1'); }
+    ev.label = `${D.name} · ${Math.max(0, Math.ceil(D.time - ev.t))} s`;
+    if (ev.t >= D.time) endEvent();
+  } else { // persecución: la cámara avanza sola y el coche arrolla lo que pilla
+    ev.carX = approach(ev.carX, G.cam - 96, 420 * dt);
+    const front = ev.carX + 236;
+    if (P.x < front + 6) { if (P.y > GROUND - 84) hurt(front - 60); P.x = front + 6; P.kx = Math.max(P.kx, 260); }
+    for (const e of enemies) if (!e.boss && !e.fly && !e.dead && e.active && e.x < front - 6 && e.y > GROUND - 60) { e.dead = true; gore(e, { power: 1.4, dirx: 1 }); }
+    if (Math.random() < dt * 14) puff(Soft.smoke, ev.carX + 10, GROUND - 14, { size: 22, grow: 70, life: .7, a: .5, vx: -80, vy: -30 });
+    ev.label = `${D.name} · ${Math.max(0, Math.round((ev.x2 - G.cam) / 20))} m`;
+    if (G.cam >= ev.x2) { explode(front - 60, GROUND - 40, 150, 0); for (let k = 0; k < 3; k++) explode(ev.carX + 40 + k * 70, GROUND - 30 - k * 10, 60, 0); endEvent(); }
+  }
+}
+function updHorde(dt) {
+  const ev = G.ev; ev.t += dt;
+  if (evAlive() === 0 && (ev.next -= dt) <= 0) {
+    const n = ++ev.wave, pool = ['walker', 'walker'];
+    if (n >= 2) pool.push('runner', 'thrower'); if (n >= 3) pool.push('shooter', 'runner'); if (n >= 4) pool.push('flyer'); if (n >= 5) pool.push('aforado'); if (n >= 7) pool.push('tank', 'aforado');
+    const cnt = Math.min(16, 3 + Math.round(n * 1.4)), parts = [];
+    for (let k = 0; k < cnt; k++) parts.push((Math.random() < .5 ? 'L:' : 'R:') + pick(pool));
+    if (n % 5 === 0) parts.push('R:tank');
+    evSpawn(parts.join(','), 1 + n * .05);
+    ev.next = 2.4; G.banner = { txt: 'OLEADA ' + n, sub: 'MODO HORDA', t: 1.6 };
+    if (n > 1) { G.score += Math.round(n * 100 * DF().score); dropPick('ammo', G.cam + rnd(140, VW - 140), GROUND - 260); if (n % 3 === 0) dropPick('life', G.cam + rnd(140, VW - 140), GROUND - 260); }
+  }
+  ev.label = '';
+}
+
 function sim(dt) {
   const live = G.state === 'play' && G.bossDie <= 0;
   G.time += live ? dt : 0;
   updPlayer(dt, live);
   // cámara (solo avanza)
-  const maxCam = World.len - VW, tgt = Math.min(maxCam, P.x - VW * .3);
+  const maxCam = World.len - VW, ev = G.ev, evOn = ev && ev.state === 'on'; let tgt = Math.min(maxCam, P.x - VW * .3);
+  if (evOn && ev.lock) tgt = Math.min(tgt, ev.x);
   if (tgt > G.cam) G.cam += (tgt - G.cam) * Math.min(1, dt * 7);
+  if (evOn && !ev.lock && live) G.cam = Math.min(maxCam, G.cam + LEVELS[G.li].event.speed * dt);
+  if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
+  G.dark = approach(G.dark, evOn && G.mode !== 'horde' && LEVELS[G.li].event.dark ? 1 : 0, dt * 1.3);
+  if (G.hint && (G.hint.t -= dt) <= 0) G.hint = null;
   if (!G.bossOn && G.cam >= maxCam - 4 && live) spawnBoss();
   // enemigos
   for (const e of enemies) {
@@ -521,11 +666,13 @@ function sim(dt) {
     if (e.dead) continue;
     updEnemy(e, dt);
     if (e.dead || e.dying || P.dead) continue;
-    if (e.x < G.cam - 260 && !e.boss) { e.dead = true; continue; }
+    if (e.x < G.cam - 260 && !e.boss && !e.ev) { e.dead = true; continue; }
+    if (e.armor && !G.seenAf && onScreen(e, -40)) { G.seenAf = true; G.hint = { txt: 'AFORADO: las balas rebotan. Usa EL DECRETAZO o EL VETO', t: 7 }; }
     if (e.boss) { const lim = e.x - e.w * .36 - 4; if (P.x > lim) P.x = Math.max(G.cam + 22, lim); }
     if (P.inv <= 0 && P.x + 11 > e.x - e.w * .36 && P.x - 11 < e.x + e.w * .36 && P.y - 120 < e.y && P.y - 2 > e.y - e.h * .92) { hurt(e.x); if (!e.boss) e.kx = (e.x > P.x ? 1 : -1) * 170; }
   }
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
+  if (live) updEvent(dt);
   updShots(dt);
   // recogibles
   for (let i = picks.length - 1; i >= 0; i--) {
@@ -543,9 +690,9 @@ function sim(dt) {
     const b = G.boss; G.bossDie -= dt; b.tBoom = (b.tBoom || 0) - dt;
     if (b.tBoom <= 0 && G.bossDie > 0) { b.tBoom = .16; const x = b.x + rnd(-40, 40) * b.sc * .6, y = b.y - rnd(.1, .95) * b.h; spawnBlood(x, y, 26, rnd(-1, 1), -1, 520, PI); puff(Soft.mist, x, y, { size: 60, grow: 160, life: .5 }); puff(Soft.fire, x, y, { size: 40, grow: 120, life: .25, add: true }); shake(9); Snd.play('splat'); if (Math.random() < .5) lensSplat(1); }
     if (G.bossDie <= 0) {
-      b.dying = false; b.dead = true; G.kills++; G.score += 2000 + G.li * 500;
+      b.dying = false; b.dead = true; G.kills++; G.score += Math.round((2000 + G.li * 500) * DF().score);
       gore(b, { power: 2.2 }); gore(b, { power: 1.4, dirx: -1 }); lensSplat(6); explode(b.x, b.y - b.h * .5, 10, 0);
-      floatText(b.x, b.y - b.h, '+' + (2000 + G.li * 500), '#ffe08a', 26);
+      floatText(b.x, b.y - b.h, '+' + Math.round((2000 + G.li * 500) * DF().score), '#ffe08a', 26);
       G.clearT = 3.2; G.slow = 1.4; G.boss = null; Snd.play('clear');
     }
   }
@@ -556,6 +703,9 @@ function drawShot(g, s) {
   if (s.kind === 'sobre' || s.kind === 'bundle' || s.kind === 'case') {
     const img = s.kind === 'sobre' ? Props.sobre : s.kind === 'bundle' ? Props.bundle : Props.briefcase, k = s.big ? 1.6 : 1.25;
     g.save(); g.translate(s.x, s.y); g.rotate(s.rot || 0); g.drawImage(img.c, -img.w * k / 2, -img.h * k / 2, img.w * k, img.h * k); g.restore();
+  } else if (s.kind === 'blade') {
+    g.save(); g.translate(s.x, s.y); g.fillStyle = '#5a3c20'; g.fillRect(-18, -32, 36, 9);
+    g.fillStyle = vgrad(g, -23, 14, [[0, '#8e959e'], [.7, '#dfe4ea'], [1, '#ffffff']]); poly(g, [-15, -23, 15, -23, 15, 2, -15, 14]); g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.stroke(); g.restore();
   } else if (s.kind === 'missile') {
     const img = Props.missile; g.save(); g.translate(s.x, s.y); g.rotate(PI / 2); g.drawImage(img.c, -img.w * .9, -img.h * .9, img.w * 1.8, img.h * 1.8); g.restore();
     g.globalCompositeOperation = 'lighter'; g.drawImage(Soft.fire.c, s.x - 16, s.y - 56, 32, 44); g.globalCompositeOperation = 'source-over';
@@ -572,7 +722,7 @@ function drawShot(g, s) {
     g.drawImage(Soft.ember.c, s.x - 34, GROUND - 40, 68, 52);
     g.globalCompositeOperation = 'source-over'; g.fillStyle = '#2a2622';
     for (let i = 0; i < 5; i++) { const a = G.t * 14 + i * 1.3; g.fillRect(s.x + Math.sin(a) * 16 - 3, GROUND - 6 - Math.abs(Math.cos(a)) * 24, 6, 6); }
-    g.strokeStyle = 'rgba(255,220,170,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(s.x + 18, GROUND + 2); g.quadraticCurveTo(s.x, GROUND - 34, s.x - 18, GROUND + 2); g.stroke();
+    g.strokeStyle = s.tape ? 'rgba(255,70,60,.95)' : 'rgba(255,220,170,.9)'; g.lineWidth = s.tape ? 4 : 3; g.beginPath(); g.moveTo(s.x + 18, GROUND + 2); g.quadraticCurveTo(s.x, GROUND - 34, s.x - 18, GROUND + 2); g.stroke();
     g.restore();
   }
 }
@@ -603,6 +753,11 @@ function render(dt) {
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35 + .15 * Math.sin(k.t * 5); g.drawImage(Soft.glow.c, k.x - 34, k.y - 48 + bob, 68, 68); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       g.drawImage(img.c, k.x - img.px * z, k.y - (k.kind === 'life' ? 30 : 2) - img.py * z + bob, img.w * z, img.h * z);
     }
+    if (G.car && G.ev && G.ev.state === 'on' && !G.ev.lock) { // coche oficial
+      const cx = G.ev.carX, bob = Math.sin(G.t * 31) * 1.2;
+      g.drawImage(G.car.c, cx - 12, GROUND + 6 - 112 + bob, G.car.w, G.car.h);
+      g.globalCompositeOperation = 'lighter'; g.drawImage(Soft.glow.c, cx + 190, GROUND - 82 + bob, 110, 80); g.globalAlpha = .35; g.drawImage(Soft.glow.c, cx + 200, GROUND - 60, 330, 70); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
     for (const e of enemies) if (e.active && onScreen(e, 160)) drawZombie(g, e);
     if (P && P.pose && !(P.inv > 0 && !P.dead && Math.floor(P.inv * 14) % 2)) {
       drawHero(g, P);
@@ -629,6 +784,12 @@ function render(dt) {
       if (!p.add) continue; const a = clamp(p.life / p.max, 0, 1) * p.a, s = Math.max(1, p.size);
       g.globalAlpha = a; g.drawImage(p.img.c, p.x - s / 2, p.y - s / 2, s, s);
     }
+    for (const b of beams) { // rayos del jefe
+      const B = G.boss; if (!B) break; const x1 = B.x - 70, x0 = G.cam - 30, act = b.t > b.warn && b.t < b.warn + b.on;
+      g.globalAlpha = 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(B.mx || B.x, (B.my || B.y - 180) - 14); g.lineTo(x1, b.y); g.lineTo(x0, b.y);
+      if (act) { g.strokeStyle = 'rgba(255,50,30,.4)'; g.lineWidth = 26; g.stroke(); g.strokeStyle = 'rgba(255,150,110,.85)'; g.lineWidth = 11; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke(); }
+      else if (b.t < b.warn) { g.strokeStyle = `rgba(255,40,30,${.3 + .35 * Math.abs(Math.sin(b.t * 22))})`; g.lineWidth = 2 + 5 * (b.t / b.warn); g.stroke(); }
+    }
     for (const t of tracers) {
       const a = t.life / t.max; g.globalAlpha = 1;
       if (t.rail) { g.strokeStyle = `rgba(${t.col},${a * .5})`; g.lineWidth = t.w * 3 * a + 2; g.beginPath(); g.moveTo(t.x0, t.y0); g.lineTo(t.x1, t.y1); g.stroke(); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = t.w * a; g.stroke(); }
@@ -640,6 +801,13 @@ function render(dt) {
   }
   g.restore();
   World.drawWeather(g, G.t, dt);
+  if (G.dark > .01 && P) { // apagón: solo se ve alrededor del jugador y con los fogonazos
+    const px = P.x - cam, py = P.y - 70, r1 = 290 + G.flash * 300;
+    g.globalAlpha = G.dark; g.fillStyle = rgrad(g, px, py, 40, r1, [[0, 'rgba(2,3,10,0)'], [.55, 'rgba(2,3,10,.72)'], [1, 'rgba(2,3,10,.95)']]); g.fillRect(0, 0, VW, VH);
+    g.globalAlpha = G.dark * .85; g.fillStyle = '#ffe6a8'; // ojos en la oscuridad
+    for (const e of enemies) if (e.active && e.mx && onScreen(e, 0)) { const ex = e.mx - cam - e.dir * 3 * e.sc, ey = e.my - 9 * e.sc; g.fillRect(ex - 1.5, ey - 1, 3, 2.4); }
+    g.globalAlpha = 1;
+  }
   // posproceso: etalonaje, destello, viñeta, grano
   if (!G.lowfx && BL) { // resplandor de las luces (bloom): copia reducida, se queda solo con lo brillante y se suma difuminada
     const a = BL[0], b = BL[1], c = BL[2];
@@ -691,12 +859,28 @@ function hud(g, dt) {
     g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, 33, w * clamp(b.hp / b.maxhp, 0, 1), 3);
   } else {
     const w = Math.min(260, VW * .28), x = VW / 2 - w / 2, k2 = clamp(p.x / (World.len - 700), 0, 1);
-    g.font = '14px ' + FONT; g.fillStyle = 'rgba(239,230,210,.9)'; g.fillText(`NIVEL ${G.li + 1} · ${D.city.toUpperCase()}`, VW / 2, 24);
-    g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(x, 32, w, 5); g.fillStyle = '#c4161c'; g.fillRect(x, 32, w * k2, 5); g.fillStyle = '#efe6d2'; g.fillRect(x + w * k2 - 2, 29, 4, 11);
+    g.font = '14px ' + FONT; g.fillStyle = 'rgba(239,230,210,.9)';
+    if (G.mode === 'horde') { g.fillText(`MODO HORDA · ${D.city.toUpperCase()}`, VW / 2, 24); g.font = '22px ' + FONT; g.fillStyle = '#f2d21b'; g.fillText('OLEADA ' + Math.max(1, G.ev.wave), VW / 2, 50); }
+    else {
+      g.fillText(`NIVEL ${G.li + 1} · ${D.city.toUpperCase()}`, VW / 2, 24);
+      g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(x, 32, w, 5); g.fillStyle = '#c4161c'; g.fillRect(x, 32, w * k2, 5); g.fillStyle = '#efe6d2'; g.fillRect(x + w * k2 - 2, 29, 4, 11);
+      if (G.cp) { g.fillStyle = '#8affa0'; g.fillRect(x + w * clamp(G.cp.x / (World.len - 700), 0, 1) - 1, 30, 2, 9); }
+      if (G.ev && G.ev.state === 'on' && G.ev.label) { g.font = '15px ' + FONT; g.fillStyle = '#ff6a5a'; g.fillText(G.ev.label, VW / 2, 60); }
+    }
+  }
+  if (G.hint) { // pista en pantalla
+    const a = clamp(Math.min(G.hint.t, 1) , 0, 1); g.globalAlpha = a; g.font = '15px ' + FONT; g.textAlign = 'center';
+    const tw = g.measureText(G.hint.txt).width + 28; g.fillStyle = 'rgba(8,5,5,.7)'; rr(g, VW / 2 - tw / 2, 74, tw, 28, 5); g.fill();
+    g.fillStyle = '#f2d21b'; g.fillText(G.hint.txt, VW / 2, 93); g.globalAlpha = 1;
   }
   // puntos
   g.textAlign = 'right'; g.font = '20px ' + FONT; g.fillStyle = '#efe6d2'; g.fillText(String(G.tScore + G.score).padStart(6, '0'), VW - 74, 30);
   g.font = '12px ' + FONT; g.fillStyle = '#b5aa96'; g.fillText(`${G.kills} BAJAS`, VW - 74, 46);
+  if (G.combo >= 2) { // racha
+    const mult = Math.min(6, 1 + Math.floor(G.combo / 4)), k3 = clamp(G.comboT / 2.8, 0, 1);
+    g.font = (mult > 1 ? 22 : 16) + 'px ' + FONT; g.fillStyle = mult > 1 ? '#ffb347' : '#efe6d2'; g.fillText(mult > 1 ? `RACHA ${G.combo}  ×${mult}` : `RACHA ${G.combo}`, VW - 16, 74);
+    g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(VW - 136, 80, 120, 4); g.fillStyle = mult > 1 ? '#ffb347' : '#efe6d2'; g.fillRect(VW - 16 - 120 * k3, 80, 120 * k3, 4);
+  }
   if (G.banner) {
     const b = G.banner; b.t -= dt; const a = clamp(Math.min(b.t, 2.6 - b.t) * 3, 0, 1);
     g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(0, VH * .3, VW, 92);
@@ -712,23 +896,34 @@ function show(id) { for (const s of SCREENS) $(s).classList.toggle('show', s ===
 const touchy = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
 function setPlayUi(on) { $('pad').hidden = !on; $('b-pause').hidden = !on; if (!on && Input.resetPad) Input.resetPad(); }
 
-function clearAll() { for (const a of [enemies, eshots, rockets, gibs, blood, parts, tracers, picks, texts, drips, lens, marks]) a.length = 0; }
+function clearAll() { for (const a of [enemies, eshots, rockets, gibs, blood, parts, tracers, picks, texts, drips, lens, marks, beams]) a.length = 0; }
 
-function startLevel(i) {
-  const D = LEVELS[i], L = genLevel(i);
+function startLevel(i, o = {}) {
+  const D = LEVELS[i], horde = G.mode === 'horde', cp = o.cp || null;
+  const HX = 760, L = horde ? { len: 3900, seed: D.seed + 9, pits: [], obst: [{ kind: 'scaffold', x: HX + Math.round(VW / 2) - 150 }], spawns: [], picks: [] } : genLevel(i);
   clearAll();
   G.li = i; G.cam = 0; G.shake = 0; G.kills = 0; G.score = 0; G.time = 0; G.boss = null; G.bossOn = false; G.bossDie = 0; G.clearT = 0; G.overT = 0; G.red = 0; G.banner = null; G.hitstop = 0; G.slow = 0;
+  G.combo = 0; G.comboT = 0; G.dark = 0; G.hint = null; G.cp = cp; G.car = null;
   World.build(D.id, L);
   setAmbient(LIGHT[D.id]); buildHero();
-  P = newPlayer(P && !P.dead && i > 0 ? P : null); P.pose = heroPose(P);
-  for (const s of L.spawns) spawnEnemy(s.kind, s.x, s);
-  for (const k of L.picks) dropPick(k.kind, k.x, GROUND - 4 - k.elev, 0);
-  $('in-k').textContent = `Nivel ${i + 1} de ${LEVELS.length}`; $('in-c').textContent = D.city; $('in-t').textContent = D.title;
-  G.state = 'intro'; G.introT = 2.3; show('s-intro'); setPlayUi(false);
+  P = newPlayer(P && !P.dead && i > 0 && !horde ? P : null); P.pose = heroPose(P);
+  for (const s of L.spawns) if (!cp || s.x > cp.x + 320) spawnEnemy(s.kind, s.x, s);
+  for (const k of L.picks) if (!cp || k.x > cp.x) dropPick(k.kind, k.x, GROUND - 4 - k.elev, 0);
+  if (horde) { // arena fija con oleadas sin fin
+    G.ev = { state: 'on', lock: true, x: HX, wave: 0, next: 2.4, t: 0 }; G.cam = HX; P.x = P.safeX = HX + VW * .3;
+    $('in-k').textContent = 'Modo horda'; $('in-c').textContent = D.city; $('in-t').textContent = 'Aguanta todas las oleadas que puedas';
+  } else {
+    G.ev = L.event ? Object.assign({ state: cp ? 'done' : 'wait', t: 0, wave: 0, next: 1.7 }, L.event) : null;
+    if (D.event.type === 'chase') G.car = spr(264, 120, g => { g.translate(12, 112 - (GROUND + 6)); drawObst(g, 'car', World.T, RNG(7)); });
+    if (cp) { P.x = P.safeX = cp.x; G.cam = clamp(cp.x - VW * .3, 0, World.len - VW); G.score = cp.score; G.kills = cp.kills; G.time = cp.time; }
+    else if (i === 0) G.hint = { txt: touchy() ? 'Joystick: avanza y retrocede · El personaje apunta solo: tú eliges cuándo y con qué arma' : '← → moverse · Espacio saltar · J disparar · K cambiar de arma · Apunta solo', t: 9 };
+    $('in-k').textContent = cp ? 'Punto de control' : `Nivel ${i + 1} de ${LEVELS.length} · ${DF().name}`; $('in-c').textContent = D.city; $('in-t').textContent = D.title;
+  }
+  G.state = 'intro'; G.introT = cp ? 1.3 : 2.3; show('s-intro'); setPlayUi(false);
   Snd.music(i);
 }
 function toTitle() {
-  clearAll(); P = null; G.state = 'title'; G.cam = 0; G.tKills = 0; G.tScore = 0; G.boss = null;
+  clearAll(); P = null; G.state = 'title'; G.cam = 0; G.tKills = 0; G.tScore = 0; G.boss = null; G.mode = 'campaign'; G.ev = null; G.cp = null; G.dark = 0; G.hint = null; G.combo = 0;
   World.build('madrid', genLevel(0)); Snd.stopMusic(); Snd.flameOn(false); show('s-title'); setPlayUi(false); levelButtons();
 }
 function pause() { if (G.state !== 'play') return; G.state = 'pause'; show('s-pause'); setPlayUi(false); Snd.flameOn(false); Snd.suspend(true); }
@@ -739,11 +934,20 @@ function levelButtons() {
   const box = $('lv'); box.textContent = '';
   LEVELS.forEach((D, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} · ${D.city}`; b.disabled = i > G.max; b.addEventListener('click', () => begin(i)); box.appendChild(b); });
   $('go').textContent = G.max > 0 ? 'Jugar desde Madrid' : 'Jugar';
+  const df = $('df'); df.textContent = '';
+  DIFFS.forEach((d, i) => { const b = document.createElement('button'); b.textContent = d.name + (i === 0 ? ' · 7 vidas' : i === 1 ? ' · 5 vidas' : ' · 3 vidas'); b.className = i === G.diff ? 'sel' : ''; b.addEventListener('click', () => { G.diff = i; store('lz_diff', i); Snd.init(); Snd.play('ui'); levelButtons(); }); df.appendChild(b); });
+  const rec = []; if (G.best) rec.push('Récord: ' + G.best + ' puntos'); if (G.bestWave) rec.push('Horda: oleada ' + G.bestWave);
+  $('rec').textContent = rec.join(' · ');
 }
-function begin(i) {
-  Snd.init(); Snd.play('ui');
+
+function goFull() {
   if (touchy()) { try { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) { const pr = rq.call(el); if (pr && pr.then) pr.then(() => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* no disponible */ } }).catch(() => {}); } } catch (e) { /* no disponible */ } }
-  G.tKills = 0; G.tScore = 0; P = null; startLevel(i);
+}
+function begin(i) { Snd.init(); Snd.play('ui'); goFull(); G.mode = 'campaign'; G.tKills = 0; G.tScore = 0; P = null; startLevel(i); }
+function beginHorde() { Snd.init(); Snd.play('ui'); goFull(); G.mode = 'horde'; G.tKills = 0; G.tScore = 0; P = null; startLevel(rndi(0, LEVELS.length - 1)); }
+function saveBest() { // récords al morir o al acabar
+  if (G.mode === 'horde') { const w = G.ev ? G.ev.wave : 0; if (w > G.bestWave) { G.bestWave = w; store('lz_horde', w); } }
+  else { const t = G.tScore + G.score; if (t > G.best) { G.best = t; store('lz_best', t); } }
 }
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -778,13 +982,18 @@ function frame(now) {
     if (G.state === 'intro') { G.introT -= dt; P.t += dt; P.pose = heroPose(P); if (G.introT <= 0) { G.state = 'play'; show(null); setPlayUi(true); } }
     else sim(sdt);
     if (G.state === 'play') {
-      if (G.overT > 0) { G.overT -= dt; if (G.overT <= 0) { G.state = 'over'; show('s-over'); setPlayUi(false); } }
+      if (G.overT > 0) { G.overT -= dt; if (G.overT <= 0) {
+        const prevW = G.bestWave, prevB = G.best; saveBest();
+        $('ov-rec').textContent = G.mode === 'horde' ? `Oleada ${G.ev.wave} · ${G.score} puntos · ${G.ev.wave > prevW ? '¡nuevo récord!' : 'récord: oleada ' + G.bestWave}` : `${G.tScore + G.score} puntos · ${G.tScore + G.score > prevB ? '¡nuevo récord!' : 'récord: ' + G.best}`;
+        $('retry').textContent = G.mode === 'horde' ? 'Otra horda' : G.cp ? 'Seguir desde el control' : 'Reintentar nivel';
+        G.state = 'over'; show('s-over'); setPlayUi(false);
+      } }
       if (G.clearT > 0) {
         G.clearT -= dt;
         if (G.clearT <= 0) {
           G.state = 'clear'; setPlayUi(false); Snd.flameOn(false);
           G.tKills += G.kills; G.tScore += G.score;
-          if (G.li >= LEVELS.length - 1) { saveMax(LEVELS.length - 1); $('w-k').textContent = G.tKills; $('w-s').textContent = G.tScore; G.score = 0; G.kills = 0; show('s-win'); }
+          if (G.li >= LEVELS.length - 1) { saveMax(LEVELS.length - 1); $('w-k').textContent = G.tKills; $('w-s').textContent = G.tScore; G.score = 0; G.kills = 0; saveBest(); show('s-win'); }
           else { saveMax(G.li + 1); $('cl-k').textContent = `Nivel ${G.li + 1} superado`; $('cl-c').textContent = `${LEVELS[G.li].city}, sin políticos`; $('st-k').textContent = G.kills; $('st-t').textContent = fmtTime(G.time); $('st-s').textContent = G.score; G.score = 0; G.kills = 0; show('s-clear'); }
         }
       }
@@ -798,23 +1007,24 @@ function frame(now) {
 function boot() {
   initCore(); buildWeapons(); buildProps();
   SHADOW = softSprite(64, [[0, 'rgba(0,0,0,.5)'], [.45, 'rgba(0,0,0,.28)'], [1, 'rgba(0,0,0,0)']]);
-  try { G.max = clamp(parseInt(localStorage.getItem('lz_max') || '0', 10) || 0, 0, LEVELS.length - 1); } catch (e) { G.max = 0; }
+  G.max = clamp(load('lz_max', 0), 0, LEVELS.length - 1); G.diff = clamp(load('lz_diff', 1), 0, 2); G.best = load('lz_best', 0); G.bestWave = load('lz_horde', 0);
   resize(); Q = RS > 1.25 ? 1.5 : 1;
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
   bindPad($('pad'));
   $('go').addEventListener('click', () => begin(0));
+  $('horde').addEventListener('click', beginHorde);
   $('b-pause').addEventListener('click', pause);
   $('resume').addEventListener('click', () => { Snd.play('ui'); resume(); });
   $('mute').addEventListener('click', toggleMute);
   $('quit').addEventListener('click', () => { Snd.suspend(false); toTitle(); });
-  $('retry').addEventListener('click', () => { Snd.init(); const keep = G.li; P = null; startLevel(keep); });
+  $('retry').addEventListener('click', () => { Snd.init(); if (G.mode === 'horde') { beginHorde(); return; } const keep = G.li, cp = G.cp; P = null; startLevel(keep, { cp }); });
   $('over-quit').addEventListener('click', toTitle);
   $('next').addEventListener('click', () => { Snd.play('ui'); startLevel(G.li + 1); });
   $('again').addEventListener('click', toTitle);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   if (!touchy()) $('keys').style.display = ''; else $('keys').style.display = 'none';
   toTitle();
-  window.LZ = { G, World, eshots, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
+  window.LZ = { G, World, eshots, beams, marks, DIFFS, startEvent, endEvent, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
   requestAnimationFrame(frame);
 }
 boot();

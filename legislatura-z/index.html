@@ -45,6 +45,7 @@
   h1, h2 { font-family: var(--disp); font-weight: 400; margin: 0; text-transform: uppercase; letter-spacing: .02em; }
   h1 { font-size: clamp(38px, min(17vh, 10.5vw), 128px); line-height: .9; white-space: nowrap; color: var(--red); text-shadow: 0 2px 0 #5c0508, 0 0 34px rgba(196, 22, 28, .55), 0 10px 22px #000; }
   h1 b { color: var(--bone); font-weight: 400; }
+  #s-title h1 { font-size: clamp(34px, min(14vh, 10vw), 120px); } #s-title .row { margin-top: 2.4vh; } #s-title .sub { margin-top: 1vh; }
   h2 { font-size: clamp(30px, 11vh, 76px); line-height: .95; text-shadow: 0 6px 18px #000; }
   .kick { font: 700 clamp(11px, 3vh, 16px)/1.2 var(--disp); letter-spacing: .28em; text-transform: uppercase; color: var(--red); margin: 0 0 1.2vh; }
   .sub { font-size: clamp(12px, 3.3vh, 18px); margin: 1.6vh 0 0; color: #d9cfbb; }
@@ -55,6 +56,9 @@
   .lv { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 2.6vh; }
   .lv button { font: 400 clamp(11px, 3.1vh, 15px)/1 var(--disp); letter-spacing: .08em; padding: 1.3vh 12px; border-radius: 3px; border: 1px solid rgba(239, 230, 210, .35); background: rgba(10, 6, 6, .6); color: var(--bone); cursor: pointer; }
   .lv button:disabled { opacity: .35; cursor: default; }
+  .lv button.sel { background: var(--red); border-color: #fff; color: #fff; }
+  #df { margin-top: 2.2vh; } #lv { margin-top: 1.2vh; }
+  .rec { margin: 1.6vh 0 0; font: 400 clamp(11px, 3vh, 15px)/1.2 var(--disp); letter-spacing: .1em; color: #f2d21b; text-transform: uppercase; min-height: 1em; }
   .keys { margin-top: 2.6vh; font-size: clamp(10px, 2.7vh, 13px); color: #b5aa96; }
   .keys kbd { font: inherit; border: 1px solid #6b6256; border-radius: 3px; padding: 0 5px; color: var(--bone); }
   .note { margin-top: 1.4vh; font-size: clamp(9px, 2.3vh, 11px); color: #8a8072; }
@@ -86,8 +90,11 @@
       <p class="sub">Los políticos han vuelto de la tumba y siguen sin dimitir. Ábrete paso a tiros.</p>
       <div class="row">
         <button class="btn" id="go">Jugar</button>
+        <button class="btn alt" id="horde">Modo horda</button>
       </div>
+      <div class="lv" id="df"></div>
       <div class="lv" id="lv"></div>
+      <p class="rec" id="rec"></p>
       <p class="keys" id="keys"><kbd>←</kbd> <kbd>→</kbd> moverse · <kbd>↑</kbd>/<kbd>Espacio</kbd> saltar · <kbd>J</kbd>/<kbd>X</kbd> disparar · <kbd>K</kbd>/<kbd>C</kbd> arma · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
       <p class="note">Sátira de ficción: ningún personaje representa a una persona real. Contiene violencia y sangre de dibujos.</p>
     </div>
@@ -116,6 +123,7 @@
     <div class="box">
       <p class="kick">Te han devorado en comisión</p>
       <h2>Legislatura agotada</h2>
+      <p class="rec" id="ov-rec"></p>
       <div class="row">
         <button class="btn" id="retry">Reintentar nivel</button>
         <button class="btn alt" id="over-quit">Salir</button>

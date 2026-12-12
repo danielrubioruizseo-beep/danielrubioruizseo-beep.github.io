@@ -391,6 +391,7 @@ function zombieSet(kind, v) {
   if (kind === 'runner') { o.jacket2 = r.p(ZPAL.jackets.filter(c => c !== o.jacket)); o.jacket = '#6a2c2c'; o.jacket2 = '#2c456a'; if (v % 2) { o.jacket = '#2f5a41'; o.jacket2 = '#5a3a6a'; } }
   if (kind === 'tank') { o.fat = true; o.stripes = true; o.jacket = '#24242b'; o.sash = [r.p(ZPAL.pins)]; o.ss = 3; }
   if (kind === 'shooter') o.jacket = r.p(['#5a2230', '#4a2630', '#3d2a45']);
+  if (kind === 'aforado') { o.armor = true; o.jacket = '#1d2026'; o.glasses = true; o.pin = null; }
   if (kind === 'thrower') { o.jacket = r.p(['#55585e', '#4c4a45', '#3f4650']); o.notes = true; }
   return (_zcache[key] = buildZombie(o));
 }
