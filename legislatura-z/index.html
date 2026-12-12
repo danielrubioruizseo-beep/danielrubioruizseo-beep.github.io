@@ -9,9 +9,15 @@
 <meta name="theme-color" content="#0a0606">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Legislatura Z">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root { --red: #c4161c; --bone: #efe6d2; --ink: #0a0606; --disp: Impact, Haettenschweiler, "Arial Narrow Bold", "Roboto Condensed", "Helvetica Neue", sans-serif; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
   body { color: var(--bone); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
   #app { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
@@ -91,11 +97,13 @@
       <div class="row">
         <button class="btn" id="go">Jugar</button>
         <button class="btn alt" id="horde">Modo horda</button>
+        <button class="btn alt" id="install" hidden>Instalar app</button>
       </div>
       <div class="lv" id="df"></div>
       <div class="lv" id="lv"></div>
       <p class="rec" id="rec"></p>
       <p class="keys" id="keys"><kbd>←</kbd> <kbd>→</kbd> moverse · <kbd>↑</kbd>/<kbd>Espacio</kbd> saltar · <kbd>J</kbd>/<kbd>X</kbd> disparar · <kbd>K</kbd>/<kbd>C</kbd> arma · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
+      <p class="note" id="ios-tip" hidden>Para instalarla: botón Compartir de Safari → «Añadir a pantalla de inicio».</p>
       <p class="note">Sátira de ficción: ningún personaje representa a una persona real. Contiene violencia y sangre de dibujos.</p>
     </div>
   </div>
@@ -165,5 +173,6 @@
 <script src="js/stage.js"></script>
 <script src="js/cities.js"></script>
 <script src="js/game.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
