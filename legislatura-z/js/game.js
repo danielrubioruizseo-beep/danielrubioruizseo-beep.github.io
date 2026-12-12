@@ -225,7 +225,7 @@ function giveWeapon(wi, x, y) {
   if (p.own[wi]) { p.ammo[wi] = Math.min(W.max, p.ammo[wi] + W.start); floatText(x, y - 30, 'MUNICIÓN', '#f2d21b', 18); Snd.play('ammo'); return; }
   p.own[wi] = true; p.ammo[wi] = W.start; p.wi = wi; p.spin = 0; p.cd = Math.max(p.cd, .25); Snd.flameOn(false);
   G.wflash = 2.5; G.hint = { txt: 'NUEVA ARMA · ' + W.name + ': ' + W.tip, t: 7 };
-  floatText(x, y - 50, 'NUEVA ARMA', '#f2d21b', 22); sparks(x, y - 30, 12, 300, '242,210,27'); Snd.play('pick'); Snd.play('swap');
+  floatText(x, y - 50, 'NUEVA ARMA', '#f2d21b', 22); sparks(x, y - 30, 12, 300, '242,210,27'); Snd.play('weapon');
 }
 
 /* ---------- jugador ---------- */
@@ -355,7 +355,7 @@ function updPlayer(dt, live) {
   const evOn = G.ev && G.ev.state === 'on';
   p.x = clamp(p.x, G.cam + 22, evOn && G.ev.lock ? G.cam + VW - 24 : World.len - 30);
   if (p.onGround && p.gKind && !World.overPit(p.x - 20) && !World.overPit(p.x + 20)) p.safeX = p.x;
-  if (p.onGround && Math.abs(p.vx) > 25) p.walkPh += dt * p.vx * .046 * p.face;
+  if (p.onGround && Math.abs(p.vx) > 25) { p.walkPh += dt * p.vx * .046 * p.face; const st = Math.floor(p.walkPh / PI); if (st !== p.step) { p.step = st; Snd.play('step', World.T.ground.wet > .5); } }
   if (p.y > VH + 70) { // socavón
     p.x = Math.max(p.safeX - 8, G.cam + (evOn && !G.ev.lock ? 200 : 30)); p.y = GROUND - 2; p.vx = p.vy = 0; p.kx = 0; p.onGround = true; p.inv = 0; hurt(p.x + 50); p.kx = 0; p.vy = 0;
   }
@@ -793,6 +793,7 @@ function render(dt) {
   if (G.shake > .2) { G.sx = rnd(-1, 1) * G.shake; G.sy = rnd(-1, 1) * G.shake * .7; G.shake *= Math.pow(.0009, dt); } else { G.sx = G.sy = 0; G.shake = 0; }
   const cam = G.cam - G.sx;
   World.drawBack(g, cam, G.t, dt);
+  CityAnim.draw(g, World, cam, G.t, dt);
   g.save(); g.translate(0, G.sy);
   World.stage.draw(g, cam);
   g.translate(-cam, 0);
@@ -1011,11 +1012,11 @@ function startLevel(i, o = {}) {
     $('in-k').textContent = cp ? 'Punto de control' : `Nivel ${i + 1} de ${LEVELS.length} · ${DF().name}`; $('in-c').textContent = D.city; $('in-t').textContent = D.title;
   }
   G.state = 'intro'; G.introT = cp ? 1.3 : 2.3; show('s-intro'); setPlayUi(false);
-  Snd.music(i);
+  Snd.music(i); Snd.ambience(D.id);
 }
 function toTitle() {
   clearAll(); P = null; G.state = 'title'; G.cam = 0; G.tKills = 0; G.tScore = 0; G.boss = null; G.mode = 'campaign'; G.ev = null; G.cp = null; G.dark = 0; G.hint = null; G.combo = 0;
-  World.build('madrid', genLevel(0)); Snd.stopMusic(); Snd.flameOn(false); show('s-title'); setPlayUi(false); levelButtons();
+  World.build('madrid', genLevel(0)); Snd.stopMusic(); Snd.stopAmb(); Snd.flameOn(false); show('s-title'); setPlayUi(false); levelButtons();
 }
 function pause() { if (G.state !== 'play') return; G.state = 'pause'; show('s-pause'); setPlayUi(false); Snd.flameOn(false); Snd.suspend(true); }
 function resume() { if (G.state !== 'pause') return; G.state = 'play'; show(null); setPlayUi(true); Snd.suspend(false); }

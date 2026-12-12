@@ -451,7 +451,7 @@ function drawObst(g, kind, T, r) {
     for (let x = 196; x < 288; x += 6) { g.beginPath(); g.moveTo(x, y2 - 40); g.lineTo(x, y2 - 4); g.stroke(); }
     g.strokeStyle = '#7d838b'; g.lineWidth = 2; g.beginPath(); g.moveTo(22, B); g.lineTo(22, y1); g.moveTo(40, B); g.lineTo(40, y1); for (let y = B - 12; y > y1 + 6; y -= 14) { g.moveTo(22, y); g.lineTo(40, y); } g.stroke();
     deck(4, 296, y1); deck(84, 296, y2);
-    g.fillStyle = '#c4161c'; g.fillRect(104, y1 - 40, 54, 26); g.fillStyle = '#f2ecdd'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.fillText('OBRAS', 131, y1 - 30); g.font = 'bold 6px sans-serif'; g.fillText('SIN LICENCIA', 131, y1 - 20);
+    g.fillStyle = '#c4161c'; g.fillRect(104, y1 - 40, 54, 26); g.fillStyle = '#f2ecdd'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.fillText(T.hoardTxt, 131, y1 - 30); g.font = 'bold 6px sans-serif'; g.fillText(T.scaf || 'SIN LICENCIA', 131, y1 - 20);
     tex(g, 0, y2 - 46, 300, B - y2 + 46, 1);
   } else if (kind === 'barrier') {
     g.fillStyle = vgrad(g, B - 50, B, [[0, '#b9b5ac'], [.6, '#8d8a83'], [1, '#55534f']]);
@@ -536,10 +536,19 @@ function paintGround(g, x0, x1, T, W) {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0, y, w, 1.2); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x0, y + 1.2, w, .8);
       y += rh; rh *= 1.13;
     }
+  } else if (G.style === 'concrete') {
+    g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = 1.4; g.beginPath();
+    for (let x = Math.floor(x0 / 150) * 150; x < x1 + 150; x += 150) { g.moveTo(x, 447); g.lineTo(x - 26, VH); }
+    g.moveTo(x0, 470); g.lineTo(x1, 470); g.moveTo(x0, 514); g.lineTo(x1, 514); g.stroke();
+    g.fillStyle = 'rgba(232,186,40,.78)'; g.fillRect(x0, 488, w, 3.4); g.fillRect(x0, 495, w, 3.4);
   } else {
     // marcas viales
     g.fillStyle = rgba(G.line, .62);
     for (let x = Math.floor(x0 / 170) * 170; x < x1; x += 170) g.fillRect(x + 20, 492, 92, 6.5);
+    if (G.zebra) for (let c = Math.floor(x0 / 1280) - 1; c <= Math.floor(x1 / 1280); c++) { // paso de cebra
+      const zx = c * 1280 + 700; g.fillStyle = shade(G.road, -.1); g.fillRect(zx - 6, 484, 190, 22);
+      g.fillStyle = rgba(G.line, .7); for (let k = 0; k < 6; k++) { const sx = zx + k * 30; poly(g, [sx + 4, 450, sx + 22, 450, sx + 14, VH, sx - 8, VH]); g.fill(); }
+    }
     if (G.yellow) { g.fillStyle = 'rgba(230,198,42,.75)'; g.fillRect(x0, 451, w, 2.4); g.fillRect(x0, 456, w, 2.4); }
   }
   // detalles por celdas (deterministas entre trozos)
@@ -609,18 +618,20 @@ const World = {
 
     // --- plano de juego ---
     const segs = [], arenaX = L.len - 1320; let x = -260, i = 0;
-    const gaps = ['fence', 'hoard', 'open', 'fence', 'hoard'];
+    const gaps = CITYSEG[id] || ['fence', 'hoard', 'open', 'fence', 'hoard'];
     while (x < arenaX) {
       let kind, w;
       if (i === 0) { kind = 'open'; w = r.r(400, 470); }
-      else if (i % 2) { kind = 'bldg'; w = r.r(340, 640); }
-      else { kind = r.p(gaps); w = r.r(300, 560); }
+      else if (i % 2) { kind = 'bldg'; w = r.r(330, 560); }
+      else { kind = gaps[(i / 2 - 1) % gaps.length]; const sw = SEGWIDE[kind]; w = sw ? r.r(sw[0], sw[1]) : r.r(300, 560); }
       if (x + w > arenaX - 150) w = arenaX - x;
+      if (SEGWIDE[kind] && w < 340) kind = 'fence';   // un tramo propio recortado no luce: verja
       segs.push({ x, w, kind, seed: r.i(1, 1e6) }); x += w; i++;
     }
     segs.push({ x: arenaX, w: 2200, kind: 'arena', seed: r.i(1, 1e6) });
     this.segs = segs;
-    const PAINT = { bldg: stBldg, fence: stFence, hoard: stHoard, open: stOpen, arena: stArena };
+    const PAINT = Object.assign({ bldg: stBldg, fence: stFence, hoard: stHoard, open: stOpen, arena: stArena }, CITYPAINT);
+    CityAnim.init(id);
     const items = segs.map(s => ({ x: s.x, w: s.w, m: 130, seed: s.seed, draw: (g, rr2) => PAINT[s.kind](g, s.w, T, rr2) }));
     this.lamps = [];
     for (let lx = 220; lx < L.len + 300; lx += r.r(430, 560)) { this.lamps.push(lx); items.push({ x: lx, w: 0, m: 190, seed: 1, draw: g => stLamp(g, T) }); }
@@ -691,7 +702,7 @@ const World = {
     for (let k = 0; k < 4; k++) { const cw = r.r(260, 460); this.clouds.push({ s: cloudSprite(T, RNG(r.i(1, 1e6)), cw, cw * .24), x: r() * 1600, y: r.r(T.clouds.y0, T.clouds.y1 * .8), v: r.r(4, 11), w: cw, a: T.clouds.a * r.r(.5, .9) }); }
   },
 
-  wallTop(x) { for (const s of this.segs) if (x >= s.x && x < s.x + s.w) return s.kind === 'bldg' ? -40 : s.kind === 'hoard' ? 292 : s.kind === 'fence' ? 290 : 376; return 999; },
+  wallTop(x) { for (const s of this.segs) if (x >= s.x && x < s.x + s.w) return s.kind === 'bldg' ? -40 : s.kind === 'hoard' ? 292 : s.kind === 'fence' ? 290 : SEGTOP[s.kind] || 376; return 999; },
   overPit(x) { for (const p of this.pits) if (x > p.x && x < p.x + p.w) return true; return false; },
 
   drawBack(g, camx, t, dt) {

@@ -17,7 +17,7 @@ const THEMES = {
     awnP: .55, awnCols: ['#b3261e', '#2e6b46', '#c98a1f', '#27406b'], doorCols: ['#4a2f1c', '#2f3d2f', '#3a1f1f'], shopLit: .45,
     slogans: ['VOTA MUERTE', 'MÁS SOBRES', 'PROMETO', 'CEREBROS', 'CAJA B'], slogans2: ['PARA TODOS', 'Y NO CUMPLO', 'SIN IMPUESTOS', 'YA', 'SIEMPRE'],
     hoardCol: '#3f6a8a', hoardTxt: 'OBRAS', foliage: '#2f4a2a', foliage2: '#4f6a34',
-    ground: { walk: '#a3978a', road: '#3c3a3d', line: '#e8e2d0', style: 'asphalt', tile: 42, wet: 0 },
+    ground: { walk: '#a3978a', road: '#3c3a3d', line: '#e8e2d0', style: 'asphalt', tile: 42, wet: 0, zebra: true },
     lamp: '#ffcf8a', lampStyle: 'lantern', grade: ['rgba(70,40,130,.28)', 'rgba(255,140,40,.26)'], weather: 'dust',
     car: { body: '#ecebe6', stripe: '#c8102e', sign: 'TAXI' }, special: 'kiosk'
   },
@@ -32,7 +32,7 @@ const THEMES = {
     shopCols: ['#5a1a1f', '#16324a', '#1d3a2a', '#2a2420', '#3a2a4a'], shopNames: ['TABAC', 'BOULANGERIE', 'CAFÉ DE LA MORT', 'BRASSERIE', 'FROMAGERIE', 'LIBRAIRIE', 'BISTROT', 'PHARMACIE'],
     awnP: .7, awnCols: ['#8f1d22', '#1f3d2f', '#1c2c52'], doorCols: ['#1f3a4a', '#2a2a2e', '#4a1f1f'], shopLit: .8,
     slogans: ['VOTEZ MORT', 'LIBERTÉ', 'DES CERVEAUX', 'LA RÉPUBLIQUE', 'ENCORE'], slogans2: ['POUR TOUS', 'ÉGALITÉ CERVEAUX', 'EN MARCHE LENTE', 'DES MORTS', 'ET ENCORE'],
-    hoardCol: '#2c4a3a', hoardTxt: 'TRAVAUX', foliage: '#16241c', foliage2: '#243a2a',
+    hoardCol: '#2c4a3a', hoardTxt: 'TRAVAUX', scaf: 'SANS PERMIS', foliage: '#16241c', foliage2: '#243a2a',
     ground: { walk: '#56525a', road: '#34333a', line: '#b9b4a6', style: 'cobble', tile: 38, wet: .4 },
     lamp: '#ffc070', lampStyle: 'lantern', grade: ['rgba(20,30,110,.3)', 'rgba(255,170,80,.14)'], weather: 'none', night: true,
     car: { body: '#3d4450', stripe: null, sign: null }, special: 'morris'
@@ -47,7 +47,7 @@ const THEMES = {
     shopCols: ['#143024', '#5a1418', '#101a30', '#141414', '#3a2a14'], shopNames: ['THE WHIP & BALLOT', 'FISH & CHIPS', 'BOOKMAKER', 'OFF LICENCE', 'THE ROTTEN BOROUGH', 'NEWSAGENT', 'TAILOR', 'THE HUNG PARLIAMENT'],
     awnP: .25, awnCols: ['#1c3a2a', '#6a1a1a'], doorCols: ['#141414', '#5a1418', '#12263a', '#1c3a2a'], shopLit: .75,
     slogans: ['VOTE UNDEAD', 'BRAINS', 'TAX THE LIVING', 'ORDER!', 'KEEP CALM'], slogans2: ['FOR ALL', 'AND EAT ON', 'ORDER!', 'NO REFUNDS', 'CARRY ON ROTTING'],
-    hoardCol: '#22324a', hoardTxt: 'KEEP OUT', foliage: '#1f2c22', foliage2: '#34443a',
+    hoardCol: '#22324a', hoardTxt: 'KEEP OUT', scaf: 'NO PERMIT', foliage: '#1f2c22', foliage2: '#34443a',
     ground: { walk: '#6c6e70', road: '#2c2f33', line: '#e6c62a', style: 'asphalt', tile: 46, wet: .85, yellow: true },
     lamp: '#ffe2a8', lampStyle: 'lantern', grade: ['rgba(40,80,100,.3)', 'rgba(140,160,130,.16)'], weather: 'rain',
     car: { body: '#151517', stripe: null, sign: 'TAXI', cab: true }, special: 'phonebox'
@@ -63,8 +63,8 @@ const THEMES = {
     shopCols: ['#1f2a44', '#3a1a1a', '#1a2a22', '#2a2622'], shopNames: ['LOBBY & SONS', 'DINER', 'PAWN SHOP', 'FEDERAL BANK', 'LIQUOR', 'THINK TANK', 'SUPER PAC', 'K STREET GRILL'],
     awnP: .3, awnCols: ['#1f2f6f', '#8f1d22'], doorCols: ['#3a2a1a', '#22262e', '#4a3a22'], shopLit: .5,
     slogans: ['VOTE ZOMBIE', 'FREE BRAINS', 'WE THE DEAD', 'FILIBUSTER', 'LOBBY'], slogans2: ['FOREVER', 'FOR DONORS', 'OF THE PEOPLE', 'TILL YOU DROP', 'HARDER'],
-    hoardCol: '#4a4d52', hoardTxt: 'NO ENTRY', foliage: '#2a1f26', foliage2: '#4a2a30',
-    ground: { walk: '#8f8a84', road: '#34323a', line: '#e8e2d0', style: 'asphalt', tile: 64, wet: .15 },
+    hoardCol: '#4a4d52', hoardTxt: 'NO ENTRY', scaf: 'UNLICENSED', foliage: '#2a1f26', foliage2: '#4a2a30',
+    ground: { walk: '#a8a39a', road: '#4a4850', line: '#e8e2d0', style: 'concrete', tile: 64, wet: .15 },
     lamp: '#fff1d0', lampStyle: 'globe', grade: ['rgba(70,10,70,.3)', 'rgba(255,90,40,.24)'], weather: 'ash', storm: true,
     car: { body: '#0e0e10', stripe: null, sign: null, suv: true }, special: 'flags'
   },
@@ -81,7 +81,7 @@ const THEMES = {
     kana: ['ラーメン', 'カラオケ', 'ホテル', 'パチンコ', '居酒屋', '寿司', '酒', '薬', '東京', 'ビール', '焼肉', 'ゲーム', '国会'],
     awnP: .15, awnCols: ['#8f1d22', '#14324a'], doorCols: ['#22262e', '#3a2a1a'], shopLit: .95,
     slogans: ['ゾンビ党', '投票', '脳', '国会', 'DIET'], slogans2: ['万歳', 'ZOMBIE', '増税', '脳みそ', 'OF MEAT'],
-    hoardCol: '#d8d8d2', hoardTxt: '工事中', foliage: '#3a1f34', foliage2: '#ff9ec8',
+    hoardCol: '#d8d8d2', hoardTxt: '工事中', scaf: '無許可', foliage: '#3a1f34', foliage2: '#ff9ec8',
     ground: { walk: '#3c3e48', road: '#191a22', line: '#e8e8f0', style: 'asphalt', tile: 40, wet: 1, kanji: true },
     lamp: '#cfe8ff', lampStyle: 'modern', grade: ['rgba(90,0,170,.26)', 'rgba(0,200,255,.13)'], weather: 'petals', night: true,
     car: { body: '#e6c21a', stripe: '#1f7a3a', sign: 'タクシー' }, special: 'vending'
