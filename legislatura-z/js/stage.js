@@ -684,11 +684,12 @@ const World = {
     for (const m of L.movers || []) { const s = { x: m.x0, y: m.y0, w: m.w, h: 12, plat: true, mover: m, dx: 0, dy: 0 }; this.solids.push(s); this.movers.push(s); }
 
     // --- plano de juego ---
-    const segs = [], arenaX = L.len - 1320; let x = -260, i = 0; this.wins = []; this.doors = [];
+    const segs = [], arenaX = L.noArena ? L.len + 400 : L.len - 1320; let x = -260, i = 0; this.wins = []; this.doors = [];
     const gaps = CITYSEG[id] || ['fence', 'hoard', 'open', 'fence', 'hoard'];
     while (x < arenaX) {
       let kind, w;
       if (i === 0) { kind = 'open'; w = r.r(400, 470); }
+      else if (L.kinds) { kind = L.kinds[(i - 1) % L.kinds.length]; const sw = SEGWIDE[kind]; w = sw ? r.r(sw[0], sw[1]) : r.r(300, 560); }   // nivel sin fachadas (muelles)
       else if (i % 2) { kind = 'bldg'; w = r.r(330, 560); }
       else { kind = gaps[(i / 2 - 1) % gaps.length]; const sw = SEGWIDE[kind]; w = sw ? r.r(sw[0], sw[1]) : r.r(300, 560); }
       if (x + w > arenaX - 150) w = arenaX - x;
@@ -712,7 +713,7 @@ const World = {
       }
       segs.push(sg); x += w; i++;
     }
-    segs.push({ x: arenaX, w: 2200, kind: 'arena', seed: r.i(1, 1e6) });
+    if (!L.noArena) segs.push({ x: arenaX, w: 2200, kind: 'arena', seed: r.i(1, 1e6) });
     this.segs = segs;
     const PAINT = Object.assign({ bldg: stBldg, fence: stFence, hoard: stHoard, open: stOpen, arena: stArena }, CITYPAINT);
     CityAnim.init(id);
@@ -786,8 +787,12 @@ const World = {
     for (let k = 0; k < 4; k++) { const cw = r.r(260, 460); this.clouds.push({ s: cloudSprite(T, RNG(r.i(1, 1e6)), cw, cw * .24), x: r() * 1600, y: r.r(T.clouds.y0, T.clouds.y1 * .8), v: r.r(4, 11), w: cw, a: T.clouds.a * r.r(.5, .9) }); }
   },
 
-  wallTop(x) { for (const s of this.segs) if (x >= s.x && x < s.x + s.w) return s.kind === 'bldg' ? -40 : s.kind === 'hoard' ? 292 : s.kind === 'fence' ? 290 : SEGTOP[s.kind] || 376; return 999; },
-  overPit(x) { for (const p of this.pits) if (x > p.x && x < p.x + p.w) return true; return false; },
+  wallTop(x) { // búsqueda binaria: en los niveles largos hay cientos de tramos
+    const S = this.segs; let a = 0, b = S.length - 1;
+    while (a <= b) { const m = (a + b) >> 1, s = S[m]; if (x < s.x) b = m - 1; else if (x >= s.x + s.w) a = m + 1; else return s.kind === 'bldg' ? -40 : s.kind === 'hoard' ? 292 : s.kind === 'fence' ? 290 : SEGTOP[s.kind] || 376; }
+    return 999;
+  },
+  overPit(x) { const P = this.pits; if (P.length > 24) { let a = 0, b = P.length - 1; while (a <= b) { const m = (a + b) >> 1, p = P[m]; if (x <= p.x) b = m - 1; else if (x >= p.x + p.w) a = m + 1; else return true; } return false; } for (const p of P) if (x > p.x && x < p.x + p.w) return true; return false; },
 
   drawBack(g, camx, t, dt) {
     const T = this.T;

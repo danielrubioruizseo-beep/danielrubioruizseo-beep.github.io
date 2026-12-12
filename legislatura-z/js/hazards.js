@@ -50,8 +50,10 @@ function updMovers(dt) {
 function drawMovers(g) {
   for (const s of World.movers) {
     if (s.x + s.w < G.cam - 40 || s.x > G.cam + VW + 40) continue;
+    if (MD && MD.vertical && (s.y < G.camY - 60 || Math.min(s.mover.y0, s.mover.y1) - 90 > G.camY + VH)) continue;
     g.strokeStyle = 'rgba(20,22,26,.85)'; g.lineWidth = 2; g.beginPath();
-    g.moveTo(s.x + 8, s.y); g.lineTo(s.x + 8, -20); g.moveTo(s.x + s.w - 8, s.y); g.lineTo(s.x + s.w - 8, -20); g.stroke();
+    const ty = MD && MD.vertical ? Math.min(s.mover.y0, s.mover.y1) - 90 : -20;
+    g.moveTo(s.x + 8, s.y); g.lineTo(s.x + 8, ty); g.moveTo(s.x + s.w - 8, s.y); g.lineTo(s.x + s.w - 8, ty); g.stroke();
     g.strokeStyle = '#8f959d'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(s.x + 8, s.y - 40); g.lineTo(s.x + s.w - 8, s.y - 40); g.stroke();
     g.fillStyle = vgrad(g, s.y, s.y + 13, [[0, '#b08a56'], [.5, '#8a6638'], [1, '#3d2c17']]); g.fillRect(s.x, s.y, s.w, 13);
     g.fillStyle = '#e6c21a'; g.fillRect(s.x, s.y, s.w, 3); g.fillStyle = '#18181a'; for (let x = 6; x < s.w - 6; x += 20) g.fillRect(s.x + x, s.y, 9, 3);

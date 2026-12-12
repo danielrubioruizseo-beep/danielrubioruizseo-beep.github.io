@@ -281,7 +281,7 @@ function heroPose(p) {
   const cl = Math.cos(lean), sl = Math.sin(lean), up = sp > 25 || !p.onGround ? 0 : br * .5;   // respira: suben los hombros
   const sx = D.sh[0] * cl - D.sh[1] * sl, sy = hipY + D.sh[0] * sl + D.sh[1] * cl - up;
   const nx = D.neck[0] * cl - D.neck[1] * sl, ny = hipY + D.neck[0] * sl + D.neck[1] * cl - up;
-  const W = WEAPONS[p.wi], a = p.aim - p.recoil * .014, ca = Math.cos(a), sa = Math.sin(a);
+  const W = p.wpn || WEAPONS[p.wi], a = p.aim - p.recoil * .014, ca = Math.cos(a), sa = Math.sin(a);
   const R = (x, y) => [x * ca - y * sa, x * sa + y * ca];
   const sway = p.onGround && sp > 25 ? Math.sin(p.walkPh * 2) * 1.1 * run : 0;                 // el arma acompaña al paso
   const h = R(W.hold[0] - p.recoil, W.hold[1]), gx = sx + h[0], gy = sy + h[1] + sway;
@@ -290,7 +290,7 @@ function heroPose(p) {
 }
 
 function drawHero(g, p) {
-  const P = p.pose, D = HD, H = Hero, W = WEAPONS[p.wi];
+  const P = p.pose, D = HD, H = Hero, W = p.wpn || WEAPONS[p.wi];
   const fs = p.fs === undefined ? p.face : p.fs;
   g.save(); g.translate(p.x, p.y); g.scale(Math.abs(fs) < .22 ? .22 * (fs < 0 ? -1 : 1) : fs, 1);
   if (p.dead) { const k = Math.min(1, p.deadT * 2.4); g.rotate(-k * 1.5); g.translate(0, -k * 7); }
@@ -493,6 +493,7 @@ function drawZombie(g, e) {
     else { T.lean = .02; T.af = 2.6; T.ef = 1.4; T.ab = 2.4; T.eb = 1.3; T.hd = -.3; T.tf = .3; T.kf = .5; T.tb = -.3; T.kb = .4; }
   }
   if (e.lunge > 0) { T.lean = .5; T.af = 1.7; T.ef = 1.82; T.ab = 1.55; T.eb = 1.72; T.hd = -.12; }                   // arreón
+  if (e.arm) { T.af = e.arm[0]; T.ef = e.arm[1]; if (e.arm.length > 2) T.lean = e.arm[2]; }                          // postura dictada por el modo (ronin, mecha)
   if (e.win && e.wm === 'jump') { T.lean = .34; T.af = 1.9; T.ef = 1.6; T.ab = 1.7; T.eb = 1.4; }                    // encaramado a la ventana
   if (e.emerge > 0 && e.em === 'hole') { T.lean = .02; T.af = 2.85; T.ef = 3.05; T.ab = 2.6; T.eb = 2.9; T.hd = -.3; } // trepa de la alcantarilla
   if (e.dropIn && !e.onGround) { T.af = 2.6; T.ef = 2.9; T.ab = 2.3; T.eb = 2.7; T.lean = .1; }

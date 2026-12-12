@@ -96,7 +96,7 @@ function drawHeld(g, e, hx, hy, ef) {
     const s = MS.torch, f = 15 + Math.sin(e.t * 23 + e.seed) * 3;
     g.save(); g.translate(hx, hy); g.rotate(.25); g.drawImage(s.c, -6, -26, s.w, s.h);
     g.globalCompositeOperation = 'lighter'; g.drawImage(Soft.fire.c, -f, -28 - f * 1.5, f * 2, f * 2.4); g.globalAlpha = .45; g.drawImage(Soft.glow.c, -40, -66, 80, 80); g.restore();
-  } else if (e.katana) { const s = MS.katana; g.save(); g.translate(hx, hy); g.rotate(-ef + PI / 2 - .9); g.drawImage(s.c, -6, -5, s.w, s.h); g.restore(); }
+  } else if (e.katana) { const s = MS.katana; g.save(); g.translate(hx, hy); g.rotate(-ef + PI / 2 - (e.kang === undefined ? .9 : e.kang)); g.scale(e.ksc || 1, e.ksc || 1); g.drawImage(s.c, -6, -5, s.w, s.h); g.restore(); }
 }
 
 /* ---------- estado ---------- */

@@ -8,6 +8,8 @@ const WALL_BASE = 420;   // base de las fachadas
 const GRAV = 1500;
 const SS = 2;            // supermuestreo de sprites
 let VW = 960;            // ancho lógico (depende de la pantalla)
+const MODES = {};        // formas de jugar propias de cada ciudad (moto, torre, torreta, katana)
+let MD = null;           // modo activo; null = a pie
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -145,7 +147,7 @@ function initCore() {
 /* Entrada: teclado y botones táctiles */
 const Input = {
   axis: 0, fire: false, jumpQ: false, swapQ: false, pauseQ: false, muteQ: false,
-  stick: 0, pad: { fire: 0, jump: 0, swap: 0 }, down: new Set(),
+  stick: 0, raw: 0, held: false, pad: { fire: 0, jump: 0, swap: 0 }, down: new Set(),
   refresh() { // axis: -1 atrás … 1 adelante (joystick analógico o flechas)
     let ax = this.stick, f = this.pad.fire > 0, l = false, r = false;
     for (const c of this.down) { const a = KEYS[c]; if (a === 'right') r = true; else if (a === 'left') l = true; else if (a === 'fire') f = true; }
@@ -198,9 +200,10 @@ function bindPad(el) {
   const stick = el.querySelector('#stick'), knob = el.querySelector('#knob'); let sid = null;
   const stickSet = x => {
     const r = stick.getBoundingClientRect(), R = Math.max(10, (r.width - knob.offsetWidth) / 2 - 3), v = clamp((x - (r.left + r.width / 2)) / R, -1, 1);
+    Input.raw = (x - (r.left + r.width / 2)) / R; Input.held = true;
     Input.stick = Math.abs(v) < .2 ? 0 : v; knob.style.transform = `translate(${(v * R).toFixed(1)}px,0)`; stick.classList.toggle('on', Input.stick !== 0);
   };
-  const stickEnd = () => { sid = null; Input.stick = 0; knob.style.transform = ''; stick.classList.remove('on'); };
+  const stickEnd = () => { sid = null; Input.stick = 0; Input.held = false; knob.style.transform = ''; stick.classList.remove('on'); };
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); const b = hit(e.clientX, e.clientY);
     if (!b && sid === null && e.clientX < innerWidth * .46) { sid = e.pointerId; stickSet(e.clientX); return; }

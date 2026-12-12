@@ -159,6 +159,18 @@ const Snd = (() => {
     defuse(t) { osc(t, .08, { type: 'square', f: 900, g: .18, lp: 4000 }); fm(t + .09, .5, { f: 1320, ratio: 2, idx: 1.2, g: .25 }); },
     taiko(t, one) { for (let i = 0; i < (one ? 1 : 3); i++) { const u = t + i * .34; osc(u, .5, { f: 120, f2: 48, g: 1 }); nz(u, .12, { type: 'bandpass', f: 500, q: 1, g: .5 }); nz(u, .5, { f: 220, f2: 60, g: .35, rate: .35 }); } },
     bonk(t) { osc(t, .14, { f: 230, f2: 70, g: .8 }); nz(t, .08, { type: 'bandpass', f: 1300, f2: 400, q: 1.2, g: .6 }); nz(t + .01, .03, { type: 'bandpass', f: 2400, q: 5, g: .3 }); },
+    clank(t) { nz(t, .05, { type: 'bandpass', f: 3200, f2: 1500, q: 3, g: .45 }); fm(t, .12, { f: 900 + Math.random() * 500, ratio: 2.76, idx: 3, idx2: .2, g: .16 }); },
+    crash(t) { nz(t, .5, { f: 2600, f2: 200, g: .9 }); for (let i = 0; i < 4; i++) fm(t + i * .05, .3, { f: 300 + Math.random() * 900, ratio: 2.4, idx: 4, idx2: .3, g: .2 }); osc(t, .3, { f: 120, f2: 40, g: .6 }); },
+    skid(t) { nz(t, .45, { type: 'bandpass', f: 2400, f2: 1500, q: 6, g: .35, a: .03 }); },
+    slash(t, heavy) { nz(t, heavy ? .2 : .13, { type: 'bandpass', f: heavy ? 900 : 1500, f2: heavy ? 4200 : 5200, q: 1.3, g: heavy ? .6 : .45 }); },
+    clang(t) { for (const f of [1900, 2850, 4300]) fm(t, .5, { f, ratio: 1.41, idx: 2.5, idx2: .1, g: .14 }); nz(t, .04, { type: 'highpass', f: 5000, g: .5 }); },
+    parry(t) { for (const f of [2400, 3600]) fm(t, .7, { f, ratio: 1.5, idx: 2, idx2: .1, g: .16 }); nz(t, .03, { type: 'highpass', f: 6000, g: .5 }); osc(t + .02, .5, { f: 1200, f2: 2400, g: .06 }); },
+    dash(t) { nz(t, .2, { type: 'bandpass', f: 600, f2: 3000, q: .9, g: .5, a: .01 }); },
+    flak(t) { osc(t, .18, { f: 170, f2: 48, g: .9 }); nz(t, .14, { f: 1800, f2: 300, g: .7 }); nz(t + .03, .3, { f: 500, f2: 90, g: .3, rate: .4 }); },
+    airburst(t) { nz(t, .25, { f: 3000, f2: 300, g: .55 }); osc(t, .2, { f: 220, f2: 70, g: .4 }); },
+    bell(t) { for (const [f, g2] of [[196, .3], [392, .2], [587, .12], [784, .08]]) fm(t, 2.6, { f, ratio: 2.4, idx: 2.2, idx2: .1, g: g2 }); },
+    whoosh(t) { nz(t, .5, { type: 'bandpass', f: 300, f2: 1600, q: .8, g: .4, a: .15 }); },
+    caw(t) { for (let i = 0; i < 2; i++) vox(t + i * .16, .12, 520, 380, { g: .5, a: .01, fm: [[1500, 5, 1], [2600, 6, .6]] }); },
     ui(t) { fm(t, .1, { f: 520, ratio: 2, idx: 1, g: .2 }); osc(t, .07, { type: 'triangle', f: 520, f2: 760, g: .12 }); },
     clear(t) { [0, 4, 7, 12, 16, 19].forEach((n, i) => { osc(t + i * .11, .5, { type: 'sawtooth', f: 196 * Math.pow(2, n / 12), g: .16, lp: 2600, lp2: 900 }); fm(t + i * .11, .5, { f: 392 * Math.pow(2, n / 12), ratio: 2, idx: 1.5, g: .1 }); }); }
   };
@@ -182,6 +194,25 @@ const Snd = (() => {
       const fl = flame; flame = null;
       try { fl.out.gain.cancelScheduledValues(ac.currentTime); fl.out.gain.setTargetAtTime(.0001, ac.currentTime, .05); for (const s of fl.src) s.stop(ac.currentTime + .3); } catch (e) { /* ya parado */ }
     }
+  }
+
+  /* motor de la moto: dos dientes de sierra y ruido grave; el tono sigue a la velocidad */
+  let eng = null;
+  function engine(on, rate) {
+    if (!ac) return;
+    if (on && !eng && !muted) {
+      const out = ac.createGain(); out.gain.setValueAtTime(.0001, ac.currentTime); out.gain.linearRampToValueAtTime(.16, ac.currentTime + .4);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 2; lp.connect(out); out.connect(sfxBus);
+      const a = ac.createOscillator(), b = ac.createOscillator(); a.type = 'sawtooth'; b.type = 'square'; a.frequency.value = 62; b.frequency.value = 31;
+      const bg = ac.createGain(); bg.gain.value = .6; a.connect(lp); b.connect(bg); bg.connect(lp);
+      const am = ac.createOscillator(), ag = ac.createGain(); am.frequency.value = 23; ag.gain.value = .05; am.connect(ag); ag.connect(out.gain);
+      const n = loop(out, { rate: .5, f: 260, g: .5 });
+      a.start(); b.start(); am.start(); eng = { out, lp, a, b, am, src: [a, b, am, n.s] };
+    } else if (!on && eng) {
+      const e = eng; eng = null;
+      try { e.out.gain.cancelScheduledValues(ac.currentTime); e.out.gain.setTargetAtTime(.0001, ac.currentTime, .12); for (const x of e.src) x.stop(ac.currentTime + .6); } catch (er) { /* ya parado */ }
+    }
+    if (on && eng && rate) { const t = ac.currentTime; eng.a.frequency.setTargetAtTime(62 * rate, t, .08); eng.b.frequency.setTargetAtTime(31 * rate, t, .08); eng.am.frequency.setTargetAtTime(23 * rate, t, .1); eng.lp.frequency.setTargetAtTime(600 + 500 * rate, t, .1); }
   }
 
   /* ---------- ambiente de cada ciudad ---------- */
@@ -305,7 +336,7 @@ const Snd = (() => {
     timer = setInterval(tick, 50);
   }
   function stopMusic() { if (timer) clearInterval(timer); timer = null; song = null; }
-  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .9; if (m) flameOn(false); }
+  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .9; if (m) { flameOn(false); engine(false); } }
   function suspend(on) { if (!ac) return; try { on ? ac.suspend() : ac.resume(); } catch (e) { /* sin audio */ } }
 
   /* render fuera de línea para medir niveles en pruebas (no se usa en el juego) */
@@ -320,5 +351,5 @@ const Snd = (() => {
     const buf = await ctx.startRendering(); return [buf.getChannelData(0), buf.getChannelData(1)];
   }
 
-  return { init, play, flameOn, layer, ambience, stopAmb, music, stopMusic, setMuted, suspend, render, names: () => Object.keys(S), get muted() { return muted; } };
+  return { init, play, flameOn, engine, layer, ambience, stopAmb, music, stopMusic, setMuted, suspend, render, names: () => Object.keys(S), get muted() { return muted; } };
 })();
