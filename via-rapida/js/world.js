@@ -2,7 +2,7 @@
 // decorado instanciado, túneles, puentes, cielo, telón de fondo, monumentos, mar e
 // iluminación de cada etapa.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, MIS_SEGS, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES } from './config.js';
+import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, MIS_SEGS, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES, ADS } from './config.js';
 import { clamp, lerp, smooth, mulberry32, fbm, vnoise } from './util.js';
 import { bankOf } from './track.js';
 import * as TX from './textures.js';
@@ -259,8 +259,13 @@ export class World {
 
     // decorado instanciado
     const T = TX.treeTextures();
-    const leaf = (map) => new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
-    const bt = TX.buildingTextures(), bb = TX.billboardTextures(), cab = TX.cableTextures();
+    // follaje en dos planos cruzados: se ilumina igual por las dos caras, sin el corte oscuro de la cara trasera
+    const leaf = (map) => {
+      const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
+      return m;
+    };
+    const bt = TX.buildingTextures(), bb = TX.billboardTextures(ADS.slots), cab = TX.cableTextures();
     this.buildMat = new THREE.MeshLambertMaterial({ map: bt.map, emissiveMap: bt.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
     const rock = new THREE.IcosahedronGeometry(1, 1), rpos = rock.attributes.position;
     for (let i = 0; i < rpos.count; i++) {
@@ -275,12 +280,16 @@ export class World {
       [new THREE.BoxGeometry(0.7, 0.12, 0.3).translate(2.4, 8.94, 0), 1],
     ]);
     this.lampHead = new THREE.MeshLambertMaterial({ color: 0x777777, emissive: 0xffe2b0, emissiveIntensity: 0 });
+    // valla publicitaria de 14 × 7 m sobre un mástil, con pasarela y focos
     const bbGeo = mergeSimple([
-      [new THREE.PlaneGeometry(11, 5.5).translate(0, 7.6, 0.05), 0],
-      [new THREE.BoxGeometry(11.3, 5.8, 0.08).translate(0, 7.6, 0), 1],
-      [new THREE.BoxGeometry(0.3, 5, 0.3).translate(-3.4, 2.5, -0.1), 1],
-      [new THREE.BoxGeometry(0.3, 5, 0.3).translate(3.4, 2.5, -0.1), 1],
+      [new THREE.PlaneGeometry(14, 7).translate(0, 10.5, 0.16), 0],
+      [new THREE.BoxGeometry(14.5, 7.5, 0.3).translate(0, 10.5, 0), 1],
+      [new THREE.CylinderGeometry(0.42, 0.5, 7.4, 10).translate(0, 3.7, -0.4), 1],
+      [new THREE.BoxGeometry(14.5, 0.12, 1.1).translate(0, 6.7, 0.6), 1],
+      ...[-5, -1.7, 1.7, 5].map((x) => [new THREE.BoxGeometry(0.5, 0.16, 0.9).translate(x, 6.9, 1.3), 2]),
     ]);
+    this.adLamp = new THREE.MeshLambertMaterial({ color: 0x555555, emissive: 0xfff0d0, emissiveIntensity: 0 });
+    this.adMats = bb.map((map) => new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 }));
     const postGeo = mergeSimple([
       [new THREE.BoxGeometry(0.12, 1.05, 0.05).translate(0, 0.52, 0), 0],
       [new THREE.BoxGeometry(0.125, 0.16, 0.055).translate(0, 0.86, 0), 1],
@@ -310,8 +319,7 @@ export class World {
       ['lamp', lampGeo, [steel, this.lampHead], 100],
       ['build', new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), this.buildMat, 280],
       ['post', postGeo, postMat, 180],
-      ['bb0', bbGeo, [new THREE.MeshLambertMaterial({ map: bb[0] }), steel], 6],
-      ['bb1', bbGeo, [new THREE.MeshLambertMaterial({ map: bb[1] }), steel], 6],
+      ...this.adMats.map((m, k) => ['bb' + k, bbGeo, [m, steel, this.adLamp], 4]),
       ['pier', new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new THREE.MeshLambertMaterial({ color: 0x8f8b82 }), 60],
       ['tower', towerGeo, this.steelMat, 6],
       ['cabM', cabGeo, this.cableMats[0], 6],
@@ -352,20 +360,25 @@ export class World {
     this.mountains = mkBack(bd.mountains); this.skyline = mkBack(bd.skyline);
     this.skyline.rotation.y = 1.3;
     // monumentos: de cerca, con luz, niebla y ventanas; de lejos, como silueta de la ciudad
-    this.monU = { uGlow: { value: 0.5 }, uWin: { value: new THREE.Color() } };
+    this.monU = { uGlow: { value: 0.5 }, uWin: { value: new THREE.Color() }, uSkyLo: { value: new THREE.Color() }, uSkyHi: { value: new THREE.Color() } };
     this.monMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffe2b8, emissiveIntensity: 0 });
     this.monMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uGlow = this.monU.uGlow; sh.uniforms.uWin = this.monU.uWin;
+      for (const k in this.monU) sh.uniforms[k] = this.monU[k];
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vOP;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vOP = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying vec3 vOP; uniform float uGlow; uniform vec3 uWin;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying vec3 vOP; uniform float uGlow; uniform vec3 uWin, uSkyLo, uSkyHi;')
         .replace('#include <emissivemap_fragment>', `
-          float wsel = step(0.25, vGlow) * step(vGlow, 0.75), wsc = vGlow < 0.42 ? 2.6 : 1.0;
+          float wsel = step(0.25, vGlow) * step(vGlow, 0.75), wsc = vGlow < 0.42 ? 2.6 : 1.0, isGlass = step(0.42, vGlow);
           vec2 wg = vec2(vOP.y / (3.6 * wsc), (vOP.x + vOP.z) / (3.0 * wsc)), wf = fract(wg);
-          float win = wsel * step(0.24, wf.x) * step(0.24, wf.y);
-          float lit = step(0.52, fract(sin(dot(floor(wg), vec2(12.9898, 78.233))) * 43758.5453)) * step(0.42, vGlow);
-          diffuseColor.rgb *= 1.0 - 0.5 * win;
-          totalEmissiveRadiance = vColor.rgb * (emissive * (1.0 - win) + step(0.75, vGlow) * uGlow) + uWin * win * lit;`);
+          float win = wsel * step(0.2, wf.x) * step(0.16, wf.y);
+          float wh = fract(sin(dot(floor(wg), vec2(12.9898, 78.233))) * 43758.5453);
+          // los vidrios reflejan el cielo, con un tono algo distinto en cada paño; los huecos de piedra quedan en sombra
+          vec3 glass = mix(uSkyLo, uSkyHi, 0.3 + 0.7 * wh) * (0.6 + 0.4 * wh);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.42, glass, isGlass * 0.85), win);
+          // sillares con ligera variación y base algo más oscura
+          float gr = fract(sin(dot(floor(vOP.xy * 0.6 + vOP.z * 0.6), vec2(41.3, 289.1))) * 9871.3);
+          diffuseColor.rgb *= (0.93 + 0.14 * gr * (1.0 - win)) * mix(0.72, 1.0, smoothstep(0.0, 16.0, vOP.y));
+          totalEmissiveRadiance = vColor.rgb * (emissive * (1.0 - win) + step(0.75, vGlow) * uGlow) + uWin * win * step(0.52, wh) * isGlass + glass * win * isGlass * 0.3;`);
     };
     this.monPool = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), this.monMat); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
     this.farU = { uFog: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uVis: { value: 0.6 }, uGlow: { value: 0.5 } };
@@ -381,6 +394,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 2); scene.add(this.sun); scene.add(this.sun.target);
     scene.fog = new THREE.Fog(0xffffff, 150, (WIN_AHEAD - 8) * SEG);
+    this.shadows = false; this._fw = new THREE.Vector3();
 
     // pórticos
     const mkGantry = (text) => {
@@ -495,7 +509,11 @@ export class World {
     } else if (wB < 0.01) {
       const near = wT > 0.02;
       if (i % 3 === 0 && i > START_SEG && !inT) for (const s of [-1, 1]) put(ID.post, s, 1.05, 1, 1, 1, -h, 0);
-      if (D.bb && !near && i > 60 && i % 131 === 17) put(rng() < 0.5 ? ID.bb0 : ID.bb1, i % 262 === 17 ? -1 : 1, D.kind === 'coast' ? 5.5 : 8, 1, 1, 1, -h, 0.3);
+      // espacios publicitarios: una valla cada ADS.every tramos, alternando lado y anunciante
+      if (!near && i > 60 && i % ADS.every === 40) {
+        const n = Math.floor(i / ADS.every), s = D.kind === 'coast' || n % 2 ? -1 : 1;
+        if (!(mons.length && clear(s, 7, 26, false))) put(ID['bb' + n % ADS.slots.length], s, 7, 1, 1, 1, -h - s * 0.32, 0.3);
+      }
       if (D.row && !near && i % D.row[1] === 0) for (const s of [-1, 1]) { const k = lerp(D.row[3], D.row[4], rng()); put(ID[D.row[0]], s, D.row[2], k, k, k, rng() * 6.28); }
       if (D.lamps && !near && i % 10 === 0) for (const s of [-1, 1]) lamp(s, 2.0, 0);
       for (const sc of D.scatter) for (const s of [-1, 1]) {
@@ -696,6 +714,19 @@ export class World {
     this.sea.visible = tr.def(Math.floor(i0 / STAGE_SEGS)).kind === 'coast' || tr.def(Math.floor((i0 + N) / STAGE_SEGS)).kind === 'coast';
   }
 
+  // Sombras reales del sol sobre la calzada y el terreno (además de la mancha bajo cada coche)
+  setShadows(on) {
+    this.shadows = on; this.renderer.shadowMap.enabled = on;
+    const sh = this.sun.shadow, c = sh.camera;
+    sh.mapSize.set(2048, 2048); sh.bias = -0.0004; sh.normalBias = 0.08;
+    c.left = -60; c.right = 60; c.top = 60; c.bottom = -60; c.near = 10; c.far = 400; c.updateProjectionMatrix();
+    for (const m of [this.road, this.terrain, this.lid, this.deck]) m.receiveShadow = on;
+    const T = this.typeIds, cast = [this.rail, this.gStart, this.gCtrl, this.gMeta, ...this.monPool];
+    for (const k in T) if (k !== 'cabM' && k !== 'cabS') cast.push(this.inst[T[k]]);
+    for (const o of cast) o.traverse((m) => { if (m.isMesh) m.castShadow = on; });
+    for (const m of [this.inst[T.build], ...this.monPool]) m.receiveShadow = on;
+  }
+
   // Llamar una vez por fotograma antes de colocar los objetos
   update(playerS, time) {
     const i0 = Math.max(0, Math.floor(playerS / SEG) - WIN_BACK);
@@ -711,7 +742,11 @@ export class World {
     this.hemi.color.copy(env.hemiSky).lerp(TUN_LIGHT, tun); this.hemi.groundColor.copy(env.hemiGround).lerp(TUN_GROUND, tun);
     this.hemi.intensity = lerp(env.hemiI, 1.25, tun);
     this.sun.color.copy(env.sunColor); this.sun.intensity = env.sunI * (1 - tun);
-    this.sun.position.copy(env.sunDir).multiplyScalar(100); this.sun.target.position.set(0, 0, 0);
+    if (this.shadows) {
+      // el mapa de sombras cubre la calzada por delante del coche
+      const t = this.sun.target.position; camera.getWorldDirection(this._fw); t.copy(cp).addScaledVector(this._fw, 46); t.y = cp.y - 2;
+      this.sun.position.copy(t).addScaledVector(env.sunDir, 160); this.sun.castShadow = env.sunDir.y > 0.06 && tun < 0.9;
+    } else { this.sun.position.copy(env.sunDir).multiplyScalar(100); this.sun.target.position.set(0, 0, 0); }
     sc.environment = this.envMap(env.t < 0.5 ? env.a : env.b);
     sc.environmentIntensity = 1 - 0.8 * tun;
     this.renderer.toneMappingExposure = env.exposure;
@@ -741,6 +776,7 @@ export class World {
     fu.uAmb.value.copy(env.hemiSky).multiplyScalar(env.hemiI * 0.45).addScalar(env.night * 0.16); fu.uSun.value.copy(env.sunColor).multiplyScalar(env.sunI * 0.3);
     fu.uGlow.value = 0.4 + env.night * 1.2;
     this.monMat.emissiveIntensity = env.night * 0.5; this.monU.uGlow.value = 0.35 + env.night * 1.5; this.monU.uWin.value.copy(env.win).multiplyScalar(env.night * 1.3);
+    this.monU.uSkyLo.value.copy(env.horizon); this.monU.uSkyHi.value.copy(env.zenith);
     this.sea.position.set(cp.x, SEA_Y - this.oy, cp.z); this.sea.material.color.copy(env.water).multiplyScalar(0.7);
     this.waterMat.color.copy(env.water);
     this.steelMat.color.copy(env.steel); this.cableMats[0].color.copy(env.steel); this.cableMats[1].color.copy(env.steel);
@@ -750,12 +786,13 @@ export class World {
     rm.color.setScalar(lerp(1, 0.62, wet)); rm.emissiveIntensity = env.snowRoad * 0.3 * (1 - tun);
     const n = env.night;
     this.buildMat.emissive.copy(env.win); this.buildMat.emissiveIntensity = n * 1.3;
-    this.lampHead.emissiveIntensity = n * 3;
+    this.lampHead.emissiveIntensity = n * 3; this.adLamp.emissiveIntensity = n * 3;
+    for (const m of this.adMats) m.emissiveIntensity = n * 0.55;
     this.lampGlowMat.opacity = clamp(n * 1.2 - 0.2, 0, 1);
     this.lampGlow.visible = n > 0.2;
     if (shared) {
       shared.tail.emissiveIntensity = 0.6 + Math.max(n, tun) * 0.9;
-      shared.shadow.opacity = lerp(0.8, 0.45, Math.max(n, tun, env.rain * 0.8, env.snow * 0.6));
+      shared.shadow.opacity = lerp(0.8, 0.45, Math.max(n, tun, env.rain * 0.8, env.snow * 0.6)) * (this.shadows ? 0.5 : 1);
     }
   }
 }

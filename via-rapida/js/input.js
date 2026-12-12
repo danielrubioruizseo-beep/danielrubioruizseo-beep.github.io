@@ -14,8 +14,10 @@ export class Input {
     this._onOrient = (e) => {
       if (e.beta == null || e.gamma == null) return;
       const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
-      // Componente lateral de la gravedad: no depende de si el móvil está tumbado o de pie.
-      this.tilt = Math.asin(clamp(Math.cos(b) * Math.sin(g), -1, 1)) * 180 / Math.PI;
+      // Componente de la gravedad a lo ancho de la pantalla, tal como está girada (el juego es
+      // apaisado): no depende de si el móvil está tumbado o levantado.
+      const o = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0), a = o * Math.PI / 180;
+      this.tilt = Math.asin(clamp(Math.cos(b) * Math.sin(g) * Math.cos(a) + Math.sin(b) * Math.sin(a), -1, 1)) * 180 / Math.PI;
       this.tiltSeen = true;
       const now = performance.now(), hi = this.hist;
       hi.push([now, this.tilt]);

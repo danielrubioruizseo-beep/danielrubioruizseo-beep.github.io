@@ -23,7 +23,7 @@ import java.io.InputStream;
 
 /**
  * Contenedor del juego web: lo sirve desde los ficheros del APK (carpeta assets/www)
- * bajo un origen https local, a pantalla completa, en vertical y sin apagar la pantalla.
+ * bajo un origen https local, a pantalla completa, en horizontal y sin apagar la pantalla.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";

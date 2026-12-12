@@ -5,10 +5,12 @@ import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
 import * as CR from './cars.js';
+import { flameTexture } from './textures.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { save, persist } from './store.js';
+import { Post, LOOKS } from './post.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -26,14 +28,19 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 0.5, 0.4, 1500);
 scene.add(camera);
 let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, 2);
-let baseFov = 70, weather = null;
+let baseFov = 60, weather = null, vw = 2, vh = 1;
+// aspecto visual en pruebas: ?look=1|2|3 activa el posprocesado y las sombras reales
+const LOOK = LOOKS[Q.get('look')] || null, post = LOOK ? new Post(renderer, LOOK) : null;
+if (LOOK) document.body.classList.add('look-' + LOOK.id);
 function resize() {
-  const w = app.clientWidth, h = app.clientHeight;
+  const w = vw = app.clientWidth, h = vh = app.clientHeight;
   renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  baseFov = clamp(2 * Math.atan(Math.tan(24 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 56, 88);
+  // apaisado: 100° de campo horizontal; el vertical sale de la proporción de la pantalla
+  baseFov = clamp(2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 50, 76);
   camera.fov = baseFov; camera.updateProjectionMatrix();
   if (weather) weather.resize(w, h);
+  if (post) post.resize();
 }
 addEventListener('resize', resize);
 
@@ -46,33 +53,70 @@ const unlocked = (m) => m === 0 || save.won.includes(m - 1);
 if (!unlocked(mis)) mis = 0;
 let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
+if (LOOK && LOOK.shadows) world.setShadows(true);
 const glowTex = world.glowTex;
 weather = new Weather(camera, scene, glowTex, $('fx'));
 
 // ───────── Coche del jugador ─────────
 const pc = new THREE.Group(); scene.add(pc);
 const built = {};
-let P = null, pWheels = [], pPaint = null, pAccent = null, flames = [], pShadow = null;
-const flameMat = new THREE.SpriteMaterial({ map: glowTex, color: 0x7fd8ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, toneMapped: false });
+let P = null, pWheels = [], pPaint = null, pAccent = null, pRoof = null, pShadow = null, pGlow = [], flames = [];
+// Fuego del turbo: por cada escape, tres conos de llama (cola, cuerpo y núcleo) con mezcla aditiva y un destello;
+// además, resplandor sobre el asfalto, chispas y una bocanada de humo al cortar. Eléctricos y volador: chorro de plasma azul.
+const flameTex = flameTexture();
+const addMat = (o) => ({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, toneMapped: false, ...o });
+const FIRE = { gas: [0xff4a10, 0xffa424, 0xd6e6ff, 0xffa64d], plasma: [0x2450ff, 0x30ccff, 0xf2fbff, 0x59c8ff] };
+const flameMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial(addMat({ map: flameTex, side: THREE.DoubleSide })));
+const flameMat = new THREE.SpriteMaterial(addMat({ map: glowTex }));
+const flameGeo = new THREE.LatheGeometry([[0.045, 0], [0.11, 0.1], [0.15, 0.28], [0.115, 0.6], [0.0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 12).rotateX(Math.PI / 2);
+const FLAME_LAYERS = [[1, 2.9], [0.68, 1.9], [0.4, 1.0]];        // [grosor, longitud] de cola, cuerpo y núcleo
+const hoverMat = new THREE.SpriteMaterial(addMat({ map: glowTex }));
+const fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(addMat({ map: glowTex, opacity: 0 })));
+fireGlow.renderOrder = 2; fireGlow.visible = false; scene.add(fireGlow);
+const SMK = 14, smoke = [];
+for (let i = 0; i < SMK; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3a3836, transparent: true, depthWrite: false, opacity: 0 }));
+  sp.visible = false; scene.add(sp); smoke.push({ sp, life: 0, max: 1, p: [0, 0, 0], v: [0, 0, 0] });
+}
+let smokeN = 0, wasTurbo = false;
 const headlight = new THREE.SpotLight(0xfff1d6, 0, 150, 0.42, 0.7, 1.4);
 scene.add(headlight); scene.add(headlight.target);
 
+// Balanceo según el tipo: [por giro, por curva]. Los coches se inclinan hacia fuera; motos y volador, hacia dentro.
+const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fly: [0.2, 0.07] };
 function setPlayerCar(def, color) {
   while (pc.children.length) pc.remove(pc.children[0]);
-  const b = built[def.id] || (built[def.id] = CR.buildCar(def.shape, true));
-  if (pPaint) { pPaint.dispose(); pAccent.dispose(); }
+  const b = built[def.id] || (built[def.id] = CR.buildCar({ kind: def.kind, ...def.shape }, true));
+  if (pPaint) { pPaint.dispose(); pAccent.dispose(); if (pRoof) pRoof.dispose(); }
   pPaint = CR.playerPaint(color[0]); pAccent = CR.accentPaint(color[1], def.glow);
-  S.rimPlayer.color.setHex(def.rim || 0xffffff);
-  const mats = CR.materialSet(S, pPaint, { player: true, accent: pAccent });
-  pc.add(new THREE.Mesh(b.geo, mats));
-  b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW);
-  pWheels = b.wheels.map(([x, y, z], i) => { const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.rotation.order = 'YXZ'; if (i > 1) m.scale.x = b.rearScale; pc.add(m); return m; });
+  pRoof = color[2] != null ? CR.playerPaint(color[2]) : null;
+  S.rimPlayer.color.setHex(def.rim || 0xffffff); S.rimPlayer.map = CR.rimMap(def.rimStyle || 'five');
+  const mats = CR.materialSet(S, pPaint, { player: true, accent: pAccent, roof: pRoof });
+  const body = new THREE.Mesh(b.geo, mats); body.castShadow = true; pc.add(body);
+  if (b.wheels.length) b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW, b.wheelStyle);
+  pWheels = b.wheels.map(([x, y, z], i) => {
+    const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.castShadow = true;
+    if (i >= b.frontWheels) m.scale.x = b.rearScale;
+    pc.add(m); return m;
+  });
   if (pShadow) { scene.remove(pShadow); pShadow.geometry.dispose(); }
   pShadow = CR.shadowMesh(S, b.dims); scene.add(pShadow);
+  // llamas del turbo en cada escape (los eléctricos sin escape, dos toberas de plasma bajo la zaga)
   const ex = b.exhaust.length ? b.exhaust : [[-0.5, 0.42, b.dims.L / 2 + 0.1], [0.5, 0.42, b.dims.L / 2 + 0.1]];
-  flames = ex.map(([x, y, z]) => { const s = new THREE.Sprite(flameMat); s.position.set(x, y, z + 0.15); s.visible = false; pc.add(s); return s; });
-  const vm = def.vmax / 3.6, vt = def.turboVmax / 3.6, kd = def.power / (vm * vm * vm);
-  P = { def, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, r: b.wheelR };
+  const plasma = !!def.ev, cols = plasma ? FIRE.plasma : FIRE.gas;
+  flameMats.forEach((m, i) => m.color.setHex(cols[i])); flameMat.color.setHex(cols[3]); fireGlow.material.color.setHex(cols[3]);
+  flames = ex.map(([x, y, z]) => {
+    const g = new THREE.Group(); g.position.set(x, y, z - 0.04); g.visible = false;
+    const cones = flameMats.map((m, i) => { const c = new THREE.Mesh(flameGeo, m); c.renderOrder = 3 + i; g.add(c); return c; });
+    const halo = new THREE.Sprite(flameMat); halo.position.z = 0.1; g.add(halo);
+    pc.add(g); return { g, cones, halo };
+  });
+  // resplandor de los rotores del volador
+  hoverMat.color.setHex(color[1]);
+  pGlow = b.glow.map(([x, y, z, k]) => { const sp = new THREE.Sprite(hoverMat); sp.position.set(x, y, z); sp.userData.k = k; pc.add(sp); return sp; });
+  const vm = def.vmax / 3.6, vt = def.turboVmax / 3.6, kd = def.power / (vm * vm * vm), roll = ROLL[b.kind] || ROLL.car;
+  P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
+    rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
   sound.setEngine(!!def.ev);
 }
 const carColor = (def) => def.colors[save.colors[def.id] || 0] || def.colors[0];   // [pintura, acento]
@@ -86,10 +130,10 @@ const unitShadow = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blinkGeo
 const traffic = [];
 for (let i = 0; i < 34; i++) {
   const g = new THREE.Group(), body = new THREE.Mesh(tGeo[0].geo, tMats[0]), sh = new THREE.Mesh(unitShadow, S.shadow);
-  sh.position.y = 0.035; sh.renderOrder = 1;
+  body.castShadow = true; sh.position.y = 0.035; sh.renderOrder = 1;
   const bl = new THREE.Mesh(blinkGeo, blinkMat), br = new THREE.Mesh(blinkGeo, blinkMat);
   g.add(body, sh, bl, br); g.visible = false; scene.add(g);
-  traffic.push({ on: false, g, body, sh, bl, br, s: 0, x: 0, lane: 0, tl: 0, v: 0, vc: 0, L: 4, W: 1.8, kick: 0, hitCD: 0, passed: false, blink: 0, lc: 0 });
+  traffic.push({ on: false, g, body, sh, bl, br, s: 0, x: 0, lane: 0, tl: 0, v: 0, vc: 0, L: 4, W: 1.8, kick: 0, lat: 0, hitCD: 0, passed: false, blink: 0, lc: 0 });
 }
 const tailGeo = new THREE.BufferGeometry();
 tailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(68 * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -114,7 +158,7 @@ function spawnTraffic(sMin, sMax) {
   if (mask === ALL_LANES) return false;      // nunca una barrera de coches de lado a lado
   const [v0, v1] = LANE_SPEED[lane];
   Object.assign(t, { on: true, s, x: laneX(lane), lane, tl: lane, vc: lerp(v0, v1, rng()) / 3.6 * (ty.truck ? 0.92 : 1), L: ty.shape.L, W: ty.shape.W,
-    kick: 0, hitCD: 0, passed: false, blink: 0, lc: 4 + rng() * 10, truck: !!ty.truck });
+    kick: 0, lat: 0, hitCD: 0, passed: false, blink: 0, lc: 4 + rng() * 10, truck: !!ty.truck });
   t.v = t.vc;
   t.body.geometry = tGeo[ti].geo;
   t.body.material = ty.truck ? tMatsTruck[(rng() * tMatsTruck.length) | 0] : tMats[(rng() * tMats.length) | 0];
@@ -147,7 +191,7 @@ function spawnCoins() {
 }
 
 // ───────── Chispas y líneas de velocidad ─────────
-const SP = 90, spk = { p: new Float64Array(SP * 3), v: new Float32Array(SP * 3), life: new Float32Array(SP), n: 0 };
+const SP = 170, spk = { p: new Float64Array(SP * 3), v: new Float32Array(SP * 3), life: new Float32Array(SP), n: 0 };
 const spkGeo = new THREE.BufferGeometry();
 spkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SP * 3), 3).setUsage(THREE.DynamicDrawUsage));
 const spkPts = new THREE.Points(spkGeo, new THREE.PointsMaterial({ map: glowTex, size: 0.28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffc070, fog: false, toneMapped: false }));
@@ -161,6 +205,27 @@ function sparks(s, x, n) {
     const a = _q.h + (Math.random() - 0.5) * 1.6, sp = G.v * (0.5 + Math.random() * 0.4);
     spk.v[i * 3] = Math.sin(a) * sp + (Math.random() - 0.5) * 6; spk.v[i * 3 + 1] = 1 + Math.random() * 4; spk.v[i * 3 + 2] = -Math.cos(a) * sp + (Math.random() - 0.5) * 6;
     spk.life[i] = 0.25 + Math.random() * 0.35;
+  }
+}
+// Chispas y humo que salen de los escapes (posición en coordenadas de escena)
+const _e = new THREE.Vector3(), _f = new THREE.Vector3();
+function exhaustPos(k) { const e = P.ex[k % P.ex.length]; return _e.set(e[0], e[1], e[2] + 0.1).applyQuaternion(pc.quaternion).add(pc.position); }
+function exhaustSparks(n) {
+  _f.set(0, 0, -1).applyQuaternion(pc.quaternion);
+  for (let k = 0; k < n; k++) {
+    const i = spk.n++ % SP, e = exhaustPos((Math.random() * P.ex.length) | 0), sp = G.v * (0.62 + Math.random() * 0.3);
+    spk.p[i * 3] = e.x + world.ox; spk.p[i * 3 + 1] = e.y + world.oy; spk.p[i * 3 + 2] = e.z + world.oz;
+    spk.v[i * 3] = _f.x * sp + (Math.random() - 0.5) * 5; spk.v[i * 3 + 1] = 0.5 + Math.random() * 3.5; spk.v[i * 3 + 2] = _f.z * sp + (Math.random() - 0.5) * 5;
+    spk.life[i] = 0.18 + Math.random() * 0.4;
+  }
+}
+function exhaustSmoke() {
+  _f.set(0, 0, -1).applyQuaternion(pc.quaternion);
+  for (let k = 0; k < Math.min(SMK, P.ex.length * 3); k++) {
+    const m = smoke[smokeN++ % SMK], e = exhaustPos(k), sp = G.v * (0.8 + Math.random() * 0.12);
+    m.p[0] = e.x + world.ox; m.p[1] = e.y + world.oy + 0.1; m.p[2] = e.z + world.oz;
+    m.v[0] = _f.x * sp + (Math.random() - 0.5) * 1.5; m.v[1] = 0.6 + Math.random() * 1.2; m.v[2] = _f.z * sp + (Math.random() - 0.5) * 1.5;
+    m.max = m.life = 0.55 + Math.random() * 0.4;
   }
 }
 const NL = 70, lineGeo = new THREE.BufferGeometry(), lineSeed = [];
@@ -247,7 +312,7 @@ function step(h) {
     const car = P, def = P.def;
     track.sample(G.s, _o); const c = _o.c, sl = _o.sl;
     // agarre según el clima; dentro de un túnel el firme está seco
-    const grip = (G.grip = lerp(world.env.grip, 1, G.tun));
+    const grip = (G.grip = lerp(lerp(world.env.grip, 1, G.tun), 1, def.awd || 0));      // awd: tracción total; el volador no pisa el firme
     let steer = AUTO || done ? autoSteer(c) : input.steer;
     const braking = playing ? (AUTO ? G.autoBrake : input.braking) : true;
     const want = playing && (input.boosting || (AUTO && G.turbo > 0.9));
@@ -273,7 +338,7 @@ function step(h) {
       else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : def.power) / Math.max(G.v, 4)); G.throttle = 1; }
     }
     if (braking) a -= playing ? def.brake * grip : done ? 7 : 3.4;
-    const out = Math.abs(G.x) > LANES * LANE_W / 2 - car.W / 2 + 0.2;
+    const out = car.kind !== 'fly' && Math.abs(G.x) > LANES * LANE_W / 2 - car.W / 2 + 0.2;
     G.rumble = out && G.v > 6 ? 1 : 0;
     a -= car.kd * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
     G.v = Math.max(0, G.v + a * h);
@@ -300,12 +365,13 @@ function step(h) {
       if (G.vx * sg > 0) G.vx *= 0.5;
     }
     const slip = clamp((Math.abs(cf) / Math.max(latMax, 1) - 0.72) / 0.3, 0, 1);
-    G.squeal = G.v > 20 ? Math.max(slip, Math.abs(steer) > 0.92 ? 0.45 : 0, G.braking && G.v > 30 ? 0.25 : 0) : 0;
+    G.squeal = G.v > 20 && car.kind !== 'fly' ? Math.max(slip, Math.abs(steer) > 0.92 ? 0.45 : 0, G.braking && G.v > 30 ? 0.25 : 0) : 0;
     G.v = Math.max(0, G.v - slip * 3.4 * h);
     G.s += G.v * h; G.spin += G.v / car.r * h;
-    G.yaw = damp(G.yaw, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.15, -0.13, 0.13), 10, h);
-    G.roll = damp(G.roll, -steer * 0.035 * smooth(5, 40, G.v) - clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * 0.02, 8, h);
-    G.pitch = damp(G.pitch, G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01, 7, h);
+    // guiñada: el morro apunta hacia donde va el coche (positivo = derecha) y, al límite en curva, la zaga se abre un poco
+    G.yaw = damp(G.yaw, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
+    G.roll = damp(G.roll, clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6), 8, h);
+    G.pitch = damp(G.pitch, (G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01) * car.pitchK, 7, h);
     G.topV = Math.max(G.topV, G.v); G.dist = G.s - S0;
 
     // colisiones y adelantamientos
@@ -404,12 +470,13 @@ function step(h) {
           if (free) { t.tl = nl; t.blink = nl > t.lane ? 1 : -1; t.blinkT = 1.1; }
         }
       }
-      const tx = laneX(t.tl);
+      const tx = laneX(t.tl), x0 = t.x;
       if (t.blink && (t.blinkT -= h) > 0) { /* intermitente antes de moverse */ }
       else if (Math.abs(tx - t.x) > 0.02) t.x += clamp(tx - t.x, -1.5 * h, 1.5 * h);
       else if (t.blink) { t.lane = t.tl; t.blink = 0; }
       t.x += t.kick * h; t.kick = damp(t.kick, 0, 4, h);
       const tl = ROAD_HALF + RAIL_OFF - t.W / 2 - 0.1; t.x = clamp(t.x, -tl, tl);
+      t.lat = damp(t.lat, (t.x - x0) / h, 8, h);
       if (t.s < G.s - 130 || t.s > G.s + 1000) { t.on = false; t.g.visible = false; }
     }
     G.spawnT -= h;
@@ -424,7 +491,7 @@ function step(h) {
 function finish(won) {
   G.state = 'over';
   const M = MISSIONS[G.mis], first = won && !save.won.includes(G.mis), next = G.mis + 1 < NMIS;
-  const bonus = Math.floor(G.dist / 100) * RULES.coinPer100m + (won ? RULES.reward(G.mis, first) : 0);
+  const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0);
   const prev = save.times[G.mis], record = won && (!prev || G.clock < prev);
   save.coins += G.coinsRun + bonus;
   if (first) save.won.push(G.mis);
@@ -454,9 +521,11 @@ function updateCamera(dt) {
     const px = _o.x - world.ox, py = _o.y - world.oy, pz = _o.z - world.oz;
     camera.position.set(px + Math.sin(a) * r, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
     camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15, pz);
-    camera.fov = Math.min(baseFov, 64); camera.updateProjectionMatrix();
+    // el coche queda a la izquierda, fuera del panel del garaje
+    camera.fov = Math.min(baseFov, 64); camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
     return;
   }
+  if (camera.view) camera.clearViewOffset();
   // cámara baja y pegada al coche: el asfalto y el arcén pasan más deprisa por la pantalla
   const sp = clamp(G.v / P.vm, 0, 1.3), dist = 6.5 - G.turboFx * 0.7 + sp * 0.5;
   G.camX = damp(G.camX, G.x * 0.84, 7, dt);
@@ -471,7 +540,7 @@ function updateCamera(dt) {
   camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   camera.up.set(0, 1, 0); camera.lookAt(camT);
   camera.rotateZ(-G.steer * 0.022 * smooth(5, 40, G.v) + (Math.random() - 0.5) * G.shake * 0.02);
-  camera.fov = Math.min(baseFov + 10 * sp * sp + 7 * G.turboFx, 104); camera.updateProjectionMatrix();
+  camera.fov = Math.min(baseFov + 9 * sp * sp + 7 * G.turboFx, 96); camera.updateProjectionMatrix();
 }
 
 // ───────── Dibujo por fotograma ─────────
@@ -481,15 +550,44 @@ function draw(dt) {
   world.env.at(G.s);
   const env = world.env, night = Math.max(env.night, G.tun);
   const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done' || G.state === 'paused';
-  place(pShadow, G.s, G.x, -G.yaw, 0, 0); pShadow.position.y += 0.05;
-  place(pc, G.s, G.x, -G.yaw, G.roll, G.pitch);
-  for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < 2 ? -G.steer * 0.22 : 0; }
+  // El coche gira sobre el eje delantero: el morro entra en la curva y la zaga se desplaza hacia fuera.
+  const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu';
+  place(pShadow, G.s, G.x - piv, G.yaw, 0, 0); pShadow.position.y += 0.05;
+  place(pc, G.s, G.x - piv, G.yaw, G.roll, G.pitch);
+  if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
+  for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < P.front ? -G.steer * P.steerK : 0; }
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;
+  for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.8 + Math.random() * 0.2 + G.turboFx * 0.5));
+  // fuego del turbo (el volador lleva siempre las toberas encendidas al ralentí)
+  const fire = Math.max(G.turboFx, P.kind === 'fly' ? 0.2 + 0.12 * clamp(G.v / P.vm, 0, 1) : 0), fireOn = fire > 0.03;
+  flameTex.offset.x = Math.random();
   for (const f of flames) {
-    f.visible = G.turboFx > 0.05;
-    if (f.visible) { const k = G.turboFx * (0.5 + Math.random() * 0.5); f.scale.set(k * 0.9, k * 0.9, 1); }
+    f.g.visible = fireOn; if (!fireOn) continue;
+    const k = P.flame * (0.35 + 0.65 * fire);
+    for (let i = 0; i < 3; i++) {
+      const w = k * FLAME_LAYERS[i][0] * (0.85 + Math.random() * 0.3);
+      f.cones[i].scale.set(w, w, P.flame * fire * FLAME_LAYERS[i][1] * (0.72 + Math.random() * 0.56));
+    }
+    f.halo.scale.setScalar(k * (1.5 + Math.random() * 0.8));
   }
-  flameMat.color.setHex(P.def.ev ? 0x66e0ff : 0xffa64d);
+  fireGlow.visible = G.turboFx > 0.03;
+  if (fireGlow.visible) {
+    place(fireGlow, G.s - P.L / 2 - 1.5, G.x - piv * 2, G.yaw, 0, 0); fireGlow.position.y += 0.07;
+    fireGlow.scale.set(P.W * 1.5 + 2.2, 1, 5.5 + Math.random() * 1.2);
+    fireGlow.material.opacity = G.turboFx * (0.42 + Math.random() * 0.2);
+  }
+  if (running && dt > 0) {
+    if (G.turboOn && !P.plasma && Math.random() < dt * 70) exhaustSparks(1 + ((Math.random() * 2) | 0));
+    if (wasTurbo && !G.turboOn && !P.plasma) exhaustSmoke();
+  }
+  wasTurbo = running && G.turboOn;
+  for (const m of smoke) {
+    if (m.life <= 0) { m.sp.visible = false; continue; }
+    m.life -= dt; const u = 1 - Math.max(0, m.life) / m.max;
+    for (let k = 0; k < 3; k++) m.p[k] += m.v[k] * dt;
+    m.sp.visible = true; m.sp.position.set(m.p[0] - world.ox, m.p[1] - world.oy, m.p[2] - world.oz);
+    m.sp.scale.setScalar(0.5 + u * 2.4); m.sp.material.opacity = 0.5 * (1 - u) * (1 - u);
+  }
   // faros
   headlight.intensity = night * 1500;
   if (night > 0.02) {
@@ -501,7 +599,7 @@ function draw(dt) {
   const blinkOn = (G.t * 2.6) % 1 < 0.5;
   for (const t of traffic) {
     if (!t.on) continue;
-    place(t.g, t.s, t.x, -clamp(t.kick * 0.03, -0.1, 0.1), 0, 0);
+    place(t.g, t.s, t.x, clamp(Math.atan2(t.lat, Math.max(t.v, 12)) * 1.4, -0.12, 0.12), 0, 0);
     t.bl.visible = t.blink < 0 && blinkOn; t.br.visible = t.blink > 0 && blinkOn;
     if (tn < 66) for (const sd of [-1, 1]) {
       dummy.position.set(sd * (t.W / 2 - 0.3), t.tailY, t.L / 2 + 0.06).applyQuaternion(t.g.quaternion).add(t.g.position);
@@ -519,7 +617,7 @@ function draw(dt) {
       const k = v * 0.3;
       weather.puff(_o.x, _o.y + 0.25, _o.z, Math.sin(_o.h) * k + (Math.random() - 0.5) * 2, 1.6 + Math.random() * 1.6, -Math.cos(_o.h) * k + (Math.random() - 0.5) * 2);
     };
-    emit(G.s - P.L / 2 - 0.4, G.x, G.v, 34 * slick);
+    if (P.kind !== 'fly') emit(G.s - P.L / 2 - 0.4, G.x, G.v, 34 * slick);
     for (const t of traffic) if (t.on && t.s > G.s - 15 && t.s < G.s + 190) emit(t.s - t.L / 2 - 0.4, t.x, t.v, 16 * slick);
   }
   // monedas
@@ -557,7 +655,8 @@ function draw(dt) {
   track.sample(G.s, _o);
   world.applyEnv(camera, S, G.tun, _o.h);
   weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog });
-  renderer.render(scene, camera);
+  if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1), pc.position, G.t);
+  else renderer.render(scene, camera);
 }
 
 // ───────── HUD ─────────
@@ -612,11 +711,16 @@ const SCREENS = ['menu', 'shop', 'pause', 'over', 'perm'];
 function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; }
 let idx = Math.max(0, CARS.findIndex((c) => c.id === save.car));
 const pct = (v, a, b) => clamp((v - a) / (b - a), 0.06, 1) * 100 + '%';
+const eur = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'F1', fly: 'VOLADOR' };
 function renderGarage() {
   const def = CARS[idx], owned = save.owned.includes(def.id);
   $('cName').textContent = def.name; $('cTag').textContent = def.tag;
-  $('sV').style.width = pct(def.vmax, 240, 325); $('sA').style.width = pct(def.power, 150, 440);
-  $('sG').style.width = pct(def.lat, 5.6, 8.1); $('sT').style.width = pct(def.turboVmax, 300, 405);
+  $('cKind').textContent = `${KIND[def.kind] || 'COCHE'} · ${idx + 1}/${CARS.length}`; $('cKind').className = 'kind k-' + def.kind;
+  // barras: recorrido entre el vehículo más modesto y el más rápido del catálogo
+  $('sV').style.width = pct(def.vmax, 195, 370); $('sA').style.width = pct(def.power, 85, 620);
+  $('sG').style.width = pct(def.lat, 5.4, 9.2); $('sT').style.width = pct(def.turboVmax, 245, 455);
   $('mCoins').textContent = fmt(save.coins);
   const M = MISSIONS[mis], open = unlocked(mis), bt = save.times[mis];
   $('mNum').textContent = `MISIÓN ${mis + 1} DE ${NMIS}` + (save.won.includes(mis) ? ' · COMPLETADA' : '');
@@ -626,7 +730,10 @@ function renderGarage() {
   const dots = $('dots'); dots.innerHTML = '';
   def.colors.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'dot' + ((save.colors[def.id] || 0) === i ? ' sel' : '');
-    b.style.background = `linear-gradient(135deg, #${c[0].toString(16).padStart(6, '0')} 62%, #${c[1].toString(16).padStart(6, '0')} 62%)`; b.setAttribute('aria-label', 'Color ' + (i + 1));
+    b.style.background = c[2] != null && c[2] !== c[0]
+      ? `linear-gradient(135deg, ${hex(c[0])} 50%, ${hex(c[1])} 50% 74%, ${hex(c[2])} 74%)`
+      : `linear-gradient(135deg, ${hex(c[0])} 62%, ${hex(c[1])} 62%)`;
+    b.setAttribute('aria-label', 'Diseño ' + (i + 1));
     b.onclick = () => { save.colors[def.id] = i; persist(); setPlayerCar(def, carColor(def)); renderGarage(); };
     dots.appendChild(b);
   });
@@ -634,6 +741,8 @@ function renderGarage() {
   bp.className = 'btn' + (owned ? '' : ' buy');
   bp.textContent = !owned ? `COMPRAR · ${fmt(def.price)} MONEDAS` : open ? 'JUGAR' : 'MISIÓN BLOQUEADA';
   bp.disabled = owned && !open;
+  const be = $('bBuyEur'); be.hidden = owned || !(def.eur > 0);
+  be.textContent = `COMPRA DIRECTA · ${eur(def.eur || 0)}`;
   $('bSens').textContent = 'GIRO: ' + ['SUAVE', 'MEDIO', 'RÁPIDO'][save.sens];
   $('bSound').textContent = 'SONIDO: ' + (save.sound ? 'SÍ' : 'NO');
 }
@@ -647,16 +756,46 @@ function selectMission(d) {
   mis = (mis + d + NMIS) % NMIS; save.mission = mis; persist();
   toMenu();
 }
-function openShop(note) {
+// ───────── Dinero real ─────────
+// ÚNICO punto de enganche con la pasarela de pago. Hoy PAYMENTS.enabled es false y no se cobra ni se entrega nada.
+// Al conectar una pasarela (Google Play Billing en la app, Stripe/Paddle en la web…), PAYMENTS.checkout(item) debe
+// iniciar el cobro y resolver a true SOLO con el pago confirmado; item = { type: 'vehicle' | 'coins', id, eur }.
+async function pay(item) {
+  if (!PAYMENTS.enabled || typeof PAYMENTS.checkout !== 'function') return false;
+  try { return (await PAYMENTS.checkout(item)) === true; } catch (e) { return false; }
+}
+function grantCar(def) {
+  if (!save.owned.includes(def.id)) save.owned.push(def.id);
+  save.car = def.id; persist();
+  sound.start(); sound.setMuted(!save.sound); sound.buy(); renderGarage();
+}
+const PAY_OFF = 'Los pagos con dinero real todavía no están disponibles: de momento todo se consigue con monedas.';
+function openShop(note, title = 'Monedas') {
+  $('shopTitle').textContent = title;
   const box = $('packs'); box.innerHTML = '';
   for (const p of PAYMENTS.packs) {
     const d = document.createElement('div'); d.className = 'pack';
     d.innerHTML = `<div><span class="coin"></span><b>${fmt(p.coins)}</b> monedas</div>`;
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = PAYMENTS.enabled ? p.price : 'PRÓXIMAMENTE'; b.disabled = !PAYMENTS.enabled;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = PAYMENTS.enabled ? eur(p.eur) : 'PRÓXIMAMENTE'; b.disabled = !PAYMENTS.enabled;
+    b.onclick = async () => {
+      b.disabled = true;
+      if (await pay({ type: 'coins', id: p.id, eur: p.eur })) { save.coins += p.coins; persist(); sound.buy(); renderGarage(); }
+      b.disabled = false;
+    };
     d.appendChild(b); box.appendChild(d);
   }
-  $('payNote').textContent = (note ? note + ' ' : '') + (PAYMENTS.enabled ? '' : 'La compra de monedas con dinero real todavía no está disponible.');
+  $('payNote').textContent = (note ? note + ' ' : '') + (PAYMENTS.enabled ? '' : PAY_OFF);
   $('shop').hidden = false;
+}
+// Compra directa de un vehículo con dinero real: nunca se entrega sin cobro confirmado.
+async function buyDirect() {
+  const def = CARS[idx];
+  if (save.owned.includes(def.id) || !(def.eur > 0)) return;
+  if (!PAYMENTS.enabled) { openShop(`Compra directa del ${def.name} por ${eur(def.eur)}.`, 'Compra directa'); return; }
+  const b = $('bBuyEur'); b.disabled = true;
+  const ok = await pay({ type: 'vehicle', id: def.id, eur: def.eur });
+  b.disabled = false;
+  if (ok) grantCar(def); else openShop('No se ha completado el pago: no se ha cobrado ni entregado nada.', 'Compra directa');
 }
 function toMenu() {
   resetRun(); G.state = 'menu';
@@ -675,7 +814,7 @@ function goFullscreen() {
   if (!rq || document.fullscreenElement) return;
   try {
     const p = rq.call(el, { navigationUI: 'hide' });
-    if (p && p.then) p.then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); }).catch(() => {});
+    if (p && p.then) p.then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
   } catch (e) { /* no disponible */ }
 }
 function beginRun() {
@@ -717,11 +856,10 @@ $('bNextM').onclick = () => { if (unlocked(mis + 1)) { mis++; save.mission = mis
 $('bPlay').onclick = () => {
   const def = CARS[idx];
   if (save.owned.includes(def.id)) { if (!unlocked(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
-  if (save.coins >= def.price) {
-    save.coins -= def.price; save.owned.push(def.id); save.car = def.id; persist();
-    sound.start(); sound.setMuted(!save.sound); sound.buy(); renderGarage();
-  } else openShop(`Te faltan ${fmt(def.price - save.coins)} monedas para el ${def.name}.`);
+  if (save.coins >= def.price) { save.coins -= def.price; grantCar(def); }
+  else openShop(`Te faltan ${fmt(def.price - save.coins)} monedas para el ${def.name}.`);
 };
+$('bBuyEur').onclick = buyDirect;
 $('bShop').onclick = () => openShop('');
 $('bShopClose').onclick = () => { $('shop').hidden = true; };
 $('bSens').onclick = () => { save.sens = (save.sens + 1) % 3; input.sens = save.sens; persist(); renderGarage(); };
@@ -729,6 +867,10 @@ $('bSound').onclick = () => { save.sound = !save.sound; sound.setMuted(!save.sou
 $('bPause').onclick = pause;
 $('bResume').onclick = resume;
 $('bCalib').onclick = () => { input.calibrate(300); resume(); toast('Inclinación recalibrada', 'info'); };
+// por si el sensor del móvil da la inclinación al revés con la pantalla apaisada
+const showInv = () => { $('bInv').textContent = 'INVERTIR GIRO: ' + (save.invert ? 'SÍ' : 'NO'); };
+$('bInv').onclick = () => { save.invert = !save.invert; input.invert = save.invert; persist(); showInv(); };
+showInv();
 $('bQuit').onclick = () => { sound.resume(); releaseWake(); toMenu(); };
 $('bAgain').onclick = () => startFlow(true);
 $('bGarage').onclick = toMenu;
@@ -740,9 +882,10 @@ addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (wake === null && G.state !== 'menu') keepAwake(); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-const land = matchMedia('(orientation: landscape) and (pointer: coarse)');
-const onLand = () => { $('rotate').hidden = !land.matches; if (land.matches) pause(); };
-land.addEventListener('change', onLand); onLand();
+// el juego es apaisado: con el móvil de pie se pausa y se pide girarlo
+const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
+const onUpright = () => { $('rotate').hidden = !upright.matches; if (upright.matches) pause(); };
+upright.addEventListener('change', onUpright); onUpright();
 
 if (!TOUCH) $('mHow').textContent = 'Flechas: girar · ↓ freno · espacio turbo';
 // Botón «atrás» de la app Android: pausa en vez de salir a mitad de partida.

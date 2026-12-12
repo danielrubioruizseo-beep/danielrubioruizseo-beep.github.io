@@ -169,12 +169,31 @@ const MON = {
     for (const s of [-1, 1]) { b.box(c, s * 52, 0, 0, 8, 44, 8, A).box(WHITE, s * 52, 44, 0, 6.5, 8, 6.5).pyr(0x3f6a8a, s * 52, 52, 0, 7, 7, 10); }
     b.box(c, 0, 0, -52, 26, 22, 12, A).pyr(0x3f6a8a, 0, 22, -52, 27, 13, 6);
   }],
-  kio: [(b) => { for (const s of [-1, 1]) { b.p4(GLASSD, s * 27, 0, 0, 17, 17, s * 12, 66, 0, 17, 17, W).p4(0xb0b4b8, s * 27, 0, 8.7, 2, 0.6, s * 12, 66, 8.7, 2, 0.6); } b.box(CONC, 0, 0, 0, 30, 1, 30); }],
-  alcala: [(b) => {
-    const c = 0xcfc8bc; for (const x of [-25, -15.5, -5.5, 5.5, 15.5, 25]) b.box(c, x, 0, 0, 4.4, 17, 9);
-    b.box(c, 0, 17, 0, 55, 6, 9.6).box(c, 0, 23, 0, 20, 5, 9.6).p4(c, 0, 28, 0, 20, 9.6, 0, 31.5, 0, 0.3, 9.6).box(WHITE, 0, 23.6, 5, 9, 3.4, 0.3);
+  kio: [(b) => {
+    // dos torres inclinadas de vidrio oscuro con aristas rojas, franja central clara y arriostramiento de acero
+    for (const s of [-1, 1]) {
+      const cx = (y) => s * (27 - 15 * y / 66);
+      b.p4(0x4d6076, s * 27, 0, 0, 17, 17, s * 12, 66, 0, 17, 17, W).box(0x8a9096, s * 12, 66, 0, 15, 1.2, 15).cyl(0x2f6fb0, s * 12, 67.2, 0, 5.5, 0.3, 16);
+      for (const a of [-1, 1]) for (const c of [-1, 1]) b.beam(0xc23a2e, cx(0) + a * 8.5, 0, c * 8.5, cx(66) + a * 8.5, 66, c * 8.5, 0.9);
+      for (const z of [8.7, -8.7]) {
+        b.p4(0xd9dde0, cx(0), 0, z, 2.2, 0.5, cx(66), 66, z, 2.2, 0.5);
+        for (let t = 0; t < 3; t++) { const y0 = t * 22, y1 = y0 + 22; b.beam(0xc8ccd0, cx(y0) - 8.5, y0, z, cx(y1) + 8.5, y1, z, 0.55).beam(0xc8ccd0, cx(y0) + 8.5, y0, z, cx(y1) - 8.5, y1, z, 0.55); }
+        for (let t = 0; t <= 3; t++) b.box(0xc23a2e, cx(t * 22), t * 22 - (t ? 0.4 : 0), z, 17.6, 0.8, 0.5);
+      }
+    }
+    b.box(CONC, 0, 0, 0, 30, 1, 30);
   }],
-  cuatro: [(b) => { b.box(0x3a4a5c, -42, 0, 0, 15, 106, 15, W).box(0x9ab4c4, -14, 0, 0, 15, 100, 15, W).dome(0x9ab4c4, -14, 100, 0, 7.5, 5, 4).box(0x22262c, 14, 0, 0, 17, 96, 12, W).box(0x6a8aa4, 42, 0, 0, 14, 103, 14, W).box(GREY, 42, 103, 0, 10, 3, 10); }],
+  alcala: [(b) => {
+    // cinco vanos: tres arcos de medio punto en el centro y dos adintelados en los extremos
+    const c = 0xd8d0c2, d = 0xb9b0a0;
+    for (const x of [-25, -15.5, -5.5, 5.5, 15.5, 25]) b.box(c, x, 0, 0, 4.4, 17, 9).box(d, x, 0, 0, 5, 1.6, 9.6).box(d, x, 13, 0, 5, 0.7, 9.6);
+    for (const [x, hw] of [[-10.5, 2.8], [0, 3.3], [10.5, 2.8]]) for (const s of [-1, 1]) b.p4(c, x + s * (hw - 0.3), 13.7, 0, 0.6, 9, x + s * (hw / 2 + 0.1), 17, 0, hw - 0.2, 9);
+    for (const x of [-20.25, 20.25]) b.box(c, x, 13.7, 0, 5.2, 3.3, 9);
+    b.box(c, 0, 17, 0, 55, 4.6, 9.6).box(d, 0, 21.6, 0, 56.4, 1.2, 10.8).box(c, 0, 22.8, 0, 20, 5, 9.6).box(d, 0, 27.8, 0, 21, 0.8, 10.4);
+    b.p4(c, 0, 28.6, 0, 20, 9.6, 0, 31.6, 0, 0.3, 9.6).box(WHITE, 0, 23.6, 5, 9, 3.4, 0.3);
+    for (const x of [-24, -14, 14, 24]) b.box(WHITE, x, 22.8, 0, 1.6, 3.2, 1.6);
+  }],
+  cuatro: [(b) => { b.box(0x3a4a5c, -42, 0, 0, 15, 106, 15, W).box(0x9ab4c4, -14, 0, 0, 15, 100, 15, W).dome(0x9ab4c4, -14, 100, 0, 7.5, 5, 4).box(0x3c4654, 14, 0, 0, 17, 96, 12, W).box(0x6a8aa4, 42, 0, 0, 14, 103, 14, W).box(GREY, 42, 103, 0, 10, 3, 10); }],
   // Francia
   garde: [(b) => {
     const c = 0xe8dcc4; b.lat(0xb0a890, 0, 0, 0, [[42, -3], [34, 10], [22, 17], [0, 18]], 12);

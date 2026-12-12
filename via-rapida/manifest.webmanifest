@@ -1,11 +1,11 @@
 {
   "name": "Vía Rápida",
   "short_name": "Vía Rápida",
-  "description": "Juego de conducción en vertical: inclina el móvil para girar.",
+  "description": "Juego de conducción en horizontal: inclina el móvil para girar.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "background_color": "#0b0d12",
   "theme_color": "#0b0d12",
   "lang": "es",

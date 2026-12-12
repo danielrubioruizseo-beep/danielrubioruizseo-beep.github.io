@@ -1,11 +1,13 @@
 # Vía Rápida
 
-Juego de conducción 3D en vertical para móvil, servido como web estática en
+Juego de conducción 3D en horizontal para móvil, servido como web estática en
 `/via-rapida/`. Sin paso de compilación: HTML + módulos ES + three.js incluido en `vendor/`.
 
 ## Cómo se juega
 
-- **Girar:** inclinando el móvil (sensor de orientación). En iOS el navegador pide permiso al pulsar JUGAR.
+- **Pantalla:** en horizontal. Con el móvil de pie el juego se pausa y pide girarlo.
+- **Girar:** inclinando el móvil como un volante (sensor de orientación). En iOS el navegador pide permiso al pulsar JUGAR.
+  Si en algún móvil el giro sale al revés: PAUSA → INVERTIR GIRO.
 - **FRENO** y **TURBO:** botones en pantalla. El coche acelera solo.
 - **Turbo:** se carga mientras no haya toques con otros coches (más rápido cuanto más dura la racha limpia).
   Un roce lateral quita el 30 %, un alcance el 60 %, y la carga se detiene 3 s.
@@ -17,6 +19,7 @@ Juego de conducción 3D en vertical para móvil, servido como web estática en
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos, y la pantalla se llena de gotas, vaho, escarcha o barro. Dentro de los túneles el firme está seco.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. Las más cerradas no se pueden tomar a fondo: hay que frenar o el coche se abre hacia el quitamiedos.
 - **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran coches en el garaje.
+- **Vallas publicitarias:** cada 340 m hay una valla de 14 × 7 m (ver «Espacios publicitarios»).
 - En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, P pausa.
 
 | Misión | Ciudades (tiempo que hace) | Monumentos |
@@ -39,7 +42,7 @@ lecturas, no un instante). Si el giro queda descompensado hacia un lado, PAUSA �
 la postura de conducir.
 
 Requiere HTTPS para el sensor (GitHub Pages lo cumple). Se recomienda bloquear el giro automático de
-pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la orientación vertical).
+pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la orientación horizontal).
 
 ## Archivos
 
@@ -51,6 +54,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte) y reparto de túneles y puentes. |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
 | `js/monuments.js` | Monumentos de cada ciudad, modelados con piezas sencillas (prismas, cuerpos de revolución, vigas). Para añadir uno: nueva entrada en `MON` y su id en `mon` de la ciudad. |
+| `js/post.js` | Posprocesado de imagen (resplandor, desenfoque de velocidad, curva de tono, color, viñeta, grano) y los tres aspectos en pruebas. |
 | `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches y efectos sobre la pantalla (gotas, vaho, escarcha, barro). |
 | `js/cars.js` | Modelos 3D de los coches generados por código. |
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios…). |
@@ -60,11 +64,33 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `sw.js` | Service worker (red primero): permite instalar la web en la pantalla de inicio y jugar sin conexión. |
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
-Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución).
+Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
+`?look=1|2|3` (aspecto visual en pruebas).
+
+## Aspecto visual (en pruebas)
+
+Hay tres propuestas de aspecto pendientes de elegir. Sin parámetro el juego se ve como hasta ahora; con
+`?look=1` (Natural), `?look=2` (Cine) o `?look=3` (Deportiva) se activan el posprocesado de `js/post.js`, las
+sombras reales del sol (`World.setShadows`) y el tema de interfaz correspondiente (clases `look-*` al final
+de los estilos de `index.html`). Los valores de cada aspecto están en `LOOKS` de `js/post.js`. Cuando se
+elija uno, se deja como predeterminado y se borran los otros dos. El coste en un móvil real no está medido.
+
+## Espacios publicitarios
+
+Las vallas salen en todas las ciudades, alternando lado y anunciante, iluminadas de noche. Se definen en
+`ADS` de `js/config.js`:
+
+- `every`: tramos de 4 m entre vallas (85 = una cada 340 m, unas 35 por misión).
+- `slots`: los espacios. Cada uno tiene `id`, textos y colores del cartel de reserva, e `img`.
+- Para poner un anunciante: guardar su imagen (proporción 2:1, p. ej. 1024 × 512) dentro de `via-rapida/`
+  y poner su ruta en `img` (p. ej. `'ads/marca.jpg'`). Sustituye al cartel generado en cuanto carga.
+
+Lo que **no** hay todavía: medición de impresiones, rotación por campaña ni carga desde un servidor de
+anuncios; las imágenes van dentro del propio juego.
 
 ## Instalar en el móvil
 
-- **Desde el navegador:** abrir la página y elegir «Añadir a pantalla de inicio» / «Instalar aplicación». Se abre a pantalla completa y en vertical.
+- **Desde el navegador:** abrir la página y elegir «Añadir a pantalla de inicio» / «Instalar aplicación». Se abre a pantalla completa y en horizontal.
 - **APK de Android:** ver `../via-rapida-app/`.
 
 ## Compra de monedas con dinero real

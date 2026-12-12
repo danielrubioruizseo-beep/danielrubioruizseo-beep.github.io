@@ -2,7 +2,7 @@
 
 Contenedor Android del juego web de `../via-rapida/`: una única pantalla con un WebView que sirve el
 juego desde los ficheros del propio APK (no necesita conexión), a pantalla completa, bloqueado en
-vertical y sin apagar la pantalla. No usa Gradle ni dependencias: sólo las herramientas del SDK de Android.
+horizontal y sin apagar la pantalla. No usa Gradle ni dependencias: sólo las herramientas del SDK de Android.
 
 ## Compilar
 
@@ -35,7 +35,7 @@ Genera `build/via-rapida-<versión>-debug.apk`. La carpeta `build/` no se sube a
 
 | Archivo | Qué es |
 |---|---|
-| `AndroidManifest.xml` | Permisos, orientación vertical y actividad principal. |
+| `AndroidManifest.xml` | Permisos, orientación horizontal y actividad principal. |
 | `src/…/MainActivity.java` | WebView, servidor de ficheros local, pantalla completa, botón atrás. |
 | `res/` | Nombre de la app e icono. |
 | `build.sh` | Compilación, alineado y firma. |

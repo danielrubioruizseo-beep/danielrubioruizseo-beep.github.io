@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Vía Rápida</title>
-<meta name="description" content="Vía Rápida: juego de conducción en vertical. Inclina el móvil para girar, frena, carga el turbo y compra coches con monedas.">
+<meta name="description" content="Vía Rápida: juego de conducción en horizontal. Inclina el móvil para girar, frena, carga el turbo y compra coches con monedas.">
 <meta name="theme-color" content="#0b0d12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,9 +17,11 @@
   :root { --amber: #ffb703; --cyan: #22d3ee; --red: #ff3b30; --ink: #0b0d12; --panel: rgba(11, 13, 18, .78); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+  html { display: grid; place-items: center; }
   body { font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
-  #app { position: relative; height: 100vh; height: 100dvh; width: min(100vw, 62vh); width: min(100vw, calc(100dvh * .62)); margin: 0 auto; overflow: hidden; background: var(--ink); }
+  /* apaisado: toda la pantalla, entre 3:2 y 2,4:1 */
+  #app { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); position: relative; height: min(100vh, 66.6vw); height: min(100dvh, 66.6vw); width: min(100vw, 240vh); width: min(100vw, 240dvh); margin: 0 auto; overflow: hidden; background: var(--ink); }
   #gl, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #fx { pointer-events: none; }
   [hidden] { display: none !important; }
@@ -29,7 +31,9 @@
   /* HUD */
   #hud { position: absolute; inset: 0; pointer-events: none; }
   #hud::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0, 0, 0, .38) 100%); }
-  .top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+  .top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 10px); left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); display: grid; grid-template-columns: 1fr minmax(0, 250px) 1fr; gap: 8px; align-items: start; }
+  .top > .box:first-child { justify-self: start; }
+  .right { justify-self: end; }
   .box { background: var(--panel); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .box small { display: block; font-size: 10px; letter-spacing: .12em; opacity: .7; }
   #hTime { font: italic 900 30px/1 system-ui, sans-serif; }
@@ -42,13 +46,13 @@
   .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
   .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b301 55%, #b97a00); vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 0 1px #8a5a00 inset; }
   #bPause { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); font-weight: 900; }
-  #toast { position: absolute; z-index: 2; top: 23%; left: 12px; right: 12px; text-align: center; font: italic 900 19px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); opacity: 0; white-space: pre-line; }
+  #toast { position: absolute; z-index: 2; top: 21%; left: 12px; right: 12px; text-align: center; font: italic 900 19px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); opacity: 0; white-space: pre-line; }
   #toast.show { animation: toast 1.9s ease-out forwards; }
   #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--amber); }
-  #big { position: absolute; z-index: 2; top: 30%; left: 0; right: 0; text-align: center; font: italic 900 110px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
-  #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 138px); width: 120px; height: 5px; margin-left: -60px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+  #big { position: absolute; z-index: 2; top: 30%; left: 0; right: 0; text-align: center; font: italic 900 96px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
+  #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 112px); width: 120px; height: 5px; margin-left: -60px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
   #tilt i { position: absolute; top: -4px; left: 50%; width: 5px; height: 13px; margin-left: -2.5px; border-radius: 2px; background: #fff; }
-  .bottom { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 16px); display: grid; grid-template-columns: 104px 1fr 104px; align-items: end; }
+  .bottom { position: absolute; z-index: 2; left: calc(var(--sl) + 18px); right: calc(var(--sr) + 18px); bottom: calc(env(safe-area-inset-bottom) + 14px); display: grid; grid-template-columns: 104px 1fr 104px; align-items: end; }
   .pad { pointer-events: auto; width: 104px; height: 104px; border-radius: 50%; position: relative; font: italic 900 15px/1 system-ui, sans-serif; letter-spacing: .06em; display: grid; place-items: center; }
   .pad.brake { background: radial-gradient(circle at 50% 35%, rgba(255, 90, 80, .5), rgba(120, 10, 5, .72)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .28) inset, 0 6px 18px rgba(0, 0, 0, .45); }
   .pad.brake.down { background: radial-gradient(circle at 50% 35%, #ff6a5e, #c41409); transform: scale(.95); }
@@ -59,49 +63,93 @@
   .pad.turbo.down { transform: scale(.95); }
   .pad span { position: relative; text-align: center; }
   .pad small { display: block; font: 700 11px/1.5 system-ui, sans-serif; opacity: .85; }
-  .speedo { text-align: center; padding-bottom: 4px; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
-  #hSpeed { font: italic 900 54px/1 system-ui, sans-serif; display: block; }
+  /* velocímetro junto al turbo: el centro queda libre para ver el coche */
+  .speedo { justify-self: end; width: 150px; margin-right: 14px; text-align: right; padding-bottom: 4px; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+  #hSpeed { font: italic 900 50px/1 system-ui, sans-serif; display: block; }
   .speedo .u { font-size: 11px; letter-spacing: .14em; opacity: .8; }
-  .rpm { height: 6px; margin: 6px 14px 0; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+  .rpm { height: 6px; margin: 6px 0 0; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
   .rpm i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7CFFB2 0 62%, var(--amber) 62% 86%, var(--red) 86%); background-size: 200px 100%; }
   #hGear { display: inline-block; margin-top: 4px; font: italic 900 15px/1 system-ui, sans-serif; background: rgba(0, 0, 0, .45); border-radius: 6px; padding: 3px 8px; }
 
   /* Pantallas */
   .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
-  .scrim { background: rgba(5, 7, 10, .72); align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 12px; }
+  .scrim { background: rgba(5, 7, 10, .72); align-items: center; justify-content: center; padding: 16px 24px; text-align: center; gap: 10px; overflow-y: auto; touch-action: pan-y; }
   h1 { margin: 0; font: italic 900 46px/0.95 system-ui, sans-serif; letter-spacing: .01em; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
   h1 span { color: var(--amber); }
   h2 { margin: 0 0 4px; font: italic 900 30px/1 system-ui, sans-serif; }
-  .mtop { padding: calc(env(safe-area-inset-top) + 18px) 18px 0; display: flex; justify-content: space-between; align-items: start; }
+  #menu { --pw: min(350px, 46%); }
+  .mtop { padding: calc(env(safe-area-inset-top) + 16px) calc(var(--pw) + var(--sr) + 14px) 0 calc(var(--sl) + 20px); display: flex; justify-content: space-between; align-items: start; }
   .pill { background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 800; }
-  .mpanel { margin-top: auto; padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px); background: linear-gradient(transparent, rgba(5, 7, 10, .88) 22%); }
-  .carrow { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
-  .arrow { width: 48px; height: 48px; border-radius: 50%; background: var(--panel); font-size: 24px; font-weight: 900; }
+  /* garaje: columna a la derecha; el coche se ve a la izquierda */
+  .mpanel { position: absolute; top: 0; bottom: 0; right: 0; width: calc(var(--pw) + var(--sr)); padding: 10px calc(var(--sr) + 16px) calc(env(safe-area-inset-bottom) + 10px) 26px; background: linear-gradient(90deg, transparent, rgba(5, 7, 10, .9) 26px); display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
+  .mpanel > :first-child { margin-top: auto; }
+  .mpanel > :last-child { margin-bottom: auto; }
+  .carrow { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; }
+  .arrow { width: 42px; height: 42px; border-radius: 50%; background: var(--panel); font-size: 24px; font-weight: 900; }
   .cname { text-align: center; }
-  .cname b { display: block; font: italic 900 26px/1 system-ui, sans-serif; }
+  .cname b { display: block; font: italic 900 23px/1 system-ui, sans-serif; }
   .cname small { opacity: .75; font-size: 12px; }
-  .mis { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
-  .mis b { color: var(--amber); font-size: 24px; margin: 2px 0; }
+  .mis { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
+  .mis b { color: var(--amber); font-size: 22px; margin: 1px 0; }
   .mis small { display: block; letter-spacing: .04em; }
-  .stats { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 5px 10px; margin: 10px 4px; font-size: 11px; letter-spacing: .1em; align-items: center; }
+  .stats { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 10px; margin: 7px 4px; font-size: 10px; letter-spacing: .1em; align-items: center; }
   .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; transition: width .25s; }
-  .dots { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; min-height: 30px; }
-  .dot { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; margin-bottom: 8px; min-height: 26px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); }
   .dot.sel { border-color: #fff; }
-  .btn { display: block; width: 100%; padding: 15px; border-radius: 14px; font: italic 900 19px/1 system-ui, sans-serif; letter-spacing: .05em; background: var(--amber); color: #15120a; }
+  .btn { display: block; width: 100%; padding: 12px; border-radius: 14px; font: italic 900 19px/1 system-ui, sans-serif; letter-spacing: .05em; background: var(--amber); color: #15120a; }
   .btn.alt { background: rgba(255, 255, 255, .14); color: #fff; }
   .btn.buy { background: #7CFFB2; color: #062314; }
   .btn:disabled { opacity: .45; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
-  .row .btn { font-size: 12px; padding: 11px 6px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
-  .hint { font-size: 12px; opacity: .8; margin: 10px 0 0; text-align: center; font-weight: 500; }
-  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #12151c; border-radius: 20px 20px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6); }
+  .btn.buy { font-size: 16px; }
+  .btn.eur { margin-top: 6px; padding: 9px; font-size: 13px; background: none; color: #7CFFB2; box-shadow: inset 0 0 0 2px #7CFFB2; }
+  .kind { display: inline-block; font: 800 10px/1 system-ui, sans-serif; font-style: normal; letter-spacing: .14em; padding: 3px 8px; margin-bottom: 4px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+  .kind.k-bike { background: #2fd0ff; color: #04222b; } .kind.k-f1 { background: #ff3d4d; color: #fff; } .kind.k-fly { background: #b26bff; color: #fff; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row .btn { font-size: 11px; padding: 9px 4px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
+  .hint { font-size: 11px; opacity: .8; margin: 7px 0 0; text-align: center; font-weight: 500; }
+  .sheet { margin: auto; width: min(94%, 520px); max-height: 94%; overflow-y: auto; touch-action: pan-y; background: #12151c; border-radius: 18px; padding: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); text-align: left; }
   .pack { display: grid; grid-template-columns: 1fr auto; align-items: center; background: rgba(255, 255, 255, .07); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
   .pack .btn { width: auto; padding: 10px 14px; font-size: 14px; }
-  .res { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; text-align: left; background: var(--panel); border-radius: 14px; padding: 14px 18px; min-width: 250px; }
+  .res { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; text-align: left; background: var(--panel); border-radius: 14px; padding: 12px 18px; min-width: 270px; }
+  /* fin de partida: resultados a la izquierda, botones a la derecha */
+  #over { flex-flow: row wrap; align-content: center; gap: 10px 18px; }
+  #over h2, #rBest { flex: 0 0 100%; margin: 0; }
+  #rBest { order: 3; }
   .res b { text-align: right; }
   .stack { display: grid; gap: 8px; width: min(100%, 280px); }
+  .stack .btn { padding: 11px; font-size: 16px; }
+  /* Propuestas de aspecto en pruebas (?look=1|2|3): cada una cambia el color y la tipografía de la interfaz */
+  .look-natural { --amber: #f1f4f6; --cyan: #9be7c4; --panel: rgba(12, 14, 18, .36); }
+  .look-natural .box, .look-natural #bPause, .look-natural .pill, .look-natural .arrow { border: 1px solid rgba(255, 255, 255, .22); border-radius: 8px; }
+  .look-natural :is(#hTime, #hSpeed, #hGear, .pad, h1, h2, .cname b, .btn, #big, #toast) { font-style: normal; font-weight: 600; }
+  .look-natural #hSpeed { font-weight: 300; font-size: 56px; }
+  .look-natural .pad.brake { background: rgba(170, 30, 24, .3); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55) inset; }
+  .look-natural .pad.turbo::before { background: rgba(10, 16, 20, .6); }
+  .look-natural .btn { border-radius: 10px; }
+  .look-natural :is(h1 span, .mis b) { color: var(--cyan); }
+  .look-natural .bar i, .look-natural .prog i { background: var(--cyan); }
+  .look-cine { --amber: #f2c078; --cyan: #f2c078; --panel: rgba(0, 0, 0, .18); }
+  .look-cine #hud::after { background: linear-gradient(rgba(0, 0, 0, .55), transparent 24%, transparent 66%, rgba(0, 0, 0, .6)); }
+  .look-cine .box, .look-cine #bPause { backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+  .look-cine :is(#hTime, #hSpeed, #hGear, h1, h2, .cname b, #big, #toast) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
+  .look-cine #hTime, .look-cine .mis b { color: var(--amber); }
+  .look-cine h1 { font-size: 36px; letter-spacing: .2em; line-height: 1.15; }
+  .look-cine .pad { font-style: normal; font-weight: 500; font-size: 12px; letter-spacing: .22em; }
+  .look-cine .pad.brake { background: rgba(0, 0, 0, .3); box-shadow: 0 0 0 1.5px rgba(242, 192, 120, .85) inset; }
+  .look-cine .pad.turbo::before { background: rgba(0, 0, 0, .55); }
+  .look-cine .btn { border-radius: 3px; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .24em; }
+  .look-cine .rpm i { background: var(--amber); }
+  .look-cine .row .btn { font-size: 10px; letter-spacing: .08em; }
+  .look-vivo { --amber: #ffe600; --cyan: #00e5ff; --red: #ff1744; --panel: rgba(8, 10, 22, .88); }
+  .look-vivo .box, .look-vivo #bPause, .look-vivo .pill { border-radius: 4px; transform: skewX(-10deg); border-bottom: 3px solid var(--amber); }
+  .look-vivo #hSpeed { font-size: 60px; text-shadow: 3px 3px 0 var(--red); }
+  .look-vivo :is(h1, h2, #big) { text-shadow: 4px 4px 0 var(--red); }
+  .look-vivo .btn { border-radius: 4px; transform: skewX(-8deg); }
+  .look-vivo #bPlay { box-shadow: 4px 4px 0 var(--red); }
+  .look-vivo .pad.brake { background: radial-gradient(circle at 50% 35%, #ff5a6e, #c20020); box-shadow: 0 0 0 4px #fff inset, 0 6px 18px rgba(0, 0, 0, .45); }
+  .look-vivo .pad.turbo::before { background: radial-gradient(circle at 50% 35%, #123a66, #050a1c); }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes blink { 50% { opacity: .35; } }
 </style>
@@ -140,7 +188,7 @@
       </div>
       <div class="carrow">
         <button class="arrow" id="bPrev" aria-label="Coche anterior">‹</button>
-        <div class="cname"><b id="cName">BRISA GT</b><small id="cTag"></small></div>
+        <div class="cname"><i class="kind" id="cKind">COCHE</i><b id="cName">URBANO 1.0</b><small id="cTag"></small></div>
         <button class="arrow" id="bNext" aria-label="Coche siguiente">›</button>
       </div>
       <div class="stats">
@@ -151,6 +199,7 @@
       </div>
       <div class="dots" id="dots"></div>
       <button class="btn" id="bPlay">JUGAR</button>
+      <button class="btn eur" id="bBuyEur" hidden>COMPRA DIRECTA</button>
       <div class="row">
         <button class="btn alt" id="bShop">+ MONEDAS</button>
         <button class="btn alt" id="bSens">GIRO: MEDIO</button>
@@ -160,10 +209,10 @@
     </div>
   </div>
 
-  <div id="shop" class="screen scrim" hidden style="justify-content:flex-end;padding:0">
+  <div id="shop" class="screen scrim" hidden>
     <div class="sheet">
-      <h2>Monedas</h2>
-      <p class="hint" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los coches.</p>
+      <h2 id="shopTitle">Monedas</h2>
+      <p class="hint" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los vehículos.</p>
       <div id="packs"></div>
       <p class="hint" id="payNote" style="text-align:left"></p>
       <button class="btn alt" id="bShopClose" style="margin-top:12px">CERRAR</button>
@@ -175,6 +224,7 @@
     <div class="stack">
       <button class="btn" id="bResume">CONTINUAR</button>
       <button class="btn alt" id="bCalib">RECALIBRAR INCLINACIÓN</button>
+      <button class="btn alt" id="bInv">INVERTIR GIRO: NO</button>
       <button class="btn alt" id="bQuit">SALIR AL GARAJE</button>
     </div>
   </div>
@@ -208,8 +258,8 @@
   </div>
 
   <div id="rotate" class="screen scrim" hidden>
-    <h2>Pon el móvil en vertical</h2>
-    <p style="max-width:300px;font-weight:500">El juego es en vertical. Bloquea el giro automático de pantalla para que no cambie al inclinar.</p>
+    <h2>Gira el móvil</h2>
+    <p style="max-width:300px;font-weight:500">El juego es en horizontal.</p>
   </div>
 </div>
 <script type="module" src="js/game.js"></script>

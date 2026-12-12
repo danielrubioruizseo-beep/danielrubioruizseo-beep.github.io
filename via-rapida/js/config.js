@@ -18,8 +18,8 @@ export const laneX = (l) => (l - (LANES - 1) / 2) * LANE_W;
 
 // Reglas de partida (m = número de misión, de 0 a 7)
 export const RULES = {
-  startTime: (m) => Math.round(78 - m * 0.5),     // segundos al salir
-  bonusTime: (m) => Math.round(68 - m * 0.5),     // segundos al cruzar cada control
+  startTime: (m) => Math.round(96 - m * 3),       // segundos al salir
+  bonusTime: (m) => Math.round(88 - m * 3),       // segundos al cruzar cada control
   chargeTime: 22,          // s para llenar el turbo conduciendo limpio (sin racha)
   streakTime: 25,          // s sin toques para alcanzar la carga máxima
   streakBoost: 0.8,        // +80 % de carga con racha completa
@@ -28,62 +28,133 @@ export const RULES = {
   hitRear: 0.6,            // turbo perdido en un alcance
   hitPause: 3,             // s sin cargar tras un toque
   nearMiss: 0.05,          // carga extra por adelantamiento apurado y limpio
-  coinPer100m: 1,          // monedas de premio por distancia al acabar
-  reward: (m, first) => (first ? 300 + 150 * m : 100 + 50 * m),   // monedas por completar la misión
+  coinPer100m: 0.5,        // monedas de premio por distancia al acabar
+  reward: (m, first) => (first ? 200 + 60 * m : 60 + 20 * m),     // monedas por completar la misión
 };
 
-// Pagos con dinero real: desactivado hasta conectar una pasarela (ver README).
+// Pagos con dinero real: DESACTIVADOS hasta conectar una pasarela (ver README).
+// Para activarlos: enabled = true y checkout = async ({ type: 'vehicle' | 'coins', id, eur }) => boolean,
+// que debe devolver true SOLO cuando la pasarela haya confirmado el cobro (Google Play Billing en la
+// app Android, Stripe/Paddle en la web…). Sin esa confirmación el juego no entrega nada.
 export const PAYMENTS = {
   enabled: false,
+  checkout: null,
   packs: [
-    { id: 'p1', coins: 2000, price: '0,99 €' },
-    { id: 'p2', coins: 6000, price: '2,49 €' },
-    { id: 'p3', coins: 15000, price: '4,99 €' },
+    { id: 'p1', coins: 3000, eur: 0.99 },
+    { id: 'p2', coins: 10000, eur: 2.99 },
+    { id: 'p3', coins: 30000, eur: 6.99 },
+    { id: 'p4', coins: 80000, eur: 14.99 },
   ],
 };
 
-// Coches del jugador. Velocidades en km/h, potencia en W/kg, agarre en m/s de
-// desplazamiento lateral máximo, freno en m/s². colors = [pintura, acento].
+// Vehículos del jugador, en orden de progresión: utilitarios → deportivos → motos → monoplaza → volador.
+// kind: 'car' | 'bike' | 'f1' | 'fly'. Velocidades en km/h, potencia en W/kg, agarre en m/s de desplazamiento
+// lateral máximo, freno en m/s². price = monedas; eur = precio de la compra directa con dinero real.
+// colors = diseños: [pintura, acento, techo/casco opcional]. awd = parte del agarre que conserva con mal tiempo.
 export const CARS = [
   {
-    id: 'brisa', name: 'BRISA GT', price: 0, tag: 'Cupé ligero', rim: 0xf2f2f2,
-    vmax: 270, power: 215, lat: 6.6, brake: 10.5, turboVmax: 330, turboDur: 4.5,
-    colors: [[0x1565c0, 0xf2f2f2], [0xd9dde2, 0xc21a1a], [0xf2b705, 0x14181c], [0x14181c, 0xf2b705]],
+    id: 'urbano', kind: 'car', name: 'URBANO 1.0', tag: 'Utilitario', price: 0, eur: 0, rim: 0xe8eaed, rimStyle: 'steel',
+    vmax: 215, power: 120, lat: 5.8, brake: 9.5, turboVmax: 262, turboDur: 4,
+    colors: [[0xd8322a, 0xd8322a], [0xf2f2f2, 0xf2f2f2], [0x2f7fd1, 0xf2f2f2, 0xf2f2f2], [0xf4c20d, 0x14181c, 0x14181c], [0x7ac143, 0xf2f2f2, 0xf2f2f2], [0x8d99a6, 0xd8322a, 0x14181c]],
+    shape: { L: 3.62, W: 1.66, H: 1.5, clear: 0.16, nose: 0.68, hood: 0.92, belt: 0.98, deck: 1.0, tail: 1.0,
+      cabF: -0.46, roofF0: -0.18, roofF1: 0.72, cabR: 0.97, roofW: 0.84, wheelR: 0.29, noseW: 0.72, squareBack: true, boxy: 0.4,
+      doors: 2, headl: 'round', grille: 1, lights: 'tall', exhaust: 1 },
+  },
+  {
+    id: 'lince', kind: 'car', name: 'LINCE 16V', tag: 'Compacto deportivo', price: 800, eur: 0.99, rim: 0x2a2d31, rimStyle: 'star',
+    vmax: 232, power: 150, lat: 6.3, brake: 10, turboVmax: 282, turboDur: 4,
+    colors: [[0xc21a1a, 0x14181c, 0x14181c], [0xf2f2f2, 0xc21a1a], [0x14181c, 0xc21a1a], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xf2b705, 0x14181c, 0x14181c], [0x5a6570, 0x7CFFB2]],
+    shape: { L: 4.1, W: 1.8, H: 1.42, clear: 0.14, nose: 0.6, hood: 0.84, belt: 0.92, deck: 0.95, tail: 0.95,
+      cabF: -0.36, roofF0: -0.12, roofF1: 0.74, cabR: 0.96, roofW: 0.8, wheelR: 0.32, noseW: 0.66, squareBack: true, boxy: 0.42,
+      doors: 4, headl: 'quad', grille: 1, lights: 'pair', exhaust: 2, aero: { splitter: 1, skirts: 1, roofSpoiler: 1, stripes: 'offset' } },
+  },
+  {
+    id: 'mistral', kind: 'car', name: 'MISTRAL 2.0', tag: 'Berlina', price: 1800, eur: 0.99, rim: 0xdfe3e8, rimStyle: 'multi',
+    vmax: 245, power: 170, lat: 6.1, brake: 10, turboVmax: 298, turboDur: 4.5,
+    colors: [[0x23306a, 0x23306a], [0xb9bec4, 0xb9bec4], [0x15171a, 0x15171a], [0x7a1420, 0x7a1420, 0x14181c], [0xe9ebee, 0xe9ebee, 0x14181c], [0x1f4d3a, 0xc9a227]],
+    shape: { L: 4.72, W: 1.84, H: 1.42, clear: 0.15, nose: 0.58, hood: 0.82, belt: 0.92, deck: 0.98, tail: 0.94,
+      cabF: -0.34, roofF0: -0.1, roofF1: 0.4, cabR: 0.74, roofW: 0.78, wheelR: 0.33, noseW: 0.66,
+      doors: 4, headl: 'slim', grille: 2, sunroof: 1, lights: 'bar', exhaust: 2 },
+  },
+  {
+    id: 'cumbre', kind: 'car', name: 'CUMBRE 4×4', tag: 'Todoterreno · agarra con mal tiempo', price: 3000, eur: 1.49, rim: 0x2a2d31, rimStyle: 'star', awd: 0.6,
+    vmax: 238, power: 185, lat: 6.0, brake: 10, turboVmax: 290, turboDur: 4.5,
+    colors: [[0x3d4a2f, 0x14181c], [0xb5a58a, 0x14181c, 0x14181c], [0xe9ebee, 0x14181c, 0x14181c], [0x15171a, 0xd35400], [0x8f1d1d, 0x14181c, 0xe9ebee], [0x1c3f7a, 0xf2f2f2, 0xf2f2f2]],
+    shape: { L: 4.72, W: 1.96, H: 1.76, clear: 0.27, nose: 0.82, hood: 1.08, belt: 1.14, deck: 1.16, tail: 1.14,
+      cabF: -0.36, roofF0: -0.14, roofF1: 0.8, cabR: 0.97, roofW: 0.84, wheelR: 0.4, noseW: 0.8, squareBack: true, boxy: 0.36,
+      doors: 4, headl: 'quad', grille: 2, rails: 1, lights: 'tall', exhaust: 2 },
+  },
+  {
+    id: 'brisa', kind: 'car', name: 'BRISA GT', tag: 'Cupé ligero', price: 4500, eur: 1.99, rim: 0xf2f2f2, rimStyle: 'five',
+    vmax: 262, power: 215, lat: 6.7, brake: 10.5, turboVmax: 322, turboDur: 4.5,
+    colors: [[0x1565c0, 0xf2f2f2], [0xd9dde2, 0xc21a1a], [0xf2b705, 0x14181c], [0x14181c, 0xf2b705], [0xc21a1a, 0xc21a1a], [0x0f7a3a, 0xf2f2f2, 0x14181c], [0xf2f2f2, 0x1565c0, 0x1565c0]],
     shape: { L: 4.3, W: 1.84, H: 1.2, clear: 0.14, nose: 0.46, hood: 0.68, belt: 0.8, deck: 0.86, tail: 0.86,
       cabF: -0.3, roofF0: -0.02, roofF1: 0.34, cabR: 0.8, roofW: 0.72, wheelR: 0.34, noseW: 0.56, waist: 0.95, hip: 1.03,
-      lights: 'bar', exhaust: 2, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 1, stripes: 'twin' } },
+      doors: 2, headl: 'slim', lights: 'bar', exhaust: 2, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 1, stripes: 'twin' } },
   },
   {
-    id: 'halcon', name: 'HALCÓN RS', price: 600, tag: 'Deportivo de circuito', rim: 0x2a2d31,
-    vmax: 285, power: 255, lat: 7.1, brake: 11.5, turboVmax: 345, turboDur: 4.5,
-    colors: [[0xe8e8ea, 0xc21a1a], [0x0f7a3a, 0xf2f2f2], [0xc21a1a, 0x14181c], [0x2a2f36, 0x2fd0ff]],
+    id: 'avispa', kind: 'bike', name: 'AVISPA 650', tag: 'Moto naked · estrecha y ágil', price: 6500, eur: 2.49, rim: 0xf2b705, rimStyle: 'bike',
+    vmax: 255, power: 290, lat: 7.4, brake: 10, turboVmax: 318, turboDur: 4,
+    colors: [[0xf2b705, 0x14181c, 0x14181c], [0xc21a1a, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0x7CFFB2, 0x14181c], [0x1565c0, 0xf2f2f2, 0x1565c0], [0xf2f2f2, 0xd35400, 0xd35400], [0x6a1b9a, 0xf2b705, 0xf2f2f2]],
+    shape: { style: 'naked' },
+  },
+  {
+    id: 'halcon', kind: 'car', name: 'HALCÓN RS', tag: 'Deportivo de circuito', price: 9000, eur: 2.99, rim: 0x2a2d31, rimStyle: 'star',
+    vmax: 278, power: 255, lat: 7.2, brake: 11.5, turboVmax: 340, turboDur: 4.5,
+    colors: [[0xe8e8ea, 0xc21a1a], [0x0f7a3a, 0xf2f2f2], [0xc21a1a, 0x14181c], [0x2a2f36, 0x2fd0ff], [0xf2b705, 0x14181c, 0x14181c], [0x1565c0, 0xf2b705], [0x14181c, 0x14181c]],
     shape: { L: 4.45, W: 1.9, H: 1.18, clear: 0.12, nose: 0.42, hood: 0.66, belt: 0.78, deck: 0.88, tail: 0.86,
       cabF: -0.28, roofF0: 0, roofF1: 0.3, cabR: 0.84, roofW: 0.7, wheelR: 0.345, noseW: 0.54, waist: 0.93, hip: 1.05,
-      lights: 'bar', exhaust: 2, aero: { splitter: 2, skirts: 1, diffuser: 5, wing: 1, stripes: 'offset', vents: 1, intakes: 1 } },
+      doors: 2, headl: 'slim', lights: 'bar', exhaust: 2, aero: { splitter: 2, skirts: 1, diffuser: 5, wing: 1, stripes: 'offset', vents: 1, intakes: 1 } },
   },
   {
-    id: 'tormenta', name: 'TORMENTA V8', price: 1800, tag: 'Muscle car', rim: 0x6a6f76,
-    vmax: 295, power: 305, lat: 6.4, brake: 10.5, turboVmax: 365, turboDur: 5,
-    colors: [[0x2a2d31, 0xd35400], [0xd35400, 0x14181c], [0x6a1b9a, 0xf2f2f2], [0xcfd4d9, 0x14181c]],
+    id: 'tormenta', kind: 'car', name: 'TORMENTA V8', tag: 'Muscle car', price: 12000, eur: 3.49, rim: 0x6a6f76, rimStyle: 'five',
+    vmax: 290, power: 305, lat: 6.5, brake: 10.5, turboVmax: 360, turboDur: 5,
+    colors: [[0x2a2d31, 0xd35400], [0xd35400, 0x14181c], [0x6a1b9a, 0xf2f2f2], [0xcfd4d9, 0x14181c], [0x8f1d1d, 0xf2f2f2, 0x14181c], [0x0b3d2e, 0xc9a227], [0x15171a, 0x15171a]],
     shape: { L: 4.9, W: 1.98, H: 1.3, clear: 0.16, nose: 0.6, hood: 0.84, belt: 0.9, deck: 0.92, tail: 0.92,
       cabF: -0.1, roofF0: 0.14, roofF1: 0.46, cabR: 0.8, roofW: 0.76, wheelR: 0.37, noseW: 0.7, waist: 0.97, hip: 1.04, boxy: 0.36,
-      lights: 'triple', exhaust: 4, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 2, stripes: 'wide', shaker: 1, louvers: 1 } },
+      doors: 2, headl: 'quad', grille: 1, lights: 'triple', exhaust: 4, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 2, stripes: 'wide', shaker: 1, louvers: 1 } },
   },
   {
-    id: 'rayo', name: 'RAYO E', price: 4500, tag: 'Eléctrico de altas prestaciones', ev: true, rim: 0x9fb4c7, glow: true,
-    vmax: 300, power: 390, lat: 7.6, brake: 12, turboVmax: 370, turboDur: 5,
-    colors: [[0x9fb4c7, 0x18e0d0], [0x0b0d10, 0x18e0d0], [0xf5f5f5, 0xff3d7f], [0x23306a, 0xffd23f]],
+    id: 'aguila', kind: 'car', name: 'ÁGUILA GT', tag: 'Gran turismo', price: 16000, eur: 3.99, rim: 0xcfd3d8, rimStyle: 'multi',
+    vmax: 300, power: 335, lat: 7.0, brake: 11.5, turboVmax: 366, turboDur: 5,
+    colors: [[0x0b3d2e, 0xc9a227], [0x9aa3ad, 0x14181c], [0x7a1420, 0xe9ebee], [0x14181c, 0xc21a1a], [0x23306a, 0xe9ebee, 0x14181c], [0xe9ebee, 0x23306a, 0x14181c]],
+    shape: { L: 4.8, W: 1.96, H: 1.26, clear: 0.13, nose: 0.5, hood: 0.74, belt: 0.84, deck: 0.9, tail: 0.88,
+      cabF: -0.14, roofF0: 0.1, roofF1: 0.4, cabR: 0.86, roofW: 0.72, wheelR: 0.36, noseW: 0.62, waist: 0.95, hip: 1.05,
+      doors: 2, headl: 'slim', grille: 1, sunroof: 1, lights: 'bar', exhaust: 4, aero: { splitter: 1, skirts: 1, diffuser: 4, duck: 1, vents: 1 } },
+  },
+  {
+    id: 'rayo', kind: 'car', name: 'RAYO E', tag: 'Eléctrico de altas prestaciones', price: 20000, eur: 4.99, ev: true, rim: 0x9fb4c7, rimStyle: 'turbine', glow: true,
+    vmax: 302, power: 390, lat: 7.6, brake: 12, turboVmax: 372, turboDur: 5,
+    colors: [[0x9fb4c7, 0x18e0d0], [0x0b0d10, 0x18e0d0], [0xf5f5f5, 0xff3d7f], [0x23306a, 0xffd23f], [0x3a0f52, 0xb26bff], [0xd9dde2, 0x7CFFB2]],
     shape: { L: 4.75, W: 1.94, H: 1.24, clear: 0.12, nose: 0.44, hood: 0.66, belt: 0.82, deck: 0.9, tail: 0.9,
       cabF: -0.44, roofF0: -0.14, roofF1: 0.28, cabR: 0.92, roofW: 0.7, wheelR: 0.355, noseW: 0.6, waist: 0.94, hip: 1.04, roofBlack: true,
-      lights: 'bar', exhaust: 0, aero: { splitter: 1, skirts: 1, diffuser: 4, wing: 2, fin: 1, glow: 1 } },
+      doors: 4, headl: 'slim', lights: 'bar', exhaust: 0, aero: { splitter: 1, skirts: 1, diffuser: 4, wing: 2, fin: 1, glow: 1 } },
   },
   {
-    id: 'titan', name: 'TITÁN X', price: 10000, tag: 'Hiperdeportivo', rim: 0xd9b65a,
-    vmax: 320, power: 430, lat: 8.0, brake: 12.5, turboVmax: 400, turboDur: 5.5,
-    colors: [[0x8a0f2e, 0x101317], [0x101317, 0xc9a227], [0xc9a227, 0x101317], [0x3b4a6b, 0xf2f2f2]],
+    id: 'centella', kind: 'bike', name: 'CENTELLA 1000 RR', tag: 'Superbike carenada', price: 25000, eur: 5.49, rim: 0xe8eaed, rimStyle: 'bike',
+    vmax: 318, power: 450, lat: 7.8, brake: 11, turboVmax: 392, turboDur: 4.5,
+    colors: [[0xc21a1a, 0xf2f2f2, 0xc21a1a], [0x1565c0, 0xf2b705, 0x1565c0], [0x14181c, 0xc21a1a, 0x14181c], [0xf2f2f2, 0x1565c0, 0xf2f2f2], [0x0f7a3a, 0x14181c, 0x7CFFB2], [0xd35400, 0x14181c, 0xf2f2f2]],
+    shape: { style: 'sport' },
+  },
+  {
+    id: 'titan', kind: 'car', name: 'TITÁN X', tag: 'Hiperdeportivo', price: 32000, eur: 6.99, rim: 0xd9b65a, rimStyle: 'race',
+    vmax: 328, power: 440, lat: 8.0, brake: 12.5, turboVmax: 402, turboDur: 5.5,
+    colors: [[0x8a0f2e, 0x101317], [0x101317, 0xc9a227], [0xc9a227, 0x101317], [0x3b4a6b, 0xf2f2f2], [0xe9ebee, 0xc21a1a], [0x0f5a4a, 0xf2b705], [0x4a1a6b, 0x18e0d0]],
     shape: { L: 4.65, W: 2.02, H: 1.1, clear: 0.1, nose: 0.36, hood: 0.56, belt: 0.74, deck: 0.86, tail: 0.84,
       cabF: -0.4, roofF0: -0.12, roofF1: 0.2, cabR: 0.7, roofW: 0.62, wheelR: 0.355, noseW: 0.5, waist: 0.9, hip: 1.08, roofBlack: true,
-      lights: 'bar', exhaust: 3, aero: { splitter: 2, skirts: 1, diffuser: 7, wing: 1, fin: 1, scoop: 1, louvers: 2, stripes: 'center', intakes: 1 } },
+      doors: 2, headl: 'slim', lights: 'bar', exhaust: 3, aero: { splitter: 2, skirts: 1, diffuser: 7, wing: 1, fin: 1, scoop: 1, louvers: 2, stripes: 'center', intakes: 1 } },
+  },
+  {
+    id: 'flecha', kind: 'f1', name: 'FLECHA F1', tag: 'Monoplaza de competición', price: 45000, eur: 8.99, rim: 0x2a2d31, rimStyle: 'race',
+    vmax: 345, power: 560, lat: 9.2, brake: 15, turboVmax: 420, turboDur: 5.5,
+    colors: [[0xc21a1a, 0xf2f2f2, 0xc21a1a], [0x12c6b8, 0x14181c, 0x14181c], [0x1a2a6c, 0xf2b705, 0xc21a1a], [0xf47a1f, 0x2fd0ff, 0x14181c], [0xe9ebee, 0xc21a1a, 0x1565c0], [0x0f7a3a, 0xd9f24a, 0x14181c], [0x14181c, 0xff3d7f, 0x14181c]],
+    shape: {},
+  },
+  {
+    id: 'aero', kind: 'fly', name: 'AERO X', tag: 'Coche volador · no pisa el asfalto', price: 70000, eur: 12.99, ev: true, glow: true, awd: 1,
+    vmax: 370, power: 620, lat: 9.0, brake: 13, turboVmax: 455, turboDur: 6,
+    colors: [[0xe9ebee, 0x2fd0ff, 0x14181c], [0x14181c, 0x18e0d0, 0x14181c], [0xc21a1a, 0xffb347, 0x14181c], [0x23306a, 0x7CFFB2, 0xe9ebee], [0xc9a227, 0xff3d7f, 0x14181c], [0x5b2a86, 0xb26bff, 0xe9ebee]],
+    shape: { L: 4.9, W: 2.24, H: 1.16, hover: 0.5 },
   },
 ];
 
@@ -114,7 +185,7 @@ export const LANE_SPEED = [[124, 148], [102, 124], [82, 102]];
 const BASE = {
   kind: 'land', fogFar: 864, rain: 0, snow: 0, dust: 0, wet: 0, grip: 1, snowRoad: 0,
   water: 0x1f5566, steel: 0x8a9096, win: 0xffc070, verge: 0x8a8478,
-  tunnel: 1, bridge: 1, susp: false, lamps: false, bb: false, row: null, scatter: [], build: [], tints: [0xb9bcc2], mon: [],
+  tunnel: 1, bridge: 1, susp: false, lamps: false, row: null, scatter: [], build: [], tints: [0xb9bcc2], mon: [],
   amp: 10, ridge: 10, night: 0, stars: 0, mtn: 0, city: 0, exposure: 1, lmAz: 0.2,
 };
 
@@ -194,7 +265,7 @@ const city = (name, sky, land, o) => ({ ...BASE, ...SKY[sky], ...LAND[land], nam
 
 export const MISSIONS = [
   { country: 'ESPAÑA', cities: [
-    city('BARCELONA', 'sunset', 'costa', { sky: 'Atardecer en la costa', susp: true, steel: 0xe6e6e2, bb: true, mon: ['sagrada', 'glories', 'colon'] }),
+    city('BARCELONA', 'sunset', 'costa', { sky: 'Atardecer en la costa', susp: true, steel: 0xe6e6e2, mon: ['sagrada', 'glories', 'colon'] }),
     city('SEVILLA', 'warm', 'campo', { sky: 'Tarde de calor', amp: 6, ridge: 4, mtn: 0.3, ta: 0xa89a58, tb: 0x8a8a44,
       row: ['palm', 7, 3.4, 0.8, 1.1], scatter: [['bush', 0.4, 5, 70, 1, 0.6, 1.4, 'b'], ['upine', 0.15, 20, 150, 1, 0.8, 1.3, 'b']],
       build: [[11, 22, 60, 12, 20, 7, 12, 1]], tints: [0xf2ead8, 0xe8c36a, 0xf6f0e2, 0xd9a05a], tunnel: 0.4, bridge: 1.6, mon: ['giralda', 'oro', 'plaza'] }),
@@ -260,3 +331,17 @@ export const STAGES = MISSIONS.flatMap((m, mi) => m.cities.map((c, ci) => ({ ...
 export const NST = STAGES.length;
 export const stageOf = (n) => STAGES[clampI(n, 0, NST - 1)];
 function clampI(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+// ───────── Espacios publicitarios ─────────
+// Vallas de 14 × 7 m junto a la carretera, en todas las ciudades. Cada espacio enseña un cartel
+// de reserva hasta que tenga anunciante: basta con poner en img la ruta de su imagen
+// (proporción 2:1, p. ej. 'ads/marca.jpg' de 1024 × 512) y sustituye al cartel generado.
+export const ADS = {
+  every: 85,          // tramos entre vallas (340 m): unas 35 por misión
+  slots: [
+    { id: 'A1', title: 'TU MARCA AQUÍ', sub: 'Espacio publicitario disponible', bg: '#0d3b66', fg: '#f4d35e', img: null },
+    { id: 'A2', title: 'ANÚNCIATE', sub: 'Miles de conductores pasan por aquí', bg: '#1b1b1e', fg: '#ff5a36', img: null },
+    { id: 'A3', title: 'ESPACIO LIBRE', sub: 'Valla de 14 × 7 m', bg: '#f4f1ea', fg: '#0a7d5a', img: null },
+    { id: 'A4', title: 'VÍA RÁPIDA', sub: 'Publicidad en carrera', bg: '#5a189a', fg: '#ffd166', img: null },
+  ],
+};

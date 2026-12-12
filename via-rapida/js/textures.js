@@ -109,9 +109,10 @@ function blobs(g, rng, cx, cy, rx, ry, n, r0, r1, cols) {
 }
 
 export function treeTextures() {
-  const out = {};
+  // se dibujan al doble de resolución: de cerca los bordes de las copas quedan limpios
+  const out = {}, hi = (w, h) => { const [c, g] = mk(w * 2, h * 2); g.scale(2, 2); return [c, g]; };
   { // frondoso
-    const [c, g] = mk(256, 256), rng = mulberry32(21);
+    const [c, g] = hi(256, 256), rng = mulberry32(21);
     g.fillStyle = '#3d2c1e'; g.beginPath(); g.moveTo(118, 256); g.lineTo(123, 140); g.lineTo(134, 140); g.lineTo(140, 256); g.fill();
     g.fillStyle = '#5a4330'; g.fillRect(124, 150, 4, 106);
     blobs(g, rng, 128, 104, 104, 88, 170, 14, 26, ['#1c3516', '#203c18', '#18301a']);
@@ -120,7 +121,7 @@ export function treeTextures() {
     out.leafy = tex(c);
   }
   { // palmera
-    const [c, g] = mk(256, 256), rng = mulberry32(23);
+    const [c, g] = hi(256, 256), rng = mulberry32(23);
     for (let k = 0; k < 26; k++) {
       const t = k / 26, t2 = (k + 1) / 26;
       const x = (u) => 116 + 26 * u * u, y = (u) => 256 - 166 * u;
@@ -148,14 +149,14 @@ export function treeTextures() {
     out.palm = tex(c);
   }
   { // arbusto
-    const [c, g] = mk(128, 64), rng = mulberry32(24);
+    const [c, g] = hi(128, 64), rng = mulberry32(24);
     blobs(g, rng, 64, 40, 56, 22, 70, 7, 13, ['#22381a', '#1c3016']);
     blobs(g, rng, 62, 34, 48, 18, 80, 4, 9, ['#3c5a24', '#44652a']);
     blobs(g, rng, 56, 28, 36, 12, 50, 2, 5, ['#648a36', '#587c30']);
     out.bush = tex(c);
   }
   { // ciprés
-    const [c, g] = mk(64, 256), rng = mulberry32(25);
+    const [c, g] = hi(64, 256), rng = mulberry32(25);
     g.fillStyle = '#3a2a1c'; g.fillRect(29, 226, 6, 30);
     for (let y = 236; y > 8; y -= 3) {
       const f = (236 - y) / 228, hw = 4 + 18 * Math.pow(Math.sin(Math.PI * Math.pow(f, 0.62) * 0.96 + 0.06), 0.8);
@@ -168,7 +169,7 @@ export function treeTextures() {
     out.cypress = tex(c);
   }
   { // pino piñonero
-    const [c, g] = mk(256, 256), rng = mulberry32(26);
+    const [c, g] = hi(256, 256), rng = mulberry32(26);
     g.strokeStyle = '#4a3423'; g.lineCap = 'round';
     g.lineWidth = 11; g.beginPath(); g.moveTo(126, 256); g.quadraticCurveTo(120, 170, 130, 96); g.stroke();
     g.lineWidth = 6;
@@ -179,7 +180,7 @@ export function treeTextures() {
     out.upine = tex(c);
   }
   { // cerezo en flor
-    const [c, g] = mk(256, 256), rng = mulberry32(27);
+    const [c, g] = hi(256, 256), rng = mulberry32(27);
     g.strokeStyle = '#3a2a22'; g.lineCap = 'round';
     g.lineWidth = 12; g.beginPath(); g.moveTo(128, 256); g.lineTo(126, 150); g.stroke();
     g.lineWidth = 6;
@@ -190,7 +191,7 @@ export function treeTextures() {
     out.cherry = tex(c);
   }
   { // abeto nevado
-    const [c, g] = mk(128, 256), rng = mulberry32(28);
+    const [c, g] = hi(128, 256), rng = mulberry32(28);
     g.fillStyle = '#33261b'; g.fillRect(60, 200, 9, 56);
     for (let t = 0; t < 11; t++) {
       const f = t / 10, y = 222 - f * 196, hw = 56 * (1 - f) + 5;
@@ -221,20 +222,24 @@ export function buildingTextures() {
   return { map: tex(c), emissive: tex(e) };
 }
 
-export function billboardTextures() {
-  const ads = [
-    ['#0d3b66', '#f4d35e', 'HOTEL MIRADOR', 'Vistas al mar · Salida 12'],
-    ['#1b1b1e', '#ff5a36', 'NEUMÁTICOS VELOZ', 'Agarre total en cada curva'],
-  ];
-  return ads.map(([bg, fg, t1, t2]) => {
-    const [c, g] = mk(512, 256);
-    g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
-    g.fillStyle = fg; g.fillRect(0, 196, 512, 60);
-    g.font = 'italic 900 54px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(t1, 256, 96, 470);
-    g.fillStyle = bg; g.font = '700 26px system-ui, Arial, sans-serif'; g.fillText(t2, 256, 227, 470);
-    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 250);
-    return tex(c, { aniso: 4 });
+// Carteles de las vallas publicitarias: uno por espacio de ADS.slots. Si el espacio tiene
+// imagen del anunciante (img, proporción 2:1) se pinta encima en cuanto carga.
+export function billboardTextures(slots) {
+  return slots.map((ad) => {
+    const [c, g] = mk(1024, 512), t = tex(c, { aniso: 4 });
+    g.fillStyle = ad.bg; g.fillRect(0, 0, 1024, 512);
+    g.fillStyle = ad.fg; g.fillRect(0, 372, 1024, 140);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'italic 900 120px system-ui, Arial, sans-serif'; g.fillText(ad.title, 512, 196, 940);
+    g.fillStyle = ad.bg; g.font = '700 50px system-ui, Arial, sans-serif'; g.fillText(ad.sub, 512, 442, 940);
+    g.fillStyle = ad.fg; g.globalAlpha = 0.85; g.font = '700 30px system-ui, Arial, sans-serif'; g.textAlign = 'left';
+    g.fillText('PUBLICIDAD · ' + ad.id, 34, 46); g.globalAlpha = 1;
+    if (ad.img) {
+      const im = new Image();
+      im.onload = () => { g.drawImage(im, 0, 0, 1024, 512); t.needsUpdate = true; };
+      im.src = ad.img;
+    }
+    return t;
   });
 }
 
@@ -376,4 +381,54 @@ export function cableTextures() {
     return tex(c, { aniso: 4 });
   };
   return { main: mkc(false), side: mkc(true) };
+}
+
+// ───────── Vehículos del jugador ─────────
+// Llanta según estilo: 'five' (cinco radios dobles), 'steel' (tapacubos), 'multi', 'star', 'turbine', 'race' o 'bike'.
+export function rimStyleTexture(style) {
+  if (!style || style === 'five') return rimTexture();
+  const [c, g] = mk(128, 128), TAU = Math.PI * 2;
+  g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, 128, 128);
+  g.translate(64, 64); g.lineCap = 'round';
+  const ring = (r, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
+  const disc = (r, col) => { g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); };
+  const spokes = (n, w, r0, r1, col, tw = 0) => {
+    g.strokeStyle = col; g.lineWidth = w;
+    for (let k = 0; k < n; k++) { const a = (k / n) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a + tw) * r1, Math.sin(a + tw) * r1); g.stroke(); }
+  };
+  if (style === 'steel') {
+    disc(60, '#b9bdc2'); ring(57, 5, '#e3e6ea'); ring(44, 3, '#8d9197');
+    g.fillStyle = '#17181b'; for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; g.beginPath(); g.arc(Math.cos(a) * 33, Math.sin(a) * 33, 5.5, 0, TAU); g.fill(); }
+    disc(17, '#d9dce0'); disc(9, '#8d9197');
+  } else if (style === 'multi') {
+    ring(57, 9, '#cdd1d6'); disc(38, '#2b2e33'); spokes(14, 5, 8, 54, '#d8dce1'); disc(11, '#9aa0a6');
+  } else if (style === 'star') {
+    ring(57, 9, '#c4c8cd'); disc(36, '#33363b'); spokes(5, 17, 6, 52, '#d5d9de'); spokes(5, 4, 20, 52, '#7c8187'); disc(13, '#aeb3b9'); disc(5, '#2b2e33');
+  } else if (style === 'turbine') {
+    disc(60, '#c9cdd2'); ring(57, 5, '#eef0f3');
+    spokes(7, 7, 20, 50, '#1a1c20', 0.5); disc(15, '#dfe2e6'); disc(6, '#70757c');
+  } else if (style === 'race') {
+    ring(58, 6, '#d5d9de'); disc(46, '#15171a'); spokes(10, 4, 10, 55, '#c9cdd2'); disc(15, '#2b2e33'); disc(9, '#e3e6ea');
+  } else {      // 'bike'
+    ring(58, 7, '#d5d9de'); disc(48, '#101113');
+    g.strokeStyle = '#c9cdd2'; g.lineWidth = 5;
+    for (let k = 0; k < 3; k++) for (const o of [-0.2, 0.2]) { const a = (k / 3) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); g.lineTo(Math.cos(a + o) * 56, Math.sin(a + o) * 56); g.stroke(); }
+    disc(11, '#9aa0a6');
+  }
+  return tex(c);
+}
+
+// Llamarada del turbo (se usa con mezcla aditiva): brillo máximo junto a la tobera, apagándose hacia la punta, con vetas.
+export function flameTexture() {
+  const W = 64, H = 256, [c, g] = mk(W, H), rng = mulberry32(77);
+  const gr = g.createLinearGradient(0, H, 0, 0);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#f2f2f2'); gr.addColorStop(0.45, '#8a8a8a'); gr.addColorStop(0.8, '#2a2a2a'); gr.addColorStop(1, '#000000');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 46; k++) {
+    const x = rng() * W, y0 = rng() * H * 0.8, len = 30 + rng() * 110;
+    const s = g.createLinearGradient(0, H - y0, 0, H - y0 - len);
+    const dark = rng() < 0.5; s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(0.4, dark ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.3)'); s.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = s; g.fillRect(x, H - y0 - len, 2 + rng() * 4, len);
+  }
+  return tex(c, { wrapS: THREE.RepeatWrapping });
 }
