@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Vía Rápida</title>
+<meta name="description" content="Vía Rápida: juego de conducción en vertical. Inclina el móvil para girar, frena, carga el turbo y compra coches con monedas.">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { --amber: #ffb703; --cyan: #22d3ee; --red: #ff3b30; --ink: #0b0d12; --panel: rgba(11, 13, 18, .78); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+  body { font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #app { position: relative; height: 100vh; height: 100dvh; width: min(100vw, 62vh); width: min(100vw, calc(100dvh * .62)); margin: 0 auto; overflow: hidden; background: var(--ink); }
+  #gl, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { pointer-events: none; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: none; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* HUD */
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+  #hud::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0, 0, 0, .38) 100%); }
+  .top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+  .box { background: var(--panel); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .box small { display: block; font-size: 10px; letter-spacing: .12em; opacity: .7; }
+  #hTime { font: italic 900 30px/1 system-ui, sans-serif; }
+  #hTime.low { color: var(--red); animation: blink .5s steps(2) infinite; }
+  .mid { text-align: center; }
+  #hStage { font-size: 11px; letter-spacing: .14em; }
+  .prog { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); margin: 5px 0 4px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--amber); }
+  #hDist { font-size: 13px; opacity: .9; }
+  .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+  .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b301 55%, #b97a00); vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 0 1px #8a5a00 inset; }
+  #bPause { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); font-weight: 900; }
+  #toast { position: absolute; z-index: 2; top: 23%; left: 12px; right: 12px; text-align: center; font: italic 900 19px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); opacity: 0; white-space: pre-line; }
+  #toast.show { animation: toast 1.9s ease-out forwards; }
+  #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--amber); }
+  #big { position: absolute; z-index: 2; top: 30%; left: 0; right: 0; text-align: center; font: italic 900 110px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
+  #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 138px); width: 120px; height: 5px; margin-left: -60px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+  #tilt i { position: absolute; top: -4px; left: 50%; width: 5px; height: 13px; margin-left: -2.5px; border-radius: 2px; background: #fff; }
+  .bottom { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 16px); display: grid; grid-template-columns: 104px 1fr 104px; align-items: end; }
+  .pad { pointer-events: auto; width: 104px; height: 104px; border-radius: 50%; position: relative; font: italic 900 15px/1 system-ui, sans-serif; letter-spacing: .06em; display: grid; place-items: center; }
+  .pad.brake { background: radial-gradient(circle at 50% 35%, rgba(255, 90, 80, .5), rgba(120, 10, 5, .72)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .28) inset, 0 6px 18px rgba(0, 0, 0, .45); }
+  .pad.brake.down { background: radial-gradient(circle at 50% 35%, #ff6a5e, #c41409); transform: scale(.95); }
+  .pad.turbo { --p: 0; background: conic-gradient(var(--cyan) calc(var(--p) * 1%), rgba(255, 255, 255, .16) 0); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+  .pad.turbo::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(40, 80, 100, .85), rgba(8, 20, 30, .9)); }
+  .pad.turbo.ready::before { background: radial-gradient(circle at 50% 35%, rgba(34, 211, 238, .75), rgba(6, 60, 80, .9)); }
+  .pad.turbo.on::before { background: radial-gradient(circle at 50% 35%, #a5f3fc, #0891b2); }
+  .pad.turbo.down { transform: scale(.95); }
+  .pad span { position: relative; text-align: center; }
+  .pad small { display: block; font: 700 11px/1.5 system-ui, sans-serif; opacity: .85; }
+  .speedo { text-align: center; padding-bottom: 4px; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+  #hSpeed { font: italic 900 54px/1 system-ui, sans-serif; display: block; }
+  .speedo .u { font-size: 11px; letter-spacing: .14em; opacity: .8; }
+  .rpm { height: 6px; margin: 6px 14px 0; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+  .rpm i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7CFFB2 0 62%, var(--amber) 62% 86%, var(--red) 86%); background-size: 200px 100%; }
+  #hGear { display: inline-block; margin-top: 4px; font: italic 900 15px/1 system-ui, sans-serif; background: rgba(0, 0, 0, .45); border-radius: 6px; padding: 3px 8px; }
+
+  /* Pantallas */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .scrim { background: rgba(5, 7, 10, .72); align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 12px; }
+  h1 { margin: 0; font: italic 900 46px/0.95 system-ui, sans-serif; letter-spacing: .01em; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
+  h1 span { color: var(--amber); }
+  h2 { margin: 0 0 4px; font: italic 900 30px/1 system-ui, sans-serif; }
+  .mtop { padding: calc(env(safe-area-inset-top) + 18px) 18px 0; display: flex; justify-content: space-between; align-items: start; }
+  .pill { background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 800; }
+  .mpanel { margin-top: auto; padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px); background: linear-gradient(transparent, rgba(5, 7, 10, .88) 22%); }
+  .carrow { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
+  .arrow { width: 48px; height: 48px; border-radius: 50%; background: var(--panel); font-size: 24px; font-weight: 900; }
+  .cname { text-align: center; }
+  .cname b { display: block; font: italic 900 26px/1 system-ui, sans-serif; }
+  .cname small { opacity: .75; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 12px 4px; font-size: 11px; letter-spacing: .1em; align-items: center; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; transition: width .25s; }
+  .dots { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; min-height: 30px; }
+  .dot { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); }
+  .dot.sel { border-color: #fff; }
+  .btn { display: block; width: 100%; padding: 15px; border-radius: 14px; font: italic 900 19px/1 system-ui, sans-serif; letter-spacing: .05em; background: var(--amber); color: #15120a; }
+  .btn.alt { background: rgba(255, 255, 255, .14); color: #fff; }
+  .btn.buy { background: #7CFFB2; color: #062314; }
+  .btn:disabled { opacity: .45; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row .btn { font-size: 12px; padding: 11px 6px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
+  .hint { font-size: 12px; opacity: .8; margin: 10px 0 0; text-align: center; font-weight: 500; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #12151c; border-radius: 20px 20px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6); }
+  .pack { display: grid; grid-template-columns: 1fr auto; align-items: center; background: rgba(255, 255, 255, .07); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .pack .btn { width: auto; padding: 10px 14px; font-size: 14px; }
+  .res { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; text-align: left; background: var(--panel); border-radius: 14px; padding: 14px 18px; min-width: 250px; }
+  .res b { text-align: right; }
+  .stack { display: grid; gap: 8px; width: min(100%, 280px); }
+  @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+  @keyframes blink { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <canvas id="fx"></canvas>
+
+  <div id="hud" hidden>
+    <div class="top">
+      <div class="box"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
+      <div class="box mid"><div id="hStage">1 · BARCELONA</div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
+      <div class="right"><div class="box"><span class="coin"></span><span id="hCoins" class="num">0</span></div><button id="bPause" aria-label="Pausa">❙❙</button></div>
+    </div>
+    <div id="toast"></div>
+    <div id="big"></div>
+    <div id="tilt"><i id="tiltDot"></i></div>
+    <div class="bottom">
+      <button id="bBrake" class="pad brake"><span>FRENO</span></button>
+      <div class="speedo"><span id="hSpeed" class="num">0</span><span class="u">KM/H</span><div class="rpm"><i id="hRpm"></i></div><span id="hGear">1ª</span></div>
+      <button id="bTurbo" class="pad turbo"><span>TURBO<small id="hTurbo" class="num">0 %</small></span></button>
+    </div>
+  </div>
+
+  <div id="menu" class="screen">
+    <div class="mtop">
+      <h1>VÍA<br><span>RÁPIDA</span></h1>
+      <div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div>
+    </div>
+    <div class="mpanel">
+      <div class="carrow">
+        <button class="arrow" id="bPrev" aria-label="Coche anterior">‹</button>
+        <div class="cname"><b id="cName">BRISA GT</b><small id="cTag"></small></div>
+        <button class="arrow" id="bNext" aria-label="Coche siguiente">›</button>
+      </div>
+      <div class="stats">
+        <span>VELOCIDAD</span><div class="bar"><i id="sV"></i></div>
+        <span>ACELERACIÓN</span><div class="bar"><i id="sA"></i></div>
+        <span>AGARRE</span><div class="bar"><i id="sG"></i></div>
+        <span>TURBO</span><div class="bar"><i id="sT"></i></div>
+      </div>
+      <div class="dots" id="dots"></div>
+      <button class="btn" id="bPlay">JUGAR</button>
+      <div class="row">
+        <button class="btn alt" id="bShop">+ MONEDAS</button>
+        <button class="btn alt" id="bSens">GIRO: MEDIO</button>
+        <button class="btn alt" id="bSound">SONIDO: SÍ</button>
+      </div>
+      <p class="hint"><span id="mHow">Inclina el móvil para girar</span> · Mejor marca: <span id="mBest">—</span></p>
+    </div>
+  </div>
+
+  <div id="shop" class="screen scrim" hidden style="justify-content:flex-end;padding:0">
+    <div class="sheet">
+      <h2>Monedas</h2>
+      <p class="hint" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los coches.</p>
+      <div id="packs"></div>
+      <p class="hint" id="payNote" style="text-align:left"></p>
+      <button class="btn alt" id="bShopClose" style="margin-top:12px">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="pause" class="screen scrim" hidden>
+    <h2>PAUSA</h2>
+    <div class="stack">
+      <button class="btn" id="bResume">CONTINUAR</button>
+      <button class="btn alt" id="bCalib">RECALIBRAR INCLINACIÓN</button>
+      <button class="btn alt" id="bQuit">SALIR AL GARAJE</button>
+    </div>
+  </div>
+
+  <div id="over" class="screen scrim" hidden>
+    <h2>FIN DE LA PARTIDA</h2>
+    <div class="res">
+      <span>Distancia</span><b id="rDist" class="num"></b>
+      <span>Etapa</span><b id="rStage"></b>
+      <span>Velocidad máxima</span><b id="rTop" class="num"></b>
+      <span>Toques</span><b id="rHits" class="num"></b>
+      <span>Monedas recogidas</span><b id="rCoins" class="num"></b>
+      <span>Premio por distancia</span><b id="rBonus" class="num"></b>
+    </div>
+    <div id="rBest" class="hint" style="font-weight:800;color:var(--amber)"></div>
+    <div class="stack">
+      <button class="btn" id="bAgain">OTRA VEZ</button>
+      <button class="btn alt" id="bGarage">GARAJE</button>
+    </div>
+  </div>
+
+  <div id="perm" class="screen scrim" hidden>
+    <h2>Sensor de movimiento</h2>
+    <p id="permText" style="max-width:300px;font-weight:500"></p>
+    <div class="stack">
+      <button class="btn" id="bPermRetry">PERMITIR Y JUGAR</button>
+      <button class="btn alt" id="bPermSkip">JUGAR IGUALMENTE</button>
+    </div>
+  </div>
+
+  <div id="rotate" class="screen scrim" hidden>
+    <h2>Pon el móvil en vertical</h2>
+    <p style="max-width:300px;font-weight:500">El juego es en vertical. Bloquea el giro automático de pantalla para que no cambie al inclinar.</p>
+  </div>
+</div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
