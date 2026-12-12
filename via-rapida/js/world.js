@@ -2,10 +2,11 @@
 // decorado instanciado, túneles, puentes, cielo, telón de fondo, monumentos, mar e
 // iluminación de cada etapa.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES, NST } from './config.js';
+import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, MIS_SEGS, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES } from './config.js';
 import { clamp, lerp, smooth, mulberry32, fbm, vnoise } from './util.js';
 import { bankOf } from './track.js';
 import * as TX from './textures.js';
+import { monument } from './monuments.js';
 
 const N = WIN_AHEAD + WIN_BACK;
 const E = [-1.0, 0, 1.4, 4, 9, 20, 42, 80, 140, 235];   // desplazamientos del terreno desde el borde
@@ -23,9 +24,13 @@ const RING = [[-TW, -0.3], [-TW, 2.4], [-TW, 4.5], [-TW * 0.84, 6.1], [-TW * 0.5
 const RU = [0, 0.1, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.8, 0.9, 1];
 const RP = RING.length;
 
-export function stageMix(i) {
-  const st = Math.floor(i / STAGE_SEGS), r = i - st * STAGE_SEGS;
-  return { a: st % NST, b: (st + 1) % NST, t: smooth(STAGE_SEGS - BLEND_SEGS, STAGE_SEGS, r) };
+const SLOTS = [130, 310, 490, 670, 850];              // tramos de cada etapa donde se levanta un monumento
+const FAR_D = 820;                                    // distancia a la que se dibuja la silueta lejana de la ciudad
+
+// Mezcla de entornos en el tramo i de una misión cuya primera etapa es base
+export function stageMix(i, base) {
+  const st = Math.min(Math.max(Math.floor(i / STAGE_SEGS), 0), MIS_STAGES - 1), r = i - st * STAGE_SEGS, last = st === MIS_STAGES - 1;
+  return { a: base + st, b: base + (last ? st : st + 1), t: last ? 0 : smooth(STAGE_SEGS - BLEND_SEGS, STAGE_SEGS, r) };
 }
 
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -60,7 +65,7 @@ const BC = STAGES.map((b) => { const o = {}; COLOR_KEYS.forEach((k) => (o[k] = n
 export class Env {
   constructor() {
     COLOR_KEYS.forEach((k) => (this[k] = new THREE.Color()));
-    this.sunDir = new THREE.Vector3();
+    this.sunDir = new THREE.Vector3(); this.base = 0;
     this.set(0, 0, 0);
   }
   set(a, b, t) {
@@ -71,7 +76,7 @@ export class Env {
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     return this;
   }
-  at(s) { const m = stageMix(Math.floor(s / SEG)); return this.set(m.a, m.b, m.t); }
+  at(s) { const m = stageMix(Math.floor(s / SEG), this.base); return this.set(m.a, m.b, m.t); }
 }
 
 const SKY_VS = `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -118,15 +123,14 @@ void main(){
   #include <colorspace_fragment>
 }`;
 const BACK_VS = `varying vec2 vUv; void main(){ vUv = uv * vec2(2.0, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const LM_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const LM_FS = `
-uniform sampler2D map; uniform vec3 uNear, uFar, uFog, uWin, uWhite; uniform vec2 uCell; uniform float uVis; varying vec2 vUv;
+// Silueta lejana de los monumentos: color propio velado por la bruma
+const FAR_VS = `attribute float glow; varying vec3 vCol; varying vec3 vN; varying float vGlow;
+void main(){ vCol = color; vGlow = glow; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FAR_FS = `
+uniform vec3 uFog, uAmb, uSun, uSunDir; uniform float uVis, uGlow; varying vec3 vCol; varying vec3 vN; varying float vGlow;
 void main(){
-  vec4 t = texture2D(map, (uCell + vUv) * vec2(0.25, 0.5)); if (t.a < 0.5) discard;
-  vec3 col = mix(uNear, uFar, t.r);
-  col = mix(col, uWhite, t.b) + uWin * t.g;
-  col = mix(uFog, col, uVis * smoothstep(0.06, 0.2, vUv.y));
-  gl_FragColor = vec4(col, 1.0);
+  vec3 col = vCol * (uAmb + uSun * max(dot(normalize(vN), uSunDir), 0.0)) + vCol * step(0.75, vGlow) * uGlow;
+  gl_FragColor = vec4(mix(uFog, min(col, vec3(1.0)), uVis), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -188,7 +192,8 @@ export class World {
     this.renderer = renderer; this.scene = scene; this.track = track;
     this.i0 = -1; this.ox = 0; this.oy = 0; this.oz = 0;
     this.segs = new Map();
-    this.env = new Env();
+    this.env = new Env(); this.env.base = track.base;
+    this.slots = new Map();
     const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const dyn = (geo, defs, count) => { for (const [k, sz] of defs) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(count * sz), sz).setUsage(THREE.DynamicDrawUsage)); };
     const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; scene.add(m); return m; };
@@ -304,7 +309,7 @@ export class World {
       ['rock', rock, new THREE.MeshLambertMaterial({ color: 0x8d7b6a }), 260],
       ['lamp', lampGeo, [steel, this.lampHead], 100],
       ['build', new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), this.buildMat, 280],
-      ['post', postGeo, postMat, 90],
+      ['post', postGeo, postMat, 180],
       ['bb0', bbGeo, [new THREE.MeshLambertMaterial({ map: bb[0] }), steel], 6],
       ['bb1', bbGeo, [new THREE.MeshLambertMaterial({ map: bb[1] }), steel], 6],
       ['pier', new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new THREE.MeshLambertMaterial({ color: 0x8f8b82 }), 60],
@@ -346,11 +351,26 @@ export class World {
     };
     this.mountains = mkBack(bd.mountains); this.skyline = mkBack(bd.skyline);
     this.skyline.rotation.y = 1.3;
-    this.lmU = { map: { value: TX.landmarkAtlas() }, uNear: { value: new THREE.Color() }, uFar: { value: new THREE.Color() }, uFog: { value: new THREE.Color() },
-      uWin: { value: new THREE.Color() }, uWhite: { value: new THREE.Color() }, uCell: { value: new THREE.Vector2() }, uVis: { value: 0.7 } };
-    this.landmark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: this.lmU, vertexShader: LM_VS, fragmentShader: LM_FS,
-      depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
-    this.landmark.renderOrder = -8; this.landmark.frustumCulled = false; scene.add(this.landmark);
+    // monumentos: de cerca, con luz, niebla y ventanas; de lejos, como silueta de la ciudad
+    this.monU = { uGlow: { value: 0.5 }, uWin: { value: new THREE.Color() } };
+    this.monMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffe2b8, emissiveIntensity: 0 });
+    this.monMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uGlow = this.monU.uGlow; sh.uniforms.uWin = this.monU.uWin;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vOP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; vOP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; varying vec3 vOP; uniform float uGlow; uniform vec3 uWin;')
+        .replace('#include <emissivemap_fragment>', `
+          float wsel = step(0.25, vGlow) * step(vGlow, 0.75), wsc = vGlow < 0.42 ? 2.6 : 1.0;
+          vec2 wg = vec2(vOP.y / (3.6 * wsc), (vOP.x + vOP.z) / (3.0 * wsc)), wf = fract(wg);
+          float win = wsel * step(0.24, wf.x) * step(0.24, wf.y);
+          float lit = step(0.52, fract(sin(dot(floor(wg), vec2(12.9898, 78.233))) * 43758.5453)) * step(0.42, vGlow);
+          diffuseColor.rgb *= 1.0 - 0.5 * win;
+          totalEmissiveRadiance = vColor.rgb * (emissive * (1.0 - win) + step(0.75, vGlow) * uGlow) + uWin * win * lit;`);
+    };
+    this.monPool = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), this.monMat); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
+    this.farU = { uFog: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uVis: { value: 0.6 }, uGlow: { value: 0.5 } };
+    this.farMat = new THREE.ShaderMaterial({ uniforms: this.farU, vertexShader: FAR_VS, fragmentShader: FAR_FS, vertexColors: true, fog: false, toneMapped: false });
+    this.far = new THREE.Group(); this.far.userData.stage = -1; scene.add(this.far);
 
     // mar
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2),
@@ -372,27 +392,61 @@ export class World {
       for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 0.5), dark); p.position.set(s * (w / 2 - 0.25), 4, 0); gr.add(p); }
       gr.visible = false; scene.add(gr); gr.userData.banner = banner; return gr;
     };
-    this.gStart = mkGantry('SALIDA'); this.gCtrl = mkGantry('CONTROL');
+    this.gStart = mkGantry('SALIDA'); this.gCtrl = mkGantry('CONTROL'); this.gMeta = mkGantry('META');
 
-    this._buildEnvMaps();
+    this.envMaps = [];
+    this._prepare();
   }
 
-  _buildEnvMaps() {
-    const pm = new THREE.PMREMGenerator(this.renderer), sc = new THREE.Scene(), u = skyUniforms(); u.uEnv.value = 1;
-    sc.add(new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, toneMapped: false })));
-    const e = new Env();
-    this.envMaps = STAGES.map((_, i) => { applySky(u, e.set(i, i, 0)); return pm.fromScene(sc, 0, 1, 500).texture; });
-    pm.dispose();
+  // Mapa de reflejos del cielo de la etapa i (se genera la primera vez que hace falta)
+  envMap(i) {
+    if (this.envMaps[i]) return this.envMaps[i];
+    if (!this.pm) {
+      this.pm = new THREE.PMREMGenerator(this.renderer); this.pmScene = new THREE.Scene(); this.pmU = skyUniforms(); this.pmU.uEnv.value = 1; this.pmEnv = new Env();
+      this.pmScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({ uniforms: this.pmU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, toneMapped: false })));
+    }
+    applySky(this.pmU, this.pmEnv.set(i, i, 0));
+    return (this.envMaps[i] = this.pm.fromScene(this.pmScene, 0, 1, 500).texture);
+  }
+  // Deja listo lo que la misión va a necesitar, para que no haya parones en carrera
+  _prepare() {
+    for (let k = 0; k < MIS_STAGES; k++) { const d = STAGES[this.track.stage(k)]; this.envMap(this.track.stage(k)); d.mon.forEach(monument); }
   }
 
-  reset(track) { this.track = track; this.segs.clear(); this.i0 = -1; }
+  // Monumentos de la etapa st: dónde van, a qué lado y hacia dónde miran
+  _slots(st) {
+    let L = this.slots.get(st);
+    if (L) return L;
+    L = []; this.slots.set(st, L);
+    if (st < 0 || st >= MIS_STAGES) return L;
+    const tr = this.track, D = STAGES[tr.stage(st)], coast = D.kind === 'coast';
+    tr.ensure((st + 1) * STAGE_SEGS + 80);
+    const all = D.mon.map(monument), sea = coast ? all.filter((m) => m.sea) : [], land = sea.length ? all.filter((m) => !m.sea) : all;
+    let nl = 0, ns = 0;
+    SLOTS.forEach((s0, k) => {
+      const M = sea.length && k % 2 ? sea[ns++ % sea.length] : land[nl++ % land.length];
+      if (!M) return;
+      const mg = Math.ceil(M.R / SEG) + 26;
+      let seg = -1;
+      for (const d of [0, 50, -50, 100, -100]) { const c = st * STAGE_SEGS + s0 + d; if (!tr.featNear(c, mg)) { seg = c; break; } }
+      if (seg < 0 || (L.length && seg - L[L.length - 1].seg < 110)) return;
+      const side = M.sea ? 1 : coast ? -1 : (k + tr.seed) % 2 ? 1 : -1, e = (M.sea ? 56 : 14) + M.R, d = side * (ROAD_HALF + e), h = tr.hd[seg];
+      const x = tr.px[seg] + Math.cos(h) * d, z = tr.pz[seg] + Math.sin(h) * d, q = Math.max(0, seg - 45);
+      L.push({ M, seg, side, e, x, z, y: M.sea ? SEA_Y : tr.py[seg] - 0.5, R: M.R, sea: M.sea, rot: Math.atan2(tr.px[q] - x, tr.pz[q] - z) });
+    });
+    return L;
+  }
+
+  reset(track) { this.track = track; this.env.base = track.base; this.segs.clear(); this.slots.clear(); this.i0 = -1; this._prepare(); }
 
   seg(i) {
     let s = this.segs.get(i);
     if (s) return s;
     const tr = this.track; tr.ensure(i + RAMP_B + 4);
     const cx = tr.px[i], cy = tr.py[i], cz = tr.pz[i], h = tr.hd[i], rx = Math.cos(h), rz = Math.sin(h), bank = bankOf(tr.cv[i]);
-    const { a, b, t } = stageMix(i);
+    const { a, b, t } = stageMix(i, tr.base);
+    // monumentos cercanos: el terreno se allana a su alrededor y se despeja el decorado
+    const mons = this._slots(Math.floor(i / STAGE_SEGS)).filter((m) => Math.hypot(cx - m.x, cz - m.z) < m.R + 300);
     // túnel o puente cercano
     const f = tr.featNear(i, RAMP_B);
     let wB = 0, bed = 0, wT = 0, inT = false, onB = false;
@@ -405,6 +459,7 @@ export class World {
       const d = side * (ROAD_HALF + e), wx = cx + rx * d, wz = cz + rz * d, ey = cy - bank * side * ROAD_HALF;
       let y = terrH(a, side, k, e, ey, wx, wz);
       if (t > 0) y = lerp(y, terrH(b, side, k, e, ey, wx, wz), t);
+      if (k >= 3) for (const m of mons) if (!m.sea && m.side === side) { const dd = Math.hypot(wx - m.x, wz - m.z); if (dd < m.R + 120) y = lerp(m.y, y, smooth(m.R + 8, m.R + 120, dd)); }
       if (wB > 0) y = lerp(y, bed + vnoise(wx / 23, wz / 23) * 1.2, wB);
       if (wT > 0 && k >= 3) y = lerp(y, Math.max(y, ey + TUN_H + smooth(4, 70, e) * 7), wT);
       return y;
@@ -427,13 +482,19 @@ export class World {
       const d = s * (ROAD_HALF + e - 2.4); lamps.push(rx * d, 8.8 - bank * d, rz * d);
     };
     const bi = rng() < t ? b : a, D = STAGES[bi];
+    // ¿cae el punto (lado, distancia) dentro de la zona despejada de un monumento? front: también lo que lo taparía desde la carretera
+    const clear = (side, e, pad, front) => {
+      const d = side * (ROAD_HALF + e), wx = cx + rx * d, wz = cz + rz * d;
+      for (const m of mons) if (m.side === side) { const dd = Math.hypot(wx - m.x, wz - m.z); if (dd < m.R + pad || (front && e < m.e && dd < m.R + 120)) return true; }
+      return false;
+    };
     if (onB) {
       if (i % 10 === 0) for (const s of [-1, 1]) lamp(s, 0.95, 0);
       const k = i - f.a, depth = cy - 1.8 - bed + 1.5;
-      if (wB > 0.5 && k % 10 === 5 && depth > 3) raw(ID.pier, 0, -1.8, 15.5, depth, 2.6, -h);
+      if (wB > 0.5 && k % 10 === 5 && depth > 3) raw(ID.pier, 0, -1.8, ROAD_HALF * 2 - 2.2, depth, 2.6, -h);
     } else if (wB < 0.01) {
       const near = wT > 0.02;
-      if (i % 12 === 0 && i > START_SEG && !inT) for (const s of [-1, 1]) put(ID.post, s, 1.05, 1, 1, 1, -h, 0);
+      if (i % 3 === 0 && i > START_SEG && !inT) for (const s of [-1, 1]) put(ID.post, s, 1.05, 1, 1, 1, -h, 0);
       if (D.bb && !near && i > 60 && i % 131 === 17) put(rng() < 0.5 ? ID.bb0 : ID.bb1, i % 262 === 17 ? -1 : 1, D.kind === 'coast' ? 5.5 : 8, 1, 1, 1, -h, 0.3);
       if (D.row && !near && i % D.row[1] === 0) for (const s of [-1, 1]) { const k = lerp(D.row[3], D.row[4], rng()); put(ID[D.row[0]], s, D.row[2], k, k, k, rng() * 6.28); }
       if (D.lamps && !near && i % 10 === 0) for (const s of [-1, 1]) lamp(s, 2.0, 0);
@@ -442,7 +503,7 @@ export class World {
         let n = Math.floor(sc[1]); if (rng() < sc[1] - n) n++;
         for (let q = 0; q < n; q++) {
           const e = sc[2] + Math.pow(rng(), sc[4]) * (sc[3] - sc[2]), k = lerp(sc[5], sc[6], rng()), rot = rng() * 6.28;
-          if (near && e < 9) continue;
+          if ((near && e < 9) || (mons.length && clear(s, e, 8, false))) continue;
           if (sc[0] === 'rock') put(ID.rock, s, e, k, k * (0.6 + rng() * 0.5), k, rot);
           else put(ID[sc[0]], s, e, k, k, k, rot, sc[0] === 'bush' ? 0.1 : 0.25);
         }
@@ -451,7 +512,7 @@ export class World {
         if ((i + (s > 0 ? 0 : (bd[0] >> 1))) % bd[0] !== 0) continue;
         const e = lerp(bd[1], bd[2], rng()), w = lerp(bd[3], bd[4], rng()), hh = lerp(bd[5], bd[6], Math.pow(rng(), bd[7])), dp = 14 + rng() * 8;
         const tint = PAL[bi].tints[(rng() * PAL[bi].tints.length) | 0];
-        if ((D.kind === 'coast' && s > 0) || (near && e < 30)) continue;
+        if ((D.kind === 'coast' && s > 0) || (near && e < 30) || (mons.length && clear(s, e, 22, true))) continue;
         put(ID.build, s, e, dp, hh, w, -h + (e > 55 ? rng() - 0.5 : 0), 2, tint);
       }
     }
@@ -604,6 +665,14 @@ export class World {
     }
     for (let k = np; k < 4; k++) this.portals[k].visible = false;
     for (let k = nw; k < 2; k++) this.waters[k].visible = false;
+    // monumentos a la vista
+    let nm = 0;
+    for (let st = Math.floor((i0 - 60) / STAGE_SEGS); st <= Math.floor((i0 + N + 40) / STAGE_SEGS); st++) for (const m of this._slots(st)) {
+      if (m.seg < i0 - 60 || m.seg > i0 + N + 40 || nm >= this.monPool.length) continue;
+      const o = this.monPool[nm++];
+      o.geometry = m.M.geo; o.position.set(m.x - ox, m.y - oy, m.z - oz); o.rotation.y = m.rot; o.visible = true;
+    }
+    for (let k = nm; k < this.monPool.length; k++) this.monPool[k].visible = false;
 
     for (const g of [this.roadGeo, this.railGeo]) { g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true; }
     RA.color.needsUpdate = true;
@@ -622,10 +691,9 @@ export class World {
     };
     place(this.gStart, START_SEG);
     const nb = Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
-    place(this.gCtrl, nb);
+    place(this.gCtrl, nb < MIS_SEGS ? nb : -1); place(this.gMeta, MIS_SEGS);
     // mar visible sólo cerca de la costa
-    const s0 = Math.floor(i0 / STAGE_SEGS) % NST, s1 = Math.floor((i0 + N) / STAGE_SEGS) % NST;
-    this.sea.visible = STAGES[s0].kind === 'coast' || STAGES[s1].kind === 'coast';
+    this.sea.visible = tr.def(Math.floor(i0 / STAGE_SEGS)).kind === 'coast' || tr.def(Math.floor((i0 + N) / STAGE_SEGS)).kind === 'coast';
   }
 
   // Llamar una vez por fotograma antes de colocar los objetos
@@ -644,7 +712,7 @@ export class World {
     this.hemi.intensity = lerp(env.hemiI, 1.25, tun);
     this.sun.color.copy(env.sunColor); this.sun.intensity = env.sunI * (1 - tun);
     this.sun.position.copy(env.sunDir).multiplyScalar(100); this.sun.target.position.set(0, 0, 0);
-    sc.environment = this.envMaps[env.t < 0.5 ? env.a : env.b];
+    sc.environment = this.envMap(env.t < 0.5 ? env.a : env.b);
     sc.environmentIntensity = 1 - 0.8 * tun;
     this.renderer.toneMappingExposure = env.exposure;
     this.sky.position.copy(cp);
@@ -656,16 +724,24 @@ export class World {
       u.uNear.value.copy(env.mtnNear); u.uFar.value.copy(env.mtnFar); u.uFog.value.copy(env.fog);
     }
     this.skyline.userData.u.uWin.value.setRGB(1.0, 0.75, 0.4).multiplyScalar(env.night * 0.9);
-    // monumento: el de la etapa actual se hunde al final y asoma el de la siguiente
-    const si = env.t < 0.5 ? env.a : env.b, D = STAGES[si], w = smooth(0, 1, Math.abs(env.t * 2 - 1)), lu = this.lmU;
-    const az = heading * 0.8 + D.lmAz, LS = 250;
-    this.landmark.position.set(cp.x + Math.sin(az) * 820, cp.y - 0.1 * LS - (1 - w) * LS * 0.95, cp.z - Math.cos(az) * 820);
-    this.landmark.rotation.y = -az; this.landmark.scale.set(LS, LS, 1);
-    lu.uCell.value.set(D.landmark % 4, D.landmark < 4 ? 1 : 0);
-    lu.uNear.value.copy(env.mtnNear).multiplyScalar(0.8); lu.uFar.value.copy(env.mtnFar); lu.uFog.value.copy(env.fog);
-    lu.uWin.value.setRGB(1.0, 0.8, 0.5).multiplyScalar(env.night); lu.uWhite.value.copy(env.hemiSky).multiplyScalar(0.55 + 0.45 * (1 - env.night));
-    lu.uVis.value = clamp(0.3 + env.fogNear / 420, 0.4, 0.82);
-    this.sea.position.set(cp.x, SEA_Y - this.oy, cp.z);
+    // silueta lejana de la ciudad: la de la etapa actual se hunde al final y asoma la siguiente
+    const si = env.t < 0.5 ? env.a : env.b, D = STAGES[si], w = smooth(0, 1, Math.abs(env.t * 2 - 1)), fu = this.farU, far = this.far;
+    if (far.userData.stage !== si) {
+      far.userData.stage = si; far.clear();
+      const ms = D.mon.map(monument); let tot = 0, hm = 1;
+      for (const m of ms) { tot += m.hw * 2 + 14; hm = Math.max(hm, m.H); }
+      let x = -tot / 2;
+      for (const m of ms) { const o = new THREE.Mesh(m.geo, this.farMat); o.frustumCulled = false; o.position.set(x + m.hw + 7, m.sea ? 4 : 0, 0); x += m.hw * 2 + 14; far.add(o); }
+      far.scale.setScalar(Math.min(175 / hm, 400 / tot));
+    }
+    const az = heading * 0.8 + D.lmAz;
+    far.position.set(cp.x + Math.sin(az) * FAR_D, cp.y - 14 - (1 - w) * 240, cp.z - Math.cos(az) * FAR_D); far.rotation.y = -az;
+    far.visible = tun < 0.9;
+    fu.uFog.value.copy(env.fog); fu.uSunDir.value.copy(env.sunDir); fu.uVis.value = clamp(0.1 + env.fogNear / 300, 0.16, 0.8);
+    fu.uAmb.value.copy(env.hemiSky).multiplyScalar(env.hemiI * 0.45).addScalar(env.night * 0.16); fu.uSun.value.copy(env.sunColor).multiplyScalar(env.sunI * 0.3);
+    fu.uGlow.value = 0.4 + env.night * 1.2;
+    this.monMat.emissiveIntensity = env.night * 0.5; this.monU.uGlow.value = 0.35 + env.night * 1.5; this.monU.uWin.value.copy(env.win).multiplyScalar(env.night * 1.3);
+    this.sea.position.set(cp.x, SEA_Y - this.oy, cp.z); this.sea.material.color.copy(env.water).multiplyScalar(0.7);
     this.waterMat.color.copy(env.water);
     this.steelMat.color.copy(env.steel); this.cableMats[0].color.copy(env.steel); this.cableMats[1].color.copy(env.steel);
     // calzada mojada o nevada

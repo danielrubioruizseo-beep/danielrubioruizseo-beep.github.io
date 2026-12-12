@@ -1,21 +1,22 @@
 // Trazado sin fin generado por tramos: curvas con transición progresiva,
 // rasantes y peralte. Todo en metros; el rumbo 0 mira hacia -Z.
-import { SEG, STAGE_SEGS, ROAD_HALF, stageOf } from './config.js';
+import { SEG, STAGE_SEGS, MIS_STAGES, ROAD_HALF, NST, stageOf } from './config.js';
 import { mulberry32, clamp, lerp } from './util.js';
 
 export class Track {
-  constructor(seed) {
-    this.seed = seed;
+  // base: índice de la primera etapa (ciudad) de la misión
+  constructor(seed, base = 0) {
+    this.seed = seed; this.base = base;
     this.rng = mulberry32(seed);
     this.px = [0]; this.py = [6]; this.pz = [0];
     this.hd = [0]; this.cv = [0]; this.sl = [0];
-    this.curT = 0; this.curLeft = 70;     // recta de salida
-    this.slT = 0; this.slLeft = 70;
+    this.curT = 0; this.curLeft = 42;     // recta de salida
+    this.slT = 0; this.slLeft = 50;
     this.wasCurve = false;
     this.ft = [0];                         // 0 = nada, 1 = túnel, 2 = puente
     this.feats = [];                       // { type, a, b, y, coast, susp, stage }
     this.cur = null;
-    this._plan(110);
+    this._plan(70);
   }
 
   // Programa el siguiente túnel o puente, lejos de salidas y controles de paso.
@@ -23,17 +24,21 @@ export class Track {
     const rng = this.rng;
     for (let guard = 0; guard < 20; guard++) {
       let a = from + 90 + Math.floor(rng() * 170);
-      const st = Math.floor(a / STAGE_SEGS), def = stageOf(st);
+      const st = Math.floor(a / STAGE_SEGS), def = this.def(st);
       const tw = def.tunnel, bw = def.bridge;
       const type = rng() * (tw + bw) < tw ? 1 : 2;
-      const len = type === 1 ? 60 + Math.floor(rng() * 90) : (def.susp ? 130 + Math.floor(rng() * 80) : 70 + Math.floor(rng() * 70));
+      const len = type === 1 ? 60 + Math.floor(rng() * 90) : (def.susp ? 60 + Math.floor(rng() * 24) : 30 + Math.floor(rng() * 22));
       const r = a - st * STAGE_SEGS;
       if (r < 90) a = st * STAGE_SEGS + 90 + Math.floor(rng() * 40);
       if (a + len - st * STAGE_SEGS > STAGE_SEGS - 270) { from = (st + 1) * STAGE_SEGS - 40; continue; }
-      this.cur = { type, a, b: a + len, y: 0, coast: def.kind === 'coast', susp: type === 2 && def.susp && len >= 130, stage: st };
+      this.cur = { type, a, b: a + len, y: 0, coast: def.kind === 'coast', susp: type === 2 && def.susp, stage: st };
       return;
     }
   }
+
+  // Ciudad del tramo de etapa st: tras la meta se mantiene la última de la misión
+  stage(st) { return this.base + Math.min(Math.max(st, 0), MIS_STAGES - 1); }
+  def(st) { return stageOf(this.stage(st)); }
 
   // Túnel o puente que afecta al tramo i (con margen m a cada lado), o null
   featNear(i, m) {
@@ -51,25 +56,28 @@ export class Track {
   _gen() {
     const i = this.px.length, j = i - 1, rng = this.rng;
     const stage = Math.floor(i / STAGE_SEGS);
-    const diff = Math.min(stage, 8) / 8;
-    const coast = stageOf(stage).kind === 'coast';
+    const diff = this.stage(stage) / (NST - 1);
+    const coast = this.def(stage).kind === 'coast';
     const h0 = this.hd[j], y0 = this.py[j];
     const f = this.cur;
     // un puente se traza recto y llano: se endereza la carretera antes de llegar
-    const flat = f.type === 2 && i >= f.a - 72 && i <= f.b + 4;
+    const flat = f.type === 2 && i >= f.a - 26 && i <= f.b + 2;
     const calm = f.type === 1 && i >= f.a - 40 && i <= f.b + 10;
 
     if (--this.curLeft <= 0) {
-      if (this.wasCurve && rng() < 0.6) {
-        this.curT = 0; this.curLeft = 18 + Math.floor(rng() * 50); this.wasCurve = false;
+      // pocas rectas y cortas: lo normal es enlazar una curva con la siguiente
+      if (this.wasCurve && rng() < 0.3) {
+        this.curT = 0; this.curLeft = 6 + Math.floor(rng() * 17); this.wasCurve = false;
       } else {
-        const rmin = lerp(540, 285, diff);
-        const r = rmin + Math.pow(rng(), 1.6) * 950;
+        const rmin = lerp(330, 215, diff);
+        const r = rmin + Math.pow(rng(), 1.5) * 520;
         const c = 1 / r;
         let sign = rng() < 0.5 ? -1 : 1;
         if (Math.abs(h0) > 0.45) sign = h0 > 0 ? -1 : 1;
-        let len = 40 + Math.floor(rng() * 80);
+        let len = 34 + Math.floor(rng() * 62);
         len = Math.min(len, Math.floor(1.05 / (c * SEG)));
+        // el rumbo no se aleja más de unos 55° de la dirección general
+        const room = 0.95 - sign * h0; len = Math.max(10, Math.min(len, Math.floor(room / (c * SEG))));
         this.curT = c * sign; this.curLeft = len; this.wasCurve = true;
       }
     }
@@ -83,7 +91,7 @@ export class Track {
     }
 
     const cT = flat ? 0 : this.curT, sT = flat ? 0 : calm ? clamp(this.slT, -0.025, 0.025) : this.slT;
-    const c = this.cv[j] + clamp(cT - this.cv[j], -0.00006, 0.00006);
+    const c = this.cv[j] + clamp(cT - this.cv[j], -0.00017, 0.00017);
     let sl = this.sl[j] + clamp(sT - this.sl[j], -0.0011, 0.0011);
     if (y0 < 4 && sl < 0) sl *= 0.6;
     if (flat && i >= f.a) sl = 0;

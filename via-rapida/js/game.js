@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, laneX, stageOf } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, laneX, stageOf } from './config.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -15,6 +15,7 @@ const Q = new URLSearchParams(location.search);
 const AUTO = Q.has('auto');
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const fmt = (n) => Math.round(n).toLocaleString('es-ES');
+const fmtTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 
 // ───────── Render ─────────
 const app = $('app'), canvas = $('gl');
@@ -30,7 +31,7 @@ function resize() {
   const w = app.clientWidth, h = app.clientHeight;
   renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  baseFov = clamp(2 * Math.atan(Math.tan(21.5 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 52, 80);
+  baseFov = clamp(2 * Math.atan(Math.tan(24 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 56, 88);
   camera.fov = baseFov; camera.updateProjectionMatrix();
   if (weather) weather.resize(w, h);
 }
@@ -39,7 +40,11 @@ addEventListener('resize', resize);
 const sound = new Sound(), input = new Input();
 input.sens = save.sens; input.invert = save.invert;
 const S = CR.makeShared();
-let track = new Track((Math.random() * 1e9) | 0);
+// misión elegida (país) y cuáles están abiertas: la primera y las que siguen a una ya completada
+let mis = clamp(save.mission | 0, 0, NMIS - 1);
+const unlocked = (m) => m === 0 || save.won.includes(m - 1);
+if (!unlocked(mis)) mis = 0;
+let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
 const glowTex = world.glowTex;
 weather = new Weather(camera, scene, glowTex, $('fx'));
@@ -79,7 +84,7 @@ const tMatsTruck = [0xe9ebee, 0x1c3f7a, 0x8f1d1d].map((c) => CR.materialSet(S, C
 const blinkMat = new THREE.MeshBasicMaterial({ color: 0xffa200, toneMapped: false });
 const unitShadow = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blinkGeo = new THREE.BoxGeometry(0.16, 0.1, 0.05);
 const traffic = [];
-for (let i = 0; i < 28; i++) {
+for (let i = 0; i < 34; i++) {
   const g = new THREE.Group(), body = new THREE.Mesh(tGeo[0].geo, tMats[0]), sh = new THREE.Mesh(unitShadow, S.shadow);
   sh.position.y = 0.035; sh.renderOrder = 1;
   const bl = new THREE.Mesh(blinkGeo, blinkMat), br = new THREE.Mesh(blinkGeo, blinkMat);
@@ -87,19 +92,26 @@ for (let i = 0; i < 28; i++) {
   traffic.push({ on: false, g, body, sh, bl, br, s: 0, x: 0, lane: 0, tl: 0, v: 0, vc: 0, L: 4, W: 1.8, kick: 0, hitCD: 0, passed: false, blink: 0, lc: 0 });
 }
 const tailGeo = new THREE.BufferGeometry();
-tailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(56 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+tailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(68 * 3), 3).setUsage(THREE.DynamicDrawUsage));
 const tailMat = new THREE.PointsMaterial({ map: glowTex, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xff2a14, fog: false, toneMapped: false });
 const tailPts = new THREE.Points(tailGeo, tailMat); tailPts.frustumCulled = false; scene.add(tailPts);
 let rng = mulberry32(1);
+const ALL_LANES = (1 << LANES) - 1;
 
 function spawnTraffic(sMin, sMax) {
   const t = traffic.find((c) => !c.on); if (!t) return false;
   let tot = 0; for (const ty of TRAFFIC_TYPES) tot += ty.w;
   let r = rng() * tot, ti = 0; while (r > TRAFFIC_TYPES[ti].w) { r -= TRAFFIC_TYPES[ti].w; ti++; }
   const ty = TRAFFIC_TYPES[ti];
-  const lane = ty.truck ? 2 + ((rng() * 2) | 0) : ty.id === 'van' ? 1 + ((rng() * 3) | 0) : (rng() * LANES) | 0;
+  const lane = ty.truck || ty.id === 'van' ? 1 + ((rng() * (LANES - 1)) | 0) : (rng() * LANES) | 0;
   const s = lerp(sMin, sMax, rng());
-  for (const o of traffic) if (o.on && (o.lane === lane || o.tl === lane) && Math.abs(o.s - s) < 55) return false;
+  let mask = 1 << lane;
+  for (const o of traffic) {
+    if (!o.on) continue;
+    if ((o.lane === lane || o.tl === lane) && Math.abs(o.s - s) < 42) return false;
+    if (Math.abs(o.s - s) < 70) mask |= (1 << o.lane) | (1 << o.tl);
+  }
+  if (mask === ALL_LANES) return false;      // nunca una barrera de coches de lado a lado
   const [v0, v1] = LANE_SPEED[lane];
   Object.assign(t, { on: true, s, x: laneX(lane), lane, tl: lane, vc: lerp(v0, v1, rng()) / 3.6 * (ty.truck ? 0.92 : 1), L: ty.shape.L, W: ty.shape.W,
     kick: 0, hitCD: 0, passed: false, blink: 0, lc: 4 + rng() * 10, truck: !!ty.truck });
@@ -115,7 +127,7 @@ function spawnTraffic(sMin, sMax) {
 }
 
 // ───────── Monedas ─────────
-const COIN_CAP = 110;
+const COIN_CAP = 110, COIN_X = LANES * LANE_W / 2 - 0.9;
 const coinMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.44, 0.44, 0.09, 24).rotateX(Math.PI / 2),
   new THREE.MeshStandardMaterial({ color: 0xffc933, metalness: 0.85, roughness: 0.3, emissive: 0xd98a00, emissiveIntensity: 0.9 }), COIN_CAP);
 coinMesh.frustumCulled = false; coinMesh.count = 0; scene.add(coinMesh);
@@ -128,7 +140,7 @@ function spawnCoins() {
     for (let k = 0; k < n; k++) {
       const u = k / (n - 1);
       const x = kind > 0.85 ? laneX(l0) + Math.sin(u * Math.PI * 2) * LANE_W * 0.9 : lerp(laneX(l0), laneX(l1), smooth(0.15, 0.85, u));
-      coins.push({ s: G.nextCoin + k * 9, x: clamp(x, -6.6, 6.6) });
+      coins.push({ s: G.nextCoin + k * 9, x: clamp(x, -COIN_X, COIN_X) });
     }
     G.nextCoin += n * 9 + 170 + rng() * 250;
   }
@@ -164,14 +176,14 @@ const KCF = 0.36;                    // cuánto empuja la curva hacia fuera
 const G = { state: 'menu' };
 function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
-  track = new Track((Math.random() * 1e9) | 0); world.reset(track);
-  Object.assign(G, { s: S0, x: laneX(2), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
-    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime, stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
-    shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(2), camY: null, lookY: null, autoLane: 2, spawnT: 0 });
+  track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES); world.reset(track);
+  Object.assign(G, { mis, base: mis * MIS_STAGES, clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
+    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
+    shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0 });
   coins = []; weather.clearLens();
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   let tries = 0, made = 0;
-  while (made < 9 && tries++ < 60) if (spawnTraffic(S0 + 230, S0 + 840)) made++;
+  while (made < 9 + mis && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
 }
 
 // ───────── Colocación sobre la carretera ─────────
@@ -192,10 +204,11 @@ function toast(text, cls = 'info') {
 }
 // Rótulo al entrar en una etapa: ciudad, país y tiempo que hace
 function announce(stage, pre) {
-  const d = stageOf(stage);
+  const d = stageOf(G.base + stage);
   toast(`${pre}${d.name} · ${d.country}\n${d.sky}`, pre ? 'good' : 'info');
 }
 function onHit(kind, strength, s, x) {
+  if (G.state !== 'play') return;
   const loss = kind === 'side' ? RULES.hitSide : RULES.hitRear;
   if (G.turboOn) sound.blowoff();
   G.turbo = Math.max(0, G.turbo - loss); G.turboOn = false; G.chargePause = RULES.hitPause; G.clean = 0; G.sinceHit = 0; G.hits++;
@@ -213,6 +226,8 @@ function autoSteer(c) {
   if (dist(G.autoLane) < 60 + G.v * 1.4) blocked = true;
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
   const lat = Math.max(1, Math.min(G.v * 0.22, P.def.lat) * G.grip);
+  let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
+  G.autoBrake = G.v > Math.sqrt(P.def.lat * G.grip * 0.95 / (Math.max(cm, 1e-5) * KCF)) || dist(G.autoLane) < 10 + G.v * 0.45;
   return clamp((laneX(G.autoLane) - G.x) * 0.9 / lat * 3 + c * G.v * G.v * KCF / lat, -1, 1);
 }
 
@@ -227,15 +242,16 @@ function step(h) {
     }
     G.rpm = 0.2 + 0.25 * Math.abs(Math.sin(G.t * 5)); G.throttle = 0.4;
   }
-  const playing = G.state === 'play', moving = playing || G.state === 'timeup';
+  const playing = G.state === 'play', done = G.state === 'done', moving = playing || done || G.state === 'timeup';
   if (moving) {
     const car = P, def = P.def;
     track.sample(G.s, _o); const c = _o.c, sl = _o.sl;
     // agarre según el clima; dentro de un túnel el firme está seco
     const grip = (G.grip = lerp(world.env.grip, 1, G.tun));
-    let steer = AUTO ? autoSteer(c) : input.steer;
-    const braking = playing ? input.braking : true;
+    let steer = AUTO || done ? autoSteer(c) : input.steer;
+    const braking = playing ? (AUTO ? G.autoBrake : input.braking) : true;
     const want = playing && (input.boosting || (AUTO && G.turbo > 0.9));
+    if (playing) G.clock += h;
     // turbo
     if (G.turboOn) {
       G.turbo -= h / def.turboDur;
@@ -256,7 +272,7 @@ function step(h) {
       if (G.shiftT > 0) G.shiftT -= h;
       else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : def.power) / Math.max(G.v, 4)); G.throttle = 1; }
     }
-    if (braking) a -= playing ? def.brake * grip : 3.4;
+    if (braking) a -= playing ? def.brake * grip : done ? 7 : 3.4;
     const out = Math.abs(G.x) > LANES * LANE_W / 2 - car.W / 2 + 0.2;
     G.rumble = out && G.v > 6 ? 1 : 0;
     a -= car.kd * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
@@ -280,12 +296,12 @@ function step(h) {
     G.scrape = 0;
     if (Math.abs(G.x) > lim) {
       const sg = Math.sign(G.x); G.x = sg * lim;
-      if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (5 + G.v * 0.09) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
+      if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
       if (G.vx * sg > 0) G.vx *= 0.5;
     }
     const slip = clamp((Math.abs(cf) / Math.max(latMax, 1) - 0.72) / 0.3, 0, 1);
     G.squeal = G.v > 20 ? Math.max(slip, Math.abs(steer) > 0.92 ? 0.45 : 0, G.braking && G.v > 30 ? 0.25 : 0) : 0;
-    G.v = Math.max(0, G.v - slip * 2.2 * h);
+    G.v = Math.max(0, G.v - slip * 3.4 * h);
     G.s += G.v * h; G.spin += G.v / car.r * h;
     G.yaw = damp(G.yaw, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.15, -0.13, 0.13), 10, h);
     G.roll = damp(G.roll, -steer * 0.035 * smooth(5, 40, G.v) - clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * 0.02, 8, h);
@@ -302,7 +318,7 @@ function step(h) {
           const dir = Math.sign(dx) || 1;
           G.x -= dir * pX * 0.55; t.x += dir * pX * 0.45;
           G.kick = -dir * 3.2; t.kick = dir * 2.2; G.vx *= 0.3;
-          if (t.hitCD <= 0) { G.v *= 0.955; onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2); }
+          if (t.hitCD <= 0) { G.v *= 0.9; onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2); }
         } else if (ds > 0) {
           const dv = G.v - t.v;
           if (dv > 0) { G.v = Math.max(0, t.v - 1.2); t.v += dv * 0.4; }
@@ -336,12 +352,18 @@ function step(h) {
       if (G.time <= 0) { G.time = 0; G.state = 'timeup'; if (G.turboOn) sound.blowoff(); G.turboOn = false; toast('¡TIEMPO AGOTADO!', 'bad'); }
     }
     const st = Math.floor(G.s / STAGE_LEN);
-    if (st > G.stage) {
-      G.stage = st; const b = RULES.bonusTime(st - 1); G.time += b;
-      if (G.state === 'timeup') G.state = 'play';
-      announce(st, `CONTROL · +${b} s\n`); sound.chime();
+    if (st > G.stage && !done) {
+      sound.chime();
+      if (st >= MIS_STAGES) {       // meta: misión cumplida
+        G.state = 'done'; if (G.turboOn) sound.blowoff(); G.turboOn = false; toast('¡META!', 'good');
+      } else {
+        G.stage = st; const b = RULES.bonusTime(G.mis); G.time += b;
+        if (G.state === 'timeup') G.state = 'play';
+        announce(st, `CONTROL · +${b} s\n`);
+      }
     }
-    if (G.state === 'timeup' && G.v < 0.4) finish();
+    if (done && (G.doneT += h) > 2.4) finish(true);
+    if (G.state === 'timeup' && G.v < 0.4) finish(false);
   }
   G.tun = damp(G.tun, track.ft[Math.floor((G.s - 4) / SEG)] === 1 ? 1 : 0, 7, h);
   // por el arcén, con mal tiempo, la rueda levanta barro contra la pantalla
@@ -369,11 +391,16 @@ function step(h) {
       // cambio de carril
       t.lc -= h;
       if (t.lc <= 0 && t.tl === t.lane && !t.truck) {
-        t.lc = 5 + rng() * 12;
+        t.lc = (5 + rng() * 12) * (1 - 0.45 * G.base / 21);
         const nl = t.lane + (rng() < 0.5 ? -1 : 1);
         if (nl >= 0 && nl < LANES) {
-          let free = !(G.s > t.s - 12 && G.s < t.s + 45 && Math.abs(G.x - laneX(nl)) < 3) && !(G.s < t.s && t.s - G.s < 90 + G.v);
-          for (const o of traffic) if (o !== t && o.on && (o.lane === nl || o.tl === nl) && Math.abs(o.s - t.s) < 32) free = false;
+          let free = !(G.s > t.s - 12 && G.s < t.s + 45 && Math.abs(G.x - laneX(nl)) < 3) && !(G.s < t.s && t.s - G.s < 70 + G.v * 0.8);
+          let mask = 1 << nl;
+          for (const o of traffic) if (o !== t && o.on) {
+            if ((o.lane === nl || o.tl === nl) && Math.abs(o.s - t.s) < 32) free = false;
+            if (Math.abs(o.s - t.s) < 60) mask |= (1 << o.lane) | (1 << o.tl);
+          }
+          if (mask === ALL_LANES) free = false;
           if (free) { t.tl = nl; t.blink = nl > t.lane ? 1 : -1; t.blinkT = 1.1; }
         }
       }
@@ -387,23 +414,33 @@ function step(h) {
     }
     G.spawnT -= h;
     if (G.spawnT <= 0 && moving) {
-      G.spawnT = 0.35;
+      G.spawnT = 0.28;
       let n = 0; for (const t of traffic) if (t.on) n++;
-      if (n < clamp(Math.round(9 + G.stage * 2.2), 8, 26)) spawnTraffic(G.s + 790, G.s + 880);
+      if (n < clamp(Math.round(12 + (G.base + G.stage) * 0.8), 12, 31)) spawnTraffic(G.s + 790, G.s + 880);
     }
   }
 }
 
-function finish() {
+function finish(won) {
   G.state = 'over';
-  const bonus = Math.floor(G.dist / 100) * RULES.coinPer100m, record = G.dist > save.best;
-  save.coins += G.coinsRun + bonus; if (record) save.best = Math.round(G.dist);
+  const M = MISSIONS[G.mis], first = won && !save.won.includes(G.mis), next = G.mis + 1 < NMIS;
+  const bonus = Math.floor(G.dist / 100) * RULES.coinPer100m + (won ? RULES.reward(G.mis, first) : 0);
+  const prev = save.times[G.mis], record = won && (!prev || G.clock < prev);
+  save.coins += G.coinsRun + bonus;
+  if (first) save.won.push(G.mis);
+  if (record) save.times[G.mis] = Math.round(G.clock * 10) / 10;
   persist();
-  $('rDist').textContent = (G.dist / 1000).toFixed(2).replace('.', ',') + ' km';
-  $('rStage').textContent = `${G.stage + 1} · ${stageOf(G.stage).name}`;
+  $('oTitle').textContent = won ? 'MISIÓN COMPLETADA' : 'TIEMPO AGOTADO';
+  $('rMis').textContent = M.country;
+  $('rStage').textContent = won ? `${MIS_STAGES} de ${MIS_STAGES}` : `${stageOf(G.base + G.stage).name} · ${G.stage + 1} de ${MIS_STAGES}`;
+  $('rTime').textContent = fmtTime(G.clock);
   $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
   $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '+' + fmt(bonus);
-  $('rBest').textContent = record ? '¡NUEVA MEJOR MARCA!' : `Mejor marca: ${(save.best / 1000).toFixed(2).replace('.', ',')} km`;
+  $('rBest').textContent = won
+    ? (record ? '¡NUEVO MEJOR TIEMPO!' : `Mejor tiempo: ${fmtTime(prev)}`) + (first && next ? `\nNueva misión: ${MISSIONS[G.mis + 1].country}` : '')
+    : `Te han faltado ${((MIS_STAGES * STAGE_LEN - G.s) / 1000).toFixed(1).replace('.', ',')} km para la meta`;
+  $('bNextM').hidden = !(won && next);
+  $('bAgain').className = 'btn' + (won && next ? ' alt' : '');
   show('over'); $('hud').hidden = true;
   releaseWake();
 }
@@ -420,20 +457,21 @@ function updateCamera(dt) {
     camera.fov = Math.min(baseFov, 64); camera.updateProjectionMatrix();
     return;
   }
-  const sp = clamp(G.v / P.vm, 0, 1.3), dist = 8.3 - G.turboFx * 0.9 + sp * 0.4;
+  // cámara baja y pegada al coche: el asfalto y el arcén pasan más deprisa por la pantalla
+  const sp = clamp(G.v / P.vm, 0, 1.3), dist = 6.5 - G.turboFx * 0.7 + sp * 0.5;
   G.camX = damp(G.camX, G.x * 0.84, 7, dt);
   track.point(G.s - dist, G.camX, _o);
-  const cy = _o.y + 2.85;
+  const cy = _o.y + 2.1;
   G.camY = G.camY == null ? cy : damp(G.camY, cy, 10, dt);
   camera.position.set(_o.x - world.ox, G.camY - world.oy, _o.z - world.oz);
-  track.point(G.s + 22, G.x * 0.7, _q);
-  const ly = _q.y + 0.9; G.lookY = G.lookY == null ? ly : damp(G.lookY, ly, 8, dt);
+  track.point(G.s + 17, G.x * 0.7, _q);
+  const ly = _q.y + 0.8; G.lookY = G.lookY == null ? ly : damp(G.lookY, ly, 8, dt);
   camT.set(_q.x - world.ox, G.lookY - world.oy, _q.z - world.oz);
-  const sh = G.shake * 0.22 + sp * sp * 0.012 + G.rumble * 0.03 + G.turboFx * 0.02;
+  const sh = G.shake * 0.22 + sp * sp * sp * 0.03 + G.rumble * 0.03 + G.turboFx * 0.025;
   camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   camera.up.set(0, 1, 0); camera.lookAt(camT);
   camera.rotateZ(-G.steer * 0.022 * smooth(5, 40, G.v) + (Math.random() - 0.5) * G.shake * 0.02);
-  camera.fov = baseFov + 5 * sp * sp + 6 * G.turboFx; camera.updateProjectionMatrix();
+  camera.fov = Math.min(baseFov + 10 * sp * sp + 7 * G.turboFx, 104); camera.updateProjectionMatrix();
 }
 
 // ───────── Dibujo por fotograma ─────────
@@ -442,7 +480,7 @@ function draw(dt) {
   world.update(G.s, G.t);
   world.env.at(G.s);
   const env = world.env, night = Math.max(env.night, G.tun);
-  const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'paused';
+  const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done' || G.state === 'paused';
   place(pShadow, G.s, G.x, -G.yaw, 0, 0); pShadow.position.y += 0.05;
   place(pc, G.s, G.x, -G.yaw, G.roll, G.pitch);
   for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < 2 ? -G.steer * 0.22 : 0; }
@@ -465,7 +503,7 @@ function draw(dt) {
     if (!t.on) continue;
     place(t.g, t.s, t.x, -clamp(t.kick * 0.03, -0.1, 0.1), 0, 0);
     t.bl.visible = t.blink < 0 && blinkOn; t.br.visible = t.blink > 0 && blinkOn;
-    if (tn < 54) for (const sd of [-1, 1]) {
+    if (tn < 66) for (const sd of [-1, 1]) {
       dummy.position.set(sd * (t.W / 2 - 0.3), t.tailY, t.L / 2 + 0.06).applyQuaternion(t.g.quaternion).add(t.g.position);
       tp[tn * 3] = dummy.position.x; tp[tn * 3 + 1] = dummy.position.y; tp[tn * 3 + 2] = dummy.position.z; tn++;
     }
@@ -505,12 +543,13 @@ function draw(dt) {
   }
   spkGeo.attributes.position.needsUpdate = true;
   // líneas de velocidad
-  lineMat.opacity = G.turboFx * 0.22; lines.visible = G.turboFx > 0.02;
+  const rush = G.state === 'menu' ? 0 : Math.max(G.turboFx, smooth(0.6, 1, G.v / P.vm) * 0.6);
+  lineMat.opacity = rush * 0.22; lines.visible = rush > 0.02;
   if (lines.visible) {
     const la = lineGeo.attributes.position.array;
     for (let i = 0; i < NL; i++) {
       const L = lineSeed[i]; L[2] += G.v * dt * 1.2; if (L[2] > -2) L[2] = -70;
-      la[i * 6] = L[0]; la[i * 6 + 1] = L[1]; la[i * 6 + 2] = L[2]; la[i * 6 + 3] = L[0]; la[i * 6 + 4] = L[1]; la[i * 6 + 5] = L[2] - 3.5 * G.turboFx;
+      la[i * 6] = L[0]; la[i * 6 + 1] = L[1]; la[i * 6 + 2] = L[2]; la[i * 6 + 3] = L[0]; la[i * 6 + 4] = L[1]; la[i * 6 + 5] = L[2] - 3.5 * rush;
     }
     lineGeo.attributes.position.needsUpdate = true;
   }
@@ -529,7 +568,7 @@ function updateHud() {
   setText('hSpeed', Math.round(G.v * 3.6));
   setText('hTime', G.time < 10 ? G.time.toFixed(1).replace('.', ',') : Math.ceil(G.time));
   $('hTime').classList.toggle('low', G.time < 10);
-  setText('hStage', `${G.stage + 1} · ${stageOf(G.stage).name}`);
+  setText('hStage', `${stageOf(G.base + G.stage).name} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`);
   setText('hDist', (G.dist / 1000).toFixed(2).replace('.', ',') + ' km');
   setText('hCoins', fmt(G.coinsRun));
   setText('hGear', P.def.ev ? 'D' : G.gear + 'ª');
@@ -554,7 +593,7 @@ function frame(now) {
   }
   draw(G.state === 'paused' ? 0 : dt);
   updateHud();
-  const run = G.state === 'play' || G.state === 'timeup' || G.state === 'countdown';
+  const run = G.state === 'play' || G.state === 'timeup' || G.state === 'done' || G.state === 'countdown';
   sound.update({ on: run && G.state !== 'timeup', rpm: clamp(G.rpm, 0, 1), throttle: G.throttle, speed: run ? clamp(G.v / 100, 0, 1) : 0,
     turbo: G.turboFx, squeal: run ? G.squeal : 0, rumble: run ? G.rumble : 0, scrape: run ? G.scrape : 0,
     rain: run ? world.env.rain : 0, tunnel: run ? G.tun : 0 });
@@ -579,7 +618,11 @@ function renderGarage() {
   $('sV').style.width = pct(def.vmax, 240, 325); $('sA').style.width = pct(def.power, 150, 440);
   $('sG').style.width = pct(def.lat, 5.6, 8.1); $('sT').style.width = pct(def.turboVmax, 300, 405);
   $('mCoins').textContent = fmt(save.coins);
-  $('mBest').textContent = save.best ? (save.best / 1000).toFixed(2).replace('.', ',') + ' km' : '—';
+  const M = MISSIONS[mis], open = unlocked(mis), bt = save.times[mis];
+  $('mNum').textContent = `MISIÓN ${mis + 1} DE ${NMIS}` + (save.won.includes(mis) ? ' · COMPLETADA' : '');
+  $('mName').textContent = M.country;
+  $('mCities').textContent = open ? M.cities.map((c) => c.name).join(' › ') : `Bloqueada: completa ${MISSIONS[mis - 1].country}`;
+  $('mBest').textContent = bt ? fmtTime(bt) : '—';
   const dots = $('dots'); dots.innerHTML = '';
   def.colors.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'dot' + ((save.colors[def.id] || 0) === i ? ' sel' : '');
@@ -589,7 +632,8 @@ function renderGarage() {
   });
   const bp = $('bPlay');
   bp.className = 'btn' + (owned ? '' : ' buy');
-  bp.textContent = owned ? 'JUGAR' : `COMPRAR · ${fmt(def.price)} MONEDAS`;
+  bp.textContent = !owned ? `COMPRAR · ${fmt(def.price)} MONEDAS` : open ? 'JUGAR' : 'MISIÓN BLOQUEADA';
+  bp.disabled = owned && !open;
   $('bSens').textContent = 'GIRO: ' + ['SUAVE', 'MEDIO', 'RÁPIDO'][save.sens];
   $('bSound').textContent = 'SONIDO: ' + (save.sound ? 'SÍ' : 'NO');
 }
@@ -598,6 +642,10 @@ function selectCar(d) {
   const def = CARS[idx];
   if (save.owned.includes(def.id)) { save.car = def.id; persist(); }
   setPlayerCar(def, carColor(def)); renderGarage();
+}
+function selectMission(d) {
+  mis = (mis + d + NMIS) % NMIS; save.mission = mis; persist();
+  toMenu();
 }
 function openShop(note) {
   const box = $('packs'); box.innerHTML = '';
@@ -653,7 +701,7 @@ async function startFlow(force) {
   beginRun();
 }
 function pause() {
-  if (G.state !== 'play' && G.state !== 'countdown' && G.state !== 'timeup') return;
+  if (G.state !== 'play' && G.state !== 'countdown' && G.state !== 'timeup' && G.state !== 'done') return;
   G.prev = G.state; G.state = 'paused'; sound.suspend(); show('pause');
 }
 function resume() {
@@ -663,9 +711,12 @@ function resume() {
 
 $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
+$('mPrev').onclick = () => selectMission(-1);
+$('mNext').onclick = () => selectMission(1);
+$('bNextM').onclick = () => { if (unlocked(mis + 1)) { mis++; save.mission = mis; persist(); } startFlow(true); };
 $('bPlay').onclick = () => {
   const def = CARS[idx];
-  if (save.owned.includes(def.id)) { save.car = def.id; persist(); startFlow(false); return; }
+  if (save.owned.includes(def.id)) { if (!unlocked(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
   if (save.coins >= def.price) {
     save.coins -= def.price; save.owned.push(def.id); save.car = def.id; persist();
     sound.start(); sound.setMuted(!save.sound); sound.buy(); renderGarage();
@@ -697,7 +748,7 @@ if (!TOUCH) $('mHow').textContent = 'Flechas: girar · ↓ freno · espacio turb
 // Botón «atrás» de la app Android: pausa en vez de salir a mitad de partida.
 window.__vrBack = () => {
   if (!$('shop').hidden) { $('shop').hidden = true; return true; }
-  if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup') { pause(); return true; }
+  if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done') { pause(); return true; }
   if (G.state === 'paused') { resume(); return true; }
   if (G.state === 'over') { toMenu(); return true; }
   return false;
@@ -706,9 +757,9 @@ const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu();
-if (Q.has('debug')) window.__vr = { G, save, input, world, weather, CARS, setPlayerCar, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+if (Q.has('debug')) window.__vr = { G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) world.env.at(G.s); step(1 / 120); } },
-  warp(s) { G.s = s; G.stage = Math.floor(s / STAGE_LEN); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
+  warp(s) { G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };
 if (AUTO) beginRun();
 requestAnimationFrame(frame);

@@ -10,8 +10,8 @@ cd "$(dirname "$0")"
 
 : "${BUILD_TOOLS:?Indica BUILD_TOOLS (carpeta build-tools del SDK de Android)}"
 : "${ANDROID_JAR:?Indica ANDROID_JAR (android.jar de la plataforma)}"
-VERSION_NAME="${VERSION_NAME:-0.2.0}"
-VERSION_CODE="${VERSION_CODE:-2}"
+VERSION_NAME="${VERSION_NAME:-0.3.0}"
+VERSION_CODE="${VERSION_CODE:-3}"
 MIN_SDK=24
 TARGET_SDK=35
 KEYSTORE="${KEYSTORE:-build/debug.keystore}"
