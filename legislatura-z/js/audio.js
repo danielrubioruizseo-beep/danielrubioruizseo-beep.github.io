@@ -153,6 +153,11 @@ const Snd = (() => {
     },
     lid(t) { fm(t, .7, { f: 420, ratio: 2.41, idx: 3, idx2: .2, g: .26 }); fm(t + .34, .5, { f: 560, ratio: 2.41, idx: 2, idx2: .2, g: .14 }); osc(t, .12, { f: 150, f2: 60, g: .5 }); nz(t, .1, { type: 'bandpass', f: 700, q: 1, g: .4 }); },
     boing(t) { osc(t, .34, { type: 'triangle', f: 150, f2: 520, g: .5 }); osc(t, .3, { f: 75, f2: 260, g: .4 }); nz(t, .08, { type: 'bandpass', f: 500, q: 1, g: .3 }); },
+    cannon(t) { osc(t, .9, { f: 96, f2: 22, g: 1 }); nz(t, .7, { f: 900, f2: 70, g: 1 }); nz(t + .04, 1.5, { f: 320, f2: 50, g: .5, rate: .3 }); osc(t, .12, { type: 'square', f: 180, f2: 60, g: .5, lp: 900 }); },
+    bugle(t) { [0, 5, 9, 5, 9].forEach((n, i) => osc(t + i * .13, i === 4 ? .5 : .12, { type: 'sawtooth', f: 392 * Math.pow(2, n / 12), g: .2, lp: 2400, lp2: 1200, hold: .7 })); },
+    tick(t, fast) { osc(t, .05, { type: 'square', f: fast ? 2100 : 1500, g: .2, lp: 6000 }); },
+    defuse(t) { osc(t, .08, { type: 'square', f: 900, g: .18, lp: 4000 }); fm(t + .09, .5, { f: 1320, ratio: 2, idx: 1.2, g: .25 }); },
+    taiko(t, one) { for (let i = 0; i < (one ? 1 : 3); i++) { const u = t + i * .34; osc(u, .5, { f: 120, f2: 48, g: 1 }); nz(u, .12, { type: 'bandpass', f: 500, q: 1, g: .5 }); nz(u, .5, { f: 220, f2: 60, g: .35, rate: .35 }); } },
     bonk(t) { osc(t, .14, { f: 230, f2: 70, g: .8 }); nz(t, .08, { type: 'bandpass', f: 1300, f2: 400, q: 1.2, g: .6 }); nz(t + .01, .03, { type: 'bandpass', f: 2400, q: 5, g: .3 }); },
     ui(t) { fm(t, .1, { f: 520, ratio: 2, idx: 1, g: .2 }); osc(t, .07, { type: 'triangle', f: 520, f2: 760, g: .12 }); },
     clear(t) { [0, 4, 7, 12, 16, 19].forEach((n, i) => { osc(t + i * .11, .5, { type: 'sawtooth', f: 196 * Math.pow(2, n / 12), g: .16, lp: 2600, lp2: 900 }); fm(t + i * .11, .5, { f: 392 * Math.pow(2, n / 12), ratio: 2, idx: 1.5, g: .1 }); }); }

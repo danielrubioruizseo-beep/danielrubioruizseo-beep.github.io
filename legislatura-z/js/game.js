@@ -6,19 +6,19 @@ const $ = id => document.getElementById(id);
 const FONT = 'Impact, Haettenschweiler, "Arial Narrow Bold", "Roboto Condensed", sans-serif';
 
 const LEVELS = [
-  { id: 'madrid', shout: ['¡NO ME CONSTA!', '¡ES TODO FALSO!', '¡SIN PREGUNTAS!'], city: 'Madrid', title: 'Operación Caja B', len: 8600, seed: 101, amb: ['win', 'hole', 'door'], ap: .7, trp: ['mine', 'zap'], tp: .45, boss: 'tesorero', bossName: 'EL TESORERO', bossHp: 320,
+  { id: 'madrid', shout: ['¡NO ME CONSTA!', '¡ES TODO FALSO!', '¡SIN PREGUNTAS!'], city: 'Madrid', title: 'Operación Caja B', len: 10400, seed: 101, amb: ['win', 'hole', 'door'], ap: .7, trp: ['mine', 'zap'], tp: .45, boss: 'tesorero', bossName: 'EL TESORERO', bossHp: 320,
     pats: ['lows', 'cajab', 'rain', 'mix', 'summon', 'cajab'], proj: 'case', minions: ['walker', 'walker'], pool: ['pack', 'thrower', 'pit', 'car', 'mob', 'crates'], hi: ['stall', 'tribuna', 'scaffold'],
     event: { type: 'horde', name: 'MANIFESTACIÓN', sub: 'Te rodean por los dos lados', waves: ['R:walker*3,L:walker*2', 'R:thrower*1,R:walker*2,L:walker*3', 'L:walker*4,R:walker*4,R:thrower*1'] } },
-  { id: 'paris', shout: ['NON !', 'PAS DE QUESTIONS !', 'CIRCULEZ !'], city: 'París', title: 'La République des morts', len: 9600, seed: 202, amb: ['door', 'win', 'hole', 'win'], ap: .75, trp: ['zap', 'stamp', 'mine'], tp: .55, boss: 'president', bossName: 'LE PRÉSIDENT', bossHp: 410,
+  { id: 'paris', shout: ['NON !', 'PAS DE QUESTIONS !', 'CIRCULEZ !'], city: 'París', title: 'La République des morts', len: 12400, seed: 202, amb: ['door', 'win', 'hole', 'win'], ap: .75, trp: ['zap', 'stamp', 'mine'], tp: .55, boss: 'president', bossName: 'LE PRÉSIDENT', bossHp: 410,
     pats: ['mix', 'guillotina', 'stomp', 'lows', 'summon', 'guillotina'], proj: 'DÉCRET', minions: ['runner', 'walker'], pool: ['pack', 'runners', 'shooter', 'aforado', 'mob', 'pit', 'car', 'thrower'], hi: ['chasm', 'tribuna', 'stall', 'scaffold'],
     event: { type: 'horde', dark: true, name: 'APAGÓN', sub: 'Solo ves lo que alumbra tu arma', waves: ['R:walker*3,L:runner*2', 'L:walker*3,R:runner*2,R:shooter*1', 'R:aforado*1,L:runner*3,R:walker*3'] } },
-  { id: 'londres', shout: ['ORDER!', 'OUT OF ORDER!', 'SIT DOWN!'], city: 'Londres', title: 'Order! Order!', len: 9600, seed: 303, amb: ['win', 'hole', 'win', 'door'], ap: .8, trp: ['stamp', 'mine', 'zap'], tp: .6, boss: 'speaker', bossName: 'THE SPEAKER', bossHp: 500,
+  { id: 'londres', shout: ['ORDER!', 'OUT OF ORDER!', 'SIT DOWN!'], city: 'Londres', title: 'Order! Order!', len: 11400, seed: 303, amb: ['win', 'hole', 'win', 'door'], ap: .8, trp: ['stamp', 'mine', 'zap'], tp: .6, boss: 'speaker', bossName: 'THE SPEAKER', bossHp: 500,
     pats: ['mazo', 'mix', 'rain', 'mix', 'summon', 'mazo'], proj: 'ORDER!', minions: ['walker', 'shooter'], pool: ['pack', 'runners', 'flyers', 'shooter', 'aforado', 'mob', 'pit', 'car'], hi: ['truck', 'lift', 'chasm', 'scaffold'],
     event: { type: 'chase', name: 'COCHE OFICIAL', sub: '¡Corre! Viene sin frenos', speed: 150 } },
-  { id: 'washington', shout: ['NO COMMENT!', 'OBJECTION!', 'I YIELD NOTHING!'], city: 'Washington D. C.', title: 'Filibusterismo terminal', len: 10600, seed: 404, amb: ['win', 'door', 'hole', 'win'], ap: .85, trp: ['mine', 'stamp', 'zap', 'stamp'], tp: .65, boss: 'filibuster', bossName: 'THE FILIBUSTER', bossHp: 590,
+  { id: 'washington', shout: ['NO COMMENT!', 'OBJECTION!', 'I YIELD NOTHING!'], city: 'Washington D. C.', title: 'Filibusterismo terminal', len: 12400, seed: 404, amb: ['win', 'door', 'hole', 'win'], ap: .85, trp: ['mine', 'stamp', 'zap', 'stamp'], tp: .65, boss: 'filibuster', bossName: 'THE FILIBUSTER', bossHp: 590,
     pats: ['spray', 'cinta', 'rain', 'summon', 'mix', 'cinta', 'stomp'], proj: 'BLA', minions: ['runner', 'runner'], pool: ['pack', 'runners', 'flyers', 'tank', 'aforado', 'mob', 'shooter', 'pit'], hi: ['tribuna', 'lift', 'truck', 'chasm', 'scaffold'],
     event: { type: 'raid', name: 'LLUVIA DE SOBRES', sub: 'Aguanta 18 segundos', time: 18 } },
-  { id: 'tokio', shout: ['ERROR 403', 'ACCESO DENEGADO', 'SIN COMENTARIOS'], city: 'Tokio', title: 'Dieta de carne', len: 11400, seed: 505, amb: ['win', 'hole', 'door', 'win'], ap: .9, trp: ['zap', 'stamp', 'mine', 'stamp'], tp: .7, boss: 'mecha', bossName: 'PRIMER MINISTRO MECHA', bossHp: 720,
+  { id: 'tokio', shout: ['ERROR 403', 'ACCESO DENEGADO', 'SIN COMENTARIOS'], city: 'Tokio', title: 'Dieta de carne', len: 13200, seed: 505, amb: ['win', 'hole', 'door', 'win'], ap: .9, trp: ['zap', 'stamp', 'mine', 'stamp'], tp: .7, boss: 'mecha', bossName: 'PRIMER MINISTRO MECHA', bossHp: 720,
     pats: ['missiles', 'laser', 'spray', 'stomp', 'laser', 'summon', 'mix'], proj: 'plasma', minions: ['runner', 'flyer'], pool: ['pack', 'runners', 'flyers', 'tank', 'aforado', 'mob', 'shooter', 'aforado'], hi: ['lift', 'chasm', 'truck', 'stall', 'tribuna', 'scaffold'],
     event: { type: 'horde', name: 'MOCIÓN DE CENSURA', sub: 'La élite del hemiciclo', waves: ['R:runner*3,L:runner*2', 'R:aforado*2,L:walker*3', 'R:tank*1,L:runner*3,R:aforado*1,L:flyer*1'] } }
 ];
@@ -103,11 +103,20 @@ function genLevel(i) {
     if (!bag.length) { bag = D.pool.slice(); for (let j = bag.length - 1; j > 0; j--) { const q = Math.floor(r.r(0, j + .999)); [bag[j], bag[q]] = [bag[q], bag[j]]; } const key = k => +['scaffold', 'pit', 'aforado', 'mob', 'tank', 'flyers'].includes(k); bag.sort((a, b) => key(a) - key(b)); }
     return bag.pop();
   };
-  const EV = D.event, mid = 620 + (end - 620) * .44, ex = DF().extra, CALM = ['truck', 'stall', 'tribuna', 'chasm', 'lift']; let na = 0, nt = 0, nh = 0, nb = 0; L.beats = [];
+  const EV = D.event, MD = MISSIONS[D.id], mid = 620 + (end - 620) * .4, mis = 620 + (end - 620) * .7, ex = DF().extra, CALM = ['truck', 'stall', 'tribuna', 'chasm', 'lift']; let na = 0, nt = 0, nh = 0, nb = 0; L.beats = [];
   while (x < end) {
     if (!L.event && x >= mid) { // evento de la ciudad: persecución (sigue el nivel) o zona despejada con cámara fija
       if (EV.type === 'chase') L.event = { x: x - 200, x2: x + 1900 };
       else { L.event = { x: x + 40 }; pk('ammo', x + 300); x += 1500; continue; }
+    }
+    if (L.event && !L.mission && x >= mis && !(EV.type === 'chase' && x < L.event.x2 + 400)) { // misión histórica
+      if (MD.type === 'cargas') { // calle con barricadas y cuatro cargas con temporizador
+        const z = x; L.mission = { x: z + 60, charges: [520, 1090, 1660, 2230].map(o => z + o) };
+        sp('walker', z + 430); sp('walker', z + 640); ob('sandbags', z + 800); sp('thrower', z + 990); sp('walker', z + 1200); sp('runner', z + 1330);
+        ob('barrier', z + 1430); sp('walker', z + 1580); sp('walker', z + 1760); sp('shooter', z + 1930); ob('sandbags', z + 1990); sp('walker', z + 2180); sp('walker', z + 2340); sp('runner', z + 2460);
+        pk('ammo', z + 1250); x += 2600;
+      } else { L.mission = { x: x + 40 }; pk('ammo', x + 300); x += 1500; }
+      L.beats.push('MISION'); continue;
     }
     const chase = EV.type === 'chase' && L.event && x < L.event.x2 + 300;   // con el coche detrás no se ponen esperas
     let k = 'rest';
@@ -229,7 +238,7 @@ function damage(e, dmg, hx, hy, dirx, o) {
     if (!o.fire) sparks(hx, hy, 2, 240, '200,225,255');
     if (!(e.immT > 0)) { e.immT = 1; floatText(e.x, e.y - e.h - 8, 'AFORADO', '#9fd8ff', 13); Snd.play('empty'); }
   }
-  e.hp -= dmg;
+  e.hp -= dmg; e.hit = .18; e.hitD = dirx * e.dir < 0 ? 1 : -1;   // se dobla hacia donde le empuja el impacto
   if (shielded) { /* sin sangre ni llamas */ }
   else if (!o.fire) { spawnBlood(hx, hy, Math.ceil(dmg * 3) + 2, dirx, -.3, 330, .75); if (Math.random() < .35) puff(Soft.mist, hx, hy, { size: 16, grow: 70, life: .25, vx: dirx * 60 }); Snd.play('hit'); }
   else e.burn = Math.max(e.burn, 2.6);
@@ -398,7 +407,7 @@ function updPlayer(dt, live) {
   if (p.sq > 0) p.sq -= dt;
   if (p.landed) { p.sq = .14; Snd.play('land'); for (let i = 0; i < 3; i++) puff(Soft.smoke, p.x + rnd(-12, 12), p.y, { size: 14, grow: 40, life: .4, a: .35, vx: rnd(-40, 40), vy: -10 }); }
   const evOn = G.ev && G.ev.state === 'on';
-  p.x = clamp(p.x, G.cam + 22, evOn && G.ev.lock ? G.cam + VW - 24 : World.len - 30);
+  p.x = clamp(p.x, G.cam + 22, (evOn && G.ev.lock) || misLock() ? G.cam + VW - 24 : World.len - 30);
   if (p.onGround && p.gKind && !World.overPit(p.x - 20) && !World.overPit(p.x + 20)) p.safeX = p.x;
   if (p.onGround && Math.abs(p.vx) > 25) { p.walkPh += dt * p.vx * .046 * p.face; const st = Math.floor(p.walkPh / PI); if (st !== p.step) { p.step = st; Snd.play('step', World.T.ground.wet > .5); } }
   if (p.y > VH + 70) { // socavón
@@ -430,7 +439,7 @@ function updPlayer(dt, live) {
 /* ---------- enemigos ---------- */
 function spawnEnemy(kind, x, o = {}) {
   const d = EDEF[kind], sc = (d.sc || 1) * rnd(.96, 1.06), hp = d.hp * (G.mode === 'horde' ? 1 : 1 + G.li * .12) * DF().hp;
-  const e = { kind, armor: !!d.armor, look: kind === 'tank' || kind === 'aforado' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, mhp: hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7), leap: rnd(.6, 2.4), lungeCd: rnd(.5, 2.5), lunge: 0 };
+  const e = { kind, armor: !!d.armor, look: kind === 'tank' || kind === 'aforado' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, mhp: hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7), leap: rnd(.6, 2.4), lungeCd: rnd(.5, 2.5), lunge: 0, wind: 0, gait: rndi(0, 3) };
   if (kind === 'flyer') { e.fly = true; e.y = GROUND - rnd(165, 200); e.baseY = e.y; e.cols = [pick(ZPAL.ties), pick(ZPAL.pins), pick(ZPAL.ties)]; e.onGround = false; }
   enemies.push(e); return e;
 }
@@ -449,7 +458,7 @@ function fireEnemy(e) {
 }
 
 function updEnemy(e, dt) {
-  e.t += dt; if (e.immT > 0) e.immT -= dt; if (e.stag > 0) e.stag -= dt; if (e.atk > 0) e.atk -= dt / (e.adur || .5);
+  e.t += dt; if (e.immT > 0) e.immT -= dt; if (e.stag > 0) e.stag -= dt; if (e.hit > 0) e.hit -= dt; if (e.sqz > 0) e.sqz -= dt; if (e.atk > 0) e.atk -= dt / (e.adur || .5);
   if (e.burn > 0) {
     e.burn -= dt; e.hp -= 5 * dt;
     if (Math.random() < dt * 22) puff(Soft.fire, e.x + rnd(-12, 12) * e.sc, e.y - rnd(20, 100) * e.sc, { size: rnd(18, 30) * e.sc, grow: 50, life: rnd(.25, .45), add: true, vy: -110 });
@@ -465,7 +474,7 @@ function updEnemy(e, dt) {
     if (e.onGround || e.blocked || e.y > VH + 90) { e.fling = 0; kill(e, { dirx: Math.sign(e.kx) || 1, power: 1.25 }); }
     return;
   }
-  const dx = P.x - e.x, adx = Math.abs(dx);
+  const dx = (e.goal !== undefined ? e.goal : P.x) - e.x, adx = Math.abs(dx);
   e.groan -= dt; if (e.groan <= 0 && onScreen(e)) { e.groan = rnd(4, 10); Snd.play('groan', e.kind === 'tank' ? .7 : 1); }
   if (e.fly) {
     const tx = P.x + Math.sin(e.t * .8 + e.seed) * 150 + 30;
@@ -482,10 +491,15 @@ function updEnemy(e, dt) {
     else if (e.kind === 'thrower' || e.kind === 'shooter') { if (adx > EDEF[e.kind].range || !onScreen(e, -30)) want = e.dir * e.sp; }
     else if (adx > 24) want = e.dir * e.sp * (e.burn > 0 ? 1.7 : 1) * (e.kind === 'tank' && e.hp < 10 ? 1.8 : 1);
     if (e.kind === 'walker' && !e.hold && e.onGround) { // arreón final con los brazos por delante
-      if (e.lunge > 0) { e.lunge -= dt; want *= 3; }
-      else if ((e.lungeCd -= dt) <= 0 && adx > 45 && adx < 130 && Math.abs(P.y - e.y) < 60) { e.lunge = .42; e.lungeCd = rnd(2.2, 3.8); if (onScreen(e)) Snd.play('groan', 1.3); }
-    } else if (e.kind === 'runner' && e.onGround && (e.leap -= dt) <= 0 && adx > 120 && adx < 250 && Math.abs(P.y - e.y) < 90) { // salto al cuello
-      e.leap = rnd(2.2, 3.6); e.vy = -440; e.onGround = false; e.kx = e.dir * 170; if (onScreen(e)) Snd.play('groan', 1.6);
+      if (e.wind > 0) { want = 0; if ((e.wind -= dt) <= 0) { e.lunge = .42; if (onScreen(e)) Snd.play('groan', 1.3); } }   // se echa atrás y carga
+      else if (e.lunge > 0) { e.lunge -= dt; want *= 3; }
+      else {
+        want *= 1 + (e.gait === 1 ? .5 : .28) * Math.sin(e.ph * 2 + e.seed);   // avanza a trompicones, no a velocidad de cinta
+        if ((e.lungeCd -= dt) <= 0 && adx > 45 && adx < 150 && Math.abs(P.y - e.y) < 60) { e.wind = .22; e.lungeCd = rnd(2.2, 3.8); }
+      }
+    } else if (e.kind === 'runner' && e.onGround) { // salto al cuello: se agazapa un instante y salta
+      if (e.wind > 0) { want = 0; if ((e.wind -= dt) <= 0) { e.vy = -440; e.onGround = false; e.kx = e.dir * 330; if (onScreen(e)) Snd.play('groan', 1.6); } }
+      else if ((e.leap -= dt) <= 0 && adx > 120 && adx < 270 && Math.abs(P.y - e.y) < 90) { e.wind = .16; e.leap = rnd(2.2, 3.6); }
     }
     if ((e.kind === 'thrower' || e.kind === 'shooter') && adx < 580 && onScreen(e, 0)) {
       e.cd -= dt;
@@ -501,6 +515,7 @@ function updEnemy(e, dt) {
   const v = e.vx; e.vx += e.kx; moveActor(e, dt); e.vx = v; e.kx = approach(e.kx, 0, 700 * dt);
   if (e.blocked && e.onGround && want) { e.vy = -570; e.onGround = false; }
   if (e.bounced) { e.bounced = false; if (onScreen(e)) Snd.play('boing'); }
+  if (e.landed) e.sqz = .14;
   if (e.dropIn && e.onGround) { e.dropIn = false; e.stag = .35; if (onScreen(e)) { Snd.play('land'); for (let i = 0; i < 4; i++) puff(Soft.smoke, e.x + rnd(-14, 14), e.y, { size: 16, grow: 50, life: .45, a: .4, vx: rnd(-60, 60), vy: -10 }); } }
   e.ph += dt * (Math.abs(e.vx) > 5 ? Math.abs(e.vx) * (e.kind === 'runner' ? .05 : .085) : .9);
   if (e.y > VH + 90) e.dead = true;
@@ -775,6 +790,7 @@ function sim(dt) {
   // cámara (solo avanza)
   const maxCam = World.len - VW, ev = G.ev, evOn = ev && ev.state === 'on'; let tgt = Math.min(maxCam, P.x - VW * .3);
   if (evOn && ev.lock) tgt = Math.min(tgt, ev.x);
+  if (misLock()) tgt = Math.min(tgt, G.mis.x);
   if (tgt > G.cam) G.cam += (tgt - G.cam) * Math.min(1, dt * 7);
   if (evOn && !ev.lock && live) G.cam = Math.min(maxCam, G.cam + LEVELS[G.li].event.speed * dt);
   if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
@@ -798,7 +814,7 @@ function sim(dt) {
     }
   }
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
-  if (live) updEvent(dt);
+  if (live) { updEvent(dt); if (G.mode !== 'horde') updMission(dt); }
   updTraps(dt);
   updShots(dt);
   // recogibles
@@ -880,7 +896,7 @@ function render(dt) {
     for (const e of enemies) if (e.active && !e.win && !(e.emerge > 0) && onScreen(e, 120)) shadow(e.x, e.fly ? GROUND + 4 : e.y + 3, e.sc, e.fly ? .5 : 1);
     if (P) shadow(P.x, P.onGround ? P.y + 3 : Math.min(GROUND + 3, P.y + 60), 1, P.onGround ? 1 : .6);
     g.globalAlpha = 1;
-    drawTrapsBack(g);
+    drawTrapsBack(g); drawMissionBack(g);
     // recogibles
     for (const k of picks) {
       if (k.kind === 'w') { // arma por recoger: flota con un haz de luz para verse de lejos
@@ -912,7 +928,7 @@ function render(dt) {
       drawHero(g, P);
       if (G.flash > .12 && !P.dead) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(.3, G.flash * .3); drawHero(g, P); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     }
-    drawTrapsFront(g);
+    drawTrapsFront(g); drawMissionFront(g);
     for (const s of eshots) drawShot(g, s);
     for (const r of rockets) { const img = Props.missile; g.save(); g.translate(r.x, r.y); g.rotate(r.ang); g.drawImage(img.c, -img.px, -img.py, img.w, img.h); g.restore(); }
     for (const b of gibs) { const img = b.img; g.save(); g.translate(b.x, b.y); g.rotate(b.rot); if (b.note) g.scale(1, .5 + .5 * Math.abs(Math.cos(G.t * 6 + b.ph))); g.scale(b.sc, b.sc); g.drawImage(img.c, -img.w / 2, -img.h / 2, img.w, img.h); g.restore(); }
@@ -964,6 +980,7 @@ function render(dt) {
   }
   g.restore();
   World.drawWeather(g, G.t, dt);
+  drawMissionGlow(g);
   if (G.dark > .01 && P) { // apagón: solo se ve alrededor del jugador y con los fogonazos
     const px = P.x - cam, py = P.y - 70, r1 = 290 + G.flash * 300;
     g.globalAlpha = G.dark; g.fillStyle = rgrad(g, px, py, 40, r1, [[0, 'rgba(2,3,10,0)'], [.55, 'rgba(2,3,10,.72)'], [1, 'rgba(2,3,10,.95)']]); g.fillRect(0, 0, VW, VH);
@@ -1028,7 +1045,8 @@ function hud(g, dt) {
       g.fillText(`NIVEL ${G.li + 1} · ${D.city.toUpperCase()}`, VW / 2, 24);
       g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(x, 32, w, 5); g.fillStyle = '#c4161c'; g.fillRect(x, 32, w * k2, 5); g.fillStyle = '#efe6d2'; g.fillRect(x + w * k2 - 2, 29, 4, 11);
       if (G.cp) { g.fillStyle = '#8affa0'; g.fillRect(x + w * clamp(G.cp.x / (World.len - 700), 0, 1) - 1, 30, 2, 9); }
-      if (G.ev && G.ev.state === 'on' && G.ev.label) { g.font = '15px ' + FONT; g.fillStyle = '#ff6a5a'; g.fillText(G.ev.label, VW / 2, 60); }
+      const lab = G.ev && G.ev.state === 'on' && G.ev.label ? G.ev.label : misOn() ? G.mis.label : '';
+      if (lab) { g.font = '15px ' + FONT; g.fillStyle = '#ff6a5a'; g.fillText(lab, VW / 2, 60); }
     }
   }
   if (G.hint) { // pista en pantalla
@@ -1045,10 +1063,12 @@ function hud(g, dt) {
     g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(VW - 136, 80, 120, 4); g.fillStyle = mult > 1 ? '#ffb347' : '#efe6d2'; g.fillRect(VW - 16 - 120 * k3, 80, 120 * k3, 4);
   }
   if (G.banner) {
-    const b = G.banner; b.t -= dt; const a = clamp(Math.min(b.t, 2.6 - b.t) * 3, 0, 1);
-    g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(0, VH * .3, VW, 92);
+    const b = G.banner; b.t -= dt; const a = clamp(Math.min(b.t, (b.dur || 2.6) - b.t) * 3, 0, 1);
+    g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = 'rgba(8,5,5,.6)'; g.fillRect(0, VH * .3 - (b.pre ? 26 : 0), VW, 92 + (b.pre ? 26 : 0));
+    if (b.pre) { g.font = '14px ' + FONT; g.fillStyle = '#f2d21b'; g.fillText('MISIÓN HISTÓRICA · ' + b.pre, VW / 2, VH * .3 - 2); }
     g.font = '15px ' + FONT; g.fillStyle = '#c4161c'; g.fillText(b.sub, VW / 2, VH * .3 + 28);
-    g.font = '46px ' + FONT; g.fillStyle = '#efe6d2'; g.fillText(b.txt, VW / 2, VH * .3 + 74);
+    g.font = '46px ' + FONT; const tw = g.measureText(b.txt).width; if (tw > VW - 60) g.font = Math.floor(46 * (VW - 60) / tw) + 'px ' + FONT;
+    g.fillStyle = '#efe6d2'; g.fillText(b.txt, VW / 2, VH * .3 + 74);
     g.globalAlpha = 1; if (b.t <= 0) G.banner = null;
   }
 }
@@ -1074,6 +1094,7 @@ function startLevel(i, o = {}) {
   if (!o.retry || !G.lvOwn) G.lvOwn = P.own.slice();   // arsenal con el que se entró al nivel
   for (const s of L.spawns) if (!cp || s.x > cp.x + 320) spawnEnemy(s.kind, s.x, s);
   if (!horde) setupHazards(L, cp, i);
+  if (horde) G.mis = null; else misSetup(L, cp);
   for (const k of L.picks) if (!cp || k.x > cp.x) dropPick(k.kind, k.x, GROUND - 4 - k.elev, 0, undefined, k.fl);
   if (horde) { // arena fija con oleadas sin fin
     G.ev = { state: 'on', lock: true, x: HX, wave: 0, next: 2.4, t: 0 }; G.cam = HX; P.x = P.safeX = HX + VW * .3;
@@ -1092,7 +1113,7 @@ function startLevel(i, o = {}) {
   Snd.music(i); Snd.ambience(D.id);
 }
 function toTitle() {
-  clearAll(); P = null; G.state = 'title'; G.cam = 0; G.tKills = 0; G.tScore = 0; G.boss = null; G.mode = 'campaign'; G.ev = null; G.cp = null; G.dark = 0; G.hint = null; G.combo = 0;
+  clearAll(); P = null; G.state = 'title'; G.cam = 0; G.tKills = 0; G.tScore = 0; G.boss = null; G.mode = 'campaign'; G.ev = null; G.mis = null; G.fireK = 0; G.cp = null; G.dark = 0; G.hint = null; G.combo = 0;
   World.build('madrid', genLevel(0)); Snd.stopMusic(); Snd.stopAmb(); Snd.flameOn(false); show('s-title'); setPlayUi(false); levelButtons();
 }
 function pause() { if (G.state !== 'play') return; G.state = 'pause'; show('s-pause'); setPlayUi(false); Snd.flameOn(false); Snd.suspend(true); }
@@ -1193,7 +1214,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   if (!touchy()) $('keys').style.display = ''; else $('keys').style.display = 'none';
   toTitle();
-  window.LZ = { G, World, eshots, beams, marks, pulses, picks, traps, holes, pulse, genLevel, giveWeapon, weaponPlan, WPLAN, DIFFS, startEvent, endEvent, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
+  window.LZ = { G, World, eshots, beams, marks, pulses, picks, traps, holes, pulse, genLevel, giveWeapon, weaponPlan, WPLAN, DIFFS, startEvent, endEvent, startMission, endMission, MISSIONS, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
   requestAnimationFrame(frame);
 }
 boot();
