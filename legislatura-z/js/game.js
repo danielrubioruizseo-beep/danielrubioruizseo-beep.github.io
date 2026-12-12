@@ -233,7 +233,7 @@ function damage(e, dmg, hx, hy, dirx, o) {
   if (shielded) { /* sin sangre ni llamas */ }
   else if (!o.fire) { spawnBlood(hx, hy, Math.ceil(dmg * 3) + 2, dirx, -.3, 330, .75); if (Math.random() < .35) puff(Soft.mist, hx, hy, { size: 16, grow: 70, life: .25, vx: dirx * 60 }); Snd.play('hit'); }
   else e.burn = Math.max(e.burn, 2.6);
-  if (!e.boss) { e.kx += dirx * (o.kb || 0) / (e.kind === 'tank' ? 3.5 : 1); e.sacc = (e.sacc || 0) + dmg; if (e.sacc >= (e.kind === 'tank' ? 7 : 1.2)) { e.stag = .22; e.sacc = 0; } }
+  if (!e.boss) { if (!shielded) e.kx += dirx * (o.kb || 0) / (e.kind === 'tank' ? 3.5 : 1); e.sacc = (e.sacc || 0) + dmg; if (e.sacc >= (e.kind === 'tank' ? 7 : 1.2)) { e.stag = .22; e.sacc = 0; } }
   if (e.hp <= 0) kill(e, { dirx, power: o.power || 1, fire: o.fire });
 }
 
@@ -497,6 +497,7 @@ function updEnemy(e, dt) {
   if (e.onGround && !e.hold && e.stag <= 0 && !P.dead && P.onGround && P.y < e.y - 70 && adx < 120 && e.kind !== 'tank' && e.kind !== 'thrower' && e.kind !== 'shooter' && (e.climb = (e.climb || 0) - dt) <= 0) { e.vy = -600; e.onGround = false; e.climb = rnd(.8, 1.5); }
   if (want && e.onGround && World.overPit(e.x + Math.sign(want) * (e.w / 2 + 16))) want = 0;
   e.vx = approach(e.vx, want, 900 * dt);
+  if (e.ev && ((e.kx < 0 && e.x < G.cam + 30) || (e.kx > 0 && e.x > G.cam + VW - 30))) e.kx = 0;   // a los de una oleada no se les echa de la pantalla a empujones
   const v = e.vx; e.vx += e.kx; moveActor(e, dt); e.vx = v; e.kx = approach(e.kx, 0, 700 * dt);
   if (e.blocked && e.onGround && want) { e.vy = -570; e.onGround = false; }
   if (e.bounced) { e.bounced = false; if (onScreen(e)) Snd.play('boing'); }
@@ -699,6 +700,12 @@ function evSpawn(spec, hpMul) { // 'R:walker*3,L:runner*2' → lado:tipo*cantida
   }
 }
 const evAlive = () => enemies.reduce((n, e) => n + (e.ev && !e.dead ? 1 : 0), 0);
+function evRescue(dt) { // red de seguridad: ninguna oleada se queda esperando a alguien que no consigue entrar en pantalla
+  for (const e of enemies) {
+    if (!e.ev || e.dead || e.fling || onScreen(e, 0)) { e.off = 0; continue; }
+    if ((e.off = (e.off || 0) + dt) > 12) { e.off = 0; e.x = e.x < G.cam ? G.cam - 30 : G.cam + VW + 30; e.kx = 0; e.stag = 0; e.hold = false; if (!e.fly) { e.y = GROUND; e.vy = 0; } }
+  }
+}
 function startEvent() {
   const ev = G.ev, D = LEVELS[G.li].event;
   ev.state = 'on'; ev.t = 0; ev.wave = 0; ev.next = 1.7; ev.lock = D.type !== 'chase'; ev.carX = G.cam - 300;
@@ -716,7 +723,7 @@ function updEvent(dt) {
   if (G.mode === 'horde') { updHorde(dt); return; }
   const D = LEVELS[G.li].event;
   if (ev.state === 'wait') { if (G.cam >= ev.x) startEvent(); return; }
-  ev.t += dt;
+  ev.t += dt; evRescue(dt);
   if (D.type === 'horde') { // oleadas por los dos lados con la cámara fija
     if (evAlive() === 0 && (ev.next -= dt) <= 0) {
       if (ev.wave >= D.waves.length) { endEvent(); return; }
@@ -744,7 +751,7 @@ function updEvent(dt) {
   }
 }
 function updHorde(dt) {
-  const ev = G.ev; ev.t += dt;
+  const ev = G.ev; ev.t += dt; evRescue(dt);
   if (evAlive() === 0 && (ev.next -= dt) <= 0) {
     const n = ++ev.wave, pool = ['walker', 'walker'];
     if (n >= 2) pool.push('runner', 'thrower'); if (n >= 3) pool.push('shooter', 'runner'); if (n >= 4) pool.push('flyer'); if (n >= 5) pool.push('aforado'); if (n >= 7) pool.push('tank', 'aforado');
