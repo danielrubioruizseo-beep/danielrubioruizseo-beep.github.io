@@ -276,6 +276,8 @@ function drawHero(g, p) {
   const P = p.pose, D = HD, H = Hero, W = WEAPONS[p.wi];
   g.save(); g.translate(p.x, p.y); g.scale(p.face, 1);
   if (p.dead) { const k = Math.min(1, p.deadT * 2.4); g.rotate(-k * 1.5); g.translate(0, -k * 7); }
+  else if (p.flip > 0) { g.translate(0, -62); g.rotate((1 - p.flip / p.flipT) * TAU); g.translate(0, 62); }      // voltereta
+  else if (p.sq > 0) { const k = p.sq / .14; g.scale(1 + .06 * k, 1 - .09 * k); }                               // encaja la caída
   const sbx = P.sx + 3, sby = P.sy + 1;
   let r = ik2(sbx, sby, P.fx, P.fy, D.UA, D.FA, -1);
   limb(g, H.uarmB, sbx, sby, r[0]); limb(g, H.farmB, r[2], r[3], r[1]);
@@ -442,6 +444,10 @@ function drawZombie(g, e) {
     lean = .14; af = 1.2 + .1 * s1; ef = af + .4; ab = .9; eb = 1.3; hd = .05;
     if (e.cast > 0) { af = 2.7; ef = 2.95; ab = 2.4; eb = 2.7; lean = -.1; hd = -.28; }
   }
+  if (e.lunge > 0) { lean = .5; af = 1.7; ef = 1.82; ab = 1.55; eb = 1.72; hd = -.12; }                               // arreón
+  if (e.win && e.wm === 'jump') { lean = .34; af = 1.9; ef = 1.6; ab = 1.7; eb = 1.4; }                                // encaramado a la ventana
+  if (e.emerge > 0 && e.em === 'hole') { lean = .02; af = 2.85; ef = 3.05; ab = 2.6; eb = 2.9; hd = -.3; }            // trepa de la alcantarilla
+  if (e.dropIn && !e.onGround) { af = 2.6; ef = 2.9; ab = 2.3; eb = 2.7; lean = .1; }
   if (e.stag > 0 && k !== 'boss') { lean = -.2; af = 2.5; ef = 2.9; ab = 2.1; eb = 2.6; hd = -.4; }
   if (e.burn > 0 && k !== 'boss') { af = 2.4 + Math.sin(t * 23); ef = af + .4; ab = 2.2 + Math.sin(t * 19 + 1); eb = ab + .4; }
   if (!e.onGround && !air) { tf = .6; kf = .9; tb = -.3; kb = .7; }

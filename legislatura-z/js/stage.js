@@ -263,7 +263,7 @@ function bayColumns(g, x, w, T, r, wall) {
 const BAY = { shop: bayShop, cafe: bayCafe, door: bayDoor, shutter: bayShutter, arch: bayArch, pub: bayPub, neon: bayNeon, columns: bayColumns };
 
 /* ---------- tramos del plano de juego ---------- */
-function stBldg(g, w, T, r) {
+function stBldg(g, w, T, r, seg) {
   const wall = r.p(T.walls), S = T.st;
   g.fillStyle = vgrad(g, -20, WALL_BASE, [[0, shade(wall, .05)], [.5, wall], [1, shade(wall, -.36)]]); g.fillRect(0, -20, w, WALL_BASE + 20);
   if (S.mat === 'brick') brick(g, 0, -20, w, WALL_BASE + 20, r);
@@ -274,7 +274,7 @@ function stBldg(g, w, T, r) {
   g.fillStyle = vgrad(g, 184, 205, [[0, shade(wall, .3)], [.5, shade(wall, .08)], [1, shade(wall, -.4)]]); g.fillRect(-2, 184, w + 4, 21);
   if (S.mat !== 'tile' && S.mat !== 'brick') { g.fillStyle = shade(wall, -.32); for (let x = 2; x < w; x += 9) g.fillRect(x, 198, 5, 5); }
   g.fillStyle = 'rgba(0,0,0,.36)'; g.fillRect(0, 205, w, 6);
-  for (let i = 0; i < nb; i++) BAY[r.p(S.bays)](g, i * bw + 10, bw - 20, T, r, wall);
+  for (let i = 0; i < nb; i++) BAY[seg && seg.bays ? seg.bays[i] : r.p(S.bays)](g, i * bw + 10, bw - 20, T, r, wall);
   for (let i = 0; i <= nb; i++) pilaster(g, i * bw, T, wall);
   g.fillStyle = vgrad(g, 310, 420, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.36)']]); g.fillRect(0, 310, w, 110);
   stains(g, w, r, -10, 400);
@@ -427,11 +427,15 @@ const OBST = {
   sandbags: { w: 124, solids: [[4, 116, 38]] },
   dumpster: { w: 124, solids: [[2, 120, 74]] },
   car: { w: 240, solids: [[4, 60, 50], [62, 118, 78], [178, 58, 52]] },
-  scaffold: { w: 300, solids: [[4, 292, 104, 1], [84, 212, 208, 1]] }   // 4.º valor: plataforma atravesable desde abajo
+  scaffold: { w: 300, solids: [[4, 292, 104, 1], [84, 212, 208, 1]] },  // 4.º valor: plataforma atravesable desde abajo
+  truck: { w: 372, solids: [[6, 88, 92], [94, 232, 150], [326, 42, 70]] },                 // camión de campaña: cabina, caja y trampilla
+  stall: { w: 150, solids: [[14, 122, 52], [0, 150, 116, 1, 1]] },                          // puesto con toldo elástico (5.º valor: rebota)
+  tribuna: { w: 372, solids: [[0, 30, 26], [30, 30, 52], [60, 30, 78], [90, 192, 104], [282, 30, 78], [312, 30, 52], [342, 30, 26]] },
+  girder: { w: 160, solids: [[0, 160, 196, 1]] }                                            // viga colgada de una grúa
 };
 function drawObst(g, kind, T, r) {
   const B = GROUND + 6;   // base
-  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(OBST[kind].w / 2, B, OBST[kind].w * .54, 7, 0, 0, TAU); g.fill();
+  if (kind !== 'girder') { g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(OBST[kind].w / 2, B, OBST[kind].w * .54, 7, 0, 0, TAU); g.fill(); }
   if (kind === 'scaffold') { // andamio de obra con dos alturas
     const tube = (x, y0, y1) => { g.fillStyle = hgrad(g, x - 3, x + 3, [[0, '#3c4046'], [.4, '#aeb4bc'], [1, '#4a4e55']]); g.fillRect(x - 3, y0, 6, y1 - y0); };
     const deck = (x0, x1, y) => {
@@ -453,6 +457,67 @@ function drawObst(g, kind, T, r) {
     deck(4, 296, y1); deck(84, 296, y2);
     g.fillStyle = '#c4161c'; g.fillRect(104, y1 - 40, 54, 26); g.fillStyle = '#f2ecdd'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.fillText(T.hoardTxt, 131, y1 - 30); g.font = 'bold 6px sans-serif'; g.fillText(T.scaf || 'SIN LICENCIA', 131, y1 - 20);
     tex(g, 0, y2 - 46, 300, B - y2 + 46, 1);
+  } else if (kind === 'truck') { // camión de campaña: se sube por la cabina o por la trampilla trasera
+    const col = T.car.body, top = GROUND - 150, cab = GROUND - 92;
+    g.fillStyle = '#0b0b0d'; g.fillRect(20, B - 30, 330, 14);
+    g.fillStyle = vgrad(g, cab, B - 14, [[0, shade(col, .25)], [.4, col], [1, shade(col, -.55)]]);
+    poly(g, [6, B - 16, 6, cab + 40, 22, cab + 6, 34, cab, 94, cab, 94, B - 16]); g.fill();
+    g.fillStyle = vgrad(g, cab + 8, cab + 44, [[0, '#101820'], [1, '#3d4d5c']]); poly(g, [26, cab + 9, 60, cab + 9, 60, cab + 42, 12, cab + 42]); g.fill(); g.fillRect(66, cab + 9, 22, 33);
+    g.fillStyle = 'rgba(255,255,255,.16)'; poly(g, [30, cab + 9, 40, cab + 9, 26, cab + 42, 16, cab + 42]); g.fill();
+    g.fillStyle = '#fff3c2'; g.fillRect(6, B - 46, 6, 12); g.fillStyle = '#1a1b1e'; g.fillRect(2, B - 28, 16, 10); g.fillRect(70, cab + 50, 12, 3);
+    g.fillStyle = vgrad(g, top, B - 22, [[0, '#e9e4d6'], [.5, '#cfc9b8'], [1, '#8d8878']]); g.fillRect(94, top, 232, B - 22 - top);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(94, top, 232, 4); g.fillRect(94, top, 3, B - 22 - top); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(94, top, 232, 1.5);
+    const pc = r.p(['#b3121d', '#1f4ea8', '#2e7d4f', '#e07a1f']);                             // cartel electoral
+    g.fillStyle = vgrad(g, top + 14, top + 108, [[0, pc], [1, shade(pc, -.4)]]); g.fillRect(106, top + 14, 208, 94);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(150, top + 60, 21, 0, TAU); g.fill(); g.beginPath(); g.ellipse(150, top + 112, 36, 34, 0, PI, TAU); g.fill();
+    g.fillStyle = '#f2ecdd'; g.textAlign = 'center'; g.font = 'bold 26px Impact, "Arial Narrow", sans-serif'; g.fillText(r.p(T.slogans), 250, top + 58, 120);
+    g.font = 'bold 12px Impact, "Arial Narrow", sans-serif'; g.fillText(r.p(T.slogans2), 250, top + 82, 120); g.fillStyle = '#e6c21a'; g.fillRect(196, top + 92, 108, 4);
+    for (const mx of [112, 136]) { g.fillStyle = '#2a2c30'; g.fillRect(mx + 8, top - 12, 4, 12); g.fillStyle = hgrad(g, mx, mx + 22, [[0, '#d8d8d8'], [1, '#6a6d73']]); poly(g, [mx + 22, top - 30, mx + 22, top - 8, mx + 4, top - 15, mx + 4, top - 23]); g.fill(); }
+    g.fillStyle = '#2a2c30'; g.fillRect(326, GROUND - 70, 42, 6); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(326, GROUND - 70, 42, 1.4);   // trampilla
+    g.strokeStyle = '#3a3d43'; g.lineWidth = 4; g.beginPath(); g.moveTo(328, B - 24); g.lineTo(360, GROUND - 66); g.moveTo(326, GROUND - 100); g.lineTo(366, GROUND - 68); g.stroke();
+    g.fillStyle = '#e6c21a'; g.fillRect(326, GROUND - 64, 42, 3);
+    for (const wx of [48, 250, 296]) { g.fillStyle = '#121214'; g.beginPath(); g.arc(wx, B - 17, 19, 0, TAU); g.fill(); g.fillStyle = rgrad(g, wx, B - 17, 1, 10, [[0, '#9a9da3'], [1, '#4a4d52']]); g.beginPath(); g.arc(wx, B - 17, 9, 0, TAU); g.fill(); }
+    tex(g, 0, top - 30, 372, 190, 1);
+  } else if (kind === 'stall') { // puesto de campaña: la mesa es sólida y el toldo, una cama elástica
+    const ty = GROUND - 52, ay = GROUND - 116, c1 = r.p(['#b3121d', '#1f4ea8', '#2e7d4f']);
+    for (const x of [5, 145]) { g.fillStyle = hgrad(g, x - 3, x + 3, [[0, '#d8d8d8'], [1, '#6a6d73']]); g.fillRect(x - 2, ay + 4, 4, B - ay - 4); }
+    g.fillStyle = vgrad(g, ty, B, [[0, shade(c1, .1)], [1, shade(c1, -.5)]]); g.fillRect(14, ty, 122, B - ty - 2);
+    g.fillStyle = 'rgba(0,0,0,.22)'; for (let x = 26; x < 136; x += 20) g.fillRect(x, ty + 6, 2, B - ty - 10);
+    g.fillStyle = '#f2ecdd'; g.font = 'bold 15px Impact, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.fillText(r.p(T.slogans), 75, ty + 30, 100);
+    g.fillStyle = '#d8d2c2'; g.fillRect(12, ty - 3, 126, 5); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(12, ty + 2, 126, 2);
+    for (let i = 0; i < 5; i++) { g.fillStyle = r.p(['#e8e2d0', '#d9c36a', '#e0a8a0']); g.fillRect(24 + i * 22, ty - 7 - (i % 2) * 2, 14, 4 + (i % 2) * 2); }
+    g.save(); g.beginPath(); g.moveTo(-4, ay); g.quadraticCurveTo(75, ay + 7, 154, ay); g.lineTo(154, ay + 13); g.quadraticCurveTo(75, ay + 20, -4, ay + 13); g.closePath(); g.clip();
+    for (let x = -4, i = 0; x < 154; x += 16, i++) { g.fillStyle = i % 2 ? '#f2ecdd' : c1; g.fillRect(x, ay - 2, 16, 26); }
+    g.fillStyle = vgrad(g, ay, ay + 20, [[0, 'rgba(255,255,255,.2)'], [1, 'rgba(0,0,0,.3)']]); g.fillRect(-4, ay - 2, 160, 26); g.restore();
+    for (let x = -4, i = 0; x < 150; x += 16, i++) { g.fillStyle = i % 2 ? '#d8d2c2' : shade(c1, -.2); g.beginPath(); g.arc(x + 8, ay + 14 + Math.sin((x + 8 + 4) / 158 * PI) * 5, 8, 0, PI); g.fill(); }
+    tex(g, -4, ay - 4, 160, B - ay + 4, 1);
+  } else if (kind === 'tribuna') { // tarima de mitin: se sube andando por los escalones
+    const py = GROUND - 104, c1 = r.p(['#b3121d', '#1f4ea8', '#2e7d4f', '#7a2a8a']);
+    for (const x of [100, 272]) { g.fillStyle = hgrad(g, x - 3, x + 3, [[0, '#8a8f97'], [1, '#33363b']]); g.fillRect(x - 2.5, py - 150, 5, 150); }
+    g.fillStyle = vgrad(g, py - 146, py - 46, [[0, shade(c1, .1)], [1, shade(c1, -.45)]]); g.fillRect(104, py - 146, 164, 96);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(104, py - 146, 164, 4); g.fillStyle = '#f2ecdd'; g.textAlign = 'center';
+    g.font = 'bold 26px Impact, "Arial Narrow", sans-serif'; g.fillText(r.p(T.slogans), 186, py - 96, 150); g.fillStyle = '#e6c21a'; g.fillRect(124, py - 84, 124, 4);
+    g.font = 'bold 11px Impact, "Arial Narrow", sans-serif'; g.fillStyle = '#f2ecdd'; g.fillText(T.hoardTxt, 186, py - 62, 150);
+    for (const [x, h] of [[0, 26], [30, 52], [60, 78], [282, 78], [312, 52], [342, 26]]) {
+      g.fillStyle = vgrad(g, GROUND - h, B, [[0, '#8a6c44'], [1, '#3d2c17']]); g.fillRect(x, GROUND - h, 30, B - GROUND + h);
+      g.fillStyle = '#c9a56e'; g.fillRect(x, GROUND - h, 30, 4); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, GROUND - h + 4, 30, 2);
+    }
+    g.fillStyle = vgrad(g, py, B, [[0, shade(c1, .05)], [1, shade(c1, -.55)]]); g.fillRect(90, py, 192, B - py);
+    g.fillStyle = 'rgba(0,0,0,.2)'; for (let x = 104; x < 282; x += 22) g.fillRect(x, py + 8, 3, B - py - 8);
+    g.fillStyle = '#e6c21a'; for (let x = 96; x < 280; x += 18) { poly(g, [x, py + 6, x + 14, py + 6, x + 7, py + 20]); g.fill(); }
+    g.fillStyle = '#c9a56e'; g.fillRect(88, py - 2, 196, 6); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(88, py + 4, 196, 2.5);
+    g.fillStyle = vgrad(g, py - 46, py, [[0, '#6a4a2a'], [1, '#2f1f10']]); poly(g, [172, py - 2, 200, py - 2, 204, py - 44, 168, py - 44]); g.fill();   // atril
+    g.fillStyle = '#8a6c44'; g.fillRect(164, py - 48, 44, 5); g.strokeStyle = '#15161a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(180, py - 48); g.lineTo(176, py - 62); g.moveTo(192, py - 48); g.lineTo(196, py - 62); g.stroke();
+    g.fillStyle = '#15161a'; g.beginPath(); g.arc(176, py - 63, 3, 0, TAU); g.arc(196, py - 63, 3, 0, TAU); g.fill();
+    tex(g, 0, py - 150, 372, B - py + 150, 1);
+  } else if (kind === 'girder') { // viga colgada: plataforma alta con premio
+    const y = GROUND - 196;
+    g.strokeStyle = 'rgba(30,32,36,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(24, y); g.lineTo(80, y - 120); g.lineTo(136, y); g.moveTo(80, y - 120); g.lineTo(80, -30); g.stroke();
+    g.fillStyle = '#e6c21a'; g.beginPath(); g.arc(80, y - 120, 6, 0, TAU); g.fill();
+    g.fillStyle = vgrad(g, y, y + 16, [[0, '#c9502a'], [.5, '#8a3018'], [1, '#4a160a']]); g.fillRect(0, y, 160, 16);
+    g.fillStyle = '#e06a3a'; g.fillRect(0, y, 160, 3); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, y + 13, 160, 3);
+    g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 12; x < 160; x += 24) { g.beginPath(); g.arc(x, y + 8, 2, 0, TAU); g.fill(); }
+    tex(g, 0, y, 160, 16, 1);
   } else if (kind === 'barrier') {
     g.fillStyle = vgrad(g, B - 50, B, [[0, '#b9b5ac'], [.6, '#8d8a83'], [1, '#55534f']]);
     poly(g, [0, B, 4, B - 12, 16, B - 22, 22, B - 50, 62, B - 50, 68, B - 22, 80, B - 12, 84, B]); g.fill();
@@ -605,7 +670,7 @@ function paintPit(g, p) {
 
 /* ---------- mundo ---------- */
 const World = {
-  T: null, id: '', len: 0, sky: null, far: null, mid: null, stage: null, segs: [], lamps: [], pits: [], obst: [], solids: [], clouds: [], wx: [], beacon: null, flash: 0, nextBolt: 6,
+  T: null, id: '', len: 0, sky: null, far: null, mid: null, stage: null, segs: [], lamps: [], pits: [], obst: [], solids: [], movers: [], wins: [], doors: [], clouds: [], wx: [], beacon: null, flash: 0, nextBolt: 6,
 
   build(id, L) {
     const T = THEMES[id], r = RNG(L.seed);
@@ -614,10 +679,12 @@ const World = {
     this.solids = []; let gx = -400;
     for (const p of L.pits) { this.solids.push({ x: gx, y: GROUND, w: p.x - gx, h: 300, ground: true }); gx = p.x + p.w; }
     this.solids.push({ x: gx, y: GROUND, w: L.len + 800 - gx, h: 300, ground: true });
-    for (const o of L.obst) for (const s of OBST[o.kind].solids) this.solids.push({ x: o.x + s[0], y: GROUND - s[2], w: s[1], h: s[3] ? 10 : s[2], plat: !!s[3] });
+    for (const o of L.obst) for (const s of OBST[o.kind].solids) this.solids.push({ x: o.x + s[0], y: GROUND - s[2], w: s[1], h: s[3] ? 10 : s[2], plat: !!s[3], bounce: !!s[4] });
+    this.movers = [];
+    for (const m of L.movers || []) { const s = { x: m.x0, y: m.y0, w: m.w, h: 12, plat: true, mover: m, dx: 0, dy: 0 }; this.solids.push(s); this.movers.push(s); }
 
     // --- plano de juego ---
-    const segs = [], arenaX = L.len - 1320; let x = -260, i = 0;
+    const segs = [], arenaX = L.len - 1320; let x = -260, i = 0; this.wins = []; this.doors = [];
     const gaps = CITYSEG[id] || ['fence', 'hoard', 'open', 'fence', 'hoard'];
     while (x < arenaX) {
       let kind, w;
@@ -626,13 +693,30 @@ const World = {
       else { kind = gaps[(i / 2 - 1) % gaps.length]; const sw = SEGWIDE[kind]; w = sw ? r.r(sw[0], sw[1]) : r.r(300, 560); }
       if (x + w > arenaX - 150) w = arenaX - x;
       if (SEGWIDE[kind] && w < 340) kind = 'fence';   // un tramo propio recortado no luce: verja
-      segs.push({ x, w, kind, seed: r.i(1, 1e6) }); x += w; i++;
+      const sg = { x, w, kind, seed: r.i(1, 1e6) };
+      if (kind === 'bldg') {
+        const S = T.st, nb = Math.max(2, Math.round(w / 160)), bw = w / nb, n = bw > 150 ? 2 : 1; sg.bays = [];
+        for (let b = 0; b < nb; b++) {
+          const bay = r.p(S.bays), bx = x + b * bw + bw / 2, iw = bw - 20; sg.bays.push(bay);
+          if (bay === 'door') { const dw = Math.min(iw - 26, 86); this.doors.push({ x: bx, w: dw, top: 270, kind: bay }); }
+          else if (bay === 'arch') { const aw = Math.min(iw - 18, 112); this.doors.push({ x: bx, w: aw - 8, top: 292, kind: bay }); }
+          else if (bay === 'shutter') this.doors.push({ x: bx, w: Math.min(iw - 12, 120), top: 300, kind: bay });
+          for (let k = 0; k < n; k++) {
+            const cx = x + b * bw + bw * (k + .5) / n;
+            if (S.upper === 'balcony') this.wins.push({ x: cx, w: 44, top: 42, bot: 162, drop: 0, rail: true });
+            else if (S.upper === 'sash') this.wins.push({ x: cx, w: 42, top: 58, bot: 162, drop: 54 });
+            else if (S.upper === 'pediment') this.wins.push({ x: cx, w: 44, top: 64, bot: 160, drop: 54 });
+            else this.wins.push({ x: cx, w: Math.min(bw / n - 30, 96), top: 56 + k * 4, bot: 114 + k * 4, drop: 64 });
+          }
+        }
+      }
+      segs.push(sg); x += w; i++;
     }
     segs.push({ x: arenaX, w: 2200, kind: 'arena', seed: r.i(1, 1e6) });
     this.segs = segs;
     const PAINT = Object.assign({ bldg: stBldg, fence: stFence, hoard: stHoard, open: stOpen, arena: stArena }, CITYPAINT);
     CityAnim.init(id);
-    const items = segs.map(s => ({ x: s.x, w: s.w, m: 130, seed: s.seed, draw: (g, rr2) => PAINT[s.kind](g, s.w, T, rr2) }));
+    const items = segs.map(s => ({ x: s.x, w: s.w, m: 130, seed: s.seed, draw: (g, rr2) => PAINT[s.kind](g, s.w, T, rr2, s) }));
     this.lamps = [];
     for (let lx = 220; lx < L.len + 300; lx += r.r(430, 560)) { this.lamps.push(lx); items.push({ x: lx, w: 0, m: 190, seed: 1, draw: g => stLamp(g, T) }); }
     const self = this;

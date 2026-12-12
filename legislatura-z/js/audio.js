@@ -135,6 +135,25 @@ const Snd = (() => {
     stomp(t) { osc(t, .55, { f: 84, f2: 20, g: 1 }); nz(t, .45, { f: 420, f2: 60, g: .7 }); nz(t + .05, .8, { f: 250, f2: 60, g: .3, rate: .3 }); },
     thunder(t) { nz(t, .12, { type: 'highpass', f: 1500, g: .3 }); nz(t + .05, 2.6, { f: 700, f2: 45, g: .6, rate: .28, a: .03 }); osc(t + .05, 1.4, { f: 62, f2: 22, g: .5 }); },
     empty(t) { osc(t, .04, { type: 'square', f: 900, g: .1, lp: 2500 }); nz(t, .02, { type: 'highpass', f: 4000, g: .15 }); },
+    zap(t) { // descarga: zumbido de red con chasquidos
+      osc(t, .5, { type: 'sawtooth', f: 100, g: .34, lp: 2400, hold: .7 }); osc(t, .5, { type: 'square', f: 50, g: .2, lp: 900, hold: .7 });
+      for (let i = 0; i < 9; i++) nz(t + i * .055 + Math.random() * .02, .03, { type: 'highpass', f: 3600 + Math.random() * 2000, g: .34 });
+      nz(t, .5, { type: 'bandpass', f: 2600, q: 3, g: .14 });
+    },
+    beep(t) { for (let i = 0; i < 4; i++) osc(t + i * .12, .06, { type: 'square', f: 1560 + i * 140, g: .16, lp: 5000 }); },
+    glass(t) { // ventana que se abre de golpe: portazo y cristales
+      osc(t, .09, { f: 180, f2: 70, g: .5 }); nz(t, .06, { type: 'bandpass', f: 900, q: 1, g: .5 });
+      for (let i = 0; i < 7; i++) fm(t + .03 + Math.random() * .22, .09 + Math.random() * .1, { f: 2300 + Math.random() * 3200, ratio: 2.7, idx: 2, idx2: .1, g: .07 });
+      nz(t + .02, .3, { type: 'highpass', f: 5200, g: .22 });
+    },
+    door(t) { // persiana o portón reventado
+      osc(t, .3, { f: 120, f2: 34, g: .9 }); nz(t, .22, { f: 1400, f2: 180, g: .8 });
+      for (let i = 0; i < 6; i++) nz(t + .03 + i * .035, .04, { type: 'bandpass', f: 1500 + Math.random() * 1400, q: 5, g: .3 });
+      fm(t, .5, { f: 190, ratio: 3.3, idx: 5, idx2: .2, g: .16 });
+    },
+    lid(t) { fm(t, .7, { f: 420, ratio: 2.41, idx: 3, idx2: .2, g: .26 }); fm(t + .34, .5, { f: 560, ratio: 2.41, idx: 2, idx2: .2, g: .14 }); osc(t, .12, { f: 150, f2: 60, g: .5 }); nz(t, .1, { type: 'bandpass', f: 700, q: 1, g: .4 }); },
+    boing(t) { osc(t, .34, { type: 'triangle', f: 150, f2: 520, g: .5 }); osc(t, .3, { f: 75, f2: 260, g: .4 }); nz(t, .08, { type: 'bandpass', f: 500, q: 1, g: .3 }); },
+    bonk(t) { osc(t, .14, { f: 230, f2: 70, g: .8 }); nz(t, .08, { type: 'bandpass', f: 1300, f2: 400, q: 1.2, g: .6 }); nz(t + .01, .03, { type: 'bandpass', f: 2400, q: 5, g: .3 }); },
     ui(t) { fm(t, .1, { f: 520, ratio: 2, idx: 1, g: .2 }); osc(t, .07, { type: 'triangle', f: 520, f2: 760, g: .12 }); },
     clear(t) { [0, 4, 7, 12, 16, 19].forEach((n, i) => { osc(t + i * .11, .5, { type: 'sawtooth', f: 196 * Math.pow(2, n / 12), g: .16, lp: 2600, lp2: 900 }); fm(t + i * .11, .5, { f: 392 * Math.pow(2, n / 12), ratio: 2, idx: 1.5, g: .1 }); }); }
   };
