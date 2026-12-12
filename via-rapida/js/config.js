@@ -18,8 +18,10 @@ export const laneX = (l) => (l - (LANES - 1) / 2) * LANE_W;
 
 // Reglas de partida (m = número de misión, de 0 a 7)
 export const RULES = {
-  startTime: (m) => Math.round(96 - m * 3),       // segundos al salir
-  bonusTime: (m) => Math.round(88 - m * 3),       // segundos al cruzar cada control
+  // Tiempo total = salida + 2 controles: 242 s en la misión 1 (el utilitario de salida la acaba con ~10 % de margen)
+  // y 227 s en la 8, donde hace falta un vehículo de la gama del BRISA GT o superior.
+  startTime: (m) => Math.round(90 - m),           // segundos al salir
+  bonusTime: (m) => Math.round(76 - m * 0.5),     // segundos al cruzar cada control
   chargeTime: 22,          // s para llenar el turbo conduciendo limpio (sin racha)
   streakTime: 25,          // s sin toques para alcanzar la carga máxima
   streakBoost: 0.8,        // +80 % de carga con racha completa

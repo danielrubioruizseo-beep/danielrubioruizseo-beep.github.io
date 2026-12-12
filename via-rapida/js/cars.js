@@ -351,8 +351,8 @@ export function buildCar(sh, separateWheels) {
     for (const k of [-1, 1]) b.box(0.035, 0.05, 0.06, s * rw * hw * 0.84, H + 0.005, ((sh.roofF0 + sh.roofF1) / 2 + k * (sh.roofF1 - sh.roofF0) * 0.38) * hl, M.black);
   }
   if (A.roofSpoiler) {
-    b.box(rw * W * 0.78, 0.03, 0.24, 0, H - 0.07, sh.cabR * hl - 0.03, M.black, -0.14);
-    b.box(rw * W * 0.78, 0.012, 0.02, 0, H - 0.082, sh.cabR * hl + 0.09, M.accent);
+    b.box(rw * W * 0.78, 0.03, 0.19, 0, H - 0.07, sh.cabR * hl - 0.04, M.black, -0.14);
+    b.box(rw * W * 0.78, 0.012, 0.02, 0, H - 0.08, sh.cabR * hl + 0.055, M.accent);
   }
 
   // ───── aerodinámica y detalles de los deportivos ─────
@@ -524,7 +524,7 @@ function buildBike(sh) {
     b.box(0.09, 0.08, 0.24, foot[0], foot[1] - 0.02, foot[2] - 0.04, M.black);
   }
   return { geo: b.build(), kind: 'bike', wheels: [[0, r, zf], [0, r, zr]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: sport ? 1.6 : 1.45,
-    dims: { L: 2.15, W: 0.8, H: hy + 0.15 }, exhaust: [[exE[0], exE[1], exE[2] + 0.05]], flame: 0.8, hover: 0, glow: [] };
+    dims: { L: 2.15, W: 0.8, H: hy + 0.15 }, exhaust: [[exE[0], exE[1], exE[2] + 0.05]], flame: 1, hover: 0, glow: [] };
 }
 
 // ───────── Monoplaza: ruedas al aire, alerones, pontones, halo y casco del piloto ─────────
@@ -608,7 +608,7 @@ function buildFlyer(sh) {
       b.add(new THREE.CylinderGeometry(0.09, 0.07, 0.13, 12).translate(x, y + 0.02, z), M.chrome);
       for (let k = 0; k < 3; k++) b.add(new THREE.BoxGeometry(0.62, 0.014, 0.07).rotateY(k * Math.PI / 3 + 0.3).translate(x, y + 0.03, z), M.black);
       b.box(fxp - fx(z, y) + 0.1, 0.07, 0.32, s * (fx(z, y) + fxp - 0.3) / 2, y, z, M.paint);
-      glow.push([x, y - 0.12, z, 1.5]);
+      glow.push([x, y - 0.12, z, 1.0]);
     }
     b.side(s, -0.56 * hl, 0.66 * hl, 0.3, 0.335, fx, M.accent, 0.008);
     // toberas principales
@@ -624,7 +624,7 @@ function buildFlyer(sh) {
   b.box(0.5, 0.035, 0.03, 0, 0.72, hl - 0.012, M.tail);
   b.box(0.3, 0.02, 0.03, 0, 0.47, -hl + 0.02, M.head);
   return { geo: b.build(), kind: 'fly', wheels: [], frontWheels: 0, wheelR: 0.35, wheelW: 0.3, wheelStyle: null, rearScale: 1,
-    dims: { L, W, H }, exhaust: [[-0.4, 0.52, hl + 0.14], [0.4, 0.52, hl + 0.14]], flame: 1.7, hover: sh.hover || 0.5, glow };
+    dims: { L, W, H }, exhaust: [[-0.4, 0.52, hl + 0.14], [0.4, 0.52, hl + 0.14]], flame: 1.45, hover: sh.hover || 0.5, glow };
 }
 
 function buildTruck(sh) {

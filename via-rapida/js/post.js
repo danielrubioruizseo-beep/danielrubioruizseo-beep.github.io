@@ -1,12 +1,14 @@
-// Posprocesado: la escena se dibuja en alto rango dinámico y después se le aplican
-// resplandor, desenfoque de velocidad, curva de tono y etalonaje de color. Cada
-// «look» es un juego de valores; se elige con ?look=1|2|3 (sin él no se usa).
+// Posprocesado «de cine»: la escena se dibuja en alto rango dinámico y después se le
+// aplican resplandor de luces, desenfoque de velocidad, curva de tono de película,
+// etalonaje cálido, viñeta y grano. Los valores del aspecto están en LOOK.
 import * as THREE from '../vendor/three.min.js';
 
-export const LOOKS = {
-  1: { id: 'natural', name: 'Natural', shadows: true, bloom: 0.3, thr: 1.0, blur: 0.2, taps: 6, expo: 1.0, con: 1.05, sat: 1.04, lift: 0, lo: [1, 1, 1], hi: [1, 1, 1], vig: 0.2, grain: 0.012, ca: 0, sharp: 0.25 },
-  2: { id: 'cine', name: 'Cine', shadows: true, bloom: 0.75, thr: 0.78, blur: 0.45, taps: 10, expo: 1.06, con: 1.12, sat: 0.9, lift: 0.025, lo: [0.9, 1.0, 1.1], hi: [1.1, 1.0, 0.86], vig: 0.5, grain: 0.035, ca: 0.0014, sharp: 0 },
-  3: { id: 'vivo', name: 'Deportivo', shadows: true, bloom: 0.5, thr: 0.9, blur: 0.38, taps: 8, expo: 1.08, con: 1.2, sat: 1.32, lift: 0, lo: [0.97, 1.0, 1.05], hi: [1.03, 1.0, 0.98], vig: 0.28, grain: 0, ca: 0, sharp: 0.6 },
+export const LOOK = {
+  bloom: 0.75, thr: 0.78,          // resplandor: intensidad y brillo a partir del cual aparece
+  blur: 0.45, taps: 10,            // desenfoque radial a máxima velocidad y lecturas que usa
+  expo: 1.06, con: 1.12, sat: 0.92, lift: 0.022,
+  lo: [0.9, 1.0, 1.1], hi: [1.1, 1.0, 0.86],   // tinte de sombras (frío) y de luces (cálido)
+  vig: 0.5, grain: 0.035, ca: 0.001,
 };
 
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -32,7 +34,7 @@ const BLUR_FS = `
 const OUT_FS = `
   varying vec2 vUv; uniform sampler2D tMap, tB0, tB1;
   uniform vec2 uTexel, uCar; uniform vec3 uLo, uHi;
-  uniform float uAspect, uBlur, uBloom, uExpo, uCon, uSat, uLift, uVig, uGrain, uCA, uSharp, uTime;
+  uniform float uAspect, uBlur, uBloom, uExpo, uCon, uSat, uLift, uVig, uGrain, uCA, uTime;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 fit(vec3 v) { return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
   vec3 aces(vec3 c) {
@@ -50,11 +52,6 @@ const OUT_FS = `
     #ifdef CA
       c.r = mix(c.r, texture2D(tMap, vUv - d * uCA).r, 0.85); c.b = mix(c.b, texture2D(tMap, vUv + d * uCA).b, 0.85);
     #endif
-    #ifdef SHARP
-      vec3 nb = (texture2D(tMap, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tMap, vUv - vec2(uTexel.x, 0.0)).rgb
-               + texture2D(tMap, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tMap, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
-      c = max(c + (c - nb) * uSharp * (1.0 - amt / max(uBlur, 1e-3)), 0.0);
-    #endif
     c += (texture2D(tB0, vUv).rgb * 0.55 + texture2D(tB1, vUv).rgb * 0.45) * uBloom;
     c = aces(c);
     c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
@@ -69,7 +66,7 @@ const OUT_FS = `
   }`;
 
 export class Post {
-  constructor(renderer, look) {
+  constructor(renderer, look = LOOK) {
     this.renderer = renderer; this.look = look;
     const hdr = renderer.capabilities.isWebGL2 !== false && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
     const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -78,12 +75,12 @@ export class Post {
     const mat = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
     this.pre = mat(PRE_FS, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uThr: { value: hdr ? look.thr : Math.min(look.thr, 0.8) } });
     this.blur = mat(BLUR_FS, { tMap: { value: null }, uDir: { value: new THREE.Vector2() } });
-    const def = { TAPS: look.taps }; if (look.ca) def.CA = 1; if (look.sharp) def.SHARP = 1;
+    const def = { TAPS: look.taps }; if (look.ca) def.CA = 1;
     this.out = mat(OUT_FS, {
       tMap: { value: this.main.texture }, tB0: { value: this.b0.texture }, tB1: { value: this.b1.texture },
       uTexel: { value: new THREE.Vector2() }, uCar: { value: new THREE.Vector2(0.5, 0.3) }, uLo: { value: new THREE.Vector3(...look.lo) }, uHi: { value: new THREE.Vector3(...look.hi) },
       uAspect: { value: 2 }, uBlur: { value: 0 }, uBloom: { value: look.bloom }, uExpo: { value: 1 }, uCon: { value: look.con }, uSat: { value: look.sat }, uLift: { value: look.lift },
-      uVig: { value: look.vig }, uGrain: { value: look.grain }, uCA: { value: look.ca }, uSharp: { value: look.sharp }, uTime: { value: 0 },
+      uVig: { value: look.vig }, uGrain: { value: look.grain }, uCA: { value: look.ca }, uTime: { value: 0 },
     }, def);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pre); this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

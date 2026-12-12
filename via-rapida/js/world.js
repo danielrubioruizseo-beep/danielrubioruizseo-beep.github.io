@@ -205,6 +205,15 @@ export class World {
     for (let n = 0; n < N; n++) { const a = n * 2; ridx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     this.roadGeo.setIndex(ridx);
     this.roadMat = new THREE.MeshStandardMaterial({ map: TX.roadTexture(aniso), roughness: 0.8, metalness: 0, envMapIntensity: 0.55, vertexColors: true, emissive: 0xc4d0e6, emissiveIntensity: 0 });
+    // de noche, cada farola deja su charco de luz cálida sobre el asfalto (hay una cada 10 tramos)
+    this.lampU = { uLamp: { value: 0 }, uLampV: { value: 0 } };
+    this.roadMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uLamp = this.lampU.uLamp; sh.uniforms.uLampV = this.lampU.uLampV;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamp, uLampV;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float lampD = abs(fract((vMapUv.y * ${(TX.ROAD_TEX_LEN / SEG).toFixed(1)} + uLampV) / 10.0 + 0.5) - 0.5) * ${(10 * SEG).toFixed(1)};
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.46) * uLamp * (0.25 + 0.75 * exp(-lampD * lampD / 150.0)) * (0.75 + 0.5 * abs(vMapUv.x - 0.5));`);
+    };
     this.road = add(this.roadGeo, this.roadMat);
 
     // terreno
@@ -265,8 +274,60 @@ export class World {
       m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
       return m;
     };
-    const bt = TX.buildingTextures(), bb = TX.billboardTextures(ADS.slots), cab = TX.cableTextures();
-    this.buildMat = new THREE.MeshLambertMaterial({ map: bt.map, emissiveMap: bt.emissive, emissive: 0xffffff, emissiveIntensity: 0 });
+    const bb = TX.billboardTextures(ADS.slots), cab = TX.cableTextures();
+    // edificios: la fachada se pinta en el sombreador a escala real (plantas de 3,1 m y vanos de ~3,2 m),
+    // sea cual sea el tamaño del bloque: escaparates abajo, ventanas con marco que reflejan el cielo,
+    // forjados marcados, peto y cubierta; de noche se encienden ventanas sueltas
+    this.buildMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    this.buildMat.onBeforeCompile = (sh) => {
+      for (const k in this.monU) sh.uniforms[k] = this.monU[k];
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP, vBN; flat varying vec3 vBS;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            vBS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          #else
+            vBS = vec3(1.0);
+          #endif
+          vBP = position * vBS; vBN = normal;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vBP, vBN; flat varying vec3 vBS; uniform vec3 uWin, uSkyLo, uSkyHi;
+          float bhash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          float bbox(vec2 f, vec2 a, vec2 b, vec2 w) { vec2 s = smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); return s.x * s.y; }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float roofF = step(0.5, abs(vBN.y)), onX = step(0.5, abs(vBN.x));
+          float fw = mix(vBS.x, vBS.z, onX), fu = mix(vBP.x, vBP.z, onX) + fw * 0.5;
+          float seed = floor(fract(vBS.x * 7.31 + vBS.y * 3.17 + vBS.z * 5.71) * 97.0) / 97.0, kind = step(0.62, seed);   // 0 viviendas · 1 oficinas
+          float nb = max(1.0, floor(fw / mix(3.2, 2.4, kind)));
+          vec2 cell = vec2(fu * nb / fw, vBP.y / 3.1), id = floor(cell), f = fract(cell), aw = fwidth(cell) * 0.75;
+          float floors = max(2.0, floor(vBS.y / 3.1)), ground = 1.0 - step(0.5, id.y), attic = step(floors - 0.5, id.y);
+          float h1 = bhash(id + seed * 91.7), h2 = bhash(id * 1.7 + seed * 13.1);
+          // hueco de ventana según el tipo de edificio y escaparate en la planta baja
+          vec2 wa = mix(mix(vec2(0.2, 0.3), vec2(0.05, 0.26), kind), vec2(0.07, 0.04), ground);
+          vec2 wb = mix(mix(vec2(0.8, 0.84), vec2(0.95, 0.9), kind), vec2(0.93, 0.76), ground);
+          float win = bbox(f, wa, wb, aw) * (1.0 - attic) * (1.0 - roofF);
+          float inner = bbox(f, wa + vec2(0.035, 0.04), wb - vec2(0.035, 0.04), aw);
+          float mull = (1.0 - kind) * (1.0 - ground) * (1.0 - smoothstep(0.012, 0.012 + aw.x * 2.0, abs(f.x - 0.5)));
+          float glassM = win * inner * (1.0 - mull);
+          // de lejos el dibujo se funde en un tono medio para que no centellee
+          float lod = 1.0 - smoothstep(0.35, 0.9, max(aw.x, aw.y));
+          vec3 wall = diffuseColor.rgb * (0.92 + 0.16 * bhash(floor(vec2(fu, vBP.y) * 1.5) + seed));
+          wall *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.07, f.y)) * (1.0 - ground);                    // canto del forjado
+          wall *= 1.0 - 0.1 * (1.0 - kind) * (1.0 - ground) * step(f.y, wa.y) * step(wa.x, f.x) * step(f.x, wb.x) * (0.4 + 0.6 * h2);   // chorreones bajo los alféizares
+          wall = mix(wall, wall * 1.12, attic * step(0.55, f.y));                                       // peto
+          wall = mix(wall, mix(vec3(0.62, 0.2, 0.16), vec3(0.16, 0.3, 0.42), step(0.5, bhash(vec2(id.x, seed)))) * 0.8, ground * step(0.8, f.y) * step(f.y, 0.95) * step(0.35, bhash(vec2(id.x, seed * 7.0)))); // toldos
+          vec3 sky = mix(uSkyLo, uSkyHi, 0.3 + 0.7 * h1);
+          vec3 room = mix(vec3(0.035, 0.04, 0.05), vec3(0.5, 0.47, 0.42), step(0.72, h2) * (1.0 - ground) * (1.0 - kind) * step(0.45, f.y)); // interior oscuro o cortina
+          vec3 glass = mix(room, sky, mix(0.42, 0.7, kind) * (0.55 + 0.45 * h1));
+          vec3 frame = mix(vec3(0.86, 0.85, 0.82), vec3(0.14, 0.15, 0.17), step(0.5, bhash(vec2(seed, 3.0))));
+          vec3 fac = mix(wall, mix(frame, glass, inner * (1.0 - mull)), win);
+          vec3 flat0 = mix(diffuseColor.rgb, sky * 0.5 + vec3(0.04), 0.33 * (1.0 - attic) * (1.0 - roofF));
+          vec3 roofC = vec3(0.3, 0.29, 0.28) * (0.85 + 0.3 * bhash(floor(vBP.xz * 0.7)));
+          diffuseColor.rgb = mix(mix(flat0, fac, lod), roofC, roofF) * mix(0.7, 1.0, smoothstep(0.0, 9.0, vBP.y + roofF * 99.0));
+          float litW = glassM * (1.0 - roofF) * mix(step(0.6, h2), step(0.3, h2), ground);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += uWin * mix(vec3(1.0, 0.86, 0.62), vec3(0.82, 0.9, 1.0), step(0.8, h1)) * (0.5 + 0.5 * h1) * mix(0.28, litW, lod) * (1.0 - roofF)
+            + sky * glassM * lod * 0.22 * (1.0 - roofF);`);
+    };
     const rock = new THREE.IcosahedronGeometry(1, 1), rpos = rock.attributes.position;
     for (let i = 0; i < rpos.count; i++) {
       const x = rpos.getX(i), y = rpos.getY(i), z = rpos.getZ(i), k = 0.8 + 0.4 * vnoise(x * 3 + 5, y * 3 + z * 2 + 9);
@@ -553,7 +614,7 @@ export class World {
     const up = UA.position.array, uu = UA.uv.array;
     const dp = DA.position.array, dn = DA.normal.array, dc = DA.color.array, du = DA.uv.array;
     const kp = KA.position.array, kn = KA.normal.array;
-    const vBase = Math.floor(i0 / 12) * 12, uo = ((ox / 12) % 1), vo = ((oz / 12) % 1);
+    const vBase = this.vBase = Math.floor(i0 / 12) * 12, uo = ((ox / 12) % 1), vo = ((oz / 12) % 1);
     const counts = new Int32Array(this.nTypes), arrs = [], caps = [], ID = this.typeIds;
     for (let k = 0; k < this.nTypes; k++) { arrs.push(this.inst[k].instanceMatrix.array); caps.push(this.inst[k].instanceMatrix.count); }
     const bcol = this.inst[ID.build].instanceColor.array;
@@ -740,7 +801,10 @@ export class World {
     applySky(this.skyU, env);
     sc.fog.color.copy(env.fog).lerp(TUN_FOG, tun); sc.fog.near = lerp(env.fogNear, 60, tun); sc.fog.far = env.fogFar;
     this.hemi.color.copy(env.hemiSky).lerp(TUN_LIGHT, tun); this.hemi.groundColor.copy(env.hemiGround).lerp(TUN_GROUND, tun);
-    this.hemi.intensity = lerp(env.hemiI, 1.25, tun);
+    // alumbrado: con farolas, la noche no es negra (luz ambiente cálida y charcos de luz en la calzada)
+    const lampOn = env.night * (STAGES[env.t < 0.5 ? env.a : env.b].lamps ? 1 : 0.25) * (1 - tun);
+    this.lampU.uLamp.value = lampOn * 0.55; this.lampU.uLampV.value = this.vBase % 10;
+    this.hemi.intensity = lerp(env.hemiI, 1.25, tun) + lampOn * 0.45;
     this.sun.color.copy(env.sunColor); this.sun.intensity = env.sunI * (1 - tun);
     if (this.shadows) {
       // el mapa de sombras cubre la calzada por delante del coche
@@ -785,7 +849,6 @@ export class World {
     rm.roughness = lerp(0.8, 0.2, wet); rm.envMapIntensity = lerp(0.55, 1.6, wet);
     rm.color.setScalar(lerp(1, 0.62, wet)); rm.emissiveIntensity = env.snowRoad * 0.3 * (1 - tun);
     const n = env.night;
-    this.buildMat.emissive.copy(env.win); this.buildMat.emissiveIntensity = n * 1.3;
     this.lampHead.emissiveIntensity = n * 3; this.adLamp.emissiveIntensity = n * 3;
     for (const m of this.adMats) m.emissiveIntensity = n * 0.55;
     this.lampGlowMat.opacity = clamp(n * 1.2 - 0.2, 0, 1);

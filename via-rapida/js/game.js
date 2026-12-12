@@ -10,13 +10,13 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { save, persist } from './store.js';
-import { Post, LOOKS } from './post.js';
+import { Post } from './post.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const AUTO = Q.has('auto');
 const TOUCH = matchMedia('(pointer: coarse)').matches;
-const fmt = (n) => Math.round(n).toLocaleString('es-ES');
+const fmt = (n) => Math.round(n).toLocaleString('de-DE');      // punto de millares también con cuatro cifras (1.800)
 const fmtTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 
 // ───────── Render ─────────
@@ -29,9 +29,8 @@ const camera = new THREE.PerspectiveCamera(70, 0.5, 0.4, 1500);
 scene.add(camera);
 let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, 2);
 let baseFov = 60, weather = null, vw = 2, vh = 1;
-// aspecto visual en pruebas: ?look=1|2|3 activa el posprocesado y las sombras reales
-const LOOK = LOOKS[Q.get('look')] || null, post = LOOK ? new Post(renderer, LOOK) : null;
-if (LOOK) document.body.classList.add('look-' + LOOK.id);
+// aspecto de cine (posprocesado y sombras reales); ?fx=0 lo quita para comparar o depurar
+const post = Q.get('fx') === '0' ? null : new Post(renderer);
 function resize() {
   const w = vw = app.clientWidth, h = vh = app.clientHeight;
   renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
@@ -53,7 +52,7 @@ const unlocked = (m) => m === 0 || save.won.includes(m - 1);
 if (!unlocked(mis)) mis = 0;
 let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
-if (LOOK && LOOK.shadows) world.setShadows(true);
+if (post) world.setShadows(true);
 const glowTex = world.glowTex;
 weather = new Weather(camera, scene, glowTex, $('fx'));
 
@@ -69,8 +68,9 @@ const FIRE = { gas: [0xff4a10, 0xffa424, 0xd6e6ff, 0xffa64d], plasma: [0x2450ff,
 const flameMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial(addMat({ map: flameTex, side: THREE.DoubleSide })));
 const flameMat = new THREE.SpriteMaterial(addMat({ map: glowTex }));
 const flameGeo = new THREE.LatheGeometry([[0.045, 0], [0.11, 0.1], [0.15, 0.28], [0.115, 0.6], [0.0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 12).rotateX(Math.PI / 2);
-const FLAME_LAYERS = [[1, 2.9], [0.68, 1.9], [0.4, 1.0]];        // [grosor, longitud] de cola, cuerpo y núcleo
-const hoverMat = new THREE.SpriteMaterial(addMat({ map: glowTex }));
+const FIRE_HDR = [2.2, 2.6, 3];
+const FLAME_LAYERS = [[1, 2.4], [0.68, 1.6], [0.4, 0.9]];        // [grosor, longitud] de cola, cuerpo y núcleo
+const hoverMat = new THREE.SpriteMaterial(addMat({ map: glowTex, opacity: 0.5 }));
 const fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(addMat({ map: glowTex, opacity: 0 })));
 fireGlow.renderOrder = 2; fireGlow.visible = false; scene.add(fireGlow);
 const SMK = 14, smoke = [];
@@ -92,10 +92,10 @@ function setPlayerCar(def, color) {
   pRoof = color[2] != null ? CR.playerPaint(color[2]) : null;
   S.rimPlayer.color.setHex(def.rim || 0xffffff); S.rimPlayer.map = CR.rimMap(def.rimStyle || 'five');
   const mats = CR.materialSet(S, pPaint, { player: true, accent: pAccent, roof: pRoof });
-  const body = new THREE.Mesh(b.geo, mats); body.castShadow = true; pc.add(body);
+  const body = new THREE.Mesh(b.geo, mats); body.castShadow = body.receiveShadow = true; pc.add(body);
   if (b.wheels.length) b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW, b.wheelStyle);
   pWheels = b.wheels.map(([x, y, z], i) => {
-    const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.castShadow = true;
+    const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.castShadow = m.receiveShadow = true;
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
     pc.add(m); return m;
   });
@@ -104,7 +104,8 @@ function setPlayerCar(def, color) {
   // llamas del turbo en cada escape (los eléctricos sin escape, dos toberas de plasma bajo la zaga)
   const ex = b.exhaust.length ? b.exhaust : [[-0.5, 0.42, b.dims.L / 2 + 0.1], [0.5, 0.42, b.dims.L / 2 + 0.1]];
   const plasma = !!def.ev, cols = plasma ? FIRE.plasma : FIRE.gas;
-  flameMats.forEach((m, i) => m.color.setHex(cols[i])); flameMat.color.setHex(cols[3]); fireGlow.material.color.setHex(cols[3]);
+  // colores por encima de 1: con el resplandor HDR del posprocesado las llamas deslumbran
+  flameMats.forEach((m, i) => m.color.setHex(cols[i]).multiplyScalar(FIRE_HDR[i])); flameMat.color.setHex(cols[3]).multiplyScalar(1.8); fireGlow.material.color.setHex(cols[3]).multiplyScalar(1.6);
   flames = ex.map(([x, y, z]) => {
     const g = new THREE.Group(); g.position.set(x, y, z - 0.04); g.visible = false;
     const cones = flameMats.map((m, i) => { const c = new THREE.Mesh(flameGeo, m); c.renderOrder = 3 + i; g.add(c); return c; });
@@ -130,7 +131,7 @@ const unitShadow = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blinkGeo
 const traffic = [];
 for (let i = 0; i < 34; i++) {
   const g = new THREE.Group(), body = new THREE.Mesh(tGeo[0].geo, tMats[0]), sh = new THREE.Mesh(unitShadow, S.shadow);
-  body.castShadow = true; sh.position.y = 0.035; sh.renderOrder = 1;
+  body.castShadow = body.receiveShadow = true; sh.position.y = 0.035; sh.renderOrder = 1;
   const bl = new THREE.Mesh(blinkGeo, blinkMat), br = new THREE.Mesh(blinkGeo, blinkMat);
   g.add(body, sh, bl, br); g.visible = false; scene.add(g);
   traffic.push({ on: false, g, body, sh, bl, br, s: 0, x: 0, lane: 0, tl: 0, v: 0, vc: 0, L: 4, W: 1.8, kick: 0, lat: 0, hitCD: 0, passed: false, blink: 0, lc: 0 });
@@ -557,7 +558,7 @@ function draw(dt) {
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
   for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < P.front ? -G.steer * P.steerK : 0; }
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;
-  for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.8 + Math.random() * 0.2 + G.turboFx * 0.5));
+  for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.85 + Math.random() * 0.15 + G.turboFx * 0.35));
   // fuego del turbo (el volador lleva siempre las toberas encendidas al ralentí)
   const fire = Math.max(G.turboFx, P.kind === 'fly' ? 0.2 + 0.12 * clamp(G.v / P.vm, 0, 1) : 0), fireOn = fire > 0.03;
   flameTex.offset.x = Math.random();
@@ -568,7 +569,7 @@ function draw(dt) {
       const w = k * FLAME_LAYERS[i][0] * (0.85 + Math.random() * 0.3);
       f.cones[i].scale.set(w, w, P.flame * fire * FLAME_LAYERS[i][1] * (0.72 + Math.random() * 0.56));
     }
-    f.halo.scale.setScalar(k * (1.5 + Math.random() * 0.8));
+    f.halo.scale.setScalar(k * (0.95 + Math.random() * 0.5));
   }
   fireGlow.visible = G.turboFx > 0.03;
   if (fireGlow.visible) {
@@ -701,7 +702,9 @@ function frame(now) {
     perfT += dt; perfN++;
     if (perfN >= 120) {
       const avg = perfT / perfN; perfT = 0; perfN = 0;
+      // si el móvil no llega a 45 fps: primero baja la resolución y, si no basta, quita las sombras reales
       if (avg > 1 / 45 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
+      else if (avg > 1 / 40 && world.shadows) world.setShadows(false);
     }
   }
 }
@@ -770,13 +773,13 @@ function grantCar(def) {
   sound.start(); sound.setMuted(!save.sound); sound.buy(); renderGarage();
 }
 const PAY_OFF = 'Los pagos con dinero real todavía no están disponibles: de momento todo se consigue con monedas.';
-function openShop(note, title = 'Monedas') {
-  $('shopTitle').textContent = title;
+function openShop(note, title = 'Monedas', packs = true) {
+  $('shopTitle').textContent = title; $('shopIntro').hidden = !packs;
   const box = $('packs'); box.innerHTML = '';
-  for (const p of PAYMENTS.packs) {
+  for (const p of packs ? PAYMENTS.packs : []) {
     const d = document.createElement('div'); d.className = 'pack';
     d.innerHTML = `<div><span class="coin"></span><b>${fmt(p.coins)}</b> monedas</div>`;
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = PAYMENTS.enabled ? eur(p.eur) : 'PRÓXIMAMENTE'; b.disabled = !PAYMENTS.enabled;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = eur(p.eur); b.disabled = !PAYMENTS.enabled;
     b.onclick = async () => {
       b.disabled = true;
       if (await pay({ type: 'coins', id: p.id, eur: p.eur })) { save.coins += p.coins; persist(); sound.buy(); renderGarage(); }
@@ -791,11 +794,11 @@ function openShop(note, title = 'Monedas') {
 async function buyDirect() {
   const def = CARS[idx];
   if (save.owned.includes(def.id) || !(def.eur > 0)) return;
-  if (!PAYMENTS.enabled) { openShop(`Compra directa del ${def.name} por ${eur(def.eur)}.`, 'Compra directa'); return; }
+  if (!PAYMENTS.enabled) { openShop(`Compra directa del ${def.name} por ${eur(def.eur)}.`, 'Compra directa', false); return; }
   const b = $('bBuyEur'); b.disabled = true;
   const ok = await pay({ type: 'vehicle', id: def.id, eur: def.eur });
   b.disabled = false;
-  if (ok) grantCar(def); else openShop('No se ha completado el pago: no se ha cobrado ni entregado nada.', 'Compra directa');
+  if (ok) grantCar(def); else openShop('No se ha completado el pago: no se ha cobrado ni entregado nada.', 'Compra directa', false);
 }
 function toMenu() {
   resetRun(); G.state = 'menu';

@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root { --amber: #ffb703; --cyan: #22d3ee; --red: #ff3b30; --ink: #0b0d12; --panel: rgba(11, 13, 18, .78); }
+  :root { --amber: #f2c078; --cyan: #f2c078; --red: #ff3b30; --ink: #0b0d12; --panel: rgba(0, 0, 0, .22); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
   html { display: grid; place-items: center; }
@@ -102,10 +102,14 @@
   .btn.alt { background: rgba(255, 255, 255, .14); color: #fff; }
   .btn.buy { background: #7CFFB2; color: #062314; }
   .btn:disabled { opacity: .45; }
-  .btn.buy { font-size: 16px; }
-  .btn.eur { margin-top: 6px; padding: 9px; font-size: 13px; background: none; color: #7CFFB2; box-shadow: inset 0 0 0 2px #7CFFB2; }
-  .kind { display: inline-block; font: 800 10px/1 system-ui, sans-serif; font-style: normal; letter-spacing: .14em; padding: 3px 8px; margin-bottom: 4px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
-  .kind.k-bike { background: #2fd0ff; color: #04222b; } .kind.k-f1 { background: #ff3d4d; color: #fff; } .kind.k-fly { background: #b26bff; color: #fff; }
+  #bPlay.buy, #bBuyEur { letter-spacing: .08em; white-space: nowrap; }
+  #bPlay.buy { font-size: 15px; }
+  .btn.eur { margin-top: 6px; padding: 9px; font-size: 13px; background: none; color: var(--amber); box-shadow: inset 0 0 0 1.5px var(--amber); }
+  .hint.note { text-align: left; margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .08); box-shadow: inset 2px 0 0 var(--amber); opacity: 1; }
+  #packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #packs .pack { margin-top: 0; }
+  .kind { display: inline-block; font: 600 10px/1 system-ui, sans-serif; letter-spacing: .14em; padding: 3px 8px; margin-bottom: 4px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+  .kind:not(.k-car) { background: none; color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
   .row { display: flex; gap: 8px; margin-top: 8px; }
   .row .btn { font-size: 11px; padding: 9px 4px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
   .hint { font-size: 11px; opacity: .8; margin: 7px 0 0; text-align: center; font-weight: 500; }
@@ -120,36 +124,20 @@
   .res b { text-align: right; }
   .stack { display: grid; gap: 8px; width: min(100%, 280px); }
   .stack .btn { padding: 11px; font-size: 16px; }
-  /* Propuestas de aspecto en pruebas (?look=1|2|3): cada una cambia el color y la tipografía de la interfaz */
-  .look-natural { --amber: #f1f4f6; --cyan: #9be7c4; --panel: rgba(12, 14, 18, .36); }
-  .look-natural .box, .look-natural #bPause, .look-natural .pill, .look-natural .arrow { border: 1px solid rgba(255, 255, 255, .22); border-radius: 8px; }
-  .look-natural :is(#hTime, #hSpeed, #hGear, .pad, h1, h2, .cname b, .btn, #big, #toast) { font-style: normal; font-weight: 600; }
-  .look-natural #hSpeed { font-weight: 300; font-size: 56px; }
-  .look-natural .pad.brake { background: rgba(170, 30, 24, .3); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55) inset; }
-  .look-natural .pad.turbo::before { background: rgba(10, 16, 20, .6); }
-  .look-natural .btn { border-radius: 10px; }
-  .look-natural :is(h1 span, .mis b) { color: var(--cyan); }
-  .look-natural .bar i, .look-natural .prog i { background: var(--cyan); }
-  .look-cine { --amber: #f2c078; --cyan: #f2c078; --panel: rgba(0, 0, 0, .18); }
-  .look-cine #hud::after { background: linear-gradient(rgba(0, 0, 0, .55), transparent 24%, transparent 66%, rgba(0, 0, 0, .6)); }
-  .look-cine .box, .look-cine #bPause { backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
-  .look-cine :is(#hTime, #hSpeed, #hGear, h1, h2, .cname b, #big, #toast) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
-  .look-cine #hTime, .look-cine .mis b { color: var(--amber); }
-  .look-cine h1 { font-size: 36px; letter-spacing: .2em; line-height: 1.15; }
-  .look-cine .pad { font-style: normal; font-weight: 500; font-size: 12px; letter-spacing: .22em; }
-  .look-cine .pad.brake { background: rgba(0, 0, 0, .3); box-shadow: 0 0 0 1.5px rgba(242, 192, 120, .85) inset; }
-  .look-cine .pad.turbo::before { background: rgba(0, 0, 0, .55); }
-  .look-cine .btn { border-radius: 3px; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .24em; }
-  .look-cine .rpm i { background: var(--amber); }
-  .look-cine .row .btn { font-size: 10px; letter-spacing: .08em; }
-  .look-vivo { --amber: #ffe600; --cyan: #00e5ff; --red: #ff1744; --panel: rgba(8, 10, 22, .88); }
-  .look-vivo .box, .look-vivo #bPause, .look-vivo .pill { border-radius: 4px; transform: skewX(-10deg); border-bottom: 3px solid var(--amber); }
-  .look-vivo #hSpeed { font-size: 60px; text-shadow: 3px 3px 0 var(--red); }
-  .look-vivo :is(h1, h2, #big) { text-shadow: 4px 4px 0 var(--red); }
-  .look-vivo .btn { border-radius: 4px; transform: skewX(-8deg); }
-  .look-vivo #bPlay { box-shadow: 4px 4px 0 var(--red); }
-  .look-vivo .pad.brake { background: radial-gradient(circle at 50% 35%, #ff5a6e, #c20020); box-shadow: 0 0 0 4px #fff inset, 0 6px 18px rgba(0, 0, 0, .45); }
-  .look-vivo .pad.turbo::before { background: radial-gradient(circle at 50% 35%, #123a66, #050a1c); }
+  /* Tema de cine: interfaz ligera en dorado sobre la imagen, sin cajas opacas */
+  #hud::after { background: linear-gradient(rgba(0, 0, 0, .55), transparent 24%, transparent 66%, rgba(0, 0, 0, .6)); }
+  .box, #bPause { backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+  :is(#hTime, #hSpeed, #hGear, h1, h2, .cname b, #big, #toast) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
+  #hTime, .mis b { color: var(--amber); }
+  h1 { font-size: 36px; letter-spacing: .2em; line-height: 1.15; }
+  .pad { font-style: normal; font-weight: 500; font-size: 12px; letter-spacing: .22em; }
+  .pad.brake { background: rgba(0, 0, 0, .3); box-shadow: 0 0 0 1.5px rgba(242, 192, 120, .85) inset; }
+  .pad.turbo::before { background: rgba(0, 0, 0, .55); }
+  .pad.turbo.ready::before { background: rgba(110, 76, 26, .72); }
+  .pad.turbo.on::before { background: radial-gradient(circle at 50% 35%, #ffe6bb, #c8842a); }
+  .btn { border-radius: 3px; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .24em; }
+  .rpm i { background: var(--amber); }
+  .row .btn { font-size: 10px; letter-spacing: .08em; }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes blink { 50% { opacity: .35; } }
 </style>
@@ -212,9 +200,9 @@
   <div id="shop" class="screen scrim" hidden>
     <div class="sheet">
       <h2 id="shopTitle">Monedas</h2>
-      <p class="hint" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los vehículos.</p>
+      <p class="hint" id="shopIntro" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los vehículos.</p>
+      <p class="hint note" id="payNote"></p>
       <div id="packs"></div>
-      <p class="hint" id="payNote" style="text-align:left"></p>
       <button class="btn alt" id="bShopClose" style="margin-top:12px">CERRAR</button>
     </div>
   </div>

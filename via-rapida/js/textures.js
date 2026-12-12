@@ -108,6 +108,22 @@ function blobs(g, rng, cx, cy, rx, ry, n, r0, r1, cols) {
   }
 }
 
+// Da a una copa pintada con manchas aspecto de follaje: grano de hoja, luz que viene de arriba
+// y claros y sombras sueltos. El tronco (pardo) no se toca.
+function foliage(c, seed) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, img = g.getImageData(0, 0, w, h), d = img.data, rng = mulberry32(seed);
+  const cw = Math.ceil(w / 5) + 1, cells = new Float32Array(cw * (Math.ceil(h / 5) + 1));
+  for (let i = 0; i < cells.length; i++) cells[i] = rng();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, r = d[i], gr = d[i + 1];
+    if (d[i + 3] < 128 || (r > gr && r < 130)) continue;
+    const n = cells[((y + (x >> 3 & 1) * 2) / 5 | 0) * cw + (x / 5 | 0)], f = rng();
+    const k = (1.2 - 0.5 * y / h) * (0.84 + 0.3 * f) * (n > 0.82 ? 1.16 : n < 0.25 ? 0.86 : 1);
+    d[i] = Math.min(255, r * k); d[i + 1] = Math.min(255, gr * k); d[i + 2] = Math.min(255, d[i + 2] * k);
+  }
+  g.putImageData(img, 0, 0);
+}
+
 export function treeTextures() {
   // se dibujan al doble de resolución: de cerca los bordes de las copas quedan limpios
   const out = {}, hi = (w, h) => { const [c, g] = mk(w * 2, h * 2); g.scale(2, 2); return [c, g]; };
@@ -118,7 +134,7 @@ export function treeTextures() {
     blobs(g, rng, 128, 104, 104, 88, 170, 14, 26, ['#1c3516', '#203c18', '#18301a']);
     blobs(g, rng, 124, 96, 92, 76, 190, 8, 17, ['#2f5420', '#35591f', '#294a1c']);
     blobs(g, rng, 112, 80, 72, 56, 130, 4, 10, ['#557f2b', '#638f33', '#4a7426']);
-    out.leafy = tex(c);
+    foliage(c, 41); out.leafy = tex(c);
   }
   { // palmera
     const [c, g] = hi(256, 256), rng = mulberry32(23);
@@ -153,7 +169,7 @@ export function treeTextures() {
     blobs(g, rng, 64, 40, 56, 22, 70, 7, 13, ['#22381a', '#1c3016']);
     blobs(g, rng, 62, 34, 48, 18, 80, 4, 9, ['#3c5a24', '#44652a']);
     blobs(g, rng, 56, 28, 36, 12, 50, 2, 5, ['#648a36', '#587c30']);
-    out.bush = tex(c);
+    foliage(c, 42); out.bush = tex(c);
   }
   { // ciprés
     const [c, g] = hi(64, 256), rng = mulberry32(25);
@@ -166,7 +182,7 @@ export function treeTextures() {
         g.beginPath(); g.arc(x, y, 3 + rng() * 3, 0, 7); g.fill();
       }
     }
-    out.cypress = tex(c);
+    foliage(c, 43); out.cypress = tex(c);
   }
   { // pino piñonero
     const [c, g] = hi(256, 256), rng = mulberry32(26);
@@ -177,7 +193,7 @@ export function treeTextures() {
     blobs(g, rng, 128, 66, 112, 30, 150, 12, 20, ['#1a321c', '#1f3a1e', '#172c1a']);
     blobs(g, rng, 124, 58, 104, 24, 170, 7, 13, ['#2e5226', '#345a26', '#294a22']);
     blobs(g, rng, 112, 48, 84, 16, 110, 4, 8, ['#4f7a30', '#5a8734']);
-    out.upine = tex(c);
+    foliage(c, 44); out.upine = tex(c);
   }
   { // cerezo en flor
     const [c, g] = hi(256, 256), rng = mulberry32(27);
@@ -188,7 +204,7 @@ export function treeTextures() {
     blobs(g, rng, 128, 100, 106, 78, 170, 13, 24, ['#b5607c', '#c26b88', '#a85572']);
     blobs(g, rng, 124, 92, 94, 68, 200, 8, 16, ['#e08fa8', '#e89cb3', '#d67f9b']);
     blobs(g, rng, 114, 78, 74, 52, 150, 4, 9, ['#f7c6d4', '#fbdbe4', '#f2b3c6']);
-    out.cherry = tex(c);
+    foliage(c, 45); out.cherry = tex(c);
   }
   { // abeto nevado
     const [c, g] = hi(128, 256), rng = mulberry32(28);
@@ -207,19 +223,6 @@ export function treeTextures() {
     out.spine = tex(c);
   }
   return out;
-}
-
-export function buildingTextures() {
-  const [c, g] = mk(128, 256), [e, h] = mk(128, 256), rng = mulberry32(31);
-  g.fillStyle = '#b9bcc2'; g.fillRect(0, 0, 128, 256);
-  h.fillStyle = '#000'; h.fillRect(0, 0, 128, 256);
-  for (let r = 0; r < 15; r++) for (let q = 0; q < 6; q++) {
-    const x = 7 + q * 20, y = 10 + r * 16, lit = rng() < 0.38;
-    g.fillStyle = lit ? '#e8d9a8' : '#1d2632'; g.fillRect(x, y, 14, 10);
-    if (lit) { h.fillStyle = ['#ffd27a', '#ffe9b8', '#cfe2ff'][(rng() * 3) | 0]; h.fillRect(x, y, 14, 10); }
-  }
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 128, 5);
-  return { map: tex(c), emissive: tex(e) };
 }
 
 // Carteles de las vallas publicitarias: uno por espacio de ADS.slots. Si el espacio tiene

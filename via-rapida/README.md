@@ -18,7 +18,8 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos, y la pantalla se llena de gotas, vaho, escarcha o barro. Dentro de los túneles el firme está seco.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. Las más cerradas no se pueden tomar a fondo: hay que frenar o el coche se abre hacia el quitamiedos.
-- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran coches en el garaje.
+- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran vehículos en el garaje.
+- **Vehículos:** 14, de un utilitario de salida a deportivos, dos motos, un F1 y un coche volador (ver «Vehículos»).
 - **Vallas publicitarias:** cada 340 m hay una valla de 14 × 7 m (ver «Espacios publicitarios»).
 - En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, P pausa.
 
@@ -34,8 +35,9 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 | 8 · Japón | Osaka (atardecer), Kioto (niebla), Tokio (lluvia nocturna) | castillo, Tsutenkaku · pagoda, torii, Pabellón Dorado · Torre de Tokio, Skytree |
 
 Agarre según el tiempo: seco 100 %, niebla 94 %, llovizna 89–90 %, polvo 90 %, nevada ligera 87 %, lluvia 86 %, nevada 80 %.
-El tiempo disponible por misión (`RULES.startTime` y `RULES.bonusTime`) se ha ajustado con el piloto automático
-(`?auto=1`), no con jugadores reales: es el primer valor a retocar si resulta fácil o difícil.
+El tiempo disponible por misión (`RULES.startTime` y `RULES.bonusTime`: de 242 s en la primera a 229 s en la
+última) se ha ajustado con el piloto automático (`?auto=1`) y el utilitario de salida, no con jugadores reales:
+es el primer valor a retocar si resulta fácil o difícil.
 
 El punto «recto» de la inclinación se toma de la postura del móvil durante la cuenta atrás (mediana de las
 lecturas, no un instante). Si el giro queda descompensado hacia un lado, PAUSA → RECALIBRAR con el móvil en
@@ -54,9 +56,9 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte) y reparto de túneles y puentes. |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
 | `js/monuments.js` | Monumentos de cada ciudad, modelados con piezas sencillas (prismas, cuerpos de revolución, vigas). Para añadir uno: nueva entrada en `MON` y su id en `mon` de la ciudad. |
-| `js/post.js` | Posprocesado de imagen (resplandor, desenfoque de velocidad, curva de tono, color, viñeta, grano) y los tres aspectos en pruebas. |
+| `js/post.js` | Posprocesado de imagen: resplandor, desenfoque de velocidad, curva de tono, color, viñeta y grano. |
 | `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches y efectos sobre la pantalla (gotas, vaho, escarcha, barro). |
-| `js/cars.js` | Modelos 3D de los coches generados por código. |
+| `js/cars.js` | Modelos 3D de los vehículos generados por código: coches, motos con piloto, monoplaza y volador, con sus llantas y diseños. |
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios…). |
 | `js/audio.js` | Sonido sintetizado (motor, viento, turbo, golpes). |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
@@ -65,15 +67,22 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
-`?look=1|2|3` (aspecto visual en pruebas).
+`?fx=0` (sin posprocesado ni sombras reales).
 
-## Aspecto visual (en pruebas)
+## Aspecto visual
 
-Hay tres propuestas de aspecto pendientes de elegir. Sin parámetro el juego se ve como hasta ahora; con
-`?look=1` (Natural), `?look=2` (Cine) o `?look=3` (Deportiva) se activan el posprocesado de `js/post.js`, las
-sombras reales del sol (`World.setShadows`) y el tema de interfaz correspondiente (clases `look-*` al final
-de los estilos de `index.html`). Los valores de cada aspecto están en `LOOKS` de `js/post.js`. Cuando se
-elija uno, se deja como predeterminado y se borran los otros dos. El coste en un móvil real no está medido.
+El juego se ve con aspecto «de cine»: la imagen se dibuja en alto rango dinámico y `js/post.js` le aplica
+resplandor de luces, desenfoque de velocidad (respeta el coche), curva de tono de película, tinte cálido en
+las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` de ese archivo. Además:
+
+- **Sombras reales** del sol (`World.setShadows`): coches, árboles, farolas, edificios y monumentos.
+- **Edificios** con fachada a escala real pintada en el sombreador (plantas de 3,1 m, ventanas con marco que
+  reflejan el cielo, escaparates, cubierta) y ventanas que se encienden de noche.
+- **Farolas** que iluminan el asfalto de noche.
+- **Interfaz** ligera en dorado, sin cajas opacas (bloque «Tema de cine» de `index.html`).
+
+Si el móvil no llega a 45 fps, el juego baja solo la resolución y, si no basta, quita las sombras reales.
+`?fx=0` desactiva el posprocesado y las sombras (para comparar o depurar). El coste en un móvil real no está medido.
 
 ## Espacios publicitarios
 
@@ -93,9 +102,41 @@ anuncios; las imágenes van dentro del propio juego.
 - **Desde el navegador:** abrir la página y elegir «Añadir a pantalla de inicio» / «Instalar aplicación». Se abre a pantalla completa y en horizontal.
 - **APK de Android:** ver `../via-rapida-app/`.
 
-## Compra de monedas con dinero real
+## Vehículos
 
-Está **desactivada** (`PAYMENTS.enabled = false` en `js/config.js`): la tienda muestra los packs como «Próximamente».
+Se definen en `CARS` de `js/config.js` (precio, prestaciones, forma y diseños). Cada uno se compra con
+monedas o, cuando haya pasarela de pago, directamente en euros.
+
+| Vehículo | Tipo | Monedas | Compra directa | Punta / con turbo (km/h) | Diseños |
+|---|---|---|---|---|---|
+| URBANO 1.0 · utilitario | Coche | de salida | — | 215 / 262 | 6 |
+| LINCE 16V · compacto deportivo | Coche | 800 | 0,99 € | 232 / 282 | 6 |
+| MISTRAL 2.0 · berlina | Coche | 1.800 | 0,99 € | 245 / 298 | 6 |
+| CUMBRE 4×4 · todoterreno | Coche | 3.000 | 1,49 € | 238 / 290 | 6 |
+| BRISA GT · cupé ligero | Coche | 4.500 | 1,99 € | 262 / 322 | 7 |
+| AVISPA 650 · moto naked | Moto | 6.500 | 2,49 € | 255 / 318 | 6 |
+| HALCÓN RS · deportivo de circuito | Coche | 9.000 | 2,99 € | 278 / 340 | 7 |
+| TORMENTA V8 · muscle car | Coche | 12.000 | 3,49 € | 290 / 360 | 7 |
+| ÁGUILA GT · gran turismo | Coche | 16.000 | 3,99 € | 300 / 366 | 6 |
+| RAYO E · eléctrico de altas prestaciones | Coche | 20.000 | 4,99 € | 302 / 372 | 6 |
+| CENTELLA 1000 RR · superbike carenada | Moto | 25.000 | 5,49 € | 318 / 392 | 6 |
+| TITÁN X · hiperdeportivo | Coche | 32.000 | 6,99 € | 328 / 402 | 7 |
+| FLECHA F1 · monoplaza de competición | F1 | 45.000 | 8,99 € | 345 / 420 | 7 |
+| AERO X · coche volador | Volador | 70.000 | 12,99 € | 370 / 455 | 6 |
+
+- Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el volador flota sobre
+  el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
+- Con el turbo salen llamas por los escapes (chorro azul en el eléctrico y en el volador).
+- Premios: `RULES.reward` (primera vez 200 + 60 por misión; repetición 60 + 20 por misión) y media moneda por
+  cada 100 m. Completar las ocho misiones una vez da unas 4.500 monedas: la gama alta exige repetir misiones
+  muchas veces o la compra directa. Son valores de partida, sin contrastar con jugadores reales.
+
+## Compra con dinero real
+
+Hay dos compras previstas: **packs de monedas** y **compra directa** de un vehículo («COMPRA DIRECTA · X,XX €»
+en el garaje). Las dos están **desactivadas** (`PAYMENTS.enabled = false` en `js/config.js`): los botones
+muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una función que debe cobrar y
+devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría
 modificarlo. Hace falta una de estas dos vías:
 
