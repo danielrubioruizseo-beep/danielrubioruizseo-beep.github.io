@@ -42,6 +42,7 @@ const Snd = (() => {
     rocket(t) { nz(t, .5, { type: 'bandpass', f: 500, f2: 2400, q: 1.2, g: .6 }); osc(t, .18, { f: 200, f2: 60, g: .5 }); },
     boom(t, big) { const d = big ? 1.5 : 1; nz(t, d, { f: 1400, f2: 60, g: 1.1 }); osc(t, d * .6, { f: 90, f2: 24, g: 1 }); nz(t, .12, { type: 'highpass', f: 1800, g: .5 }); },
     rail(t) { osc(t, .4, { type: 'sawtooth', f: 2400, f2: 90, g: .5, lp: 6000, lp2: 400 }); nz(t, .3, { type: 'highpass', f: 3000, g: .35 }); osc(t, .3, { f: 70, f2: 30, g: .8 }); osc(t, .5, { type: 'square', f: 55, f2: 880, g: .08 }); },
+    emp(t) { osc(t, .7, { f: 120, f2: 26, g: 1 }); osc(t, .45, { type: 'sawtooth', f: 3200, f2: 140, g: .35, lp: 7000, lp2: 500 }); nz(t, .5, { type: 'bandpass', f: 3800, f2: 600, q: 2.5, g: .45 }); for (let i = 0; i < 5; i++) nz(t + .12 + i * .07, .04, { type: 'highpass', f: 4200, g: .3 }); },
     splat(t, big) { nz(t, .16, { f: 900, f2: 200, g: .7 }); nz(t + .04, .22, { f: 500, f2: 120, g: .6, rate: .4 }); osc(t, .18, { f: 170, f2: 50, g: .5 }); if (big) { nz(t, .5, { f: 700, f2: 90, g: .8, rate: .35 }); osc(t, .4, { f: 100, f2: 30, g: .7 }); } },
     hit(t) { nz(t, .06, { f: 1200, f2: 300, g: .28, rate: .5 }); },
     groan(t, p) { const f = (p || 1) * (62 + Math.random() * 30); const o = { type: 'sawtooth', f, f2: f * .72, g: .13, lp: 520 + Math.random() * 300, lp2: 260, a: .08 }; osc(t, .7, o); osc(t, .7, Object.assign({}, o, { f: f * 1.51, f2: f * 1.1 })); },

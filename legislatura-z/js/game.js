@@ -27,6 +27,10 @@ const EDEF = {
   shooter: { hp: 3.5, sp: [40, 56], range: 500, pts: 200 }, tank: { hp: 24, sp: [30, 38], sc: 1.42, pts: 600 }, flyer: { hp: 2.5, sp: [80, 110], pts: 250 },
   aforado: { hp: 9, sp: [50, 64], sc: 1.07, pts: 350, armor: true }   // blindado: solo le atraviesan El Decretazo y El Veto
 };
+/* armas: se empieza solo con La Recortada; el resto se recoge por el camino.
+   w = arma nueva del nivel, s = hueco donde aparece, ev = arma que suelta el evento de la ciudad */
+const WPLAN = [{ w: 1, s: 1, ev: 2 }, { w: 3, s: 0 }, { w: 5, s: 2 }, { w: 4, s: 2 }, {}];
+const WORDER = [3, 1, 2, 5, 4];   // prioridad al reponer armas que faltan de niveles anteriores
 const DIFFS = [
   { id: 'facil', name: 'Fácil', lives: 7, hp: .85, extra: -.3, shot: .9, drop: 1.5, score: .7 },
   { id: 'normal', name: 'Normal', lives: 5, hp: 1, extra: 0, shot: 1, drop: 1, score: 1 },
@@ -48,11 +52,11 @@ let SHADOW = null, BL = null;
 
 const G = { state: 'title', li: 0, t: 0, time: 0, cam: 0, shake: 0, sx: 0, sy: 0, hitstop: 0, slow: 0, kills: 0, score: 0, boss: null, bossOn: false, bossDie: 0, clearT: 0, overT: 0, red: 0, flash: 0, banner: null, introT: 0, tKills: 0, tScore: 0, max: 0, diff: 1, mode: 'campaign', combo: 0, comboT: 0, ev: null, cp: null, hint: null, best: 0, bestWave: 0, dark: 0, car: null, seenAf: false };
 let P = null;
-const enemies = [], eshots = [], rockets = [], gibs = [], blood = [], parts = [], tracers = [], picks = [], texts = [], drips = [], lens = [], marks = [], beams = [];
+const enemies = [], eshots = [], rockets = [], gibs = [], blood = [], parts = [], tracers = [], picks = [], texts = [], drips = [], lens = [], marks = [], beams = [], pulses = [];
 
 /* ---------- generación de nivel ---------- */
 function genLevel(i) {
-  const D = LEVELS[i], r = RNG(D.seed * 3 + 7), L = { len: D.len, seed: D.seed, pits: [], obst: [], spawns: [], picks: [] };
+  const D = LEVELS[i], r = RNG(D.seed * 3 + 7), L = { len: D.len, seed: D.seed, pits: [], obst: [], spawns: [], picks: [], wslots: [540] };
   const sp = (kind, x, o) => L.spawns.push(Object.assign({ kind, x }, o || {}));
   const ob = (kind, x) => L.obst.push({ kind, x });
   const pk = (kind, x, elev) => L.picks.push({ kind, x, elev: elev || 0 });
@@ -87,6 +91,7 @@ function genLevel(i) {
     const k = n % 5 === 4 ? 'rest' : next(), w = B[k](x) * .9;
     if (k !== 'rest') { const a = r.c(1 + ex), b = r.c(.3 + i * .12 + ex); if (a) sp('walker', x + w - r.r(20, 80)); if (b) sp(i > 0 ? 'runner' : 'walker', x + w - r.r(90, 130)); }
     x += w; n++;
+    if (L.wslots.length < 5) { L.wslots.push(x + 75); x += 150; }   // hueco despejado para una caja de arma
   }
   L.pits = L.pits.filter(p => p.x + p.w < end + 300);
   pk('ammo', D.len - 1340 - 120); pk('life', D.len - 1340 - 60);
@@ -206,12 +211,28 @@ function kill(e, o) {
   gore(e, o);
   if (!e.minion) { const q = Math.random() / DF().drop; if (q < .24) dropPick('ammo', e.x, e.y - 40); else if (q < .24 + (P.lives < 3 ? .17 : .07)) dropPick('life', e.x, e.y - 40); }
 }
-function dropPick(kind, x, y, vy) { picks.push({ kind, x, y, vx: 0, vy: vy === undefined ? -320 : vy, w: 22, h: 22, onGround: false, t: rnd(6) }); }
+function dropPick(kind, x, y, vy, wi) { picks.push({ kind, wi, x, y, vx: 0, vy: vy === undefined ? -320 : vy, w: 22, h: 22, onGround: false, t: rnd(6) }); }
+function weaponPlan(i, own, slots) { // qué arma sale en cada hueco: la nueva del nivel y las que falten de niveles anteriores
+  const out = [], N = WPLAN[i], due = [], used = {};
+  for (let k = 0; k < i; k++) for (const w of [WPLAN[k].w, WPLAN[k].ev]) if (w && !own[w]) due.push(w);
+  due.sort((a, b) => WORDER.indexOf(a) - WORDER.indexOf(b));
+  if (N.w && !own[N.w]) { const s = Math.min(N.s, slots.length - 1); used[s] = 1; out.push({ wi: N.w, x: slots[s] }); }
+  let s = 0; for (const w of due) { while (used[s]) s++; if (s >= slots.length) break; used[s] = 1; out.push({ wi: w, x: slots[s] }); }
+  return out;
+}
+function giveWeapon(wi, x, y) {
+  const p = P, W = WEAPONS[wi];
+  if (p.own[wi]) { p.ammo[wi] = Math.min(W.max, p.ammo[wi] + W.start); floatText(x, y - 30, 'MUNICIÓN', '#f2d21b', 18); Snd.play('ammo'); return; }
+  p.own[wi] = true; p.ammo[wi] = W.start; p.wi = wi; p.spin = 0; p.cd = Math.max(p.cd, .25); Snd.flameOn(false);
+  G.wflash = 2.5; G.hint = { txt: 'NUEVA ARMA · ' + W.name + ': ' + W.tip, t: 7 };
+  floatText(x, y - 50, 'NUEVA ARMA', '#f2d21b', 22); sparks(x, y - 30, 12, 300, '242,210,27'); Snd.play('pick'); Snd.play('swap');
+}
 
 /* ---------- jugador ---------- */
-function newPlayer(keep) {
-  const ammo = WEAPONS.map((w, i) => keep ? Math.max(keep.ammo[i], w.start) : w.start);
-  return { x: 130, y: GROUND, vx: 0, vy: 0, w: 26, h: 120, onGround: true, face: 1, aim: 0, lives: DF().lives, inv: 0, wi: 0, ammo, cd: 0, recoil: 0, walkPh: 0, t: 0, dead: false, deadT: 0, kx: 0, spin: 0, jumpBuf: 0, coy: 0, safeX: 130, pose: null, step: 0 };
+function newPlayer(keep, own) {
+  own = own ? own.slice() : keep ? keep.own.slice() : WEAPONS.map((w, i) => i === 0);
+  const ammo = WEAPONS.map((w, i) => !own[i] ? 0 : keep ? Math.max(keep.ammo[i], w.start) : w.start);
+  return { own, x: 130, y: GROUND, vx: 0, vy: 0, w: 26, h: 120, onGround: true, face: 1, aim: 0, lives: DF().lives, inv: 0, wi: 0, ammo, cd: 0, recoil: 0, walkPh: 0, t: 0, dead: false, deadT: 0, kx: 0, spin: 0, jumpBuf: 0, coy: 0, safeX: 130, pose: null, step: 0 };
 }
 
 function hurt(srcX) {
@@ -286,8 +307,32 @@ function fireWeapon() {
     tracers.push({ x0: mx, y0: my, x1: ox + dx * end, y1: oy + dy * end, life: .3, max: .3, w: 7, col: '120,235,255', rail: true });
     puff(Soft.plasma, mx, my, { size: 70, grow: 60, life: .18, add: true }); sparks(ox + dx * end, oy + dy * end, 10, 300, '140,230,255');
     p.recoil = 13; shake(9); G.flash = 1; Snd.play('rail');
+  } else if (W.id === 'disolucion') {
+    p.ammo[p.wi]--;
+    pulse(p.x + f * 26, p.y - 72);
+    puff(Soft.plasma, mx, my, { size: 60, grow: 90, life: .16, add: true }); p.recoil = 14;
   }
   if (p.ammo[p.wi] <= 0) { Snd.play('empty'); p.wi = 0; p.spin = 0; Snd.flameOn(false); G.wflash = 1.4; }
+}
+
+function pulse(x, y) { // onda electromagnética: los rasos salen volando; a los grandes les fríe el blindaje y media vida
+  const R = 400;
+  for (const e of enemies) {
+    if (e.dead || !e.active || e.dying || e.fling) continue;
+    const ey = e.y - e.h * .5, d = Math.hypot(e.x - x, ey - y) - e.w / 2; if (d > R) continue;
+    const dir = e.x >= x ? 1 : -1, k = 1 - .4 * clamp(d / R, 0, 1);
+    sparks(e.x, ey, 6, 380, '200,170,255');
+    if (e.boss) damage(e, 26, e.x - dir * e.w * .4, ey, dir, { pierce: true, power: 1.5 });
+    else if (e.kind === 'tank' || e.kind === 'aforado') {
+      if (e.armor) { e.armor = false; floatText(e.x, e.y - e.h - 8, 'BLINDAJE FRITO', '#c9a6ff', 14); }
+      damage(e, (e.mhp || e.hp) * (e.kind === 'tank' ? .55 : .7), e.x, ey, dir, { kb: 260, pierce: true, power: 1.5 }); e.stag = 1.1;
+    } else { e.fling = 1; e.fly = false; e.rot = 0; e.rv = dir * rnd(7, 12); e.kx = dir * rnd(420, 640) * k; e.vy = -rnd(560, 760) * k; e.onGround = false; e.atk = 0; }
+  }
+  for (let i = eshots.length - 1; i >= 0; i--) { const s = eshots[i]; if (Math.hypot(s.x - x, s.y - y) < R) { sparks(s.x, s.y, 4, 260, '200,170,255'); eshots.splice(i, 1); } }
+  pulses.push({ x, y, R, t: 0 });
+  puff(Soft.plasma, x, y, { size: 150, grow: 520, life: .22, add: true });
+  if (!World.overPit(x)) World.stage.stamp(Soft.soot.c, x, GROUND + 16, 150, 0, .4, .3);
+  shake(13); G.hitstop = Math.max(G.hitstop, .05); G.flash = 1; Snd.play('emp');
 }
 
 function updPlayer(dt, live) {
@@ -317,7 +362,7 @@ function updPlayer(dt, live) {
   // objetivo y puntería automática
   let best = null, bd = 1e9; const sy = p.y - 98;
   for (const e of enemies) {
-    if (e.dead || !e.active || e.dying || !onScreen(e, 30)) continue;
+    if (e.dead || !e.active || e.dying || e.fling || !onScreen(e, 30)) continue;
     const dx = e.x - p.x, ad = Math.abs(dx); if (dx < 0 && ad > 430) continue;
     const el = Math.atan2((e.y - e.h * .55) - sy, Math.max(30, ad)); if (el < -1.3 || el > .6) continue;
     const d = dx < 0 ? ad * 1.5 + 60 : ad; if (d < bd) { bd = d; best = e; }
@@ -339,7 +384,7 @@ function updPlayer(dt, live) {
 /* ---------- enemigos ---------- */
 function spawnEnemy(kind, x, o = {}) {
   const d = EDEF[kind], sc = (d.sc || 1) * rnd(.96, 1.06), hp = d.hp * (G.mode === 'horde' ? 1 : 1 + G.li * .12) * DF().hp;
-  const e = { kind, armor: !!d.armor, look: kind === 'tank' || kind === 'aforado' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7) };
+  const e = { kind, armor: !!d.armor, look: kind === 'tank' || kind === 'aforado' ? 'walker' : kind, x, y: GROUND - (o.elev || 0), vx: 0, vy: 0, w: 32 * sc, h: 122 * sc, sc, dir: -1, hp, mhp: hp, sp: rnd(d.sp[0], d.sp[1]), t: rnd(10), ph: rnd(TAU), seed: rnd(TAU), set: zombieSet(kind, rndi(0, 2)), active: !!o.active, dead: false, onGround: true, stag: 0, burn: 0, atk: 0, cd: rnd(.9, 2), hold: !!o.hold, brief: kind === 'walker' && Math.random() < .4, kx: 0, minion: !!o.minion, groan: rnd(2, 7) };
   if (kind === 'flyer') { e.fly = true; e.y = GROUND - rnd(165, 200); e.baseY = e.y; e.cols = [pick(ZPAL.ties), pick(ZPAL.pins), pick(ZPAL.ties)]; e.onGround = false; }
   enemies.push(e); return e;
 }
@@ -366,6 +411,12 @@ function updEnemy(e, dt) {
     if (e.hp <= 0 && !e.dying) { kill(e, { fire: true }); if (e.dead) return; }
   }
   if (e.boss) { updBoss(e, dt); return; }
+  if (e.fling) { // lanzado por La Disolución: vuela girando y revienta al caer o al chocar
+    e.rot += e.rv * dt; e.vx = e.kx; moveActor(e, dt); e.vx = 0;
+    if (Math.random() < dt * 30) sparks(e.x, e.y - e.h * .5, 1, 160, '190,160,255');
+    if (e.onGround || e.blocked || e.y > VH + 90) { e.fling = 0; kill(e, { dirx: Math.sign(e.kx) || 1, power: 1.25 }); }
+    return;
+  }
   const dx = P.x - e.x, adx = Math.abs(dx);
   e.groan -= dt; if (e.groan <= 0 && onScreen(e)) { e.groan = rnd(4, 10); Snd.play('groan', e.kind === 'tank' ? .7 : 1); }
   if (e.fly) {
@@ -521,6 +572,7 @@ function burst(s) {
 }
 
 function updFx(dt) {
+  for (let i = pulses.length - 1; i >= 0; i--) { pulses[i].t += dt; if (pulses[i].t > .5) pulses.splice(i, 1); }
   // sangre
   for (let i = blood.length - 1; i >= 0; i--) {
     const p = blood[i]; p.vy += GRAV * .8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t += dt; let dead = false;
@@ -584,7 +636,7 @@ function evSpawn(spec, hpMul) { // 'R:walker*3,L:runner*2' → lado:tipo*cantida
     const [side, rest] = part.split(':'), [kind, n] = rest.split('*');
     for (let k = 0; k < (+n || 1); k++) {
       const e = spawnEnemy(kind, side === 'L' ? G.cam - 36 - (nl++) * 34 : G.cam + VW + 36 + (nr++) * 40, { active: true });
-      e.ev = true; if (hpMul) e.hp *= hpMul;
+      e.ev = true; if (hpMul) { e.hp *= hpMul; e.mhp = e.hp; }
     }
   }
 }
@@ -596,7 +648,8 @@ function startEvent() {
 }
 function endEvent() {
   const ev = G.ev; ev.state = 'done'; ev.lock = false; ev.label = '';
-  G.cp = { x: P.safeX, score: G.score, kills: G.kills, time: G.time };
+  G.cp = { x: P.safeX, score: G.score, kills: G.kills, time: G.time, own: P.own.slice() };
+  const rw = WPLAN[G.li].ev; if (rw && !P.own[rw]) dropPick('w', P.x + 230, GROUND - 240, undefined, rw);
   floatText(P.x, P.y - 150, 'PUNTO DE CONTROL', '#8affa0', 22); Snd.play('pick'); Snd.music(G.li);
   dropPick('life', P.x + 110, GROUND - 220); dropPick('ammo', P.x + 170, GROUND - 220);
 }
@@ -642,6 +695,8 @@ function updHorde(dt) {
     if (n % 5 === 0) parts.push('R:tank');
     evSpawn(parts.join(','), 1 + n * .05);
     ev.next = 2.4; G.banner = { txt: 'OLEADA ' + n, sub: 'MODO HORDA', t: 1.6 };
+    const nw = [1, 2, 3, 5, 4].find(w => !P.own[w]);
+    if (n > 1 && nw && !picks.some(k => k.kind === 'w')) dropPick('w', G.cam + (Math.random() < .5 ? rnd(120, VW / 2 - 200) : rnd(VW / 2 + 200, VW - 120)), GROUND - 260, undefined, nw);
     if (n > 1) { G.score += Math.round(n * 100 * DF().score); dropPick('ammo', G.cam + rnd(140, VW - 140), GROUND - 260); if (n % 3 === 0) dropPick('life', G.cam + rnd(140, VW - 140), GROUND - 260); }
   }
   ev.label = '';
@@ -667,9 +722,9 @@ function sim(dt) {
     updEnemy(e, dt);
     if (e.dead || e.dying || P.dead) continue;
     if (e.x < G.cam - 260 && !e.boss && !e.ev) { e.dead = true; continue; }
-    if (e.armor && !G.seenAf && onScreen(e, -40)) { G.seenAf = true; G.hint = { txt: 'AFORADO: las balas rebotan. Usa EL DECRETAZO o EL VETO', t: 7 }; }
+    if (e.armor && !G.seenAf && onScreen(e, -40)) { G.seenAf = true; G.hint = { txt: 'AFORADO: las balas rebotan. Usa EL VETO, EL DECRETAZO o LA DISOLUCIÓN', t: 7 }; }
     if (e.boss) { const lim = e.x - e.w * .36 - 4; if (P.x > lim) P.x = Math.max(G.cam + 22, lim); }
-    if (P.inv <= 0 && P.x + 11 > e.x - e.w * .36 && P.x - 11 < e.x + e.w * .36 && P.y - 120 < e.y && P.y - 2 > e.y - e.h * .92) { hurt(e.x); if (!e.boss) e.kx = (e.x > P.x ? 1 : -1) * 170; }
+    if (!e.fling && P.inv <= 0 && P.x + 11 > e.x - e.w * .36 && P.x - 11 < e.x + e.w * .36 && P.y - 120 < e.y && P.y - 2 > e.y - e.h * .92) { hurt(e.x); if (!e.boss) e.kx = (e.x > P.x ? 1 : -1) * 170; }
   }
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
   if (live) updEvent(dt);
@@ -680,7 +735,12 @@ function sim(dt) {
     if (k.y > VH + 60) { picks.splice(i, 1); continue; }
     if (!P.dead && Math.abs(k.x - P.x) < 30 && k.y > P.y - 126 && k.y - 24 < P.y) {
       if (k.kind === 'life') { P.lives = Math.min(9, P.lives + 1); floatText(k.x, k.y - 30, '+1 VIDA', '#ff8a8a', 18); Snd.play('pick'); }
-      else { for (let w = 1; w < WEAPONS.length; w++) P.ammo[w] = Math.min(WEAPONS[w].max, P.ammo[w] + Math.ceil(WEAPONS[w].start * .6)); floatText(k.x, k.y - 30, 'MUNICIÓN', '#f2d21b', 18); Snd.play('ammo'); }
+      else if (k.kind === 'w') giveWeapon(k.wi, k.x, k.y);
+      else {
+        let any = false; for (let w = 1; w < WEAPONS.length; w++) if (P.own[w]) { any = true; P.ammo[w] = Math.min(WEAPONS[w].max, P.ammo[w] + Math.ceil(WEAPONS[w].start * .6)); }
+        if (any) floatText(k.x, k.y - 30, 'MUNICIÓN', '#f2d21b', 18); else { G.score += 150; floatText(k.x, k.y - 30, '+150', '#ffe08a', 16); }
+        Snd.play('ammo');
+      }
       picks.splice(i, 1);
     }
   }
@@ -749,6 +809,16 @@ function render(dt) {
     g.globalAlpha = 1;
     // recogibles
     for (const k of picks) {
+      if (k.kind === 'w') { // arma por recoger: flota con un haz de luz para verse de lejos
+        const W = WEAPONS[k.wi], s = W.spr, cy = k.y - 36 + Math.sin(k.t * 3) * 4;
+        g.globalCompositeOperation = 'lighter';
+        const lg = g.createLinearGradient(0, k.y - 230, 0, k.y); lg.addColorStop(0, 'rgba(242,210,27,0)'); lg.addColorStop(1, 'rgba(242,210,27,.3)'); g.fillStyle = lg; g.fillRect(k.x - 17, k.y - 230, 34, 230);
+        g.globalAlpha = .5 + .2 * Math.sin(k.t * 5); g.drawImage(Soft.glow.c, k.x - 62, cy - 62, 124, 124); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.save(); g.translate(k.x, cy); g.rotate(-.35); g.scale(1.2, 1.2); g.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); g.restore();
+        g.textAlign = 'center'; g.font = '12px ' + FONT; const tw = g.measureText(W.name).width + 14;
+        g.fillStyle = 'rgba(8,5,5,.72)'; rr(g, k.x - tw / 2, cy - 58, tw, 18, 4); g.fill(); g.fillStyle = '#f2d21b'; g.fillText(W.name, k.x, cy - 45);
+        continue;
+      }
       const img = k.kind === 'life' ? Props.heart : Props.ammo, bob = Math.sin(k.t * 4) * 3, z = k.kind === 'life' ? 1 + Math.sin(k.t * 8) * .06 : 1;
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35 + .15 * Math.sin(k.t * 5); g.drawImage(Soft.glow.c, k.x - 34, k.y - 48 + bob, 68, 68); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       g.drawImage(img.c, k.x - img.px * z, k.y - (k.kind === 'life' ? 30 : 2) - img.py * z + bob, img.w * z, img.h * z);
@@ -758,7 +828,10 @@ function render(dt) {
       g.drawImage(G.car.c, cx - 12, GROUND + 6 - 112 + bob, G.car.w, G.car.h);
       g.globalCompositeOperation = 'lighter'; g.drawImage(Soft.glow.c, cx + 190, GROUND - 82 + bob, 110, 80); g.globalAlpha = .35; g.drawImage(Soft.glow.c, cx + 200, GROUND - 60, 330, 70); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
-    for (const e of enemies) if (e.active && onScreen(e, 160)) drawZombie(g, e);
+    for (const e of enemies) if (e.active && onScreen(e, 160)) {
+      if (e.fling) { const cy = e.y - e.h * .5; g.save(); g.translate(e.x, cy); g.rotate(e.rot); g.translate(-e.x, -cy); drawZombie(g, e); g.restore(); }
+      else drawZombie(g, e);
+    }
     if (P && P.pose && !(P.inv > 0 && !P.dead && Math.floor(P.inv * 14) % 2)) {
       drawHero(g, P);
       if (G.flash > .12 && !P.dead) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(.3, G.flash * .3); drawHero(g, P); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -783,6 +856,19 @@ function render(dt) {
       if (p.spark) { g.globalAlpha = 1; g.strokeStyle = `rgba(${p.col},${clamp(p.life / .3, 0, 1)})`; g.lineWidth = 1.6; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); g.stroke(); continue; }
       if (!p.add) continue; const a = clamp(p.life / p.max, 0, 1) * p.a, s = Math.max(1, p.size);
       g.globalAlpha = a; g.drawImage(p.img.c, p.x - s / 2, p.y - s / 2, s, s);
+    }
+    for (const q of pulses) { // onda de La Disolución
+      const k = clamp(q.t / .5, 0, 1), r = q.R * (1 - Math.pow(1 - k, 2.2)), a = 1 - k;
+      g.globalAlpha = 1; g.lineCap = 'round';
+      g.strokeStyle = `rgba(150,110,255,${.55 * a})`; g.lineWidth = 40 * a + 8; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
+      g.strokeStyle = `rgba(150,110,255,${.25 * a})`; g.lineWidth = 10; g.beginPath(); g.arc(q.x, q.y, r * .62, 0, TAU); g.stroke();
+      g.strokeStyle = `rgba(225,210,255,${.9 * a})`; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.stroke();
+      g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 1.6;
+      for (let i = 0; i < 10; i++) { // arcos eléctricos
+        const an = i * TAU / 10 + q.t * 3, r0 = r * .7; g.beginPath(); g.moveTo(q.x + Math.cos(an) * r0, q.y + Math.sin(an) * r0);
+        for (let j = 1; j <= 4; j++) { const r1 = r0 + (r - r0) * j / 4, a2 = an + rnd(-.08, .08); g.lineTo(q.x + Math.cos(a2) * r1, q.y + Math.sin(a2) * r1); }
+        g.stroke();
+      }
     }
     for (const b of beams) { // rayos del jefe
       const B = G.boss; if (!B) break; const x1 = B.x - 70, x0 = G.cam - 30, act = b.t > b.warn && b.t < b.warn + b.on;
@@ -848,7 +934,7 @@ function hud(g, dt) {
   g.textAlign = 'left'; g.fillStyle = '#efe6d2'; g.font = '17px ' + FONT; g.fillText(W.name, 96, 68);
   g.font = '11px ' + FONT; g.fillStyle = '#b5aa96'; g.fillText(W.sub.toUpperCase(), 96, 84);
   g.textAlign = 'right'; g.font = '24px ' + FONT; g.fillStyle = p.ammo[p.wi] === Infinity ? '#efe6d2' : p.ammo[p.wi] < W.start * .25 ? '#ff5a4a' : '#f2d21b'; g.fillText(p.ammo[p.wi] === Infinity ? '∞' : String(Math.ceil(p.ammo[p.wi])), 314, 81);
-  for (let i = 0; i < WEAPONS.length; i++) { g.fillStyle = i === p.wi ? '#f2d21b' : p.ammo[i] > 0 ? 'rgba(239,230,210,.55)' : 'rgba(239,230,210,.15)'; g.fillRect(22 + i * 60, 100, 55, 4); }
+  for (let i = 0; i < WEAPONS.length; i++) { g.fillStyle = i === p.wi ? '#f2d21b' : !p.own[i] ? 'rgba(239,230,210,.07)' : p.ammo[i] > 0 ? 'rgba(239,230,210,.55)' : 'rgba(239,230,210,.2)'; g.fillRect(22 + i * 50, 100, 45, 4); }
   // centro: progreso o jefe
   g.textAlign = 'center';
   if (G.boss) {
@@ -870,8 +956,8 @@ function hud(g, dt) {
   }
   if (G.hint) { // pista en pantalla
     const a = clamp(Math.min(G.hint.t, 1) , 0, 1); g.globalAlpha = a; g.font = '15px ' + FONT; g.textAlign = 'center';
-    const tw = g.measureText(G.hint.txt).width + 28; g.fillStyle = 'rgba(8,5,5,.7)'; rr(g, VW / 2 - tw / 2, 74, tw, 28, 5); g.fill();
-    g.fillStyle = '#f2d21b'; g.fillText(G.hint.txt, VW / 2, 93); g.globalAlpha = 1;
+    const tw = g.measureText(G.hint.txt).width + 28; g.fillStyle = 'rgba(8,5,5,.7)'; rr(g, VW / 2 - tw / 2, 112, tw, 28, 5); g.fill();
+    g.fillStyle = '#f2d21b'; g.fillText(G.hint.txt, VW / 2, 131); g.globalAlpha = 1;
   }
   // puntos
   g.textAlign = 'right'; g.font = '20px ' + FONT; g.fillStyle = '#efe6d2'; g.fillText(String(G.tScore + G.score).padStart(6, '0'), VW - 74, 30);
@@ -896,7 +982,7 @@ function show(id) { for (const s of SCREENS) $(s).classList.toggle('show', s ===
 const touchy = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
 function setPlayUi(on) { $('pad').hidden = !on; $('b-pause').hidden = !on; if (!on && Input.resetPad) Input.resetPad(); }
 
-function clearAll() { for (const a of [enemies, eshots, rockets, gibs, blood, parts, tracers, picks, texts, drips, lens, marks, beams]) a.length = 0; }
+function clearAll() { for (const a of [enemies, eshots, rockets, gibs, blood, parts, tracers, picks, texts, drips, lens, marks, beams, pulses]) a.length = 0; }
 
 function startLevel(i, o = {}) {
   const D = LEVELS[i], horde = G.mode === 'horde', cp = o.cp || null;
@@ -906,7 +992,9 @@ function startLevel(i, o = {}) {
   G.combo = 0; G.comboT = 0; G.dark = 0; G.hint = null; G.cp = cp; G.car = null;
   World.build(D.id, L);
   setAmbient(LIGHT[D.id]); buildHero();
-  P = newPlayer(P && !P.dead && i > 0 && !horde ? P : null); P.pose = heroPose(P);
+  const alive = P && !P.dead && i > 0 && !horde;
+  P = newPlayer(alive ? P : null, cp && cp.own ? cp.own : o.retry && G.lvOwn && !horde ? G.lvOwn : null); P.pose = heroPose(P);
+  if (!o.retry || !G.lvOwn) G.lvOwn = P.own.slice();   // arsenal con el que se entró al nivel
   for (const s of L.spawns) if (!cp || s.x > cp.x + 320) spawnEnemy(s.kind, s.x, s);
   for (const k of L.picks) if (!cp || k.x > cp.x) dropPick(k.kind, k.x, GROUND - 4 - k.elev, 0);
   if (horde) { // arena fija con oleadas sin fin
@@ -915,8 +1003,11 @@ function startLevel(i, o = {}) {
   } else {
     G.ev = L.event ? Object.assign({ state: cp ? 'done' : 'wait', t: 0, wave: 0, next: 1.7 }, L.event) : null;
     if (D.event.type === 'chase') G.car = spr(264, 120, g => { g.translate(12, 112 - (GROUND + 6)); drawObst(g, 'car', World.T, RNG(7)); });
+    let j = 0; const near = wi => dropPick('w', cp.x + 110 + 64 * j++, GROUND - 4, 0, wi);
+    for (const c of weaponPlan(i, G.lvOwn, L.wslots)) if (!P.own[c.wi]) { if (cp && c.x <= cp.x) near(c.wi); else dropPick('w', c.x, GROUND - 4, 0, c.wi); }
+    if (cp && WPLAN[i].ev && !P.own[WPLAN[i].ev]) near(WPLAN[i].ev);
     if (cp) { P.x = P.safeX = cp.x; G.cam = clamp(cp.x - VW * .3, 0, World.len - VW); G.score = cp.score; G.kills = cp.kills; G.time = cp.time; }
-    else if (i === 0) G.hint = { txt: touchy() ? 'Joystick: avanza y retrocede · El personaje apunta solo: tú eliges cuándo y con qué arma' : '← → moverse · Espacio saltar · J disparar · K cambiar de arma · Apunta solo', t: 9 };
+    else if (i === 0) G.hint = { txt: touchy() ? 'Joystick: avanza y retrocede · El personaje apunta solo · Recoge las armas del camino' : '← → moverse · Espacio saltar · J disparar · K cambiar de arma · Las armas se recogen por el camino', t: 9 };
     $('in-k').textContent = cp ? 'Punto de control' : `Nivel ${i + 1} de ${LEVELS.length} · ${DF().name}`; $('in-c').textContent = D.city; $('in-t').textContent = D.title;
   }
   G.state = 'intro'; G.introT = cp ? 1.3 : 2.3; show('s-intro'); setPlayUi(false);
@@ -1017,14 +1108,14 @@ function boot() {
   $('resume').addEventListener('click', () => { Snd.play('ui'); resume(); });
   $('mute').addEventListener('click', toggleMute);
   $('quit').addEventListener('click', () => { Snd.suspend(false); toTitle(); });
-  $('retry').addEventListener('click', () => { Snd.init(); if (G.mode === 'horde') { beginHorde(); return; } const keep = G.li, cp = G.cp; P = null; startLevel(keep, { cp }); });
+  $('retry').addEventListener('click', () => { Snd.init(); if (G.mode === 'horde') { beginHorde(); return; } const keep = G.li, cp = G.cp; P = null; startLevel(keep, { cp, retry: true }); });
   $('over-quit').addEventListener('click', toTitle);
   $('next').addEventListener('click', () => { Snd.play('ui'); startLevel(G.li + 1); });
   $('again').addEventListener('click', toTitle);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   if (!touchy()) $('keys').style.display = ''; else $('keys').style.display = 'none';
   toTitle();
-  window.LZ = { G, World, eshots, beams, marks, DIFFS, startEvent, endEvent, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
+  window.LZ = { G, World, eshots, beams, marks, pulses, picks, pulse, giveWeapon, weaponPlan, WPLAN, DIFFS, startEvent, endEvent, startLevel, begin, enemies, get P() { return P; }, spawnEnemy, LEVELS };
   requestAnimationFrame(frame);
 }
 boot();

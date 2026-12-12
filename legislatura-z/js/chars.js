@@ -43,10 +43,11 @@ function centered(w, h, px, py, paint, ss, grain) { const s = spr(w, h, g => { g
 /* ---------- armas ---------- */
 const WEAPONS = [
   { id: 'recortada', name: 'LA RECORTADA', sub: 'escopeta recortada', max: Infinity, start: Infinity, cd: .6, hold: [12, 17], grip: [-2, 3], fore: [24, 3], muzzle: [46, -3.5] },
-  { id: 'mocion', name: 'LA MOCIÓN', sub: 'ametralladora rotativa', max: 400, start: 160, cd: .06, hold: [4, 25], grip: [-10, 2], fore: [7, -13], muzzle: [69, 0] },
-  { id: 'quema', name: 'LA QUEMA', sub: 'lanzallamas', max: 300, start: 130, cd: .035, hold: [7, 20], grip: [0, 3], fore: [26, 6], muzzle: [59, -1.5] },
-  { id: 'veto', name: 'EL VETO', sub: 'lanzacohetes', max: 20, start: 6, cd: .85, hold: [9, 8], grip: [2, 8], fore: [20, 8], muzzle: [58, -1] },
-  { id: 'decretazo', name: 'EL DECRETAZO', sub: 'cañón de raíl', max: 15, start: 5, cd: 1.1, hold: [10, 17], grip: [2, 8], fore: [30, 6], muzzle: [71, -.5] }
+  { id: 'mocion', name: 'LA MOCIÓN', sub: 'ametralladora rotativa', tip: 'ráfaga continua, barre grupos a distancia', max: 400, start: 160, cd: .06, hold: [4, 25], grip: [-10, 2], fore: [7, -13], muzzle: [69, 0] },
+  { id: 'quema', name: 'LA QUEMA', sub: 'lanzallamas', tip: 'corto alcance, prende a todo el que se acerque', max: 300, start: 130, cd: .035, hold: [7, 20], grip: [0, 3], fore: [26, 6], muzzle: [59, -1.5] },
+  { id: 'veto', name: 'EL VETO', sub: 'lanzacohetes', tip: 'explosivo, revienta grupos y atraviesa a los AFORADOS', max: 20, start: 6, cd: .85, hold: [9, 8], grip: [2, 8], fore: [20, 8], muzzle: [58, -1] },
+  { id: 'decretazo', name: 'EL DECRETAZO', sub: 'cañón de raíl', tip: 'atraviesa a toda la fila y cualquier blindaje', max: 15, start: 5, cd: 1.1, hold: [10, 17], grip: [2, 8], fore: [30, 6], muzzle: [71, -.5] },
+  { id: 'disolucion', name: 'LA DISOLUCIÓN', sub: 'onda electromagnética', tip: 'manda a volar a los rasos y castiga a los grandes', max: 6, start: 3, cd: 1.3, hold: [10, 17], grip: [2, 8], fore: [30, 5], muzzle: [66, -.5] }
 ];
 const steel = (g, y0, y1, base = '#4a4d52') => vgrad(g, y0, y1, [[0, shade(base, .4)], [.3, base], [1, shade(base, -.55)]]);
 
@@ -116,6 +117,26 @@ function buildWeapons() {
     for (let i = 0; i < 3; i++) { g.fillStyle = hgrad(g, 31 + i * 13, 36 + i * 13, [[0, '#7a4a20'], [.5, '#e09a4a'], [1, '#6b3d18']]); g.fillRect(31 + i * 13, -9, 5, 16.5); }
     g.fillStyle = '#16171b'; rr(g, 0, 6, 5, 8, 2); g.fill(); rr(g, 28, 6, 5, 7, 2); g.fill();
     g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(25, -7.2, 46, .7);
+  });
+  // Emisor de onda electromagnética
+  WEAPONS[5].spr = mk(-17, -16, 70, 16, g => {
+    g.fillStyle = steel(g, -5, 8, '#2e2b3a'); poly(g, [-15, -3, -8, -5, -8, 7, -15, 8]); g.fill();      // culata
+    g.fillStyle = steel(g, -8, 7, '#454152'); rr(g, -8, -8, 37, 15, 3); g.fill(); edge(g, .5);           // cuerpo
+    for (let i = 0; i < 3; i++) {                                                                        // condensadores
+      g.fillStyle = hgrad(g, -4 + i * 10, 4 + i * 10, [[0, '#6b3d18'], [.5, '#e8a55a'], [1, '#6b3d18']]); rr(g, -4 + i * 10, -14, 8, 7.5, 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.35)'; for (let j = 0; j < 3; j++) g.fillRect(-4 + i * 10, -12.4 + j * 2, 8, .6);
+    }
+    g.fillStyle = '#c9a6ff'; g.fillRect(-4, -3.6, 26, 2.6);                                              // carga
+    g.fillStyle = 'rgba(0,0,0,.55)'; for (let i = 1; i < 5; i++) g.fillRect(-4 + i * 5.2, -3.6, .8, 2.6);
+    g.fillStyle = steel(g, -4, 4, '#5c5868'); g.fillRect(29, -4, 21, 7);                                  // cuello
+    for (let i = 0; i < 3; i++) { g.fillStyle = steel(g, -6.5, 6, '#807a92'); g.fillRect(32 + i * 6, -6.5, 2.4, 12); }
+    g.fillStyle = steel(g, -14, 13, '#8f8aa0');                                                          // plato emisor
+    g.beginPath(); g.moveTo(50, -3.5); g.quadraticCurveTo(57, -6, 62, -14.5); g.lineTo(65, -13.5); g.quadraticCurveTo(57.5, -.5, 65, 12.5); g.lineTo(62, 13.5); g.quadraticCurveTo(57, 5, 50, 2.5); g.closePath(); g.fill(); edge(g, .5);
+    g.strokeStyle = '#b9b3c9'; g.lineWidth = 1; g.beginPath(); g.moveTo(58, -.5); g.lineTo(64, -.5); g.stroke();
+    g.fillStyle = 'rgba(190,150,255,.45)'; g.beginPath(); g.arc(65, -.5, 4.4, 0, TAU); g.fill();
+    g.fillStyle = '#f1e8ff'; g.beginPath(); g.arc(65, -.5, 2.2, 0, TAU); g.fill();                       // núcleo
+    g.fillStyle = '#16171b'; rr(g, 0, 6, 5, 8, 2); g.fill(); rr(g, 28, 3, 5, 9, 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-6, -7.3, 33, .7);
   });
 }
 
