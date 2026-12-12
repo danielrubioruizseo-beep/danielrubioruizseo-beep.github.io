@@ -28,6 +28,11 @@ export class Sound {
     this.engF = f('lowpass', 800, 0.8); this.engG = g(0);
     this.o1.connect(this.g1).connect(this.engF); this.o2.connect(this.g2).connect(this.engF); this.o3.connect(this.g3).connect(this.engF);
     this.engF.connect(this.engG).connect(this.master);
+    // eco de túnel
+    const dl = ctx.createDelay(0.3), fb = g(0.45); dl.delayTime.value = 0.085;
+    this.echoG = g(0); this.engG.connect(dl); dl.connect(fb).connect(dl); dl.connect(this.echoG).connect(this.master);
+    // lluvia
+    this.rainG = g(0); noise.connect(f('highpass', 5200)).connect(this.rainG).connect(this.master);
     // viento y rodadura
     this.windF = f('bandpass', 600, 0.5); this.windG = g(0); noise.connect(this.windF).connect(this.windG).connect(this.master);
     this.roadG = g(0); noise.connect(f('lowpass', 170)).connect(this.roadG).connect(this.master);
@@ -49,7 +54,7 @@ export class Sound {
   suspend() { if (this.ctx) this.ctx.suspend(); }
   resume() { if (this.ctx) this.ctx.resume(); }
 
-  // st: { on, rpm (0..1), throttle (0..1), speed (0..1), turbo (0..1), squeal (0..1), rumble (0..1), scrape (0..1) }
+  // st: { on, rpm, throttle, speed, turbo, squeal, rumble, scrape, rain, tunnel } (todo entre 0 y 1)
   update(st) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, set = (p, v, k = 0.04) => p.setTargetAtTime(v, t, k);
@@ -65,7 +70,8 @@ export class Sound {
       set(this.engG.gain, st.on ? 0.1 + 0.2 * st.throttle + 0.06 * st.rpm : 0);
     }
     set(this.windG.gain, st.speed * st.speed * 0.22); set(this.windF.frequency, 400 + st.speed * 900);
-    set(this.roadG.gain, st.speed * 0.5);
+    set(this.roadG.gain, st.speed * (0.5 + 0.4 * st.tunnel));
+    set(this.echoG.gain, st.tunnel * 0.7, 0.12); set(this.rainG.gain, st.rain * (1 - st.tunnel) * (0.05 + 0.05 * st.speed), 0.2);
     set(this.sqG.gain, st.squeal * 0.16, 0.08);
     set(this.tG.gain, st.turbo * 0.12); set(this.twG.gain, st.turbo * 0.035); set(this.tw.frequency, 1300 + st.turbo * 900 + st.rpm * 600);
     set(this.rumG.gain, st.rumble * 0.3, 0.02);

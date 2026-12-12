@@ -119,19 +119,6 @@ export function treeTextures() {
     blobs(g, rng, 112, 80, 72, 56, 130, 4, 10, ['#557f2b', '#638f33', '#4a7426']);
     out.leafy = tex(c);
   }
-  { // pino
-    const [c, g] = mk(128, 256), rng = mulberry32(22);
-    g.fillStyle = '#3a2a1c'; g.fillRect(60, 196, 9, 60);
-    for (let t = 0; t < 11; t++) {
-      const f = t / 10, y = 222 - f * 196, hw = 56 * (1 - f) + 5;
-      for (let x = -hw; x <= hw; x += 5) {
-        const sh = x < -hw * 0.1 ? ['#2a4d2a', '#335a30'] : ['#152c1b', '#1b3620'];
-        g.fillStyle = sh[(rng() * 2) | 0];
-        g.beginPath(); g.moveTo(64 + x * 0.25, y - 40); g.lineTo(64 + x - 7, y - 4 + rng() * 6); g.lineTo(64 + x + rng() * 6 - 3, y + 6 + rng() * 8); g.lineTo(64 + x + 7, y - 4); g.fill();
-      }
-    }
-    out.pine = tex(c);
-  }
   { // palmera
     const [c, g] = mk(256, 256), rng = mulberry32(23);
     for (let k = 0; k < 26; k++) {
@@ -167,15 +154,56 @@ export function treeTextures() {
     blobs(g, rng, 56, 28, 36, 12, 50, 2, 5, ['#648a36', '#587c30']);
     out.bush = tex(c);
   }
-  { // cactus
-    const [c, g] = mk(128, 256);
-    const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-    g.fillStyle = '#38603a';
-    rr(50, 40, 28, 230, 14); rr(20, 96, 18, 74, 9); rr(20, 150, 44, 18, 9); rr(92, 64, 18, 70, 9); rr(66, 116, 44, 18, 9);
-    g.strokeStyle = '#2a4a2e'; g.lineWidth = 2;
-    for (const x of [58, 64, 70]) { g.beginPath(); g.moveTo(x, 48); g.lineTo(x, 256); g.stroke(); }
-    g.strokeStyle = '#5d8a52'; g.beginPath(); g.moveTo(54, 52); g.lineTo(54, 256); g.moveTo(24, 102); g.lineTo(24, 160); g.moveTo(96, 70); g.lineTo(96, 126); g.stroke();
-    out.cactus = tex(c);
+  { // ciprés
+    const [c, g] = mk(64, 256), rng = mulberry32(25);
+    g.fillStyle = '#3a2a1c'; g.fillRect(29, 226, 6, 30);
+    for (let y = 236; y > 8; y -= 3) {
+      const f = (236 - y) / 228, hw = 4 + 18 * Math.pow(Math.sin(Math.PI * Math.pow(f, 0.62) * 0.96 + 0.06), 0.8);
+      for (let k = 0; k < 5; k++) {
+        const x = 32 + (rng() * 2 - 1) * hw;
+        g.fillStyle = x < 30 ? ['#27472a', '#2f5330'][(rng() * 2) | 0] : ['#132a1a', '#193320'][(rng() * 2) | 0];
+        g.beginPath(); g.arc(x, y, 3 + rng() * 3, 0, 7); g.fill();
+      }
+    }
+    out.cypress = tex(c);
+  }
+  { // pino piñonero
+    const [c, g] = mk(256, 256), rng = mulberry32(26);
+    g.strokeStyle = '#4a3423'; g.lineCap = 'round';
+    g.lineWidth = 11; g.beginPath(); g.moveTo(126, 256); g.quadraticCurveTo(120, 170, 130, 96); g.stroke();
+    g.lineWidth = 6;
+    for (const [x, y] of [[66, 78], [100, 60], [160, 58], [196, 80]]) { g.beginPath(); g.moveTo(129, 118); g.quadraticCurveTo((129 + x) / 2, 100, x, y); g.stroke(); }
+    blobs(g, rng, 128, 66, 112, 30, 150, 12, 20, ['#1a321c', '#1f3a1e', '#172c1a']);
+    blobs(g, rng, 124, 58, 104, 24, 170, 7, 13, ['#2e5226', '#345a26', '#294a22']);
+    blobs(g, rng, 112, 48, 84, 16, 110, 4, 8, ['#4f7a30', '#5a8734']);
+    out.upine = tex(c);
+  }
+  { // cerezo en flor
+    const [c, g] = mk(256, 256), rng = mulberry32(27);
+    g.strokeStyle = '#3a2a22'; g.lineCap = 'round';
+    g.lineWidth = 12; g.beginPath(); g.moveTo(128, 256); g.lineTo(126, 150); g.stroke();
+    g.lineWidth = 6;
+    for (const [x, y] of [[60, 96], [96, 70], [164, 72], [200, 100]]) { g.beginPath(); g.moveTo(126, 168); g.quadraticCurveTo((126 + x) / 2, 130, x, y); g.stroke(); }
+    blobs(g, rng, 128, 100, 106, 78, 170, 13, 24, ['#b5607c', '#c26b88', '#a85572']);
+    blobs(g, rng, 124, 92, 94, 68, 200, 8, 16, ['#e08fa8', '#e89cb3', '#d67f9b']);
+    blobs(g, rng, 114, 78, 74, 52, 150, 4, 9, ['#f7c6d4', '#fbdbe4', '#f2b3c6']);
+    out.cherry = tex(c);
+  }
+  { // abeto nevado
+    const [c, g] = mk(128, 256), rng = mulberry32(28);
+    g.fillStyle = '#33261b'; g.fillRect(60, 200, 9, 56);
+    for (let t = 0; t < 11; t++) {
+      const f = t / 10, y = 222 - f * 196, hw = 56 * (1 - f) + 5;
+      for (let x = -hw; x <= hw; x += 5) {
+        g.fillStyle = ['#1c3a2a', '#234632', '#16301f'][(rng() * 3) | 0];
+        g.beginPath(); g.moveTo(64 + x * 0.25, y - 40); g.lineTo(64 + x - 7, y - 4 + rng() * 6); g.lineTo(64 + x + rng() * 6 - 3, y + 6 + rng() * 8); g.lineTo(64 + x + 7, y - 4); g.fill();
+      }
+      for (let x = -hw * 0.9; x <= hw * 0.9; x += 4) {
+        g.fillStyle = rng() < 0.5 ? '#f4f7fb' : '#dfe7f0';
+        g.beginPath(); g.ellipse(64 + x, y - 9 - rng() * 12, 5 + rng() * 4, 2.5 + rng() * 2.5, 0, 0, 7); g.fill();
+      }
+    }
+    out.spine = tex(c);
   }
   return out;
 }
@@ -312,4 +340,108 @@ export function backdropTextures() {
   }
   const o = { data: true, wrapS: THREE.RepeatWrapping };
   return { mountains: tex(m, o), skyline: tex(s, o) };
+}
+
+// Revestimiento de túnel: u recorre la sección (de zócalo a zócalo pasando por la bóveda),
+// v avanza a lo largo (un ciclo = 16 m). Ya iluminado: se dibuja sin luces.
+export function tunnelTexture() {
+  const S = 256, [c, g] = mk(S, S), rng = mulberry32(51);
+  const band = (u0, u1, col) => { g.fillStyle = col; g.fillRect(u0 * S, 0, (u1 - u0) * S + 1, S); g.fillRect((1 - u1) * S, 0, (u1 - u0) * S + 1, S); };
+  band(0, 0.012, '#2a2a28'); band(0.012, 0.1, '#b9b4a2'); band(0.1, 0.108, '#2f6a4a'); band(0.108, 0.2, '#8a8678'); band(0.2, 0.5, '#5c5a54');
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${rng() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + rng() * 0.05})`; g.fillRect(rng() * S, rng() * S, 2 + rng() * 5, 2 + rng() * 9); }
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  for (let v = 0; v < S; v += 64) g.fillRect(0, v, S, 1.5);
+  for (const u of [0.035, 0.065]) { g.fillRect(u * S, 0, 1, S); g.fillRect((1 - u) * S, 0, 1, S); }
+  for (const u of [0.31, 0.69]) for (const v of [0.12, 0.62]) {
+    const x = u * S, y = v * S, gr = g.createRadialGradient(x, y, 2, x, y, 78);
+    gr.addColorStop(0, 'rgba(255,196,120,0.6)'); gr.addColorStop(0.4, 'rgba(255,170,90,0.2)'); gr.addColorStop(1, 'rgba(255,160,80,0)');
+    g.fillStyle = gr; g.fillRect(x - 80, y - 80, 160, 160);
+  }
+  for (const u of [0.31, 0.69]) for (const v of [0.12, 0.62]) { g.fillStyle = '#fff0cf'; g.fillRect(u * S - 5, v * S - 15, 10, 30); }
+  return tex(c, { wrapT: THREE.RepeatWrapping, aniso: 4 });
+}
+
+// Cables de puente colgante: vano central (catenaria) y vano lateral, en blanco sobre transparente.
+export function cableTextures() {
+  const mkc = (side) => {
+    const W = 1024, H = 256, [c, g] = mk(W, H);
+    const y = (x) => side ? 8 + 240 * Math.pow(x / W, 1.25) : 8 + 226 * (1 - Math.pow(2 * x / W - 1, 2));
+    g.strokeStyle = '#fff'; g.lineCap = 'butt';
+    g.lineWidth = 2.2; g.beginPath();
+    for (let x = 13; x < W; x += 26) { g.moveTo(x, y(x)); g.lineTo(x, H); }
+    g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(0, y(0));
+    for (let x = 8; x <= W; x += 8) g.lineTo(x, y(x));
+    g.stroke();
+    return tex(c, { aniso: 4 });
+  };
+  return { main: mkc(false), side: mkc(true) };
+}
+
+// Monumentos lejanos, uno por ciudad, en una rejilla de 4 × 2.
+// R = tono (0 oscuro … 255 claro), G = luces, B = blanco (nieve, esferas), A = silueta.
+export function landmarkAtlas() {
+  const C = 256, [c, g] = mk(C * 4, C * 2), B = 238;
+  const sh = (v, w = 0, b = 0) => `rgb(${v},${w},${b})`;
+  const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+  const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const dots = (rng, x, y, w, h, p, col, sx = 4, sy = 5) => { g.fillStyle = col; for (let yy = y + 3; yy < y + h - 2; yy += sy) for (let xx = x + 2; xx < x + w - 2; xx += sx) if (rng() < p) g.fillRect(xx, yy, 2, 2); };
+  const cell = (i, fn) => { g.save(); g.translate((i % 4) * C, Math.floor(i / 4) * C); g.beginPath(); g.rect(0, 0, C, C); g.clip(); fn(mulberry32(60 + i)); g.restore(); };
+  const lattice = (cx, w0, h, v, white) => {       // torre de celosía
+    const top = B - h, leg = (s) => { g.beginPath(); g.moveTo(cx + s * w0, B); g.quadraticCurveTo(cx + s * w0 * 0.22, B - h * 0.42, cx + s * 2.5, top + 14); g.lineTo(cx, top + 14); g.lineTo(cx, B - h * 0.3);
+      g.quadraticCurveTo(cx + s * w0 * 0.5, B - h * 0.22, cx + s * w0 * 0.62, B); g.closePath(); g.fill(); };
+    g.fillStyle = sh(v); leg(-1); leg(1);
+    rect(cx - w0 * 0.66, B - h * 0.27, w0 * 1.32, 7, sh(v + 40)); rect(cx - w0 * 0.34, B - h * 0.52, w0 * 0.68, 6, sh(v + 40)); rect(cx - 6, top + 26, 12, 5, sh(v + 40));
+    rect(cx - 1.5, top - 4, 3, 20, sh(v));
+    if (white) for (let k = 0; k < 4; k++) { g.save(); g.globalCompositeOperation = 'source-atop'; rect(cx - w0, B - h * (0.14 + k * 0.24), w0 * 2, h * 0.12, sh(200, 0, 255)); g.restore(); }
+  };
+  cell(0, (rng) => {      // Barcelona: basílica de agujas
+    const spire = (x, w, h, v) => poly([[x - w / 2, B], [x - w / 2, B - h * 0.5], [x - w * 0.36, B - h * 0.8], [x, B - h], [x + w * 0.36, B - h * 0.8], [x + w / 2, B - h * 0.5], [x + w / 2, B]], sh(v));
+    for (const [x, w, h, v] of [[62, 15, 128, 70], [84, 16, 150, 90], [172, 16, 150, 90], [194, 15, 128, 70], [108, 18, 176, 120], [148, 18, 176, 120], [128, 24, 206, 150]]) spire(x, w, h, v);
+    rect(50, B - 62, 156, 62, sh(100)); poly([[96, B - 62], [128, B - 96], [160, B - 62]], sh(120));
+    g.fillStyle = sh(20); for (const x of [70, 100, 128, 156, 186]) { g.beginPath(); g.arc(x, B - 30, 7, Math.PI, 0); g.rect(x - 7, B - 30, 14, 30); g.fill(); }
+    g.beginPath(); g.arc(128, B - 72, 8, 0, 7); g.fill();
+  });
+  cell(1, () => lattice(128, 62, 208, 70, false));
+  cell(2, (rng) => {      // Alpes: pico nevado
+    poly([[0, B], [0, B - 40], [40, B - 76], [70, B - 60], [104, B - 132], [126, B - 196], [140, B - 214], [150, B - 190], [172, B - 150], [196, B - 96], [226, B - 70], [256, B - 44], [256, B]], sh(90));
+    poly([[140, B - 214], [150, B - 190], [172, B - 150], [196, B - 96], [226, B - 70], [256, B - 44], [256, B], [150, B]], sh(40));
+    poly([[104, B - 132], [126, B - 196], [140, B - 214], [150, B - 190], [166, B - 160], [152, B - 150], [146, B - 128], [134, B - 146], [124, B - 118], [114, B - 134]], sh(230, 0, 255));
+    poly([[30, B - 68], [40, B - 76], [56, B - 66], [44, B - 60]], sh(230, 0, 255)); poly([[214, B - 78], [226, B - 70], [240, B - 60], [222, B - 62]], sh(200, 0, 255));
+  });
+  cell(3, () => {         // Roma: anfiteatro
+    poly([[18, B], [18, B - 108], [150, B - 108], [162, B - 84], [238, B - 84], [238, B]], sh(150));
+    poly([[18, B - 108], [150, B - 108], [162, B - 84], [18, B - 84]], sh(175));
+    rect(18, B - 84, 220, 3, sh(95)); rect(18, B - 56, 220, 3, sh(95)); rect(18, B - 28, 220, 3, sh(95));
+    g.fillStyle = sh(25);
+    for (let r = 0; r < 3; r++) for (let x = 28; x < 232; x += 15) { const y = B - 4 - r * 28; g.beginPath(); g.arc(x + 4, y - 15, 4.5, Math.PI, 0); g.rect(x - 0.5, y - 15, 9, 13); g.fill(); }
+    for (let x = 30; x < 146; x += 15) g.fillRect(x, B - 100, 5, 7);
+  });
+  cell(4, (rng) => {      // Londres: torre del reloj, palacio y noria
+    g.strokeStyle = sh(60); g.lineWidth = 4; g.beginPath(); g.arc(196, B - 70, 52, 0, 7); g.stroke();
+    g.lineWidth = 2; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.beginPath(); g.moveTo(196, B - 70); g.lineTo(196 + Math.cos(a) * 52, B - 70 + Math.sin(a) * 52); g.stroke(); }
+    poly([[176, B], [196, B - 70], [216, B]], sh(60));
+    rect(20, B - 50, 130, 50, sh(110)); for (let x = 24; x < 150; x += 14) poly([[x, B - 50], [x + 3, B - 66], [x + 6, B - 50]], sh(110));
+    dots(rng, 22, B - 46, 126, 44, 0.5, sh(110, 255), 6, 9);
+    rect(74, B - 168, 24, 168, sh(140)); poly([[72, B - 168], [86, B - 214], [100, B - 168]], sh(90)); rect(72, B - 172, 28, 5, sh(90));
+    g.fillStyle = sh(255, 180, 255); g.beginPath(); g.arc(86, B - 150, 8.5, 0, 7); g.fill();
+  });
+  cell(5, () => {         // El Cairo: pirámides
+    const pyr = (x, w, h) => { poly([[x - w / 2, B], [x, B - h], [x + w / 2, B]], sh(170)); poly([[x, B - h], [x + w / 2, B], [x + w * 0.16, B]], sh(85)); };
+    pyr(196, 104, 70); pyr(70, 130, 96); pyr(138, 190, 138);
+  });
+  cell(6, (rng) => {      // Nueva York: rascacielos
+    const tower = (x, w, h, v) => { rect(x, B - h, w, h, sh(v)); dots(rng, x, B - h, w, h, 0.42, sh(v, 255)); };
+    for (const [x, w, h, v] of [[6, 30, 86, 60], [38, 26, 120, 90], [186, 28, 110, 80], [216, 34, 78, 50], [150, 22, 96, 60]]) tower(x, w, h, v);
+    tower(66, 34, 128, 110); tower(74, 18, 160, 110); rect(81, B - 176, 4, 18, sh(110)); poly([[76, B - 160], [83, B - 190], [90, B - 160]], sh(110));
+    tower(108, 40, 110, 130); tower(114, 28, 150, 130); tower(120, 16, 180, 130); rect(126.5, B - 222, 3, 44, sh(130));
+    rect(127, B - 224, 2, 3, sh(255, 255));
+  });
+  cell(7, (rng) => {      // Tokio: monte nevado, torre y edificios
+    poly([[0, B], [0, B - 18], [60, B - 58], [96, B - 102], [112, B - 108], [128, B - 102], [170, B - 56], [256, B - 14], [256, B]], sh(235));
+    poly([[86, B - 90], [96, B - 102], [112, B - 108], [128, B - 102], [140, B - 88], [130, B - 92], [122, B - 82], [112, B - 94], [102, B - 84], [94, B - 92]], sh(255, 0, 255));
+    for (const [x, w, h] of [[8, 30, 60], [42, 24, 86], [70, 28, 50], [200, 30, 72], [228, 26, 96]]) { rect(x, B - h, w, h, sh(40)); dots(rng, x, B - h, w, h, 0.4, sh(40, 255)); }
+    lattice(160, 38, 176, 90, true);
+  });
+  return tex(c, { data: true });
 }
