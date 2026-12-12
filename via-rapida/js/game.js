@@ -607,7 +607,9 @@ async function startFlow(force) {
   sound.start(); sound.setMuted(!save.sound);
   const r = await input.enableTilt();
   goFullscreen();
-  if (r === 'denied' && !force) {
+  // Algunos navegadores responden «denegado» y aun así entregan datos: se espera un instante antes de avisar.
+  if (r === 'denied' && !force) await new Promise((ok) => setTimeout(ok, 450));
+  if (r === 'denied' && !force && !input.tiltSeen) {
     $('permText').textContent = 'El coche se dirige inclinando el móvil. Para eso el navegador tiene que dar acceso al sensor de movimiento. Si lo has denegado, vuelve a permitirlo en los ajustes del navegador para esta página.';
     show('perm'); return;
   }
@@ -655,6 +657,16 @@ const onLand = () => { $('rotate').hidden = !land.matches; if (land.matches) pau
 land.addEventListener('change', onLand); onLand();
 
 if (!TOUCH) $('mHow').textContent = 'Flechas: girar · ↓ freno · espacio turbo';
+// Botón «atrás» de la app Android: pausa en vez de salir a mitad de partida.
+window.__vrBack = () => {
+  if (!$('shop').hidden) { $('shop').hidden = true; return true; }
+  if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup') { pause(); return true; }
+  if (G.state === 'paused') { resume(); return true; }
+  if (G.state === 'over') { toMenu(); return true; }
+  return false;
+};
+const IN_APP = location.hostname === 'appassets.androidplatform.net';
+if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu();
 if (Q.has('debug')) window.__vr = { G, save, input, world, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,

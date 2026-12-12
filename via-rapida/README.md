@@ -30,9 +30,15 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/audio.js` | Sonido sintetizado (motor, viento, turbo, golpes). |
 | `js/input.js` | Inclinación, teclado y botones. |
 | `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |
+| `sw.js` | Service worker (red primero): permite instalar la web en la pantalla de inicio y jugar sin conexión. |
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución).
+
+## Instalar en el móvil
+
+- **Desde el navegador:** abrir la página y elegir «Añadir a pantalla de inicio» / «Instalar aplicación». Se abre a pantalla completa y en vertical.
+- **APK de Android:** ver `../via-rapida-app/`.
 
 ## Compra de monedas con dinero real
 

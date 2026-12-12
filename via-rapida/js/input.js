@@ -25,15 +25,17 @@ export class Input {
   // Debe llamarse desde un gesto del usuario (iOS pide permiso).
   async enableTilt() {
     if (typeof DeviceOrientationEvent === 'undefined') return 'unsupported';
+    let res = 'granted';
     try {
       if (typeof DeviceOrientationEvent.requestPermission === 'function') {
         const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') return 'denied';
+        if (r !== 'granted') res = 'denied';
       }
-    } catch (e) { return 'denied'; }
+    } catch (e) { res = 'denied'; }
+    // Se escucha siempre: si el sensor llega a dar datos, el giro funciona.
     removeEventListener('deviceorientation', this._onOrient);
     addEventListener('deviceorientation', this._onOrient);
-    return 'granted';
+    return res;
   }
 
   calibrate() { this.offset = Math.abs(this.tilt) < 22 ? this.tilt : 0; }
