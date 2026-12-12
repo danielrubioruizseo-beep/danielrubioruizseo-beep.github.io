@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, laneX, stageOf } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, laneX, stageOf } from './config.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -48,7 +48,9 @@ input.sens = save.sens; input.invert = save.invert;
 const S = CR.makeShared();
 // misión elegida (país) y cuáles están abiertas: la primera y las que siguen a una ya completada
 let mis = clamp(save.mission | 0, 0, NMIS - 1);
-const unlocked = (m) => m === 0 || save.won.includes(m - 1);
+// Con TEST_UNLOCK (modo pruebas, ver config.js) todo cuenta como abierto sin tocar el progreso guardado.
+const unlocked = (m) => TEST_UNLOCK || m === 0 || save.won.includes(m - 1);
+const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 if (!unlocked(mis)) mis = 0;
 let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
@@ -718,7 +720,7 @@ const eur = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximum
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'F1', fly: 'VOLADOR' };
 function renderGarage() {
-  const def = CARS[idx], owned = save.owned.includes(def.id);
+  const def = CARS[idx], owned = owns(def.id);
   $('cName').textContent = def.name; $('cTag').textContent = def.tag;
   $('cKind').textContent = `${KIND[def.kind] || 'COCHE'} · ${idx + 1}/${CARS.length}`; $('cKind').className = 'kind k-' + def.kind;
   // barras: recorrido entre el vehículo más modesto y el más rápido del catálogo
@@ -752,7 +754,7 @@ function renderGarage() {
 function selectCar(d) {
   idx = (idx + d + CARS.length) % CARS.length;
   const def = CARS[idx];
-  if (save.owned.includes(def.id)) { save.car = def.id; persist(); }
+  if (owns(def.id)) { save.car = def.id; persist(); }
   setPlayerCar(def, carColor(def)); renderGarage();
 }
 function selectMission(d) {
@@ -793,7 +795,7 @@ function openShop(note, title = 'Monedas', packs = true) {
 // Compra directa de un vehículo con dinero real: nunca se entrega sin cobro confirmado.
 async function buyDirect() {
   const def = CARS[idx];
-  if (save.owned.includes(def.id) || !(def.eur > 0)) return;
+  if (owns(def.id) || !(def.eur > 0)) return;
   if (!PAYMENTS.enabled) { openShop(`Compra directa del ${def.name} por ${eur(def.eur)}.`, 'Compra directa', false); return; }
   const b = $('bBuyEur'); b.disabled = true;
   const ok = await pay({ type: 'vehicle', id: def.id, eur: def.eur });
@@ -851,6 +853,7 @@ function resume() {
   G.state = G.prev; last = performance.now(); sound.resume(); show(null); keepAwake(); goFullscreen();
 }
 
+$('testTag').hidden = !TEST_UNLOCK;
 $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
 $('mPrev').onclick = () => selectMission(-1);
@@ -858,7 +861,7 @@ $('mNext').onclick = () => selectMission(1);
 $('bNextM').onclick = () => { if (unlocked(mis + 1)) { mis++; save.mission = mis; persist(); } startFlow(true); };
 $('bPlay').onclick = () => {
   const def = CARS[idx];
-  if (save.owned.includes(def.id)) { if (!unlocked(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
+  if (owns(def.id)) { if (!unlocked(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
   if (save.coins >= def.price) { save.coins -= def.price; grantCar(def); }
   else openShop(`Te faltan ${fmt(def.price - save.coins)} monedas para el ${def.name}.`);
 };

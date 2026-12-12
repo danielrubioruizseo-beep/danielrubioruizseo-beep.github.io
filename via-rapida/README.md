@@ -131,6 +131,13 @@ monedas o, cuando haya pasarela de pago, directamente en euros.
   cada 100 m. Completar las ocho misiones una vez da unas 4.500 monedas: la gama alta exige repetir misiones
   muchas veces o la compra directa. Son valores de partida, sin contrastar con jugadores reales.
 
+## Modo pruebas (temporal)
+
+`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 14 vehículos y las 8 misiones se pueden elegir sin comprar
+ni completar nada, y el menú muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica el progreso guardado
+(monedas, compras, misiones ganadas), así que al ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en
+`false` antes de publicar el juego.**
+
 ## Compra con dinero real
 
 Hay dos compras previstas: **packs de monedas** y **compra directa** de un vehículo («COMPRA DIRECTA · X,XX €»

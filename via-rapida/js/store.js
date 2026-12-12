@@ -1,4 +1,6 @@
 // Progreso guardado en el dispositivo (localStorage).
+import { TEST_UNLOCK } from './config.js';
+
 const KEY = 'viaRapida.v1';
 // Vehículo de salida: siempre en propiedad. Las partidas guardadas con versiones anteriores
 // conservan lo que ya tenían (el BRISA GT era entonces el coche inicial).
@@ -12,7 +14,7 @@ function load() {
     const s = { ...DEF, ...o };
     s.owned = Array.isArray(s.owned) ? s.owned.filter((id) => typeof id === 'string') : [];
     if (!s.owned.includes(STARTER)) s.owned.unshift(STARTER);
-    if (!s.owned.includes(s.car)) s.car = STARTER;
+    if (!TEST_UNLOCK && !s.owned.includes(s.car)) s.car = STARTER;
     s.coins = Math.max(0, Math.floor(+s.coins || 0));
     if (!s.colors || typeof s.colors !== 'object') s.colors = {};
     if (!Array.isArray(s.won)) s.won = [];

@@ -109,6 +109,7 @@
   #packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #packs .pack { margin-top: 0; }
   .kind { display: inline-block; font: 600 10px/1 system-ui, sans-serif; letter-spacing: .14em; padding: 3px 8px; margin-bottom: 4px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+  #testTag { margin-top: 8px; font-style: normal; }
   .kind:not(.k-car) { background: none; color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
   .row { display: flex; gap: 8px; margin-top: 8px; }
   .row .btn { font-size: 11px; padding: 9px 4px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
@@ -165,7 +166,7 @@
 
   <div id="menu" class="screen">
     <div class="mtop">
-      <h1>VÍA<br><span>RÁPIDA</span></h1>
+      <div><h1>VÍA<br><span>RÁPIDA</span></h1><i class="kind" id="testTag" hidden>MODO PRUEBAS · TODO ABIERTO</i></div>
       <div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div>
     </div>
     <div class="mpanel">

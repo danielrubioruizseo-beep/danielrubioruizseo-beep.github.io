@@ -34,6 +34,11 @@ export const RULES = {
   reward: (m, first) => (first ? 200 + 60 * m : 60 + 20 * m),     // monedas por completar la misión
 };
 
+// MODO PRUEBAS (temporal): con true, todos los vehículos y todas las misiones están abiertos sin comprar
+// ni completar nada. No modifica el progreso guardado (monedas, compras, misiones ganadas): al ponerlo en
+// false vuelve la progresión normal tal como estaba. PONER EN false ANTES DE PUBLICAR.
+export const TEST_UNLOCK = true;
+
 // Pagos con dinero real: DESACTIVADOS hasta conectar una pasarela (ver README).
 // Para activarlos: enabled = true y checkout = async ({ type: 'vehicle' | 'coins', id, eur }) => boolean,
 // que debe devolver true SOLO cuando la pasarela haya confirmado el cobro (Google Play Billing en la
