@@ -32,8 +32,9 @@ const BLUR_FS = `
   }`;
 // paso final: desenfoque radial de velocidad, resplandor, curva ACES, etalonaje, viñeta y grano
 const OUT_FS = `
-  varying vec2 vUv; uniform sampler2D tMap, tB0, tB1;
+  varying vec2 vUv; uniform sampler2D tMap, tB0, tB1, tLens;
   uniform vec2 uTexel, uCar; uniform vec3 uLo, uHi;
+  uniform float uLens, uLensB, uLensLum;
   uniform float uAspect, uBlur, uBloom, uExpo, uCon, uSat, uLift, uVig, uGrain, uCA, uTime;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 fit(vec3 v) { return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
@@ -46,13 +47,20 @@ const OUT_FS = `
     float n = hash(gl_FragCoord.xy + uTime * 61.0);
     // el desenfoque crece hacia los bordes y respeta el coche
     float amt = uBlur * smoothstep(0.02, 0.55, dot(da, da)) * smoothstep(0.012, 0.07, dot(dc, dc));
+    // agua sobre la lente: cada gota refracta (invierte y encoge) la imagen que tiene detrás; rg = desvío, b = borde oscuro y brillo
+    vec2 uv = vUv; float lsh = 0.0;
+    if (uLens > 0.5) {
+      vec4 L = texture2D(tLens, vUv);
+      uv = clamp(vUv + (L.rg - uLensB), 0.002, 0.998); lsh = L.b - uLensB; amt *= 1.0 - min(L.a * 1.5, 1.0);
+    }
     vec3 c = vec3(0.0);
-    for (int i = 0; i < TAPS; i++) c += texture2D(tMap, vUv - d * amt * 0.13 * (float(i) + n) / float(TAPS)).rgb;
+    for (int i = 0; i < TAPS; i++) c += texture2D(tMap, uv - d * amt * 0.13 * (float(i) + n) / float(TAPS)).rgb;
     c /= float(TAPS);
     #ifdef CA
-      c.r = mix(c.r, texture2D(tMap, vUv - d * uCA).r, 0.85); c.b = mix(c.b, texture2D(tMap, vUv + d * uCA).b, 0.85);
+      c.r = mix(c.r, texture2D(tMap, uv - d * uCA).r, 0.85); c.b = mix(c.b, texture2D(tMap, uv + d * uCA).b, 0.85);
     #endif
-    c += (texture2D(tB0, vUv).rgb * 0.55 + texture2D(tB1, vUv).rgb * 0.45) * uBloom;
+    c = c * (1.0 + min(lsh, 0.0)) + max(lsh, 0.0) * uLensLum;
+    c += (texture2D(tB0, uv).rgb * 0.55 + texture2D(tB1, uv).rgb * 0.45) * uBloom;
     c = aces(c);
     c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     float l = dot(c, vec3(0.299, 0.587, 0.114));
@@ -81,7 +89,9 @@ export class Post {
       uTexel: { value: new THREE.Vector2() }, uCar: { value: new THREE.Vector2(0.5, 0.3) }, uLo: { value: new THREE.Vector3(...look.lo) }, uHi: { value: new THREE.Vector3(...look.hi) },
       uAspect: { value: 2 }, uBlur: { value: 0 }, uBloom: { value: look.bloom }, uExpo: { value: 1 }, uCon: { value: look.con }, uSat: { value: look.sat }, uLift: { value: look.lift },
       uVig: { value: look.vig }, uGrain: { value: look.grain }, uCA: { value: look.ca }, uTime: { value: 0 },
+      tLens: { value: null }, uLens: { value: 0 }, uLensB: { value: 0 }, uLensLum: { value: 1 },
     }, def);
+    this.hdr = hdr; this.bloomK = 1;      // bloomK: el clima (niebla, lluvia de noche) agranda el halo de las luces
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pre); this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.v = new THREE.Vector3();
@@ -95,6 +105,9 @@ export class Post {
     this.pre.uniforms.uTexel.value.set(1 / w, 1 / h); this.out.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.out.uniforms.uAspect.value = w / h; this.size = [w4, h4, w8, h8];
   }
+
+  // Mapa de agua sobre la lente (lo pinta weather.js) o null si no hay; bias: valor que significa «sin desvío»; lum: luz ambiente para los brillos
+  setLens(tex, bias = 0, lum = 1) { const u = this.out.uniforms; u.tLens.value = tex; u.uLens.value = tex ? 1 : 0; u.uLensB.value = bias; u.uLensLum.value = lum; }
 
   _pass(mat, src, dst, dx = 0, dy = 0) {
     mat.uniforms.tMap.value = src; if (mat === this.blur) mat.uniforms.uDir.value.set(dx, dy);
@@ -110,7 +123,7 @@ export class Post {
     this._pass(this.blur, this.a0.texture, this.b1, 1 / w8, 0); this._pass(this.blur, this.b1.texture, this.a1, 0, 1 / h8);
     this._pass(this.blur, this.a1.texture, this.b1, 1.6 / w8, 0); this._pass(this.blur, this.b1.texture, this.a1, 0, 1.6 / h8);
     u.tMap.value = this.main.texture; u.tB0.value = this.a0.texture; u.tB1.value = this.a1.texture;
-    u.uBlur.value = this.look.blur * speed; u.uExpo.value = r.toneMappingExposure * this.look.expo; u.uTime.value = time % 10;
+    u.uBlur.value = this.look.blur * speed; u.uBloom.value = this.look.bloom * this.bloomK; u.uExpo.value = r.toneMappingExposure * this.look.expo; u.uTime.value = time % 10;
     if (focus) { const v = this.v.copy(focus).project(camera); u.uCar.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.56); }
     this.quad.material = this.out; r.setRenderTarget(null); r.render(this.quad, this.cam);
   }

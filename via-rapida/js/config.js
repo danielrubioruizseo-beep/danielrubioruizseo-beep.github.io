@@ -227,7 +227,7 @@ const SKY = {
     fog: 0xbfc8d0, fogNear: 140, fogFar: 760, mtnFar: 0x9aa6b2, mtnNear: 0x6f7a84 },
   fog: { sky: 'Niebla', zenith: 0xaab4bc, horizon: 0xd9dee2, ground: 0x6a6e70, cloud: 0xe6eaee, cloudShade: 0xaab2ba, cloudiness: 1,
     sunEl: 30, sunAz: -15, sunColor: 0xfff4e4, sunI: 0.9, hemiSky: 0xe0e6ec, hemiGround: 0x8a8e8a, hemiI: 1.5,
-    fog: 0xd0d6da, fogNear: 22, fogFar: 430, mtnFar: 0xc4ccd2, mtnNear: 0xa0a8b0, wet: 0.35, grip: 0.94 },
+    fog: 0xd0d6da, fogNear: 22, fogFar: 330, mtnFar: 0xc4ccd2, mtnNear: 0xa0a8b0, wet: 0.35, grip: 0.94 },
   snow: { sky: 'Nevada', zenith: 0x8fa3b8, horizon: 0xdfe6ee, ground: 0x9aa4b0, cloud: 0xf2f4f7, cloudShade: 0xb4bcc8, cloudiness: 0.88,
     sunEl: 24, sunAz: 20, sunColor: 0xfff0e0, sunI: 1.5, hemiSky: 0xe4ecf8, hemiGround: 0xc4ccd8, hemiI: 1.5,
     fog: 0xdde4ec, fogNear: 80, fogFar: 640, mtnFar: 0xeef2f6, mtnNear: 0xa3b0c0,
@@ -285,22 +285,32 @@ const city = (name, sky, land, o) => ({ ...BASE, ...SKY[sky], ...LAND[land], nam
 export const MISSIONS = [
   { country: 'ESPAÑA', cities: [
     city('BARCELONA', 'sunset', 'costa', { sky: 'Atardecer en la costa', susp: true, steel: 0xe6e6e2, mon: ['sagrada', 'glories', 'colon'] }),
-    city('SEVILLA', 'warm', 'campo', { sky: 'Tarde de calor', amp: 6, ridge: 4, mtn: 0.3, ta: 0xa89a58, tb: 0x8a8a44,
+    city('SEVILLA', 'warm', 'campo', { sky: 'Tarde de calor con calima', dust: 0.25, grip: 0.97, amp: 6, ridge: 4, mtn: 0.3, ta: 0xa89a58, tb: 0x8a8a44,
       row: ['palm', 7, 3.4, 0.8, 1.1], scatter: [['bush', 0.4, 5, 70, 1, 0.6, 1.4, 'b'], ['upine', 0.15, 20, 150, 1, 0.8, 1.3, 'b']],
       build: [[11, 22, 60, 12, 20, 7, 12, 1]], tints: [0xf2ead8, 0xe8c36a, 0xf6f0e2, 0xd9a05a], tunnel: 0.4, bridge: 1.6, mon: ['giralda', 'oro', 'plaza'] }),
     city('MADRID', 'day', 'ciudad', { sky: 'Día despejado', mtn: 0.6, ta: 0x8a8a4a, tb: 0x6f8a44,
       build: [[6, 18, 24, 20, 25, 18, 26, 1], [9, 60, 160, 22, 34, 24, 60, 2]], tints: [0xc9735a, 0xe2d2b8, 0xb8604a, 0xd9c8a8], mon: ['kio', 'alcala', 'cuatro'] }),
-  ] },
+  ],
+  // alt: ciudad alternativa a la central (la otra rama de la bifurcación)
+  alt: city('GRANADA', 'overcast', 'campo', { sky: 'Tormenta de verano', rain: 0.5, wet: 0.85, grip: 0.9, mtn: 1, amp: 24, ridge: 26, mtnFar: 0xe6ecf0, mtnNear: 0x7a8490, ta: 0x7f8a4a, tb: 0x66803c,
+    row: ['cypress', 6, 3.5, 0.8, 1.15], scatter: [['upine', 0.45, 8, 150, 2, 0.8, 1.4, 'b'], ['bush', 0.35, 5, 70, 1, 0.6, 1.4, 'b'], ['rock', 0.06, 8, 90, 1, 0.5, 1.8, 'b']],
+    build: [[13, 24, 70, 12, 18, 7, 12, 1]], tints: [0xf4efe2, 0xe9dcc0, 0xd9b48a, 0xf0e6d2], tunnel: 1.4, bridge: 0.8, mon: ['alhambra', 'catgranada'] }) },
   { country: 'FRANCIA', cities: [
     city('MARSELLA', 'day', 'costa', { sky: 'Día despejado en la costa', tints: [0xf0e4cc, 0xe6c8a0, 0xf6eede], water: 0x1a5f8a, mon: ['garde', 'major', 'if'] }),
     city('LYON', 'overcast', 'ciudad', { sky: 'Llovizna', rain: 0.45, wet: 0.8, grip: 0.9, mtn: 0.5, tints: [0xe2c8a0, 0xd9b48a, 0xe8d4b4, 0xc9a078], bridge: 2.2, mon: ['fourviere', 'crayon'] }),
     city('PARÍS', 'dusk', 'ciudad', { sky: 'Anochecer', mtn: 0, city: 1, mon: ['eiffel', 'arco', 'sacre'] }),
-  ] },
+  ],
+  alt: city('BURDEOS', 'warm', 'campo', { sky: 'Tarde soleada entre viñedos', amp: 7, ridge: 5, mtn: 0.15, ta: 0x7f9a44, tb: 0x93a04e,
+    row: ['bush', 2, 4.2, 0.9, 1.2], scatter: [['bush', 1.3, 8, 90, 1, 0.7, 1.1, 'b'], ['leafy', 0.12, 20, 150, 1, 0.8, 1.3, 'b'], ['cypress', 0.05, 10, 80, 1, 0.8, 1.2, 'b']],
+    build: [[19, 26, 80, 14, 22, 7, 12, 1]], tints: [0xe9dcbc, 0xdccba4, 0xf2e8d0], tunnel: 0.3, bridge: 2, water: 0x6a7a5a, mon: ['stmichel', 'bourse'] }) },
   { country: 'ITALIA', cities: [
     city('MILÁN', 'fog', 'ciudad', { sky: 'Niebla', mtn: 0, tints: [0xc9c2b4, 0xb8b0a2, 0xd9d2c4, 0xa8a094], mon: ['duomo', 'unicredit'] }),
     city('FLORENCIA', 'warm', 'campo', { sky: 'Tarde cálida', amp: 18, tunnel: 1.2, mon: ['fiore', 'vecchio'] }),
     city('ROMA', 'sunset', 'campo', { sky: 'Atardecer', row: ['upine', 6, 4.5, 0.75, 1.0], mon: ['coliseo', 'pedro', 'angelo'] }),
-  ] },
+  ],
+  alt: city('VENECIA', 'overcast', 'costa', { sky: 'Llovizna en la laguna', rain: 0.4, wet: 0.85, grip: 0.9, mtn: 0, amp: 3, ridge: 2, ta: 0x6f8a4a, tb: 0x5a7a44, sand: 0x9a9a82, scrub: 0x6f8458,
+    row: ['cypress', 8, 3.4, 0.8, 1.1], scatter: [['bush', 0.5, 6, 90, 2, 0.7, 1.6, 'l'], ['leafy', 0.1, 14, 120, 1, 0.8, 1.2, 'l']],
+    build: [[7, 22, 60, 12, 18, 9, 15, 1], [17, 60, 140, 16, 24, 10, 18, 1]], tints: [0xd98a5a, 0xe6c79a, 0xc96a52, 0xeedcc0], water: 0x4a7a78, bridge: 2.4, tunnel: 0.2, mon: ['campanile', 'sanmarco'] }) },
   { country: 'SUIZA', cities: [
     city('GINEBRA', 'day', 'costa', { sky: 'Día despejado junto al lago', ta: 0x5a8a3a, tb: 0x4a7a3a, sand: 0x7a9a5a, scrub: 0x5f8a4a, amp: 22,
       row: ['leafy', 6, 3.4, 0.7, 0.95], scatter: [['spine', 0.6, 8, 150, 2, 0.8, 1.4, 'l'], ['bush', 0.4, 6, 80, 1, 0.7, 1.5, 'l'], ['bush', 0.12, 5, 20, 1, 0.6, 1.1, 'r']],
@@ -308,7 +318,9 @@ export const MISSIONS = [
     city('BERNA', 'snow', 'alpes', { sky: 'Nevada ligera', snow: 0.45, grip: 0.87, snowRoad: 0.3, fogNear: 140, fogFar: 760, cloudiness: 0.75, sunI: 2.0, night: 0,
       amp: 24, ridge: 24, build: [[19, 26, 80, 11, 16, 7, 11, 1]], tints: [0xd9d2c0, 0xc9bca0, 0x9a6a48], tunnel: 1.5, bridge: 1.5, mon: ['zytglogge', 'munster'] }),
     city('ZÚRICH', 'snow', 'alpes', { sky: 'Nevada en los Alpes', mon: ['gross', 'frau'] }),
-  ] },
+  ],
+  alt: city('LUCERNA', 'sunset', 'alpes', { sky: 'Atardecer despejado en los Alpes', grip: 0.95, snowRoad: 0.12, wet: 0.15, mtnFar: 0xf2e2d6, mtnNear: 0x9a94a6, amp: 26, ridge: 26,
+    build: [[17, 26, 80, 11, 16, 7, 12, 1]], tints: [0xf0e8d8, 0xd9c8a8, 0x9a6a48], tunnel: 2, bridge: 1.4, mon: ['kapell', 'hofkirche'] }) },
   { country: 'REINO UNIDO', cities: [
     city('LIVERPOOL', 'overcast', 'costa', { sky: 'Cielo cubierto', amp: 6, ridge: 4, mtn: 0.2, city: 0.6, ta: 0x4f6a3e, tb: 0x3f5a36, sand: 0x6a6a62, scrub: 0x4f6044,
       row: ['leafy', 8, 3.4, 0.7, 0.95], lamps: true, scatter: [['bush', 0.3, 5, 40, 1, 0.6, 1.2, 'l']],
@@ -317,14 +329,19 @@ export const MISSIONS = [
       row: null, scatter: [['bush', 0.6, 5, 90, 2, 0.6, 1.6, 'b'], ['rock', 0.1, 6, 90, 1, 0.6, 2.4, 'b'], ['leafy', 0.1, 10, 120, 1, 0.8, 1.3, 'b']],
       build: [[13, 22, 70, 12, 18, 10, 18, 1]], tints: [0x7a7468, 0x8a8478, 0x6a6258], tunnel: 1.4, mon: ['castillo', 'scott'] }),
     city('LONDRES', 'rain', 'gris', { sky: 'Lluvia', mon: ['bigben', 'ojo', 'shard'] }),
-  ] },
+  ],
+  alt: city('MÁNCHESTER', 'dusk', 'gris', { sky: 'Anochecer con el asfalto mojado', wet: 0.6, grip: 0.95, tints: [0x8a4a3a, 0x9a5a44, 0x7a7a7e, 0x6e4a3a],
+    build: [[5, 20, 34, 15, 22, 12, 30, 1], [8, 70, 180, 22, 36, 30, 90, 2]], mon: ['townhall', 'beetham'] }) },
   { country: 'EGIPTO', cities: [
     city('ALEJANDRÍA', 'day', 'costa', { sky: 'Bruma marina', fog: 0xdfe2dc, fogNear: 90, horizon: 0xe6e6da, amp: 8, ridge: 6, mtn: 0.2, ta: 0xd9b47a, tb: 0xc79a5c, verge: 0xc2a678, sand: 0xe2cc9a, scrub: 0xc9aa72,
       row: ['palm', 5, 3.4, 0.85, 1.2], scatter: [['palm', 0.12, 8, 60, 1, 0.8, 1.2, 'l'], ['bush', 0.2, 5, 60, 1, 0.6, 1.2, 'l']],
       build: [[9, 22, 70, 12, 20, 8, 22, 1]], tints: [0xe6d9bc, 0xd9c8a4, 0xf0e6cc], water: 0x1f6a8a, mon: ['qaitbay', 'mezquita'] }),
     city('LUXOR', 'noon', 'desierto', { sky: 'Sol de mediodía', row: ['palm', 9, 3.6, 0.85, 1.2], mon: ['templo', 'colosos'] }),
     city('EL CAIRO', 'dust', 'desierto', { sky: 'Tormenta de arena', mon: ['piramides', 'esfinge', 'torrecairo'] }),
-  ] },
+  ],
+  alt: city('ASUÁN', 'sunset', 'desierto', { sky: 'Atardecer con calima junto al Nilo', dust: 0.3, grip: 0.96, fogNear: 110, fogFar: 760, amp: 14, ridge: 18, mtn: 0.9, ta: 0xd9a86a, tb: 0xc48a4e,
+    row: ['palm', 6, 3.6, 0.85, 1.2], scatter: [['palm', 0.18, 6, 70, 1, 0.8, 1.2, 'b'], ['rock', 0.3, 5, 150, 1, 0.6, 3.6, 'b'], ['bush', 0.1, 5, 60, 1, 0.6, 1.2, 'b']],
+    tints: [0xe6cfa0, 0xd9b888, 0xf0dcb4], bridge: 1.8, water: 0x2f6a6a, mon: ['filae', 'agakhan'] }) },
   { country: 'EE. UU.', cities: [
     city('SAN FRANCISCO', 'fog', 'costa', { sky: 'Niebla en la bahía', fogNear: 30, fogFar: 520, amp: 24, row: ['upine', 7, 4.5, 0.7, 1.0],
       build: [[7, 22, 60, 12, 18, 8, 16, 1], [17, 70, 150, 20, 30, 20, 60, 2]], tints: [0xe8dcc8, 0xd9b8a0, 0xc8d4d9, 0xf0e6d8],
@@ -332,7 +349,9 @@ export const MISSIONS = [
     city('LAS VEGAS', 'dusk', 'desierto', { sky: 'Anochecer en el desierto', city: 0.5, lamps: true, row: ['palm', 6, 3.4, 0.85, 1.2], win: 0xff58c8,
       build: [[7, 22, 50, 16, 26, 14, 44, 1], [17, 24, 90, 9, 16, 5, 10, 1]], tints: [0xd9b888, 0x8a7aa8, 0xb89a70, 0x6a80a8], tunnel: 0.3, mon: ['strat', 'luxorp', 'rueda'] }),
     city('NUEVA YORK', 'night', 'metro', { sky: 'Noche', mon: ['empire', 'libertad', 'wtc'] }),
-  ] },
+  ],
+  alt: city('CHICAGO', 'snow', 'metro', { sky: 'Ventisca', snow: 0.8, grip: 0.82, snowRoad: 0.45, night: 0.3, ta: 0xe6eaf0, tb: 0xd2d9e2, verge: 0xdde2e8,
+    tints: [0x7a8494, 0x5f6876, 0x9a8f84, 0x8a94a4], steel: 0x8a3a30, water: 0x2a3a4a, bridge: 2.5, mon: ['willis', 'hancock'] }) },
   { country: 'JAPÓN', cities: [
     city('OSAKA', 'sunset', 'metro', { sky: 'Atardecer', row: ['cherry', 8, 3.3, 0.7, 0.95], night: 0.35, win: 0xffb060,
       build: [[5, 22, 46, 14, 22, 12, 46, 2], [8, 74, 188, 20, 34, 30, 100, 1]], tints: [0xc8c4bc, 0xa8a8b0, 0xd9c8b8, 0x9098a8], susp: false, bridge: 1.5, steel: 0xb0b6bc, water: 0x3a5a6a, mon: ['ocastle', 'tsutenkaku'] }),
@@ -342,12 +361,43 @@ export const MISSIONS = [
     city('TOKIO', 'nightRain', 'metro', { sky: 'Lluvia nocturna', row: ['cherry', 6, 3.3, 0.7, 0.95], win: 0xff8fd0,
       build: [[4, 22, 46, 14, 22, 16, 70, 2], [6, 74, 188, 20, 34, 40, 150, 1]], tints: [0xb0b4c0, 0x8a8f9c, 0xc0a8b8, 0x9098b0],
       tunnel: 1.5, bridge: 1.5, steel: 0xe8e8ee, water: 0x100e1c, mon: ['torretokio', 'skytree'] }),
-  ] },
+  ],
+  alt: city('NAGOYA', 'day', 'metro', { sky: 'Día despejado', row: ['cherry', 7, 3.3, 0.7, 0.95], ta: 0x4f6a3e, tb: 0x40583a,
+    build: [[5, 22, 46, 14, 22, 12, 40, 2], [8, 74, 188, 20, 34, 30, 90, 1]], tints: [0xc8c4bc, 0xb0b4bc, 0xd9d0c0, 0x98a0ac],
+    susp: false, bridge: 1.2, tunnel: 1.2, steel: 0xb0b6bc, water: 0x3a6a8a, mon: ['ncastle', 'spiral'] }) },
 ];
 export const NMIS = MISSIONS.length;
-// Lista plana de etapas: la misión m ocupa los índices m·3 … m·3+2
-export const STAGES = MISSIONS.flatMap((m, mi) => m.cities.map((c, ci) => ({ ...c, country: m.country, mission: mi, idx: ci, lmAz: (ci % 2 ? 1 : -1) * c.lmAz })));
+// Lista plana de etapas: la misión m ocupa los índices m·3 … m·3+2. Detrás van las ciudades alternativas
+// (MISSIONS[m].alt, una por misión como mucho): sustituyen a la ciudad central cuando el jugador toma el
+// ramal izquierdo de la bifurcación. rank = dificultad de la etapa (0 … NMAIN − 1).
+const flat = (c, m, mi, ci, alt) => ({ ...c, country: m.country, mission: mi, idx: ci, rank: mi * MIS_STAGES + ci, alt, lmAz: (ci % 2 ? 1 : -1) * c.lmAz });
+export const STAGES = MISSIONS.flatMap((m, mi) => m.cities.map((c, ci) => flat(c, m, mi, ci, false)));
+export const NMAIN = STAGES.length;
+// ALT[m] = índice en STAGES de la ciudad alternativa de la misión m, o −1 si no tiene bifurcación
+export const ALT = MISSIONS.map((m, mi) => (m.alt ? STAGES.push(flat(m.alt, m, mi, 1, true)) - 1 : -1));
 export const NST = STAGES.length;
+
+// ───────── Bifurcaciones ─────────
+// Al final de la primera ciudad la calzada se abre en dos ramales: el derecho lleva a la ciudad central de
+// la misión y el izquierdo a su alternativa. Se elige con la posición del coche al llegar a la isleta.
+// Tramos, dentro de la etapa, donde empieza a abrirse la calzada y donde acaba la zona de dos ramales.
+export const FORK = { stage: 0, a: 610, b: 890 };
+
+// ───────── Carteles de carretera ─────────
+// Carretera o calle por la que se circula en cada ciudad: [identificador, nombre].
+export const ROADS = {
+  'BARCELONA': ['B-10', 'Ronda Litoral'], 'SEVILLA': ['SE-30', 'Ronda de circunvalación'], 'GRANADA': ['A-44', 'Autovía de Sierra Nevada'], 'MADRID': ['M-30', 'Paseo de la Castellana'],
+  'MARSELLA': ['A7', 'Corniche Kennedy'], 'LYON': ['A6', 'Quai du Rhône'], 'BURDEOS': ['A630', 'Rocade de Bordeaux'], 'PARÍS': ['BP', 'Boulevard Périphérique'],
+  'MILÁN': ['A4', 'Tangenziale Est'], 'FLORENCIA': ['A1', 'Autostrada del Sole'], 'VENECIA': ['A57', 'Ponte della Libertà'], 'ROMA': ['A90', 'Grande Raccordo Anulare'],
+  'GINEBRA': ['A1', 'Quai du Mont-Blanc'], 'BERNA': ['A1', 'Grauholzautobahn'], 'LUCERNA': ['A2', 'Gotthard-Route'], 'ZÚRICH': ['A1', 'Nordumfahrung'],
+  'LIVERPOOL': ['M62', 'The Strand'], 'EDIMBURGO': ['M8', 'Queensferry Road'], 'MÁNCHESTER': ['M60', 'Mancunian Way'], 'LONDRES': ['M25', 'The Embankment'],
+  'ALEJANDRÍA': ['Corniche', 'El Geish Road'], 'LUXOR': ['Corniche', 'Kornish Al Nile'], 'ASUÁN': ['Corniche', 'Kornish Al Nile'], 'EL CAIRO': ['Ring Road', 'Autopista de circunvalación'],
+  'SAN FRANCISCO': ['US-101', 'Bayshore Freeway'], 'LAS VEGAS': ['I-15', 'Las Vegas Boulevard'], 'CHICAGO': ['I-90', 'Lake Shore Drive'], 'NUEVA YORK': ['I-495', 'FDR Drive'],
+  'OSAKA': ['Hanshin', 'Autopista Hanshin'], 'KIOTO': ['Meishin', 'Autopista Meishin'], 'NAGOYA': ['Tomei', 'Autopista Tomei'], 'TOKIO': ['Shuto C1', 'Autopista Shuto'],
+};
+export const roadOf = (name) => ROADS[name] || ['', ''];
+// Color de los paneles de cada país: [fondo, texto]
+export const SIGN_COLORS = [['#0b4aa0', '#ffffff'], ['#0b4aa0', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0b4aa0', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff']];
 export const stageOf = (n) => STAGES[clampI(n, 0, NST - 1)];
 function clampI(v, a, b) { return v < a ? a : v > b ? b : v; }
 

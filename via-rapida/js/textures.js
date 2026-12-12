@@ -258,6 +258,75 @@ export function gantryTexture(text) {
   return tex(c, { aniso: 4 });
 }
 
+// Señales de carretera. Cada señal tiene su lienzo y se redibuja cuando cambia de sitio (drawSign).
+export function signTexture(w, h) { const [c] = mk(w, h); return tex(c, { aniso: 8 }); }
+const SIGN_FONT = '"Helvetica Neue", Arial, system-ui, sans-serif';
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function panel(g, x, y, w, h, bg, fg) {
+  g.fillStyle = fg; rrect(g, x, y, w, h, 20); g.fill();
+  g.fillStyle = bg; rrect(g, x + 7, y + 7, w - 14, h - 14, 14); g.fill();
+  // brillo suave de la lámina reflectante
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.14)');
+  g.fillStyle = gr; rrect(g, x + 7, y + 7, w - 14, h - 14, 14); g.fill();
+}
+// cajetín con el nombre de la carretera; devuelve su ancho
+function shield(g, x, y, h, id, bg, fg, align = 'left') {
+  g.font = `700 ${Math.round(h * 0.68)}px ${SIGN_FONT}`;
+  const w = Math.min(g.measureText(id).width, h * 5) + h * 0.6, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  g.fillStyle = fg; rrect(g, x0, y, w, h, h * 0.2); g.fill();
+  g.fillStyle = bg; rrect(g, x0 + 3, y + 3, w - 6, h - 6, h * 0.16); g.fill();
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id, x0 + w / 2, y + h / 2 + 2, w - h * 0.4);
+  return w;
+}
+function arrow(g, x, y, len, ang, fg) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = len * 0.17; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(0, len / 2); g.lineTo(0, -len * 0.2); g.stroke();
+  g.beginPath(); g.moveTo(0, -len / 2); g.lineTo(len * 0.32, -len * 0.08); g.lineTo(-len * 0.32, -len * 0.08); g.closePath(); g.fill();
+  g.restore();
+}
+export function drawSign(t, d) {
+  const c = t.image, g = c.getContext('2d'), W = c.width, H = c.height, bg = d.bg, fg = d.fg;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#1a1c20'; g.fillRect(0, 0, W, H);
+  if (d.kind === 'city') {
+    // entrada a la ciudad: carretera por la que se circula y nombre de la ciudad
+    panel(g, 0, 0, W, H, bg, fg);
+    const sw = shield(g, 28, 26, 78, d.id, bg, fg);
+    g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `600 36px ${SIGN_FONT}`; g.fillText(d.name, 44 + sw, 67, W - 72 - sw);
+    g.fillRect(28, 120, W - 56, 4);
+    g.textAlign = 'center'; g.font = `700 104px ${SIGN_FONT}`; g.fillText(d.city, W / 2, 190, W - 56);
+  } else if (d.kind === 'dist') {
+    // distancias a las próximas ciudades
+    panel(g, 0, 0, W, H, bg, fg);
+    const n = d.rows.length, rh = (H - 36) / n, fs = Math.min(62, rh * 0.8);
+    d.rows.forEach(([name, km], k) => {
+      const y = 20 + rh * (k + 0.5);
+      g.fillStyle = fg; g.textBaseline = 'middle'; g.font = `700 ${fs}px ${SIGN_FONT}`;
+      g.textAlign = 'right'; g.fillText(km, W - 30, y); const kw = g.measureText(km).width;
+      g.textAlign = 'left'; g.fillText(name, 30, y, W - 84 - kw);
+    });
+  } else if (d.kind === 'gore') {
+    // panel de la isleta: cada ciudad con su flecha
+    panel(g, 0, 0, W, H, bg, fg);
+    g.fillStyle = fg; g.textBaseline = 'middle'; g.font = `700 80px ${SIGN_FONT}`;
+    arrow(g, 62, 72, 84, -Math.PI / 2, fg); g.textAlign = 'left'; g.fillText(d.left, 120, 76, W - 150);
+    g.fillRect(28, 126, W - 56, 4);
+    arrow(g, W - 62, 188, 84, Math.PI / 2, fg); g.textAlign = 'right'; g.fillText(d.right, W - 120, 192, W - 150);
+  } else {
+    // pórtico de bifurcación: un panel sobre cada mitad de la calzada
+    const pw = W * 0.485;
+    [d.left, d.right].forEach((o, k) => {
+      const x = k ? W - pw : 0, cx = x + pw / 2, dir = k ? 1 : -1;
+      panel(g, x, 0, pw, H, bg, fg);
+      const sw = shield(g, k ? x + 26 : x + pw - 26, 24, 74, o.id, bg, fg, k ? 'left' : 'right');
+      if (d.dist) { g.fillStyle = fg; g.textBaseline = 'middle'; g.textAlign = k ? 'left' : 'right'; g.font = `600 50px ${SIGN_FONT}`; g.fillText(d.dist, k ? x + 44 + sw : x + pw - 44 - sw, 63); }
+      arrow(g, k ? x + pw - 66 : x + 66, d.dist ? 64 : 208, d.dist ? 92 : 150, d.dist ? dir * 0.72 : Math.PI, fg);
+      g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 124px ${SIGN_FONT}`;
+      g.fillText(o.city, d.dist ? cx : cx - dir * 50, d.dist ? 208 : 216, pw - (d.dist ? 44 : 170));
+    });
+  }
+  t.needsUpdate = true;
+}
+
 export function plateTexture() {
   const [c, g] = mk(128, 32);
   g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 128, 32);

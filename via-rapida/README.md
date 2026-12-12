@@ -14,6 +14,17 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Misiones:** cada misión es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
   etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad la misión queda completada,
   se cobra el premio y se abre el país siguiente. Sin tiempo, la misión se pierde.
+- **Bifurcaciones («elige tu aventura»):** a mitad de la primera etapa la carretera se abre en dos ramales. El
+  derecho lleva a la ciudad central de siempre y el izquierdo a una ciudad alternativa, con su paisaje, su
+  tiempo y sus monumentos (p. ej. saliendo de Barcelona: Sevilla o Granada). Se elige con la posición del
+  coche al llegar a la isleta: mitad izquierda o mitad derecha de la calzada. Los dos ramales miden lo mismo y
+  vuelven a la misma ciudad final. Lo avisan un rótulo en pantalla desde 900 m antes, pórticos a 1000 m, 500 m y
+  en el punto de separación, y un panel en la isleta. Zona y ciudades en `FORK` y `alt` (`js/config.js`).
+- **Señales de carretera:** cada ciudad tiene su carretera (`ROADS` en `js/config.js`, p. ej. B-10 Ronda Litoral,
+  M-30). Se ve en el marcador (cajetín junto al nombre de la ciudad), en el aviso de cada etapa y en los paneles
+  de la carretera: uno a la entrada de cada ciudad con la carretera y el nombre, y paneles de distancias a las
+  siguientes ciudades cada kilómetro. Azules o verdes según el país (`SIGN_COLORS`). No se colocan dentro de
+  túneles ni puentes, así que alguno puede faltar.
 - **Estrellas:** cada misión se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
   30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 2 toques.
   Se guarda la mejor marca de cada misión y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
@@ -23,7 +34,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   y la ★★★ uno claramente más rápido conducido casi sin toques.
 - **Monumentos:** junto a la carretera se levantan los edificios característicos de cada ciudad (modelos 3D
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
-- **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos, y la pantalla se llena de gotas, vaho, escarcha o barro. Dentro de los túneles el firme está seco.
+- **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; vaho, escarcha y película de polvo; rociones tras las ruedas. En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se seca.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
 - **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran vehículos en el garaje.
 - **Vehículos:** 14, de un utilitario de salida a deportivos, dos motos, un F1 y un coche volador (ver «Vehículos»).
@@ -32,7 +43,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 | Misión | Ciudades (tiempo que hace) | Monumentos |
 |---|---|---|
-| 1 · España | Barcelona (atardecer en la costa), Sevilla (tarde de calor), Madrid (día despejado) | Sagrada Familia, Torre Glòries, monumento a Colón · Giralda, Torre del Oro, Plaza de España · torres inclinadas, Puerta de Alcalá, Cuatro Torres |
+| 1 · España | Barcelona (atardecer en la costa), Sevilla (tarde de calor con calima), Madrid (día despejado) | Sagrada Familia, Torre Glòries, monumento a Colón · Giralda, Torre del Oro, Plaza de España · torres inclinadas, Puerta de Alcalá, Cuatro Torres |
 | 2 · Francia | Marsella (costa), Lyon (llovizna), París (anochecer) | Notre-Dame de la Garde, catedral de la Major, castillo de If · basílica de Fourvière, torre Part-Dieu · Torre Eiffel, Arco del Triunfo, Sacré-Cœur |
 | 3 · Italia | Milán (niebla), Florencia (tarde cálida), Roma (atardecer) | Duomo, torre con aguja · catedral con su cúpula y campanile, Palazzo Vecchio · Coliseo, San Pedro, Castel Sant'Angelo |
 | 4 · Suiza | Ginebra (lago), Berna (nevada ligera), Zúrich (nevada) | Jet d'Eau, catedral de San Pedro · Zytglogge, Münster · Grossmünster, Fraumünster |
@@ -41,7 +52,20 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 | 7 · EE. UU. | San Francisco (niebla), Las Vegas (anochecer), Nueva York (noche) | pirámide Transamerica, Coit Tower, Alcatraz · torre Strat, pirámide de cristal, noria · Empire State, Estatua de la Libertad, One WTC |
 | 8 · Japón | Osaka (atardecer), Kioto (niebla), Tokio (lluvia nocturna) | castillo, Tsutenkaku · pagoda, torii, Pabellón Dorado · Torre de Tokio, Skytree |
 
-Agarre según el tiempo: seco 100 %, niebla 94 %, llovizna 89–90 %, polvo 90 %, nevada ligera 87 %, lluvia 86 %, nevada 80 %.
+Ciudad alternativa de cada misión (ramal izquierdo de la bifurcación; sustituye a la ciudad central):
+
+| Misión | En lugar de | Ciudad alternativa (tiempo que hace) | Monumentos |
+|---|---|---|---|
+| 1 · España | Sevilla | Granada (tormenta de verano) | Alhambra, catedral |
+| 2 · Francia | Lyon | Burdeos (tarde soleada entre viñedos) | aguja de Saint-Michel, palacio de la Bolsa |
+| 3 · Italia | Florencia | Venecia (llovizna en la laguna) | campanile y basílica de San Marcos |
+| 4 · Suiza | Berna | Lucerna (atardecer despejado en los Alpes) | Kapellbrücke con su torre, Hofkirche |
+| 5 · Reino Unido | Edimburgo | Mánchester (anochecer con el asfalto mojado) | ayuntamiento, torre Beetham |
+| 6 · Egipto | Luxor | Asuán (atardecer con calima junto al Nilo) | templo de Filae, mausoleo del Aga Khan |
+| 7 · EE. UU. | Las Vegas | Chicago (ventisca) | torre Willis, John Hancock Center |
+| 8 · Japón | Kioto | Nagoya (día despejado) | castillo, Spiral Towers |
+
+Agarre según el tiempo: seco 100 %, calima 96–97 %, niebla 94 %, llovizna 89–90 %, polvo 90 %, nevada ligera 87 %, lluvia 86 %, nevada 80 %.
 El tiempo disponible por misión (`RULES.startTime` y `RULES.bonusTime`: de 242 s en la primera a 229 s en la
 última) se ha ajustado con el piloto automático (`?auto=1`) y el utilitario de salida, no con jugadores reales:
 es el primer valor a retocar si resulta fácil o difícil.
@@ -60,13 +84,13 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `index.html` | Estructura, estilos e interfaz (HUD, garaje, tienda, pausa, resultado). |
 | `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios), misiones (`MISSIONS`: países y ciudades, con su cielo, luz, decorado, clima, túneles, puentes y monumentos) y packs de monedas. |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |
-| `js/track.js` | Generación del trazado (curvas, rasantes, peralte) y reparto de túneles y puentes. |
+| `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
 | `js/monuments.js` | Monumentos de cada ciudad, modelados con piezas sencillas (prismas, cuerpos de revolución, vigas). Para añadir uno: nueva entrada en `MON` y su id en `mon` de la ciudad. |
 | `js/post.js` | Posprocesado de imagen: resplandor, desenfoque de velocidad, curva de tono, color, viñeta y grano. |
-| `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches y efectos sobre la pantalla (gotas, vaho, escarcha, barro). |
+| `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches, efectos sobre la pantalla (gotas con refracción, vaho, escarcha, barro) y sobre la calzada (charcos, reflejos, nieve pisada, arena). |
 | `js/cars.js` | Modelos 3D de los vehículos generados por código: coches, motos con piloto, monoplaza y volador, con sus llantas y diseños. |
-| `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios…). |
+| `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios, señales de carretera…). |
 | `js/audio.js` | Sonido sintetizado (motor, viento, turbo, golpes). |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
 | `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |
@@ -74,7 +98,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
-`?fx=0` (sin posprocesado ni sombras reales).
+`?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo).
 
 ## Aspecto visual
 
@@ -82,13 +106,16 @@ El juego se ve con aspecto «de cine»: la imagen se dibuja en alto rango dinám
 resplandor de luces, desenfoque de velocidad (respeta el coche), curva de tono de película, tinte cálido en
 las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` de ese archivo. Además:
 
-- **Sombras reales** del sol (`World.setShadows`): coches, árboles, farolas, edificios y monumentos.
+- **Sombras reales** del sol (`World.setShadows`): árboles, farolas, señales, edificios y monumentos. El mapa de
+  sombras cubre 280 × 280 m hasta unos 250 m por delante del coche (antes 120 × 120 m), avanza a saltos de un
+  téxel para que los bordes no tiemblen y su profundidad se adapta a la altura del sol. Con el sol bajo, el
+  cielo cubierto o al entrar en un túnel las sombras se desvanecen poco a poco en lugar de apagarse de golpe.
 - **Edificios** con fachada a escala real pintada en el sombreador (plantas de 3,1 m, ventanas con marco que
   reflejan el cielo, escaparates, cubierta) y ventanas que se encienden de noche.
 - **Farolas** que iluminan el asfalto de noche.
 - **Interfaz** ligera en dorado, sin cajas opacas (bloque «Tema de cine» de `index.html`).
 
-Si el móvil no llega a 45 fps, el juego baja solo la resolución y, si no basta, quita las sombras reales.
+Si el móvil no llega a 45 fps, el juego baja solo la resolución y, si no basta, quita las sombras reales (con un fundido).
 `?fx=0` desactiva el posprocesado y las sombras (para comparar o depurar). El coste en un móvil real no está medido.
 
 ## Espacios publicitarios

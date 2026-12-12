@@ -386,6 +386,206 @@ const MON = {
     b.lat(0xc8d4e0, 0, 0, 0, [[10.5, 0], [8, 40], [5, 112], [4.4, 130]], 3).lat(0xd4dee8, 0, 0, 0, [[6, 0], [4.6, 130]], 12, A);
     b.lat(0xa8d8ff, 0, 130, 0, [[4.4, 0], [10, 3.4], [10, 11], [7, 13], [7, 19], [4.4, 21], [0, 21]], 16, W).lat(0xe8eef4, 0, 151, 0, [[2.4, 0], [1.3, 30], [0, 31]], 8, 1).box(CONC, 0, 0, 0, 34, 4, 34);
   }],
+  // ───────── Ciudades alternativas (las de las bifurcaciones) ─────────
+  // Granada
+  alhambra: [(b) => {
+    // recinto rojizo sobre la colina arbolada: muralla almenada, torres y, dentro, los palacios
+    const c = 0xc98a5e, d = 0xb8754c;
+    b.lat(0x5f7a48, 0, 0, 0, [[64, -3], [56, 10], [46, 17], [0, 19]], 12, 0, { sx: 1.45 });
+    b.box(c, 0, 17, 4, 118, 9, 22);
+    for (let x = -57; x <= 57; x += 6) b.box(c, x, 26, 14.4, 3.2, 1.7, 1.2);
+    for (const [x, z, w, h] of [[-56, 6, 13, 27], [-33, 10, 9, 16], [-6, 11, 17, 33], [20, 10, 10, 18], [41, 8, 11, 22], [58, 4, 9, 15]]) {
+      b.box(d, x, 17, z, w, h, w);
+      for (const sx of [-1, 0, 1]) for (const sz of [-1, 0, 1]) if (sx || sz) b.box(d, x + sx * (w / 2 - 0.9), 17 + h, z + sz * (w / 2 - 0.9), 1.8, 1.7, 1.8);
+      b.box(0x5a4030, x, 17 + h * 0.56, z + w / 2, w * 0.24, h * 0.15, 0.4);
+    }
+    b.box(0xdcc9a6, 30, 17, -9, 26, 14, 22, A).box(0xcdb994, 30, 31, -9, 27, 1, 23);                     // palacio de Carlos V
+    b.box(0xe6d6b8, -24, 17, -8, 32, 10, 16, A).p4(ROOF, -24, 27, -8, 33, 17, -24, 31, -8, 33, 0.3);    // palacios nazaríes
+    b.box(0xe6d6b8, -2, 17, -12, 12, 13, 12).pyr(ROOF, -2, 30, -12, 13, 13, 5);
+    b.beam(WHITE, -56, 45.7, 6, -56, 56, 6, 0.5).box(0xc23a2e, -53.4, 52, 6, 4.8, 3, 0.25);              // bandera en la torre de la Vela
+  }],
+  catgranada: [(b) => {
+    // catedral renacentista: fachada de tres grandes arcos, torre de tres cuerpos y rotonda con cúpula en la cabecera
+    const c = 0xdccfb2, d = 0xbfb090, r = 0x9a8468, arch = 0x6e6456;
+    nave(b, c, r, 0, -4, 42, 30, 64, 8);
+    for (const s of [-1, 1]) b.box(c, s * 26, 0, -4, 12, 19, 60, A).p4(r, s * 26, 19, -4, 13, 61, s * 23, 23, -4, 5, 61);
+    b.box(c, 0, 0, 29.5, 46, 37, 4);
+    for (const x of [-14.5, 0, 14.5]) b.box(arch, x, 3, 31.4, 9.6, 23, 0.5, A).disc(arch, x, 26, 31.6, 4.8, 0, A).disc(d, x, 32.6, 31.7, 1.6, 0);
+    for (const x of [-21.8, -7.25, 7.25, 21.8]) b.box(d, x, 0, 31.8, 3.2, 37, 1.4).pyr(d, x, 38.6, 31, 2.2, 2.2, 5);
+    b.box(d, 0, 37, 30, 48, 1.6, 5.4).box(d, 0, 0, 31.6, 46, 3, 1.2);
+    b.box(c, -31, 0, 27, 14, 30, 14).box(d, -31, 30, 27, 15.2, 1.2, 15.2).box(c, -31, 31.2, 27, 12.6, 14, 12.6, A).box(d, -31, 45.2, 27, 13.6, 1.2, 13.6)
+      .box(c, -31, 46.4, 27, 11, 10, 11, A).box(d, -31, 56.4, 27, 12, 1, 12).pyr(r, -31, 57.4, 27, 11.6, 11.6, 5);
+    b.cyl(c, 0, 0, -40, 17, 35, 12, A).dome(r, 0, 35, -40, 17.4, 13, 12).cyl(c, 0, 47, -40, 2.8, 5, 8).dome(r, 0, 52, -40, 3, 2.4, 8).beam(GOLD, 0, 54, -40, 0, 59, -40, 0.6, 1);
+  }],
+  // Burdeos
+  stmichel: [(b) => {
+    // campanario gótico exento: base con contrafuertes, cuerpo de campanas, tambor octogonal y aguja muy esbelta
+    const c = 0xdbd0b6, d = 0xc2b698;
+    b.box(c, 0, 0, 0, 15, 32, 15, A).box(d, 0, 32, 0, 16, 1.2, 16).box(c, 0, 33.2, 0, 12.6, 19, 12.6, A).box(d, 0, 52.2, 0, 13.6, 1.2, 13.6);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      b.p4(d, sx * 8.6, 0, sz * 8.6, 4.6, 4.6, sx * 7.4, 33, sz * 7.4, 2.4, 2.4).pyr(d, sx * 7.4, 33, sz * 7.4, 2.6, 2.6, 9);
+      b.pyr(d, sx * 5.8, 53.4, sz * 5.8, 2, 2, 10);
+    }
+    b.lat(c, 0, 53.4, 0, [[5.6, 0], [5.6, 9], [6.2, 9], [6.2, 10.2], [4.6, 10.2]], 8, A).lat(d, 0, 63.6, 0, [[4.6, 0], [0.35, 48]], 8).beam(GOLD, 0, 111, 0, 0, 115, 0, 0.7, 1, 0.3);
+    for (let j = 0; j < 8; j++) { const a = j / 8 * TAU + TAU / 16; b.pyr(d, Math.cos(a) * 5.6, 63.6, Math.sin(a) * 5.6, 1.3, 1.3, 7); }
+  }],
+  bourse: [(b) => {
+    // palacio dieciochesco en U abierto a un espejo de agua: pabellón central con frontón, alas y pabellones de esquina con mansardas de pizarra
+    const c = 0xe8dabb, d = 0xd2c29e;
+    b.box(c, 0, 0, -16, 30, 21, 16, A).p4(SLATE, 0, 21, -16, 31, 17, 0, 28, -16, 20, 6).p4(d, 0, 21, -7.7, 15, 0.7, 0, 26, -7.7, 0.3, 0.7).disc(WHITE, 0, 23, -7.3, 1.5, 0, 1);
+    for (const s of [-1, 1]) {
+      b.box(c, s * 29, 0, -13, 28, 16.5, 13, A).p4(SLATE, s * 29, 16.5, -13, 29, 14, s * 29, 21.5, -13, 26, 4).box(d, s * 29, 16.5, -6.3, 28, 0.9, 0.6);
+      b.box(c, s * 50, 0, -3, 15, 19.5, 30, A).p4(SLATE, s * 50, 19.5, -3, 16, 31, s * 50, 26.5, -3, 8, 20);
+    }
+    b.box(d, 0, 21, -7.8, 31, 1, 0.8);
+    b.cyl(STONE, 0, 0, 20, 7, 1.4, 14).cyl(0x9fc4d4, 0, 1.4, 20, 6.2, 0.2, 14).lat(STONE, 0, 1.4, 20, [[1.6, 0], [1.2, 5], [2.6, 6], [0.8, 7], [0.6, 10], [0, 10.6]], 10);   // fuente de las Tres Gracias
+  }, { plaza: 0x93a8b4 }],
+  // Venecia
+  campanile: [(b) => {
+    // fuste de ladrillo con lesenas, celda de campanas de piedra blanca, ático y chapitel verde con el ángel dorado; a sus pies, la logetta
+    const c = 0xb8684c, d = 0xa5593f;
+    b.box(c, 0, 0, 0, 12.6, 50, 12.6);
+    for (let k = 0; k < 4; k++) { const D = DIRS[k]; for (const q of [-1, 0, 1]) b.box(d, D[0] * 6.4 + D[3] * q * 3.7, 2, D[2] * 6.4 + D[5] * q * 3.7, D[0] ? 0.4 : 1.2, 46, D[0] ? 1.2 : 0.4); }
+    b.box(WHITE, 0, 50, 0, 13.6, 1.2, 13.6).box(WHITE, 0, 51.2, 0, 11.8, 9, 11.8, A).box(WHITE, 0, 60.2, 0, 13.6, 1.2, 13.6).box(c, 0, 61.4, 0, 11.2, 9, 11.2).box(WHITE, 0, 70.4, 0, 12.2, 0.9, 12.2);
+    b.pyr(0x6f9c88, 0, 71.3, 0, 11.2, 11.2, 22).beam(GOLD, 0, 92.5, 0, 0, 98.5, 0, 1.3, 1, 0.5);
+    b.box(0xe8dfcc, 0, 0, 9.6, 17, 7.6, 6.4, A).box(0xd9cdb4, 0, 7.6, 9.6, 17.6, 1.4, 7);
+  }],
+  sanmarco: [(b) => {
+    // basílica bizantina: cinco portales con mosaicos dorados, terraza, lunetos y cinco cúpulas de plomo con linterna
+    const c = 0xe4d8be, lead = 0x8793a0, door = 0x5c4a3a;
+    b.box(c, 0, 0, -8, 53, 21, 50).box(WHITE, 0, 21, 17.4, 54.6, 1.2, 1.6);
+    [-20.6, -10.4, 0, 10.4, 20.6].forEach((x, k) => {
+      const w = k === 2 ? 9.4 : 7.8, h = k === 2 ? 11.5 : 9.6;
+      b.box(door, x, 0, 17.2, w, h, 0.8, A).disc(GOLD, x, h, 17.5, w / 2, 0, 1);
+      b.box(c, x, 22.2, 15.4, w + 1.6, 6.5, 3).disc(k === 2 ? GOLD : 0xb9a273, x, 28.7, 16.8, (w + 1.6) / 2, 0, k === 2 ? 1 : A);
+      if (k < 4) b.pyr(WHITE, x + 5.15, 22.2, 16, 1.7, 1.7, 10);
+    });
+    for (const s of [-1, 1]) b.pyr(WHITE, s * 26, 22.2, 16, 1.7, 1.7, 10);
+    for (const [x, z, r] of [[0, -8, 8.6], [-16.5, -8, 6.6], [16.5, -8, 6.6], [0, 7.5, 6.8], [0, -25, 6.8]])
+      b.cyl(c, x, 21, z, r, 10, 12, A).dome(lead, x, 31, z, r * 1.08, r * 1.45, 12).cyl(lead, x, 31 + r * 1.45 - 0.6, z, 1.1, 3.4, 8).dome(GOLD, x, 31 + r * 1.45 + 2.8, z, 1.4, 1.8, 8, 1);
+  }],
+  // Lucerna
+  kapell: [(b) => {
+    // torre del Agua octogonal y puente cubierto de madera, con sus jardineras de flores, sobre el río
+    const st = 0xbcb29c, w = 0x7a5238, roof = 0x6e4634;
+    b.lat(st, 8, -2, -3, [[6.4, 0], [6.4, 25], [7, 25], [7, 26.4]], 8).lat(roof, 8, 24.4, -3, [[7.8, 0], [0, 13.5]], 8).beam(GOLD, 8, 37.9, -3, 8, 40.5, -3, 0.4, 1);
+    for (const y of [8, 15]) b.box(DARK, 8, y, 3.1, 1.2, 2.2, 0.4);
+    b.box(w, 0, 2.4, 8, 104, 0.8, 4.6).p4(roof, 0, 5.8, 8, 104, 6.2, 0, 8.4, 8, 104, 0.3);
+    for (const s of [-1, 1]) b.box(w, 0, 3.2, 8 + s * 2.2, 104, 1.2, 0.3);
+    b.box(0xd8432a, 0, 4.2, 10.5, 104, 0.5, 0.6).box(0xe86a9a, 0, 4.2, 5.5, 104, 0.5, 0.6);
+    for (let x = -48; x <= 48; x += 6) { for (const s of [-1, 1]) b.box(w, x, 3.2, 8 + s * 2.2, 0.4, 2.7, 0.4); if (x % 12 === 0) b.box(0x4a3628, x, -3, 8, 0.9, 5.6, 4); }
+    b.box(w, 8, 2.4, 3, 3, 0.8, 6);
+  }, { plaza: 0x3f6f8a }],
+  hofkirche: [(b) => {
+    // iglesia de San Leodegario: dos torres gemelas de aguja muy fina y, entre ellas, el hastial con el reloj
+    const c = 0xdcd7ca, st = 0xa39c8e, r = 0x4f6a60;
+    nave(b, c, 0x8a5a44, 0, -15, 27, 21, 52, 9);
+    b.box(c, 0, 0, 13, 15, 25, 6, A).p4(c, 0, 25, 13, 15, 6, 0, 33, 13, 0.3, 6).disc(WHITE, 0, 22, 16.1, 2.7, 0, 1).box(0x5c4a3a, 0, 0, 16.1, 4.4, 7, 0.3);
+    for (const s of [-1, 1]) {
+      b.box(st, s * 11, 0, 13, 7.6, 39, 7.6).box(c, s * 11, 39, 13, 7, 7, 7, A).box(st, s * 11, 46, 13, 8, 0.8, 8);
+      b.p4(r, s * 11, 46.8, 13, 7.6, 7.6, s * 11, 51, 13, 3, 3).p4(r, s * 11, 51, 13, 3, 3, s * 11, 72, 13, 0.25, 0.25).beam(GOLD, s * 11, 72, 13, s * 11, 75, 13, 0.4, 1);
+    }
+    b.box(c, 0, 0, -44, 15, 17, 8).pyr(0x8a5a44, 0, 17, -44, 16, 9, 6);
+  }],
+  // Mánchester
+  townhall: [(b) => {
+    // ayuntamiento neogótico de arenisca con tejados de pizarra y la torre del reloj en el centro de la fachada (ventanas W: la ciudad se ve al anochecer y deben encenderse)
+    const c = 0xbba780, d = 0xa5916a;
+    b.box(c, 0, 0, -8, 78, 25, 30, W).p4(SLATE, 0, 25, -8, 79, 31, 0, 34, -8, 72, 0.4);
+    for (const s of [-1, 1]) {
+      b.box(c, s * 37, 0, 5, 12, 31, 12, W).pyr(SLATE, s * 37, 31, 5, 12.6, 12.6, 15);
+      for (const x of [13, 25]) b.box(c, s * x, 25, 6.2, 7, 4, 2).p4(c, s * x, 29, 6.2, 7, 2, s * x, 34, 6.2, 0.3, 2);
+    }
+    b.box(c, 0, 0, 9, 13.5, 53, 13.5, A).box(d, 0, 53, 9, 15, 1.2, 15).box(c, 0, 54.2, 9, 14, 10, 14);
+    for (const k of [0, 1, 3]) { const D = DIRS[k]; b.disc(0xfff6dc, D[0] * 7.1, 59.2, 9 + D[2] * 7.1, 4, k, 1); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.pyr(d, sx * 6.4, 64.2, 9 + sz * 6.4, 2.6, 2.6, 10);
+    b.p4(SLATE, 0, 64.2, 9, 12, 12, 0, 72, 9, 7, 7).box(c, 0, 72, 9, 7, 4.5, 7, A).pyr(SLATE, 0, 76.5, 9, 7.6, 7.6, 14).beam(GOLD, 0, 90.5, 9, 0, 94, 9, 0.5, 1);
+    b.box(0x5c4a3a, 0, 0, 15.8, 5, 8, 0.3);
+  }],
+  beetham: [(b) => {
+    // lámina de vidrio muy esbelta: la mitad alta vuela cuatro metros sobre la baja y la remata una pala de cristal
+    b.box(CONC, 0, 0, 0, 46, 7, 26).box(0x7f9fb8, 0, 7, -1.5, 34, 60, 11, W).box(0x5a6e80, 0, 67, 0.5, 35, 1.6, 15.4).box(0x8fb2ca, 0, 68.6, 0.5, 34, 90, 15, W);
+    b.box(0xb4d2e4, 0, 158.6, 7.7, 34, 11, 0.6, W).box(0x5a6e80, 0, 158.6, -1, 30, 3, 10);
+  }],
+  // Asuán
+  filae: [(b) => b.at(0, 0, 0, 1.3, (q) => {
+    // templo de Isis en su isla: dos pilonos, patio con columnatas, santuario y el quiosco de Trajano
+    const c = 0xdbbf8e, d = 0xc6a874, sh = 0x8a6e4a;
+    q.lat(0xa88e66, 0, 0, -6, [[50, -4], [45, 2], [0, 3]], 14);
+    for (const s of [-1, 1]) {
+      q.p4(c, s * 13.5, 3, 24, 20, 8.4, s * 13.5, 27, 24, 16.4, 5.4).box(d, s * 13.5, 27, 24, 17.2, 1.1, 6.2).box(sh, s * 13.5, 10, 28.2, 3, 7, 0.3);
+      q.p4(c, s * 9.5, 3, -12, 14, 6.4, s * 9.5, 20, -12, 11.6, 4.2).box(d, s * 9.5, 20, -12, 12.2, 0.9, 4.8);
+      for (let z = -5; z <= 17; z += 4.4) q.cyl(c, s * 15, 3, z, 1.15, 10.5, 8).box(d, s * 15, 13.1, z, 2.8, 0.7, 2.8);
+      q.box(d, s * 15, 13.8, 6, 3.2, 1.5, 26).box(c, s * 19.5, 3, 6, 5, 12.3, 27);
+    }
+    q.box(c, 0, 3, 24, 7, 15, 5.4).box(sh, 0, 3, 24, 4, 10.5, 5.8).box(c, 0, 3, -12, 5, 12, 4.2).box(sh, 0, 3, -12, 3, 8.5, 4.6);
+    q.box(c, 0, 3, -30, 25, 12, 24).box(d, 0, 15, -30, 26, 1, 25);
+    for (let k = 0; k < 14; k++) {   // quiosco de Trajano
+      const a = k < 5 ? [-8 + k * 4, 9] : k < 7 ? [8, 9 - (k - 4) * 6] : k < 12 ? [8 - (k - 7) * 4, -9] : [-8, -9 + (k - 11) * 6];
+      q.cyl(c, 31 + a[0], 3, a[1], 1.1, 12, 8);
+    }
+    q.box(d, 31, 15, 0, 19, 2.2, 21).box(c, 31, 3, 0, 17, 5, 19);
+  })],
+  agakhan: [(b) => {
+    // mausoleo de arenisca rosada en lo alto de una loma: recinto almenado con torrecillas y una cúpula
+    const c = 0xe2bd90, d = 0xd0a878;
+    b.lat(0xd2a870, 0, 0, 0, [[62, -3], [50, 11], [34, 19], [0, 21]], 12);
+    b.box(c, 0, 20, 0, 36, 15, 36, A);
+    for (let q = -15; q <= 15; q += 5) for (const s of [-1, 1]) b.box(c, q, 35, s * 17.2, 2.6, 1.8, 1.6).box(c, s * 17.2, 35, q, 1.6, 1.8, 2.6);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cyl(d, sx * 18, 20, sz * 18, 3.8, 19, 10).dome(c, sx * 18, 39, sz * 18, 3.8, 2.8, 10);
+    b.cyl(c, -7, 35, -7, 8.4, 5, 12, A).dome(0xedcfa4, -7, 40, -7, 8.4, 9.5, 12).beam(GOLD, -7, 49.5, -7, -7, 53, -7, 0.5, 1);
+    b.box(d, 0, 20, 18.4, 7, 10, 1.2).box(0x6a4a34, 0, 20, 19, 3.6, 7, 0.4).p4(d, 0, 9, 34, 7, 16, 0, 20, 21, 7, 4);
+  }],
+  // Chicago
+  willis: [(b) => {
+    // nueve tubos de vidrio oscuro que se van quedando a distintas alturas, con las dos antenas
+    const c = 0x3d4857, u = 9.6, H = [[70, 124, 92], [150, 150, 124], [92, 124, 70]];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) b.box((i + j) % 2 ? 0x485566 : c, (i - 1) * u, 0, (j - 1) * u, u, H[j][i], u, W).box(0x23272e, (i - 1) * u, H[j][i], (j - 1) * u, u - 1, 1.2, u - 1);
+    for (const s of [-1, 1]) b.beam(0xe8ecf0, -u * 0.6, 151.2, s * 2.6, -u * 0.6, 186, s * 2.6, 1.1, 1, 0.3);
+    b.box(CONC, 0, 0, 0, 40, 3.5, 40);
+  }],
+  hancock: [(b) => {
+    // torre troncopiramidal oscura con el arriostramiento en X a la vista y dos antenas
+    const c = 0x3a434f, st = 0x9098a2, H = 128, hw = (y) => 20 - 7 * y / H, hd = (y) => 13.5 - 5 * y / H;
+    b.p4(c, 0, 0, 0, 40, 27, 0, H, 0, 26, 17, W);
+    for (let k = 0; k < 5; k++) {
+      const y0 = k * H / 5, y1 = y0 + H / 5;
+      for (const s of [-1, 1]) {
+        const z0 = s * (hd(y0) + 0.25), z1 = s * (hd(y1) + 0.25), x0 = s * (hw(y0) + 0.25), x1 = s * (hw(y1) + 0.25);
+        b.beam(st, -hw(y0), y0, z0, hw(y1), y1, z1, 0.9).beam(st, hw(y0), y0, z0, -hw(y1), y1, z1, 0.9);
+        b.beam(st, x0, y0, -hd(y0), x1, y1, hd(y1), 0.9).beam(st, x0, y0, hd(y0), x1, y1, -hd(y1), 0.9);
+      }
+      b.box(st, 0, y1 - 0.5, 0, hw(y1) * 2 + 0.8, 1, hd(y1) * 2 + 0.8);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.beam(st, sx * 20.2, 0, sz * 13.7, sx * 13.2, H, sz * 8.7, 1.1);
+    b.box(0x262a31, 0, H, 0, 23, 6, 14).box(CONC, 0, 0, 0, 48, 3, 34);
+    for (const s of [-1, 1]) b.beam(0xe8ecf0, s * 6.5, H + 6, 0, s * 6.5, H + 44, 0, 1.3, 1, 0.3);
+  }],
+  // Nagoya
+  ncastle: [(b) => {
+    // torre del homenaje de cinco pisos sobre base de piedra, tejados de cobre verde y los dos peces dorados en la cumbrera; al lado, la torre menor
+    const r = 0x5f9c86, base = 0x8f887a;
+    const keep = (q, n, w0) => {
+      q.p4(base, 0, 0, 0, w0 + 18, w0 * 0.86 + 18, 0, 13, 0, w0 + 5, w0 * 0.86 + 5);
+      let w = w0, y = 13;
+      for (let k = 0; k < n; k++) {
+        const d = w * 0.86;
+        q.box(WHITE, 0, y, 0, w, 6.2, d, k === n - 1 ? A : 0).p4(r, 0, y + 6.2, 0, w + 8.5, d + 8.5, 0, y + 8.8, 0, w - 4, d - 4);
+        if (k % 2 === 0 && k < n - 1) for (const s of [-1, 1]) q.p4(r, 0, y + 6.2, s * (d / 2 + 2.6), w * 0.42, 3, 0, y + 11, s * (d / 2 + 1), 0.3, 3);
+        if (k < n - 1) { y += 8.8; w -= w0 * 0.15; }
+      }
+      q.p4(r, 0, y + 8.8, 0, w - 4, w * 0.86 - 4, 0, y + 13, 0, w - 4, 0.3);
+      for (const s of [-1, 1]) q.box(GOLD, s * (w - 5.4) / 2, y + 12.6, 0, 1.3, 2.8, 1.3, 1);
+    };
+    b.at(10, 0, 0, 1, (q) => keep(q, 5, 34)).at(-38, 0, 5, 0.6, (q) => keep(q, 3, 32));
+    b.box(base, -17, 0, 5, 26, 8, 9).box(WHITE, -17, 8, 5, 26, 3.4, 6.5).p4(r, -17, 11.4, 5, 27, 9, -17, 13.4, 5, 27, 0.3);
+  }],
+  spiral: [(b) => {
+    // torre de vidrio de planta en hélice: cada tramo gira sobre el anterior alrededor del núcleo
+    const n = 19, hh = 8.6, rad = (k) => 15.5 - 6.5 * Math.pow(k / n, 1.6) + 2.2 * Math.sin(k / n * Math.PI);
+    for (let k = 0; k < n; k++) { const a0 = k * 0.19; b.lat(k % 2 ? 0x86b4d2 : 0xa4cbe2, 0, k * hh, 0, [[rad(k), 0], [rad(k + 1), hh], [0, hh]], 5, W, { a0, a1: a0 + TAU }); }
+    b.cyl(0xdfe4e8, 0, 0, 0, 5.2, n * hh + 6, 10).beam(0xe8ecf0, 0, n * hh + 6, 0, 0, n * hh + 16, 0, 0.8, 1, 0.3).box(CONC, 0, 0, 0, 42, 3, 42);
+  }],
 };
 
 const built = new Map();

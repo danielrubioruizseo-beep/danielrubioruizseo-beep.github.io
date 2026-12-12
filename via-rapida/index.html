@@ -35,11 +35,16 @@
   .top > .box:first-child { justify-self: start; }
   .right { justify-self: end; }
   .box { background: var(--panel); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #fork { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) inset; border-radius: 9px; padding: 7px 14px; font-weight: 800; font-size: 15px; letter-spacing: .05em; white-space: nowrap; }
+  #fork span { font-size: 10px; letter-spacing: .12em; opacity: .9; }
   .box small { display: block; font-size: 10px; letter-spacing: .12em; opacity: .7; }
   #hTime { font: italic 900 30px/1 system-ui, sans-serif; }
   #hTime.low { color: var(--red); animation: blink .5s steps(2) infinite; }
   .mid { text-align: center; }
   #hStage { font-size: 11px; letter-spacing: .14em; }
+  .hst { display: flex; gap: 7px; align-items: center; justify-content: center; white-space: nowrap; }
+  #hRoad { font-size: 10px; font-weight: 800; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9) inset; }
+  #hRoad:empty { display: none; }
   .prog { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); margin: 5px 0 4px; overflow: hidden; }
   .prog i { display: block; height: 100%; width: 0; background: var(--amber); }
   #hDist { font-size: 13px; opacity: .9; }
@@ -160,9 +165,10 @@
   <div id="hud" hidden>
     <div class="top">
       <div class="box"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
-      <div class="box mid"><div id="hStage">BARCELONA · 1/3</div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
+      <div class="box mid"><div class="hst"><b id="hRoad"></b><span id="hStage">BARCELONA · 1/3</span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
       <div class="right"><div class="box"><span class="coin"></span><span id="hCoins" class="num">0</span></div><button id="bPause" aria-label="Pausa">❙❙</button></div>
     </div>
+    <div id="fork" hidden><b id="fkL"></b><span id="fkD"></span><b id="fkR"></b></div>
     <div id="toast"></div>
     <div id="big"></div>
     <div id="tilt"><i id="tiltDot"></i></div>

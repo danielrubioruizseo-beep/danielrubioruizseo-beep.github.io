@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, laneX, stageOf } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf } from './config.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -14,7 +14,7 @@ import { Post } from './post.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-const AUTO = Q.has('auto');
+const AUTO = Q.has('auto'), AUTO_LEFT = Q.get('fork') === 'l';      // ?fork=l: el piloto automático toma el ramal izquierdo
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const fmt = (n) => Math.round(n).toLocaleString('de-DE');      // punto de millares también con cuatro cifras (1.800)
 const fmtTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
@@ -56,7 +56,7 @@ let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
 if (post) world.setShadows(true);
 const glowTex = world.glowTex;
-weather = new Weather(camera, scene, glowTex, $('fx'));
+weather = new Weather(camera, scene, glowTex, $('fx')); weather.link(renderer, post);
 
 // ───────── Coche del jugador ─────────
 const pc = new THREE.Group(); scene.add(pc);
@@ -147,11 +147,13 @@ const ALL_LANES = (1 << LANES) - 1;
 
 function spawnTraffic(sMin, sMax) {
   const t = traffic.find((c) => !c.on); if (!t) return false;
+  t.ghost = false;
   let tot = 0; for (const ty of TRAFFIC_TYPES) tot += ty.w;
   let r = rng() * tot, ti = 0; while (r > TRAFFIC_TYPES[ti].w) { r -= TRAFFIC_TYPES[ti].w; ti++; }
   const ty = TRAFFIC_TYPES[ti];
   const lane = ty.truck || ty.id === 'van' ? 1 + ((rng() * (LANES - 1)) | 0) : (rng() * LANES) | 0;
   const s = lerp(sMin, sMax, rng());
+  if (track.fork && !track.fork.side && s > track.fork.b * SEG - 30) return false;      // más allá de una bifurcación sin decidir no hay carretera
   let mask = 1 << lane;
   for (const o of traffic) {
     if (!o.on) continue;
@@ -187,7 +189,8 @@ function spawnCoins() {
     for (let k = 0; k < n; k++) {
       const u = k / (n - 1);
       const x = kind > 0.85 ? laneX(l0) + Math.sin(u * Math.PI * 2) * LANE_W * 0.9 : lerp(laneX(l0), laneX(l1), smooth(0.15, 0.85, u));
-      coins.push({ s: G.nextCoin + k * 9, x: clamp(x, -COIN_X, COIN_X) });
+      const cs = G.nextCoin + k * 9, fk = track.fork;
+      if (!fk || cs < fk.a * SEG - 40 || cs > fk.b * SEG) coins.push({ s: cs, x: clamp(x, -COIN_X, COIN_X) });
     }
     G.nextCoin += n * 9 + 170 + rng() * 250;
   }
@@ -254,7 +257,7 @@ function resetRun() {
   Object.assign(G, { mis, base: mis * MIS_STAGES, clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
     turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
     shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0 });
-  coins = []; weather.clearLens();
+  coins = []; weather.clearLens(); camFix.k = 0;
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   let tries = 0, made = 0;
   while (made < 9 + mis && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
@@ -262,8 +265,8 @@ function resetRun() {
 
 // ───────── Colocación sobre la carretera ─────────
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M4 = new THREE.Matrix4();
-function place(obj, s, x, yaw = 0, roll = 0, pitch = 0) {
-  track.point(s, x, _o);
+function place(obj, s, x, yaw = 0, roll = 0, pitch = 0, other = false) {
+  if (other) track.wpoint(s, x, _o); else track.point(s, x, _o);      // other: sobre el ramal que no tomó el jugador
   const h = _o.h + yaw;
   Z.set(-Math.sin(h), -(_o.sl + pitch), Math.cos(h)).normalize();
   X.set(Math.cos(h), -(_o.bank + roll), Math.sin(h)).normalize();
@@ -272,14 +275,38 @@ function place(obj, s, x, yaw = 0, roll = 0, pitch = 0) {
   obj.position.set(_o.x - world.ox, _o.y - world.oy, _o.z - world.oz);
 }
 
+// ───────── Bifurcaciones ─────────
+// Al llegar a la isleta se toma el ramal del lado en que va el coche. Los dos son simétricos, así que nada de
+// lo que se ve cambia: si es el izquierdo, el eje del trazado pasa a ser el de ese ramal y se recolocan sobre
+// él el coche y la cámara, en el mismo punto del mundo.
+const camFix = { px: 0, pz: 0, tx: 0, tz: 0, k: 0 };
+function forkCommit() {
+  const fk = track.fork, left = G.x < -track.forkOpen(G.s);
+  if (left) {
+    const camD = 6.5, P = track.point(G.s, G.x, {}), C = track.point(G.s - camD, G.camX, {}), T = track.point(G.s + 17, G.x * 0.7, {}), h0 = P.h;
+    track.commit(-1);
+    let s = G.s, x = 0;
+    for (let k = 0; k < 5; k++) { track.sample(s, _o); const dx = P.x - _o.x, dz = P.z - _o.z; s += dx * Math.sin(_o.h) - dz * Math.cos(_o.h); x = dx * Math.cos(_o.h) + dz * Math.sin(_o.h); }
+    G.camX += x - G.x; G.s = s; G.x = x; G.yaw += h0 - _o.h;
+    // la cámara no salta: arrastra la diferencia y la suelta en medio segundo
+    track.point(G.s - camD, G.camX, _o); camFix.px = C.x - _o.x; camFix.pz = C.z - _o.z;
+    track.point(G.s + 17, G.x * 0.7, _o); camFix.tx = T.x - _o.x; camFix.tz = T.z - _o.z; camFix.k = 1;
+    for (const t of traffic) if (t.on) t.ghost = true;         // el tráfico que iba delante siguió por el otro ramal
+    for (let k = 0; k < 6; k++) spawnTraffic(G.s + 260 + k * 100, G.s + 350 + k * 100);
+  } else track.commit(1);
+  world.forkChosen();
+  const d = stageOf(track.stage(fk.k));
+  toast(`RUMBO A ${d.name}\n${roadOf(d.name).join(' · ')}`, 'good');
+}
+
 // ───────── Sucesos ─────────
 function toast(text, cls = 'info') {
   const el = $('toast'); el.textContent = text; el.className = ''; void el.offsetWidth; el.className = 'show ' + cls;
 }
 // Rótulo al entrar en una etapa: ciudad, país y tiempo que hace
 function announce(stage, pre) {
-  const d = stageOf(G.base + stage);
-  toast(`${pre}${d.name} · ${d.country}\n${d.sky}`, pre ? 'good' : 'info');
+  const d = stageOf(track.stage(stage));
+  toast(`${pre}${d.name} · ${d.country}\n${roadOf(d.name).join(' · ')} · ${d.sky}`, pre ? 'good' : 'info');
 }
 function onHit(kind, strength, s, x) {
   if (G.state !== 'play') return;
@@ -296,13 +323,14 @@ function onHit(kind, strength, s, x) {
 
 function autoSteer(c) {
   let best = G.autoLane, blocked = false;
-  const dist = (l) => { let d = 400; for (const t of traffic) if (t.on && t.s > G.s - 6 && Math.abs(t.x - laneX(l)) < 2.6) d = Math.min(d, t.s - G.s); return d; };
+  const dist = (l) => { let d = 400; for (const t of traffic) if (t.on && !t.ghost && t.s > G.s - 6 && Math.abs(t.x - laneX(l)) < 2.6) d = Math.min(d, t.s - G.s); return d; };
   if (dist(G.autoLane) < 60 + G.v * 1.4) blocked = true;
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
   const lat = Math.max(1, Math.min(G.v * 0.22, P.def.lat) * G.grip);
   let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
   G.autoBrake = G.v > curveV(cm, P.def.lat * G.grip * 0.95) || dist(G.autoLane) < 10 + G.v * 0.45;
-  return clamp((laneX(G.autoLane) - G.x) * 0.9 / lat * 3 + curveF(c, G.v) / lat, -1, 1);
+  const open = AUTO_LEFT ? track.forkOpen(G.s + 30) : 0;      // el eje del ramal izquierdo queda a 2·open a la izquierda
+  return clamp((laneX(G.autoLane) - 2 * open - G.x) * 0.9 / lat * 3 + curveF(c, G.v) / lat, -1, 1);
 }
 
 // ───────── Física ─────────
@@ -318,6 +346,8 @@ function step(h) {
   }
   const playing = G.state === 'play', done = G.state === 'done', moving = playing || done || G.state === 'timeup';
   if (moving) {
+    // un salto más allá de una bifurcación sin decidir (sólo ocurre en pruebas) toma el ramal derecho
+    if (track.fork && !track.fork.side && G.s >= (track.fork.a + 40) * SEG) { track.commit(1); world.forkChosen(); }
     const car = P, def = P.def;
     track.sample(G.s, _o); const c = _o.c, sl = _o.sl;
     // agarre según el clima; dentro de un túnel el firme está seco
@@ -347,7 +377,8 @@ function step(h) {
       else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : def.power) / Math.max(G.v, 4)); G.throttle = 1; }
     }
     if (braking) a -= playing ? def.brake * grip : done ? 7 : 3.4;
-    const out = car.kind !== 'fly' && Math.abs(G.x) > LANES * LANE_W / 2 - car.W / 2 + 0.2;
+    const open = track.forkOpen(G.s), edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;      // open > 0: calzada doble antes de la isleta de una bifurcación
+    const out = car.kind !== 'fly' && (G.x > edge || G.x < -edge - 2 * open);
     G.rumble = out && G.v > 6 ? 1 : 0;
     a -= car.kd * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
     G.v = Math.max(0, G.v + a * h);
@@ -368,8 +399,8 @@ function step(h) {
     G.x += (G.vx - cf + G.kick) * h;
     const lim = ROAD_HALF + RAIL_OFF - car.W / 2 - 0.1;
     G.scrape = 0;
-    if (Math.abs(G.x) > lim) {
-      const sg = Math.sign(G.x); G.x = sg * lim;
+    if (G.x > lim || G.x < -lim - 2 * open) {
+      const sg = Math.sign(G.x); G.x = sg > 0 ? lim : -lim - 2 * open;
       if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
       if (G.vx * sg > 0) G.vx *= 0.5;
     }
@@ -382,10 +413,11 @@ function step(h) {
     G.roll = damp(G.roll, clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6), 8, h);
     G.pitch = damp(G.pitch, (G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01) * car.pitchK, 7, h);
     G.topV = Math.max(G.topV, G.v); G.dist = G.s - S0;
+    if (track.fork && !track.fork.side && track.fork.nose > 0 && G.s >= track.fork.nose * SEG) forkCommit();
 
     // colisiones y adelantamientos
     for (const t of traffic) {
-      if (!t.on) continue;
+      if (!t.on || t.ghost) continue;
       const ds = t.s - G.s, dx = t.x - G.x, hl = (t.L + car.L) / 2, hw = (t.W + car.W) / 2 - 0.07;
       if (Math.abs(ds) < hl && Math.abs(dx) < hw) {
         const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx);
@@ -456,8 +488,8 @@ function step(h) {
       if (!t.on) continue;
       t.hitCD -= h;
       let lead = 1e9, leadV = t.vc;
-      for (const o of traffic) if (o !== t && o.on && o.s > t.s && Math.abs(o.x - t.x) < 2.3 && o.s - t.s < lead) { lead = o.s - t.s - (o.L + t.L) / 2; leadV = o.v; }
-      if (G.s > t.s && Math.abs(G.x - t.x) < 2.1 && G.s - t.s - (P.L + t.L) / 2 < lead) { lead = G.s - t.s - (P.L + t.L) / 2; leadV = G.v; }
+      for (const o of traffic) if (o !== t && o.on && !o.ghost === !t.ghost && o.s > t.s && Math.abs(o.x - t.x) < 2.3 && o.s - t.s < lead) { lead = o.s - t.s - (o.L + t.L) / 2; leadV = o.v; }
+      if (!t.ghost && G.s > t.s && Math.abs(G.x - t.x) < 2.1 && G.s - t.s - (P.L + t.L) / 2 < lead) { lead = G.s - t.s - (P.L + t.L) / 2; leadV = G.v; }
       let vT = t.vc;
       const gap = Math.max(7, t.v * 1.3);
       if (lead < gap) vT = Math.min(vT, leadV * clamp(lead / gap, 0, 1) + (lead < 4 ? -2 : 0));
@@ -486,7 +518,8 @@ function step(h) {
       t.x += t.kick * h; t.kick = damp(t.kick, 0, 4, h);
       const tl = ROAD_HALF + RAIL_OFF - t.W / 2 - 0.1; t.x = clamp(t.x, -tl, tl);
       t.lat = damp(t.lat, (t.x - x0) / h, 8, h);
-      if (t.s < G.s - 130 || t.s > G.s + 1000) { t.on = false; t.g.visible = false; }
+      const fk = track.fork;
+      if (t.s < G.s - 130 || t.s > G.s + 1000 || (fk && (t.ghost || !fk.side) && t.s > fk.b * SEG - 16)) { t.on = false; t.g.visible = false; }
     }
     G.spawnT -= h;
     if (G.spawnT <= 0 && moving) {
@@ -513,7 +546,7 @@ function finish(won) {
   $('oTitle').textContent = won ? 'MISIÓN COMPLETADA' : 'TIEMPO AGOTADO';
   $('rMis').textContent = M.country;
   $('rStageL').textContent = won ? 'Tiempo de sobra' : 'Ciudades';
-  $('rStage').textContent = won ? `${spare} s` : `${stageOf(G.base + G.stage).name} · ${G.stage + 1} de ${MIS_STAGES}`;
+  $('rStage').textContent = won ? `${spare} s` : `${stageOf(track.stage(G.stage)).name} · ${G.stage + 1} de ${MIS_STAGES}`;
   $('rTime').textContent = fmtTime(G.clock);
   $('rStars').innerHTML = starsHtml(stars); $('rStars').hidden = !won;
   $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
@@ -548,10 +581,11 @@ function updateCamera(dt) {
   track.point(G.s - dist, G.camX, _o);
   const cy = _o.y + 2.1;
   G.camY = G.camY == null ? cy : damp(G.camY, cy, 10, dt);
-  camera.position.set(_o.x - world.ox, G.camY - world.oy, _o.z - world.oz);
+  camFix.k = damp(camFix.k, 0, 5, dt);
+  camera.position.set(_o.x + camFix.px * camFix.k - world.ox, G.camY - world.oy, _o.z + camFix.pz * camFix.k - world.oz);
   track.point(G.s + 17, G.x * 0.7, _q);
   const ly = _q.y + 0.8; G.lookY = G.lookY == null ? ly : damp(G.lookY, ly, 8, dt);
-  camT.set(_q.x - world.ox, G.lookY - world.oy, _q.z - world.oz);
+  camT.set(_q.x + camFix.tx * camFix.k - world.ox, G.lookY - world.oy, _q.z + camFix.tz * camFix.k - world.oz);
   const sh = G.shake * 0.22 + sp * sp * sp * 0.03 + G.rumble * 0.03 + G.turboFx * 0.025;
   camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
   camera.up.set(0, 1, 0); camera.lookAt(camT);
@@ -615,7 +649,7 @@ function draw(dt) {
   const blinkOn = (G.t * 2.6) % 1 < 0.5;
   for (const t of traffic) {
     if (!t.on) continue;
-    place(t.g, t.s, t.x, clamp(Math.atan2(t.lat, Math.max(t.v, 12)) * 1.4, -0.12, 0.12), 0, 0);
+    place(t.g, t.s, t.x, clamp(Math.atan2(t.lat, Math.max(t.v, 12)) * 1.4, -0.12, 0.12), 0, 0, t.ghost);
     t.bl.visible = t.blink < 0 && blinkOn; t.br.visible = t.blink > 0 && blinkOn;
     if (tn < 66) for (const sd of [-1, 1]) {
       dummy.position.set(sd * (t.W / 2 - 0.3), t.tailY, t.L / 2 + 0.06).applyQuaternion(t.g.quaternion).add(t.g.position);
@@ -634,7 +668,7 @@ function draw(dt) {
       weather.puff(_o.x, _o.y + 0.25, _o.z, Math.sin(_o.h) * k + (Math.random() - 0.5) * 2, 1.6 + Math.random() * 1.6, -Math.cos(_o.h) * k + (Math.random() - 0.5) * 2);
     };
     if (P.kind !== 'fly') emit(G.s - P.L / 2 - 0.4, G.x, G.v, 34 * slick);
-    for (const t of traffic) if (t.on && t.s > G.s - 15 && t.s < G.s + 190) emit(t.s - t.L / 2 - 0.4, t.x, t.v, 16 * slick);
+    for (const t of traffic) if (t.on && !t.ghost && t.s > G.s - 15 && t.s < G.s + 190) emit(t.s - t.L / 2 - 0.4, t.x, t.v, 16 * slick);
   }
   // monedas
   let cn = 0;
@@ -670,7 +704,8 @@ function draw(dt) {
   updateCamera(dt);
   track.sample(G.s, _o);
   world.applyEnv(camera, S, G.tun, _o.h);
-  weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog });
+  weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog,
+    env, s: G.s, x: G.x, camX: G.camX, cars: traffic, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
   if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1), pc.position, G.t);
   else renderer.render(scene, camera);
 }
@@ -683,7 +718,11 @@ function updateHud() {
   setText('hSpeed', Math.round(G.v * 3.6));
   setText('hTime', G.time < 10 ? G.time.toFixed(1).replace('.', ',') : Math.ceil(G.time));
   $('hTime').classList.toggle('low', G.time < 10);
-  setText('hStage', `${stageOf(G.base + G.stage).name} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`);
+  const fk = track.fork, fs = fk && !fk.side ? fk.a * SEG - G.s : 1e9, showF = fs < 900;      // aviso de bifurcación
+  if (hudCache.fork !== showF) { hudCache.fork = showF; $('fork').hidden = !showF; }
+  if (showF) { setText('fkL', '◀ ' + stageOf(fk.left).name); setText('fkR', stageOf(fk.right).name + ' ▶'); setText('fkD', fs > 40 ? `BIFURCACIÓN A ${Math.ceil(fs / 50) * 50} m` : 'ELIGE LADO'); }
+  const cur = stageOf(track.stage(G.stage)).name;
+  setText('hRoad', roadOf(cur)[0]); setText('hStage', `${cur} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`);
   setText('hDist', (G.dist / 1000).toFixed(2).replace('.', ',') + ' km · ' + (G.hits === 1 ? '1 toque' : G.hits + ' toques'));
   setText('hCoins', fmt(G.coinsRun));
   setText('hGear', P.def.ev ? 'D' : G.gear + 'ª');
@@ -749,7 +788,7 @@ function renderGarage() {
   $('mStarsTot').textContent = `${tot}/${NMIS * 3}`;
   $('mGoal').textContent = `★★ sobran ${STARS.spare2(mis)} s · ★★★ ${STARS.spare3(mis)} s, máx. ${STARS.hits3} toques`;
   $('mName').textContent = M.country;
-  $('mCities').textContent = open ? M.cities.map((c) => c.name).join(' › ') : `Bloqueada: completa ${MISSIONS[mis - 1].country}`;
+  $('mCities').textContent = open ? M.cities.map((c, k) => c.name + (k === 1 && M.alt ? ' o ' + M.alt.name : '')).join(' › ') : `Bloqueada: completa ${MISSIONS[mis - 1].country}`;
   $('mBest').textContent = bt ? fmtTime(bt) : '—';
   const dots = $('dots'); dots.innerHTML = '';
   def.colors.forEach((c, i) => {
@@ -843,6 +882,7 @@ function goFullscreen() {
 }
 function beginRun() {
   resetRun();
+  document.documentElement.style.setProperty('--sign', SIGN_COLORS[mis][0]);      // color de las señales del país
   const def = CARS.find((c) => c.id === save.car) || CARS[0]; idx = CARS.indexOf(def);
   setPlayerCar(def, carColor(def));
   G.state = 'countdown'; G.cd = 3.999; $('big').textContent = '3'; sound.beep(false);
@@ -925,9 +965,9 @@ const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu();
-if (Q.has('debug')) window.__vr = { G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+if (Q.has('debug')) window.__vr = { get track() { return track; }, forkCommit, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) world.env.at(G.s); step(1 / 120); } },
-  warp(s) { G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
+  warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };
 if (AUTO) beginRun();
 requestAnimationFrame(frame);
