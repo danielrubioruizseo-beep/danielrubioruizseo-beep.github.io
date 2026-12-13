@@ -409,6 +409,36 @@ export const CARS = [
     colors: [[0xc21a1a, 0xf2b705, 0xf2f2f2], [0x1565c0, 0xf2b705, 0xf2f2f2], [0x0f7a3a, 0xc21a1a, 0xf2e6c8], [0xf2f2f2, 0x12c6b8, 0x12c6b8], [0xf2b705, 0x1565c0, 0xf2f2f2], [0xff7eb6, 0x12c6b8, 0xf2f2f2]],
     shape: { style: 'trenecito', L: 10, W: 1.7, H: 2.3 },
   },
+  {
+    id: 'reactor', kind: 'car', cat: 'legend', label: 'REACTOR', name: 'ESTAMPIDO JET', tag: 'Coche de récord a reacción · el más rápido; gira y frena poco', en: 'Jet-powered record car · the fastest; slow to turn and stop', rim: 0xcfd3d8, rimStyle: 'turbine',
+    vmax: 395, power: 700, lat: 6.4, brake: 8.5, turboVmax: 485, turboDur: 6,
+    colors: [[0xd9dde2, 0xd35400, 0x14181c], [0x14181c, 0xf2b705, 0x2a2d31], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0x14181c], [0xf2b705, 0x14181c, 0x14181c], [0x0f7a3a, 0xd9f24a, 0xe9ebee]],
+    shape: { style: 'reactor', L: 9.6 },
+  },
+  {
+    id: 'comando', kind: 'car', cat: 'legend', label: 'FURGONETA', name: 'COMANDO V8', tag: 'Furgoneta de los 80 · alerón, defensa y franja de color', en: "'80s van · roof spoiler, bull bar and a colour stripe", rim: 0xcfd3d8, rimStyle: 'steel', ram: 0.35,
+    vmax: 244, power: 190, lat: 5.9, brake: 9.5, turboVmax: 298, turboDur: 5,
+    colors: [[0x16233f, 0xf2a20c], [0x15171a, 0x12c6b8], [0x4a1218, 0xe6dcc3], [0x2f3a24, 0xd35400], [0x23262b, 0xd9f24a], [0xe4e7ea, 0x1565c0]],
+    shape: { style: 'comando', L: 5.2, W: 2.02 },
+  },
+  {
+    id: 'espectro', kind: 'car', cat: 'legend', label: 'AMBULANCIA 59', name: 'SIRENA 59', tag: 'Ambulancia familiar de los 50 · aletas, cromados y balizas azules', en: "'50s ambulance wagon · tail fins, chrome and blue beacons", rim: 0xe8eaed, rimStyle: 'steel', ram: 0.3,
+    vmax: 238, power: 175, lat: 5.6, brake: 9.2, turboVmax: 292, turboDur: 5,
+    colors: [[0xf2f2f2, 0x0f8f8a, 0xf2f2f2], [0xa7d8c9, 0xf2f2f2, 0xf2f2f2], [0xf3dfa2, 0x14181c, 0xf2f2f2], [0x8fb8de, 0x23306a, 0xf2f2f2], [0xf4b6c2, 0xf2f2f2, 0xf2f2f2], [0x15171a, 0xc9a227, 0xe6dcc3]],
+    shape: { style: 'espectro', L: 6.4, W: 2.04 },
+  },
+  {
+    id: 'selene', kind: 'car', cat: 'legend', label: 'LUNAR', name: 'SELENE ROVER', tag: 'Vehículo lunar · lento, pero agarra en cualquier suelo', en: 'Moon rover · slow, but grips on any surface', ev: true, rim: 0xd9dde2, rimStyle: 'beadlock', awd: 1,
+    vmax: 208, power: 112, lat: 6.6, brake: 9.5, turboVmax: 256, turboDur: 4.5,
+    colors: [[0xdfe3e6, 0xd9a520, 0xf2f2f2], [0x2a2d31, 0xd9a520, 0xe9ebee], [0xc9c2b2, 0xd35400, 0xf2f2f2], [0xe9ebee, 0x2fd0ff, 0x23306a], [0x8d99a6, 0xc21a1a, 0xf2b705], [0x14181c, 0x7CFFB2, 0xe9ebee]],
+    shape: { style: 'selene' },
+  },
+  {
+    id: 'neon', kind: 'bike', cat: 'legend', label: 'NEÓN', name: 'FULGOR NEÓN', tag: 'Moto futurista de neón · baja, larga y luminosa', en: 'Futuristic neon bike · low, long and glowing', ev: true, glow: true, rim: 0x2a2d31, rimStyle: 'bike',
+    vmax: 325, power: 470, lat: 7.9, brake: 11.5, turboVmax: 400, turboDur: 4.5,
+    colors: [[0x1a1d24, 0x9dff3a, 0x1a1d24], [0xe9ebee, 0xff3d7f, 0xe9ebee], [0x14181c, 0xffd23f, 0x14181c], [0x23104a, 0xb26bff, 0x23104a], [0x0b2a2a, 0x7CFFB2, 0x0b2a2a], [0xcfd4d9, 0x2f6bff, 0x14181c]],
+    shape: { style: 'neon' },
+  },
 ];
 
 // Puesto y precio de cada vehículo: el de salida es gratis y el resto, de menos a más prestaciones

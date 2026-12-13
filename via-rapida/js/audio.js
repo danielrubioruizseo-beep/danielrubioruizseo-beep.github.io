@@ -229,6 +229,30 @@ export const ENGINES = {
   trenecito: { cfg: 'tricilíndrico diésel pequeño y lento', fire: E(3), idle: 850, red: 3200, un: 0.25, sk: 6, w: [42, 32], b: [22, 40], drive: [0.9, 1.4],
     hp: 70, fm: [[230, 1.5, 7], [900, 1.2, 4]], lp: [520, 1900, 0.6], jit: [24, 8],
     clat: { src: 'fire', mul: 1, f: 1900, q: 1.5, g: [0.7, 0.3, -0.2, 0] }, vol: 0.42 },
+  // ── leyendas ──
+  reactor: { cfg: 'dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera', fire: null, hp: 60, jit: [4, 2], lv: [0.42, 0.48, 0.1],
+    fm: [[300, 0.8, 4], [2600, 1, 5]], lp: [900, 5000, 0.7],
+    nz: { src: 'vrel', f: [260, 1100], q: 0.5, g: [0.2, 0.55, 0, 0.5], mod: 0 },
+    wh: [{ t: 'sine', src: 'vrel', f: [1900, 5600], pw: 0.6, g: [0.02, 0.012, 0.03] },      // compresor
+      { t: 'triangle', src: 'vrel', f: [520, 1500], pw: 0.6, g: [0.012, 0.01, 0.02] },      // turbina
+      { t: 'sawtooth', src: 'boost', f: [70, 150], pw: 1, g: [0, 0.02, 0.05] }],            // posquemador
+    turbo: { hiss: 0.3, tone: 0.03, type: 'sawtooth', f: [140, 120, 0] }, vol: 0.4 },
+  comando: { cfg: 'V8 5.7 en cruz de furgoneta americana', fire: E(8), amp: XP, idle: 650, red: 5200, un: 0.16, sk: 6, w: [72, 50], b: [10, 26], drive: [0.8, 1.5],
+    ord: { 4: 1.5 }, hp: 36, fm: [[150, 1.2, 7], [800, 1, 3]], lp: [420, 2800, 0.5], pops: 0.25, jit: [28, 6],
+    nz: { src: 'rpm', f: [320, 1200], q: 0.7, g: [0.14, 0.48, 0.24, 0], mod: 0.9 }, vol: 0.34 },
+  espectro: { cfg: 'V8 6.4 grande y tranquilo de los años 50', fire: E(8), amp: [1, 0.82, 0.82, 1, 0.82, 1, 1, 0.82], idle: 520, red: 4400, un: 0.12, sk: 4, w: [88, 66], b: [8, 15], drive: [0.4, 0.75],
+    hp: 38, fm: [[140, 1.1, 5], [460, 1, 3]], lp: [310, 1500, 0.55], jit: [18, 5], lv: [0.3, 0.45, 0.1],
+    nz: { src: 'rpm', f: [280, 850], q: 0.7, g: [0.03, 0.1, 0.05, 0], mod: 0.5 }, vol: 0.46 },
+  selene: { cfg: 'eléctrico lento con un motor en cada rueda', ev: true, fire: null, lv: [0.4, 0.6, 0], turbo: EV_TURBO,
+    nz: { src: 'rpm', f: [700, 1800], q: 0.8, g: [0, 0.05, 0.1, 0], mod: 0 },
+    wh: [{ t: 'triangle', src: 'rpm', f: [120, 620], pw: 0.9, g: [0.04, 0.05, 0.18] },
+      { t: 'sine', src: 'rpm', f: [300, 1550], pw: 0.9, g: [0, 0.03, 0.07] },
+      { t: 'square', src: 'rpm', f: [60, 310], pw: 0.9, g: [0.008, 0.012, 0.018] }], vol: 0.5 },
+  neon: { cfg: 'eléctrico de alto régimen', ev: true, fire: null, lv: [0.36, 0.64, 0], turbo: EV_TURBO,
+    nz: { src: 'rpm', f: [1200, 4200], q: 0.7, g: [0, 0.08, 0.1, 0], mod: 0 },
+    wh: [{ t: 'sine', src: 'rpm', f: [160, 1900], pw: 0.85, g: [0.05, 0.05, 0.22] },         // orden del motor
+      { t: 'triangle', src: 'rpm', f: [430, 5100], pw: 0.85, g: [0.012, 0.03, 0.08] },      // reductora
+      { t: 'sawtooth', src: 'rpm', f: [80, 950], pw: 0.85, g: [0.006, 0.012, 0.03] }], vol: 0.42 },
   // ── genéricos (vehículos sin perfil propio) ──
   _car: { cfg: 'L4 genérico', idle: 800, red: 6600, vol: 0.48 },
   _bike: { cfg: 'bicilíndrico genérico', fire: [0, 270], idle: 1300, red: 9500, w: [45, 30], b: [24, 70], drive: [0.8, 1.6],
