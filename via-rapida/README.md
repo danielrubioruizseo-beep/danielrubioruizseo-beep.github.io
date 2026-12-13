@@ -38,7 +38,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   y la ★★★ uno claramente más rápido conducido casi sin toques.
 - **Monumentos:** junto a la carretera se levantan los edificios característicos de cada ciudad (modelos 3D
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
-- **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; vaho, escarcha y película de polvo; rociones tras las ruedas. En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se seca.
+- **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; **nieve** en copos y pegotes que se quedan pegados, se derriten soltando una gota y el aire barre hacia los bordes, aguanieve que se acumula abajo y escarcha que crece desde las esquinas; **barro** al pisar el arcén o chocar con mal tiempo: salpicón desde la rueda de ese lado, chorretones, costra que se seca y se desprende (7-9 s; con lluvia se lava en 3-4 s), en tres tonos (tierra, arena rojiza y gris de nieve). Nada tapa el centro de la imagen y todo toma la luz de la escena (no brilla de noche). En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se limpia.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
 - **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se pagan las mejoras de cada vehículo.
 - **Vehículos:** en tres secciones del garaje (COCHES, MOTOS y ESPECIALES); ver «Vehículos».
@@ -103,7 +103,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches, efectos sobre la pantalla (gotas con refracción, vaho, escarcha, barro) y sobre la calzada (charcos, reflejos, nieve pisada, arena). |
 | `js/cars.js` | Modelos 3D de los vehículos generados por código: coches, motos con piloto, monoplaza y volador, con sus llantas y diseños. |
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios, señales de carretera…). |
-| `js/audio.js` | Sonido sintetizado (motor, viento, turbo, golpes). |
+| `js/audio.js` | Sonido sintetizado: un perfil de motor por vehículo (`ENGINES`), viento, turbo, golpes. |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
 | `js/cockpit.js` | Puesto de conducción de la vista desde el volante: salpicadero, volante que gira, relojes, montantes y techo. |
 | `js/ads.js` | Publicidad: lee las campañas de `ads/ads.json`, las reparte entre las vallas y cuenta las impresiones. |
@@ -127,8 +127,15 @@ las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` 
   sombras cubre 280 × 280 m hasta unos 250 m por delante del coche (antes 120 × 120 m), avanza a saltos de un
   téxel para que los bordes no tiemblen y su profundidad se adapta a la altura del sol. Con el sol bajo, el
   cielo cubierto o al entrar en un túnel las sombras se desvanecen poco a poco en lugar de apagarse de golpe.
-- **Edificios** con fachada a escala real pintada en el sombreador (plantas de 3,1 m, ventanas con marco que
-  reflejan el cielo, escaparates, cubierta) y ventanas que se encienden de noche.
+- **Edificios** con fachada pintada en el sombreador y distinta según el tipo (vivienda de revoco o ladrillo,
+  oficinas, torre de vidrio): ventanas rehundidas con sombra, persianas y cortinas, balcones, cornisas, bajos
+  comerciales con rótulo y toldo, cubierta de teja o plana con equipos; de noche, ventanas encendidas en tonos
+  cálidos y fríos y escaparates iluminados.
+- **Árboles:** siete especies (plátano, palmera, pino piñonero, ciprés, cerezo en flor, abeto nevado y arbusto)
+  con ramas, copas iluminadas desde arriba y corteza propia; el follaje se mueve con el viento y no deja halo
+  oscuro en el borde. Las texturas ocupan unos 26 MB de memoria gráfica.
+- **Nieve:** con el modo ALTA el etalonaje deja de tirar a cálido cuando nieva (`Post.setCool`), para que la
+  nieve se vea blanca.
 - **Farolas** que iluminan el asfalto de noche.
 - **Marcador deportivo:** paneles inclinados con filo de color, cifras en cursiva gruesa, barras segmentadas de
   progreso y de revoluciones, freno como disco rojo en aro de metal y turbo como manómetro que se llena.

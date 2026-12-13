@@ -67,7 +67,7 @@ function applyQuality() {
   post = hi ? postFx : null;
   if (!Q.has('pr')) pixelRatio = Math.min(pixelRatio, window.devicePixelRatio || 1, quality ? 1 : 2);
   world.setShadows(hi); world.setQuality(quality);
-  weather.link(renderer, post); if (weather.setQuality) weather.setQuality(quality);
+  weather.link(renderer, post);
   resize();
 }
 function setQuality(q) {
@@ -374,7 +374,7 @@ function onHit(kind, strength, s, x) {
   sound.crash(clamp(strength, 0.2, 1));
   if (navigator.vibrate) navigator.vibrate(kind === 'side' ? 50 : [80, 40, 80]);
   sparks(s, x, kind === 'side' ? 14 : 22);
-  if (world.env.wet * (1 - G.tun) > 0.4) weather.splash('w', kind === 'side' ? 8 : 16);
+  weather.splash('h', kind === 'side' ? 8 : 16);      // agua sucia, arena o nieve según el firme; nada en seco
   toast(loss >= 0.005 ? `TOQUE · −${Math.round(loss * 100)} % TURBO` : 'EMBESTIDA', 'bad');
 }
 
@@ -543,7 +543,7 @@ function step(h) {
   if (G.rumble && moving && G.v > 12) {
     G.mudT -= h;
     const e = world.env, bad = Math.max(e.wet, e.dust, e.snow) * (1 - G.tun);
-    if (G.mudT <= 0 && bad > 0.3) { G.mudT = 0.3; weather.splash(e.snow > 0.3 ? 'w' : 'm', 3, Math.sign(G.x)); }
+    if (G.mudT <= 0 && bad > 0.3) { G.mudT = 0.3; weather.splash('m', 3, Math.sign(G.x)); }
   }
   G.turboFx = damp(G.turboFx, G.turboOn ? 1 : 0, 6, h);
   G.shake = damp(G.shake, 0, 4, h);
@@ -806,6 +806,7 @@ function draw(dt) {
   world.applyEnv(camera, S, G.tun, _o.h);
   weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog,
     env, s: G.s, x: G.x, camX: G.camX, cars: traffic, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
+  if (post) post.setCool(clamp(Math.max(env.snow, env.snowRoad || 0) * 1.8, 0, 1) * (1 - G.tun));
   if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1) * (inside ? 0.7 : 1), inside ? camT : pc.position, G.t);
   else renderer.render(scene, camera);
 }

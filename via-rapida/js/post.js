@@ -11,6 +11,7 @@ export const LOOK = {
   vig: 0.5, grain: 0.035, ca: 0.001,
 };
 
+const SNOW_HI = [0.98, 1.0, 1.05];
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // paso 1: reduce a 1/4 y se queda con lo que brilla por encima del umbral
 const PRE_FS = `
@@ -92,6 +93,7 @@ export class Post {
       tLens: { value: null }, uLens: { value: 0 }, uLensB: { value: 0 }, uLensLum: { value: 1 },
     }, def);
     this.hdr = hdr; this.bloomK = 1;      // bloomK: el clima (niebla, lluvia de noche) agranda el halo de las luces
+    this.over = null;
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pre); this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.v = new THREE.Vector3();
@@ -109,12 +111,21 @@ export class Post {
   // Mapa de agua sobre la lente (lo pinta weather.js) o null si no hay; bias: valor que significa «sin desvío»; lum: luz ambiente para los brillos
   setLens(tex, bias = 0, lum = 1) { const u = this.out.uniforms; u.tLens.value = tex; u.uLens.value = tex ? 1 : 0; u.uLensB.value = bias; u.uLensLum.value = lum; }
 
+  // Capa que se dibuja tal cual encima de la imagen final (lo que hay pegado a la lente y tapa: barro, nieve, escarcha; la prepara
+  // weather.js) o null. No pasa por el desenfoque de velocidad ni por el resplandor; solo se dibuja si está visible.
+  setOverlay(obj) { this.over = obj || null; }
+
   _pass(mat, src, dst, dx = 0, dy = 0) {
     mat.uniforms.tMap.value = src; if (mat === this.blur) mat.uniforms.uDir.value.set(dx, dy);
     this.quad.material = mat; this.renderer.setRenderTarget(dst); this.renderer.render(this.quad, this.cam);
   }
 
   // speed: 0…1 sensación de velocidad; focus: posición del coche (en coordenadas de la escena) que no se desenfoca
+  // Nieve: las luces dejan de tirar a cálido (la nieve se veía color arena) y pasan a un blanco algo frío. k: 0..1
+  setCool(k) {
+    const h = this.look.hi, c = SNOW_HI, v = this.out.uniforms.uHi.value;
+    v.set(h[0] + (c[0] - h[0]) * k, h[1] + (c[1] - h[1]) * k, h[2] + (c[2] - h[2]) * k);
+  }
   render(scene, camera, speed, focus, time) {
     const r = this.renderer, u = this.out.uniforms, [w4, h4, w8, h8] = this.size;
     r.setRenderTarget(this.main); r.render(scene, camera);
@@ -126,5 +137,6 @@ export class Post {
     u.uBlur.value = this.look.blur * speed; u.uBloom.value = this.look.bloom * this.bloomK; u.uExpo.value = r.toneMappingExposure * this.look.expo; u.uTime.value = time % 10;
     if (focus) { const v = this.v.copy(focus).project(camera); u.uCar.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.56); }
     this.quad.material = this.out; r.setRenderTarget(null); r.render(this.quad, this.cam);
+    if (this.over && this.over.visible) { const ac = r.autoClear; r.autoClear = false; r.render(this.over, this.cam); r.autoClear = ac; }
   }
 }
