@@ -150,7 +150,7 @@ function setPlayerCar(def, color) {
     rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
   // vista desde el volante: punto de los ojos y puesto de conducción
   P.pov = cockpit.fit(pc, b, def, mats);
-  if (sound.setVehicle) sound.setVehicle(def); else sound.setEngine(!!def.ev);
+  sound.setVehicle(def);
 }
 // Diseño elegido: [pintura, acento, techo]. El primero viene de serie; los demás se abren con la mejora COLORES.
 const colMax = (def) => Math.min(def.colors.length - 1, upOf(def).col | 0);
