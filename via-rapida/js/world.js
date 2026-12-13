@@ -190,13 +190,15 @@ function applySky(u, env) {
   u.uCloudiness.value = env.cloudiness; u.uStars.value = env.stars;
 }
 
-function crossQuad(w, h, ox = 0) {
+// Dos planos verticales cruzados con el tronco en el eje. La normal es la de cada plano: el sombreador del
+// follaje la usa para desvanecer el que se ve de canto (la luz la calcula con la forma de la copa)
+function crossQuad(w, h) {
   const g = new THREE.BufferGeometry(), p = [], uv = [], nr = [], ix = [];
   for (let q = 0; q < 2; q++) {
     const cx = q ? 0 : 1, cz = q ? 1 : 0, b = q * 4;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-      const l = (u - 0.5) * w + ox;
-      p.push(l * cx, v * h, l * cz); uv.push(u, v); nr.push(0, 1, 0);
+      const l = (u - 0.5) * w;
+      p.push(l * cx, v * h, l * cz); uv.push(u, v); nr.push(cz, 0, cx);
     }
     ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
@@ -317,65 +319,297 @@ export class World {
 
     // decorado instanciado
     const T = TX.treeTextures();
-    // follaje en dos planos cruzados: se ilumina igual por las dos caras, sin el corte oscuro de la cara trasera
-    const leaf = (map) => {
-      const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
-      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
+    // follaje en dos planos cruzados. El sombreador le da volumen: la luz se calcula con la normal de un elipsoide
+    // del tamaño de la copa (centro a cy m del suelo, radio rx y semialtura ry), así el sol ilumina un lado, el
+    // otro queda en sombra con algo de luz que atraviesa las hojas, y las dos caras de cada plano se ven igual.
+    // Además desvanece el plano que se ve de canto, suaviza el borde del recorte (y evita que adelgace de lejos)
+    // y da a cada ejemplar su tono, su talla y un leve vaivén (sway, m en la punta) a partir de su giro.
+    const leaf = (map, h, cy, rx, ry, sway) => {
+      map.anisotropy = Math.min(4, aniso);
+      const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide });
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = this.skyU.uTime;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vLfN, vLfT;')
+          .replace('#include <begin_vertex>', `
+          float lfA = 0.5, lfB = 0.5, lfS = 1.0;
+          #ifdef USE_INSTANCING
+            lfA = fract(sin(dot(instanceMatrix[0].xz, vec2(12.9898, 78.233))) * 43758.5453); lfB = fract(lfA * 61.7 + 0.31);
+            lfS = length(instanceMatrix[0].xyz);
+          #endif
+          vec3 transformed = position * vec3(0.93 + 0.14 * lfB, 0.9 + 0.2 * lfA, 0.93 + 0.14 * lfB);
+          transformed.x += sin(uTime * (0.9 + 0.8 * lfA) + lfB * 6.28) * position.y * position.y * ${(sway / (h * h)).toFixed(5)};
+          vec3 lfR = vec3(position.x * ${(1 / rx).toFixed(3)}, clamp((position.y - ${cy.toFixed(2)}) * ${(1 / ry).toFixed(3)}, -0.45, 1.0), position.z * ${(1 / rx).toFixed(3)});
+          #ifdef USE_INSTANCING
+            lfR = mat3(instanceMatrix) * lfR / lfS;
+          #endif
+          vLfN = normalMatrix * lfR;
+          vLfT = (0.84 + 0.3 * lfA) * mix(vec3(1.08, 1.0, 0.84), vec3(0.92, 1.0, 1.06), lfB);`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLfN, vLfT;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          diffuseColor.rgb *= vLfT;
+          vec2 lfQ = vMapUv * vec2(textureSize(map, 0));
+          float lfLod = max(0.0, 0.5 * log2(max(dot(dFdx(lfQ), dFdx(lfQ)), dot(dFdy(lfQ), dFdy(lfQ)))));
+          diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + 0.3 * lfLod)) * smoothstep(0.1, 0.34, abs(dot(normalize(vNormal), normalize(vViewPosition))));`)
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vLfN + normalize(vViewPosition) * 0.55);')
+          .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          #if NUM_DIR_LIGHTS > 0
+            // lo que no viene del sol (los faros, de frente) solo alcanza las hojas de fuera: cuenta un tercio
+            vec3 lfC = directionalLights[0].color * diffuseColor.rgb * RECIPROCAL_PI;
+            vec3 lfD = lfC * max(dot(normal, directionalLights[0].direction), 0.0);
+            reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, lfD) + max(reflectedLight.directDiffuse - lfD, 0.0) * 0.35;
+            // y algo de sol atraviesa la copa por el lado de sombra
+            reflectedLight.directDiffuse += lfC * max(-dot(normal, directionalLights[0].direction), 0.0) * 0.3;
+          #endif`);
+      };
       return m;
     };
     const bb = TX.billboardTextures(ADS.slots), cab = TX.cableTextures();
-    // edificios: la fachada se pinta en el sombreador a escala real (plantas de 3,1 m y vanos de ~3,2 m),
-    // sea cual sea el tamaño del bloque: escaparates abajo, ventanas con marco que reflejan el cielo,
-    // forjados marcados, peto y cubierta; de noche se encienden ventanas sueltas
+    // edificios: cajas cuya fachada se pinta en el sombreador a escala real, sea cual sea su tamaño. Según la
+    // altura, el tinte y un azar propio, cada uno es de viviendas (revoco o ladrillo visto, con persianas,
+    // cortinas, alféizares, balcones con barandilla, impostas y cornisa), de oficinas (bandas de ventanas o
+    // retícula con pilastras) o una torre de muro cortina; abajo llevan locales con rótulo, toldo y portal, y
+    // arriba, teja o cubierta plana con peto, casetones y máquinas. El relieve se finge con el sol de verdad:
+    // sombra del dintel y la jamba sobre la ventana retranqueada, de balcones, cornisa y aparatos de cubierta.
+    // Los vidrios reflejan el cielo según el ángulo desde el que se miran; de noche se encienden ventanas
+    // sueltas (o plantas enteras en las oficinas) y los escaparates. De lejos todo se funde en un tono medio.
     this.buildMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     this.buildMat.onBeforeCompile = (sh) => {
       for (const k in this.monU) sh.uniforms[k] = this.monU[k];
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP, vBN; flat varying vec3 vBS;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP, vBN; flat varying vec3 vBS, vBX;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           #ifdef USE_INSTANCING
             vBS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+            vBX = normalize((modelViewMatrix * vec4(instanceMatrix[0].xyz, 0.0)).xyz);
           #else
-            vBS = vec3(1.0);
+            vBS = vec3(1.0); vBX = normalize(modelViewMatrix[0].xyz);
           #endif
           vBP = position * vBS; vBN = normal;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vBP, vBN; flat varying vec3 vBS; uniform vec3 uWin, uSkyLo, uSkyHi;
-          float bhash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          varying vec3 vBP, vBN; flat varying vec3 vBS, vBX; uniform vec3 uWin, uSkyLo, uSkyHi;
+          float bhash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+          float bband(float f, float a, float b, float w) { return smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); }
           float bbox(vec2 f, vec2 a, vec2 b, vec2 w) { vec2 s = smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); return s.x * s.y; }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-          float roofF = step(0.5, abs(vBN.y)), onX = step(0.5, abs(vBN.x));
-          float fw = mix(vBS.x, vBS.z, onX), fu = mix(vBP.x, vBP.z, onX) + fw * 0.5;
-          float seed = floor(fract(vBS.x * 7.31 + vBS.y * 3.17 + vBS.z * 5.71) * 97.0) / 97.0, kind = step(0.62, seed);   // 0 viviendas · 1 oficinas
-          float nb = max(1.0, floor(fw / mix(3.2, 2.4, kind)));
-          vec2 cell = vec2(fu * nb / fw, vBP.y / 3.1), id = floor(cell), f = fract(cell), aw = fwidth(cell) * 0.75;
-          float floors = max(2.0, floor(vBS.y / 3.1)), ground = 1.0 - step(0.5, id.y), attic = step(floors - 0.5, id.y);
-          float h1 = bhash(id + seed * 91.7), h2 = bhash(id * 1.7 + seed * 13.1);
-          // hueco de ventana según el tipo de edificio y escaparate en la planta baja
-          vec2 wa = mix(mix(vec2(0.2, 0.3), vec2(0.05, 0.26), kind), vec2(0.07, 0.04), ground);
-          vec2 wb = mix(mix(vec2(0.8, 0.84), vec2(0.95, 0.9), kind), vec2(0.93, 0.76), ground);
-          float win = bbox(f, wa, wb, aw) * (1.0 - attic) * (1.0 - roofF);
-          float inner = bbox(f, wa + vec2(0.035, 0.04), wb - vec2(0.035, 0.04), aw);
-          float mull = (1.0 - kind) * (1.0 - ground) * (1.0 - smoothstep(0.012, 0.012 + aw.x * 2.0, abs(f.x - 0.5)));
-          float glassM = win * inner * (1.0 - mull);
-          // de lejos el dibujo se funde en un tono medio para que no centellee
-          float lod = 1.0 - smoothstep(0.35, 0.9, max(aw.x, aw.y));
-          vec3 wall = diffuseColor.rgb * (0.92 + 0.16 * bhash(floor(vec2(fu, vBP.y) * 1.5) + seed));
-          wall *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.07, f.y)) * (1.0 - ground);                    // canto del forjado
-          wall *= 1.0 - 0.1 * (1.0 - kind) * (1.0 - ground) * step(f.y, wa.y) * step(wa.x, f.x) * step(f.x, wb.x) * (0.4 + 0.6 * h2);   // chorreones bajo los alféizares
-          wall = mix(wall, wall * 1.12, attic * step(0.55, f.y));                                       // peto
-          wall = mix(wall, mix(vec3(0.62, 0.2, 0.16), vec3(0.16, 0.3, 0.42), step(0.5, bhash(vec2(id.x, seed)))) * 0.8, ground * step(0.8, f.y) * step(f.y, 0.95) * step(0.35, bhash(vec2(id.x, seed * 7.0)))); // toldos
-          vec3 sky = mix(uSkyLo, uSkyHi, 0.3 + 0.7 * h1);
-          vec3 room = mix(vec3(0.035, 0.04, 0.05), vec3(0.5, 0.47, 0.42), step(0.72, h2) * (1.0 - ground) * (1.0 - kind) * step(0.45, f.y)); // interior oscuro o cortina
-          vec3 glass = mix(room, sky, mix(0.42, 0.7, kind) * (0.55 + 0.45 * h1));
-          vec3 frame = mix(vec3(0.86, 0.85, 0.82), vec3(0.14, 0.15, 0.17), step(0.5, bhash(vec2(seed, 3.0))));
-          vec3 fac = mix(wall, mix(frame, glass, inner * (1.0 - mull)), win);
-          vec3 flat0 = mix(diffuseColor.rgb, sky * 0.5 + vec3(0.04), 0.33 * (1.0 - attic) * (1.0 - roofF));
-          vec3 roofC = vec3(0.3, 0.29, 0.28) * (0.85 + 0.3 * bhash(floor(vBP.xz * 0.7)));
-          diffuseColor.rgb = mix(mix(flat0, fac, lod), roofC, roofF) * mix(0.7, 1.0, smoothstep(0.0, 9.0, vBP.y + roofF * 99.0));
-          float litW = glassM * (1.0 - roofF) * mix(step(0.6, h2), step(0.3, h2), ground);`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += uWin * mix(vec3(1.0, 0.86, 0.62), vec3(0.82, 0.9, 1.0), step(0.8, h1)) * (0.5 + 0.5 * h1) * mix(0.28, litW, lod) * (1.0 - roofF)
-            + sky * glassM * lod * 0.22 * (1.0 - roofF);`);
+          vec3 bEm = vec3(0.0); float bSun = 1.0;
+          {
+            vec3 tint = diffuseColor.rgb, col = tint, stone = mix(tint, vec3(0.8, 0.77, 0.7), 0.6);
+            float roofF = step(0.5, abs(vBN.y)), onX = step(0.5, abs(vBN.x)), face = onX * 2.0 + step(0.0, vBN.x + vBN.z);
+            float fw = mix(vBS.x, vBS.z, onX), fu = mix(vBP.x, vBP.z, onX) + fw * 0.5;
+            float tall = vBS.y - 2.0, gy = vBP.y - 2.0, hT = vBS.y - vBP.y;        // la caja se hunde 2 m: gy = altura sobre la acera
+            float seed = floor(fract(vBS.x * 7.31 + vBS.y * 3.17 + vBS.z * 5.71) * 97.0) / 97.0, s2 = fract(seed * 7.77 + 0.13), s3 = fract(seed * 23.3 + 0.61);
+            // 0 viviendas · 2 oficinas · 3 torre de vidrio; las casas bajas son siempre viviendas, sin local
+            float kind = tall > 40.0 ? (seed < 0.62 ? 3.0 : seed < 0.85 ? 2.0 : 0.0) : tall > 15.0 ? (seed < 0.5 ? 0.0 : (seed < 0.76 || tall < 22.0) ? 2.0 : 3.0) : 0.0;
+            bool isOff = kind > 1.5, isGls = kind > 2.5, low = tall < 10.5, brick = tint.r > tint.g * 2.2;
+            // el sol visto desde la fachada (a lo largo, hacia arriba, hacia fuera) → desplazamiento de las sombras por metro de vuelo
+            vec3 nV = normalize(vNormal), upV = viewMatrix[1].xyz, eyeV = normalize(vViewPosition), zV = cross(vBX, upV), sunV = upV, sunC = vec3(0.0);
+            #if NUM_DIR_LIGHTS > 0
+              sunV = directionalLights[0].direction; sunC = directionalLights[0].color;
+            #endif
+            vec3 sunF = vec3(dot(sunV, mix(vBX, zV, onX)), dot(sunV, upV), dot(sunV, nV));
+            vec2 shd = sunF.z > 0.03 ? clamp(sunF.xy / max(sunF.z, 0.25), -3.0, 3.0) : vec2(0.0);
+            // y la vista: lo que queda más adentro (ventanas) o más afuera (balcones) se desplaza según el ángulo desde el que se mira
+            vec2 pxy = vec2(dot(eyeV, mix(vBX, zV, onX)), dot(eyeV, upV)) / max(dot(eyeV, nV), 0.35);
+            vec2 mW = fwidth(vec2(fu, gy)) * 0.75, rW = fwidth(vBP.xz);          // metros por píxel (× 0,75)
+            float G = low ? 0.0 : isGls ? 5.2 : 3.8, FH = isGls ? 3.7 : isOff ? 3.5 : low ? 2.9 : 3.1;
+            float nb = max(1.0, floor(fw / (isGls ? 1.55 : isOff ? 2.8 : mix(3.4, 2.7, s2)) + 0.5)), bw = fw / nb;
+            vec2 cell = vec2(fu / bw, (gy - G) / FH), id = floor(cell), f = fract(cell), aw = mW / vec2(bw, FH);
+            float nf = max(1.0, floor((tall - G - 0.7) / FH)), body = step(0.0, cell.y) * step(cell.y, nf);
+            float lod = 1.0 - smoothstep(0.3, 0.8, max(aw.x, aw.y));              // de lejos el dibujo se funde en un tono medio
+            float h1 = bhash(id + vec2(seed * 91.7, face * 17.0)), h2 = fract(h1 * 37.13 + 0.71), h3 = fract(h1 * 71.9 + 0.37);
+            float glassK = 0.0, litK = 0.0, cool = 0.0, ao = 1.0, sun = 1.0;
+            vec3 gt = isGls ? mix(vec3(0.45, 0.58, 0.66), tint, 0.55) * 1.3 : vec3(1.0);
+            if (roofF > 0.5) {
+              // ── cubierta ──
+              float edge = min(vBS.x * 0.5 - abs(vBP.x), vBS.z * 0.5 - abs(vBP.z)), rw = max(rW.x, rW.y), rlod = 1.0 - smoothstep(0.2, 0.6, rw);
+              vec2 sunR = vec2(dot(sunV, vBX), dot(sunV, zV)) / max(dot(sunV, upV), 0.25);
+              if (low || (!isOff && tall < 13.0)) {
+                // teja a dos aguas (fingidas): el caballete va por el lado largo y un faldón mira más al sol que el otro
+                float wide = step(vBS.z, vBS.x), ac = mix(vBP.x, vBP.z, wide), al = mix(vBP.z, vBP.x, wide), row = abs(ac) / 0.36;
+                vec3 tile = s3 > 0.82 ? vec3(0.2, 0.21, 0.23) : mix(vec3(0.52, 0.2, 0.1), vec3(0.42, 0.25, 0.17), s2);
+                float tl = 1.0 - smoothstep(0.03, 0.09, rw);
+                col = tile * mix(0.9, (0.72 + 0.36 * fract(row)) * (0.86 + 0.28 * bhash(floor(vec2(al / 0.24 + 0.5 * floor(row), row)) + seed)), tl);
+                col *= clamp(0.85 + 0.45 * sign(ac) * mix(sunR.x, sunR.y, wide), 0.45, 1.25);
+                col = mix(col, tile * 1.25, (1.0 - smoothstep(0.12, 0.12 + rw, abs(ac))) * rlod);
+              } else {
+                // cubierta plana: grava, albardilla del peto y, repartidos, casetón de escalera, máquinas de aire, lucernario o placas
+                col = mix(vec3(0.27, 0.265, 0.26), vec3(0.4, 0.38, 0.35), s2) * (0.9 + 0.2 * bhash(floor(vBP.xz * 1.3) + seed));
+                vec2 rc = vBP.xz / 5.6 + seed * 13.0, q = (fract(rc) - 0.5) * 5.6;
+                float rh = bhash(floor(rc) + seed * 31.0), r2 = fract(rh * 51.7), ok = step(2.9, edge) * rlod;
+                vec2 hz = rh < 0.24 ? vec2(0.85, 0.6) : rh < 0.4 ? vec2(1.6, 1.3) : rh < 0.5 ? vec2(1.2, 0.8) : rh < 0.64 ? vec2(1.9, 1.2) : vec2(0.0);
+                float ht = rh < 0.24 ? 0.9 : rh < 0.4 ? 2.6 : rh < 0.5 ? 0.3 : 0.25;
+                if (r2 > 0.5) hz = hz.yx;
+                float it = bbox(q, -hz, hz, rW) * ok * step(0.01, hz.x);
+                vec3 ic = rh < 0.24 ? mix(vec3(0.62, 0.63, 0.64), vec3(0.1), 1.0 - smoothstep(0.33, 0.4, length(q))) : rh < 0.4 ? mix(tint, vec3(0.6), 0.5)
+                  : rh < 0.5 ? mix(uSkyLo, uSkyHi, 0.6) * 0.6 + 0.05 : vec3(0.05, 0.08, 0.16) + 0.1 * step(0.9, fract(q.x * 1.6)) + 0.1 * step(0.9, fract(q.y * 1.1));
+                sun = 1.0 - max(bbox(q + sunR * ht, -hz, hz, rW), bbox(q + sunR * ht * 0.5, -hz, hz, rW)) * (1.0 - it) * ok * step(0.01, hz.x);
+                col = mix(col, ic, it);
+                // peto: albardilla clara y su sombra hacia dentro
+                col *= 0.72 + 0.28 * smoothstep(0.35, 1.6, edge);
+                col = mix(col, mix(tint, vec3(0.62), 0.5), 1.0 - smoothstep(0.32, 0.32 + rw, edge));
+              }
+              lod = 1.0;
+            } else if (gy < G) {
+              // ── bajos: zócalo, escaparates con rótulo y toldo (o vestíbulo acristalado en las torres) y portal ──
+              float ng = max(1.0, floor(fw / 4.3 + 0.5)), gw = fw / ng, gid = floor(fu / gw), gf = fract(fu / gw), gaw = mW.x / gw;
+              float hs = bhash(vec2(gid + face * 31.0, seed * 53.0 + 1.0)), hs2 = fract(hs * 37.13 + 0.71), hs3 = fract(hs * 71.9 + 0.37);
+              bool door = abs(gid - floor(ng * 0.5)) < 0.25, shop = !door && !isGls && !low;
+              float glod = 1.0 - smoothstep(0.03, 0.1, mW.y), top = G - (isGls ? 0.6 : 1.0);
+              vec2 ga = door ? vec2(0.28, 0.1) : vec2(0.06, 0.55), gb = door ? vec2(0.72, top - 0.25) : vec2(0.94, top), gp = vec2(gf, gy), gw2 = vec2(gaw, mW.y);
+              vec2 gq = gp - pxy * vec2(0.3 / gw, 0.3);                    // el escaparate va 30 cm hacia dentro
+              float opg = bbox(gp, ga, gb, gw2), inq = bbox(gq, ga, gb, gw2), glg = bbox(gq, ga + vec2(0.012, 0.05), gb - vec2(0.012, 0.05), gw2) * smoothstep(0.006, 0.006 + gaw * 1.5, abs(gq.x - 0.5));
+              vec3 wallG = (brick && !isOff ? tint : mix(tint, stone, 0.5)) * (0.95 + 0.05 * sin(fu * 1.7 + seed * 9.0));
+              wallG = mix(stone * 0.42, wallG, smoothstep(0.5 - mW.y, 0.5 + mW.y, gy));                           // zócalo
+              // rótulo: banda de color con letras claras
+              vec3 signC = hs3 < 0.2 ? vec3(0.42, 0.07, 0.06) : hs3 < 0.4 ? vec3(0.05, 0.22, 0.14) : hs3 < 0.6 ? vec3(0.06, 0.11, 0.3) : hs3 < 0.75 ? vec3(0.62, 0.45, 0.08) : hs3 < 0.9 ? vec3(0.05, 0.055, 0.06) : vec3(0.7, 0.66, 0.56);
+              float sgn = shop ? bbox(gp, vec2(0.04, G - 0.86), vec2(0.96, G - 0.22), gw2) : 0.0;
+              float ltr = sgn * step(0.36, bhash(vec2(floor(fu * 4.4), gid + seed * 7.0))) * bband(gy, G - 0.68, G - 0.4, mW.y) * bband(gf, 0.2, 0.8, gaw) * glod;
+              wallG = mix(wallG, mix(signC, vec3(0.92, 0.9, 0.84), ltr), sgn);
+              if (isGls) wallG = mix(wallG, vec3(0.5, 0.52, 0.54), bband(gy, G - 0.5, G - 0.15, mW.y));           // marquesina
+              // interior: oscuro, con el género del escaparate abajo; persiana metálica echada en algunos
+              float shut = shop && hs3 < 0.14 ? 1.0 : 0.0;
+              vec3 inC = vec3(0.035, 0.04, 0.045) + (shop ? vec3(0.1, 0.09, 0.08) * bhash(floor(vec2((fu - pxy.x * 0.9) * 3.1, 1.0)) + hs) * (1.0 - smoothstep(0.7, 1.9, gq.y)) * glod : vec3(0.0));
+              inC = mix(inC, vec3(0.4, 0.41, 0.42) * (0.82 + 0.18 * mix(0.5, step(0.5, fract(gy * 11.0)), glod)), shut);
+              if (door && !isGls) inC = mix(mix(vec3(0.13, 0.085, 0.05), vec3(0.06, 0.1, 0.08), s2), inC, step(top - 1.0, gq.y));  // puerta de madera con montante de vidrio
+              col = mix(wallG, mix(wallG * (gq.y > gb.y ? 0.5 : 0.75), mix(vec3(0.1, 0.105, 0.11), inC, glg), inq), opg);
+              glassK = opg * inq * glg * (1.0 - shut) * (door && !isGls && gq.y < top - 1.0 ? 0.0 : 1.0);
+              // toldo de rayas y su sombra sobre el escaparate
+              float awn = shop && hs2 > 0.6 ? 1.0 : 0.0, aband = awn * bbox(gp, vec2(0.03, top - 0.45), vec2(0.97, top + 0.12), gw2);
+              col = mix(col, mix(signC * 1.6 + 0.05, vec3(0.88, 0.86, 0.8), step(0.5, fract(fu * 2.2)) * glod), aband);
+              sun = 1.0 - opg * (1.0 - bbox(gq + shd * vec2(0.3 / gw, 0.3 + 0.8 * awn), ga, gb, gw2)) * (1.0 - aband);
+              ao = 1.0 - 0.3 * opg * smoothstep(gb.y - 0.4, gb.y, gy) * (1.0 - aband);
+              glassK *= 1.0 - aband;
+              float on = shut > 0.5 ? 0.0 : door ? 0.7 : step(0.22, hs);
+              // de noche el escaparate deja ver el género a contraluz y el techo más claro
+              float gen = shop ? 1.0 - 0.5 * glod * step(gq.y, 0.75 + 1.1 * bhash(floor(vec2((fu - pxy.x * 0.9) * 3.1, 1.0)) + hs)) : 1.0;
+              litK = glassK * on * (isGls ? 1.0 : 1.5) * (0.6 + 0.5 * smoothstep(ga.y, gb.y, gy)) * gen;
+              cool = shop ? step(0.5, hs2) * 0.7 : 0.3;
+              bEm = (signC * (sgn - ltr) * 0.9 + vec3(0.9, 0.88, 0.8) * ltr) * dot(uWin, vec3(0.6)) * step(0.3, hs);      // rótulos encendidos
+              lod = 1.0;
+            } else if (lod > 0.0 && isGls) {
+              // ── muro cortina: paños de vidrio entre montantes, con antepecho opaco a la altura del forjado ──
+              float sp = 0.27, sty = s2 < 0.4 ? 0.0 : s2 < 0.7 ? 1.0 : 2.0;      // 0 todo vidrio · 1 costillas verticales claras · 2 bandas horizontales
+              float mv = 1.0 - smoothstep(sty == 1.0 ? 0.07 : 0.028, (sty == 1.0 ? 0.07 : 0.028) + aw.x * 1.5, min(f.x, 1.0 - f.x));
+              float mh = 1.0 - smoothstep(0.012, 0.012 + aw.y * 1.5, min(abs(f.y - sp), min(f.y, 1.0 - f.y)));
+              float span = 1.0 - smoothstep(sp - aw.y, sp + aw.y, f.y), frame = max(mv, mh);
+              vec3 metal = sty == 0.0 ? vec3(0.06, 0.07, 0.08) : sty == 1.0 ? vec3(0.6, 0.62, 0.64) : mix(tint, vec3(0.7), 0.35);
+              float by = 1.0 - 0.7 * h3;
+              vec3 inC = vec3(0.03, 0.035, 0.045) + step(0.75, h2) * vec3(0.24, 0.24, 0.22) * smoothstep(by - aw.y, by + aw.y, f.y);   // estores
+              col = mix(inC, metal, frame);
+              glassK = 1.0 - frame;
+              if (sty == 2.0) { col = mix(col, metal * (0.92 + 0.12 * h1), span * (1.0 - mh)); glassK *= 1.0 - span; } else glassK *= 1.0 - 0.35 * span;
+              // de noche: plantas con más o menos despachos encendidos, en grupos; se ve el techo iluminado
+              float hf = bhash(vec2(id.y, seed * 77.0 + face)), grp = floor(id.x / (2.0 + floor(hf * 5.0)));
+              float on = step(0.92 - 0.75 * hf, bhash(vec2(grp, id.y + seed * 57.0)));
+              litK = (1.0 - frame) * (1.0 - span) * on * (0.45 + 0.95 * smoothstep(sp, 1.0, f.y)) * (0.6 + 0.4 * h1);
+              cool = step(0.45, fract(hf * 7.3)) * 0.9;
+              // coronación: lamas de las instalaciones
+              float cr = 1.0 - smoothstep(FH * 1.1, FH * 1.1 + mW.y, hT);
+              col = mix(col, vec3(0.11, 0.115, 0.12) * (0.7 + 0.5 * mix(0.5, step(0.5, fract(gy * 3.5)), 1.0 - smoothstep(0.05, 0.14, mW.y))), cr);
+              glassK *= (1.0 - cr) * body; litK *= (1.0 - cr) * body;
+              col = mix(mix(tint, vec3(0.6), 0.4), col, max(body, cr));
+            } else if (lod > 0.0) {
+              // ── fachada de obra: viviendas (revoco o ladrillo) y oficinas ──
+              bool ribbon = isOff && s2 < 0.5;
+              float balc = isOff || low ? 0.0 : s3 < 0.4 ? 0.0 : s3 < 0.75 ? step(0.5, mod(id.x + floor(s3 * 8.0), 2.0)) : 1.0;
+              bool door = low && id.y < 0.5 && abs(id.x - floor(nb * 0.5)) < 0.25;
+              vec2 wa = isOff ? vec2(ribbon ? -1.0 : 0.09, 0.33) : door ? vec2(0.32, -0.02) : vec2(mix(0.27, 0.2, balc), mix(0.3, 0.06, balc));
+              vec2 wb = isOff ? vec2(ribbon ? 2.0 : 0.91, 0.9) : door ? vec2(0.68, 0.74) : vec2(1.0 - wa.x, 0.8);
+              // muro: hiladas de ladrillo de cerca, o revoco con manchas suaves; paneles con juntas en las oficinas
+              float mpp = max(mW.x, mW.y);
+              vec3 wall = tint;
+              if (brick) {
+                // (algo más grande que el de verdad para que se lea desde el coche; la llaga se ensancha con el píxel y no hace moaré)
+                vec2 bq = vec2(fu / 0.36, gy / 0.12); bq.x += 0.5 * mod(floor(bq.y), 2.0);
+                vec2 bf = fract(bq), bp = mW / vec2(0.36, 0.12);
+                float bl = 1.0 - smoothstep(0.011, 0.028, mpp), face2 = smoothstep(0.015, 0.05 + bp.x, bf.x) * smoothstep(0.06, 0.16 + bp.y, bf.y);
+                wall = mix(tint * 0.96, mix(mix(tint, vec3(0.66, 0.63, 0.58), 0.7), tint * (0.8 + 0.4 * bhash(floor(bq) + seed * 13.0)), face2), bl);
+              } else if (isOff) {
+                wall *= (0.93 + 0.12 * h2) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.008 + aw.x, min(f.x, 1.0 - f.x))));
+              } else wall *= 0.94 + 0.1 * (0.5 + 0.5 * sin(fu * 0.83 + seed * 40.0) * sin(gy * 0.61 + seed * 9.0));
+              // imposta en cada forjado, pilastras en las esquinas y cornisa con su sombra
+              float crs = (1.0 - smoothstep(0.035, 0.035 + aw.y, f.y)) * body;
+              wall = mix(wall, isOff ? wall * 0.8 : mix(wall, stone, 0.55), crs * (isOff ? 0.6 : step(0.3, s2)));
+              wall *= 1.0 - 0.2 * smoothstep(0.96, 1.0, f.y) * body * step(0.3, s2);
+              wall = mix(wall, mix(wall, stone, 0.5), (1.0 - smoothstep(0.45, 0.45 + mW.x, min(fu, fw - fu))) * step(0.55, s3));
+              float cor = 1.0 - smoothstep(0.42, 0.42 + mW.y, hT), cdy = hT - 0.42;
+              wall = mix(wall, stone, cor);
+              sun = 1.0 - (1.0 - cor) * (1.0 - smoothstep(0.38 * shd.y - 0.03, 0.38 * shd.y + 0.03, cdy)) * step(0.01, shd.y);
+              ao = 1.0 - 0.32 * (1.0 - cor) * (1.0 - smoothstep(0.0, 0.5, cdy));
+              // churretes que bajan de la cornisa
+              wall *= 1.0 - 0.13 * (0.5 + 0.5 * sin(fu * 7.3 + seed * 30.0) * sin(fu * 2.1 + seed * 11.0)) * (1.0 - smoothstep(0.4, 6.0, hT));
+              // hueco, marco y vidrio; montante central (y entre paños en las bandas corridas)
+              // la ventana va retranqueada: se ve desplazada según el ángulo, asoman la jamba, el dintel o el alféizar,
+              // el sol le echa encima la sombra del hueco y el rincón de arriba queda más oscuro
+              vec2 fr = vec2(0.05 / bw, 0.05 / FH), dep = (isOff ? 0.3 : 0.22) / vec2(bw, FH), fq = f - pxy * dep;
+              float op = bbox(f, wa, wb, aw) * body, inq = bbox(fq, wa, wb, aw), gl = bbox(fq, wa + fr, wb - fr, aw);
+              float mx = ribbon ? min(abs(fq.x - 0.5), min(fq.x, 1.0 - fq.x)) : abs(fq.x - 0.5);
+              float mul = 1.0 - smoothstep(fr.x * 0.5, fr.x * 0.5 + aw.x * 1.5, mx);
+              sun *= 1.0 - op * (1.0 - bbox(fq + shd * dep, wa, wb, aw));
+              ao *= 1.0 - 0.35 * op * smoothstep(wb.y - 0.1, wb.y, fq.y);
+              // persiana a medio bajar (lamas de cerca), cortinas a los lados
+              float by = wb.y - (wb.y - wa.y) * (0.1 + 0.9 * h3 * h3), blind = door ? 0.0 : step(0.3, h2) * smoothstep(by - aw.y, by + aw.y, fq.y);
+              vec3 blindC = isOff ? vec3(0.66, 0.67, 0.66) : s2 < 0.4 ? vec3(0.78, 0.74, 0.66) : s2 < 0.7 ? vec3(0.34, 0.43, 0.36) : vec3(0.5, 0.36, 0.25);
+              blindC *= 0.84 + 0.16 * mix(0.5, step(0.4, fract(gy * 18.0)), 1.0 - smoothstep(0.012, 0.03, mW.y));
+              float cur = isOff || door ? 0.0 : step(0.5, h1) * smoothstep(0.0, aw.x * 2.0 + 0.004, abs(fq.x - 0.5) - 0.04 - 0.1 * h3);
+              vec3 inC = mix(vec3(0.03, 0.035, 0.045), vec3(0.36, 0.34, 0.3), cur);
+              inC = mix(inC, blindC, blind);
+              if (door) inC = mix(vec3(0.16, 0.1, 0.06), vec3(0.08, 0.14, 0.11), s2) * (0.8 + 0.2 * step(0.08, abs(fq.x - 0.5)));
+              vec3 frameC = isOff ? vec3(0.1, 0.105, 0.11) : fract(seed * 5.3) < 0.6 ? vec3(0.84, 0.83, 0.8) : vec3(0.13, 0.12, 0.11);
+              float pane = gl * (1.0 - mul * (1.0 - blind));
+              col = mix(wall, mix(wall * (fq.y > wb.y ? 0.5 : fq.y < wa.y ? 1.0 : 0.74), mix(frameC, inC, pane), inq), op);
+              pane *= inq;
+              glassK = door ? 0.0 : op * pane * (1.0 - blind);
+              // de noche: ventanas sueltas en las viviendas, grupos por planta en las oficinas; la persiana deja pasar algo de luz
+              float on = isOff ? step(0.52, bhash(vec2(floor(id.x / 3.0) + face * 7.0, id.y + seed * 57.0))) * step(0.12, h1) : step(0.64, fract(h1 * 113.7 + 0.2));
+              // cada una con su intensidad y su tono (alguna azulada, de tele o fluorescente) y con muebles a contraluz
+              float fur = 1.0 - 0.45 * lod * step(fq.y, wa.y + (wb.y - wa.y) * (0.1 + 0.34 * bhash(vec2(floor(fq.x * bw / 0.55) + id.x * 9.0, id.y + seed * 31.0))));
+              litK = door ? 0.0 : op * pane * on * mix(mix(0.5, 1.3, smoothstep(wa.y, wb.y, fq.y)) * mix(1.0, 0.8, cur) * fur, 0.32, blind) * (0.5 + 0.75 * fract(h2 * 37.0));
+              cool = isOff ? 0.55 + 0.45 * step(0.5, fract(h3 * 9.0)) : step(0.86, h3) + 0.45 * fract(h3 * 17.0);
+              if (balc > 0.5) {
+                // balcón: losa, barandilla de barrotes con pasamanos y la sombra de la losa del piso de arriba
+                // vuela 80 cm: la barandilla se ve desplazada sobre el muro y, desde abajo, asoma la cara inferior de la losa
+                vec2 pb = vec2(clamp(pxy.x * 0.8 / bw, -0.3, 0.3), clamp(pxy.y * 0.8 / FH, -0.45, 0.0)), fb = f + pb;
+                float bx0 = wa.x - 0.13, bx1 = wb.x + 0.13, inx = bband(f.x + pb.x * 0.5, bx0, bx1, aw.x) * body, dy = (1.0 - f.y) * FH, above = step(id.y + 1.5, nf);
+                float inr = bband(fb.x, bx0, bx1, aw.x) * body;
+                float slab = inx * bband(f.y, -0.01, 0.045 - pb.y, aw.y), edge = inr * bband(fb.y, -0.01, 0.045, aw.y);
+                float bars = mix(0.3, step(fract((fu + pb.x * bw) / 0.11), 0.24), 1.0 - smoothstep(0.02, 0.05, mW.x));
+                float rail = inr * max(bband(fb.y, 0.045, 0.34, aw.y) * bars, bband(fb.y, 0.33, 0.362, aw.y));
+                col = mix(col, stone * 0.45, slab * (1.0 - edge));
+                col = mix(col, stone * 0.95, edge);
+                col = mix(col, s2 < 0.55 ? vec3(0.055, 0.06, 0.065) : vec3(0.78, 0.77, 0.74), rail);
+                float cov = max(max(slab, edge), rail); glassK *= 1.0 - cov; litK *= 1.0 - 0.85 * cov;
+                sun *= 1.0 - above * step(0.01, shd.y) * bband(f.x + shd.x * dy / max(shd.y, 0.05) / bw, bx0, bx1, aw.x) * (1.0 - smoothstep(0.85 * shd.y - 0.04, 0.85 * shd.y + 0.04, dy));
+                ao *= 1.0 - 0.3 * above * inx * (1.0 - smoothstep(0.0, 0.35, dy));
+              } else if (!isOff && !door) {
+                // alféizar de piedra con su sombra y churretes debajo; recerco claro (o dintel, en el ladrillo)
+                float sill = bbox(f, vec2(wa.x - 0.03, wa.y - 0.04), vec2(wb.x + 0.03, wa.y), aw) * body;
+                float sur = (bbox(f, wa - vec2(brick ? 0.035 : 0.03, 0.0), wb + vec2(brick ? 0.035 : 0.03, 0.06), aw) * body - op) * (brick ? step(wb.y, f.y) : step(0.45, fract(s3 * 5.0)));
+                col = mix(col, stone, max(sill * (1.0 - op), max(sur, 0.0)));
+                float t = (wa.y - 0.04 - f.y) / (wa.y - 0.04), under = step(0.0, t) * bband(f.x, wa.x - 0.03, wb.x + 0.03, aw.x) * body;
+                ao *= 1.0 - 0.34 * under * (1.0 - smoothstep(0.0, 0.16, t));
+                col *= 1.0 - 0.16 * under * (1.0 - t) * (0.3 + 0.7 * h2) * (0.5 + 0.5 * sin(fu * 31.0 + h1 * 20.0));
+              }
+            }
+            if (roofF < 0.5 && gy >= G) {
+              // tono medio de la fachada (lo que se ve de lejos) y mezcla con el detalle
+              float wf = isGls ? 0.8 : isOff ? (s2 < 0.5 ? 0.55 : 0.46) : 0.26;
+              vec3 colF = isGls ? mix(vec3(0.05), tint, 0.12) : mix(tint * (brick ? 0.92 : 0.97), vec3(0.2, 0.2, 0.19), wf * 0.9);
+              col = mix(mix(tint, colF, body), col, lod); glassK = mix(wf * 0.62 * body, glassK, lod);
+              litK = mix(wf * body * (isOff ? 0.36 : 0.26), litK, lod); cool = mix(isOff ? 0.6 : 0.15, cool, lod);
+              sun = mix(1.0, sun, lod); ao = mix(1.0, ao, lod);
+            }
+            // los vidrios reflejan el cielo según desde dónde se miren (más de refilón), cada paño con una inclinación algo distinta, y destellan con el sol
+            float fc = 1.0 - max(dot(eyeV, nV), 0.0), fres = fc * fc * fc;
+            vec3 rV = reflect(-eyeV, nV); float ru = dot(rV, upV) + (h1 - 0.5) * 0.24 * lod;
+            vec3 skyR = mix(uSkyLo * mix(0.4, 1.0, smoothstep(-0.2, 0.12, ru)), uSkyHi, smoothstep(0.08, 0.85, ru));
+            bEm += skyR * gt * glassK * mix(isGls ? 0.34 : 0.22, 1.0, fres) * 0.8
+              + sunC * glassK * pow(max(dot(rV, sunV), 0.0), 90.0) * 1.2
+              + mix(uWin * vec3(1.0, 0.84, 0.6), dot(uWin, vec3(0.3333)) * vec3(0.8, 0.94, 1.12), min(cool, 1.0)) * litK * 1.2;
+            bSun = sun;
+            diffuseColor.rgb = col * ao * mix(0.72, 1.0, smoothstep(-1.0, 8.0, gy + roofF * 99.0));
+          }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += bEm;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= bSun;   // sombras arrojadas del relieve fingido');
     };
     const rock = new THREE.IcosahedronGeometry(1, 1), rpos = rock.attributes.position;
     for (let i = 0; i < rpos.count; i++) {
@@ -419,13 +653,13 @@ export class World {
     this.cableMats = [cable(cab.main), cable(cab.side)];
     const cabGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     const defs = [
-      ['leafy', crossQuad(9, 9), leaf(T.leafy), 646],
-      ['palm', crossQuad(10, 10, 0.47), leaf(T.palm), 510],
-      ['bush', crossQuad(3.2, 1.6), leaf(T.bush), 884],
-      ['cypress', crossQuad(3.6, 13), leaf(T.cypress), 442],
-      ['upine', crossQuad(11, 12), leaf(T.upine), 714],
-      ['cherry', crossQuad(8.5, 8.5), leaf(T.cherry), 340],
-      ['spine', crossQuad(6, 12), leaf(T.spine), 2380],
+      ['leafy', crossQuad(9, 9), leaf(T.leafy, 9, 5.5, 3.9, 3, 0.05), 646],
+      ['palm', crossQuad(10, 10), leaf(T.palm, 10, 6.8, 3.6, 2.6, 0.12), 510],
+      ['bush', crossQuad(3.2, 1.6), leaf(T.bush, 1.6, 0.7, 1.4, 0.8, 0.015), 884],
+      ['cypress', crossQuad(3.6, 13), leaf(T.cypress, 13, 6.5, 1.5, 6.5, 0.07), 442],
+      ['upine', crossQuad(11, 12), leaf(T.upine, 12, 9.5, 5, 1.8, 0.05), 714],
+      ['cherry', crossQuad(8.5, 8.5), leaf(T.cherry, 8.5, 5.2, 3.6, 2.6, 0.05), 340],
+      ['spine', crossQuad(6, 12), leaf(T.spine, 12, 5, 2.6, 6, 0.04), 2380],
       ['rock', rock, new THREE.MeshLambertMaterial({ color: 0x8d7b6a }), 442],
       ['lamp', lampGeo, [steel, this.lampHead], 170],
       ['build', new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), this.buildMat, 476],

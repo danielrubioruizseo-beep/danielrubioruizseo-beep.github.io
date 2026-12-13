@@ -100,127 +100,331 @@ export function railTexture() {
   return tex(c, { wrapS: THREE.RepeatWrapping, aniso: 4 });
 }
 
-function blobs(g, rng, cx, cy, rx, ry, n, r0, r1, cols) {
-  for (let k = 0; k < n; k++) {
-    const a = rng() * 6.283, dd = Math.sqrt(rng());
-    g.fillStyle = cols[(rng() * cols.length) | 0];
-    g.beginPath(); g.arc(cx + Math.cos(a) * dd * rx, cy + Math.sin(a) * dd * ry, lerp(r0, r1, rng()), 0, 6.283); g.fill();
+// ───────── Árboles y arbustos ─────────
+// Cada especie se pinta en un lienzo por capas, del fondo en sombra al frente con luz: ramas que se ven por los
+// huecos, y masas de follaje hechas de ramilletes de hojas (más claras arriba, más oscuras por debajo y por
+// dentro). La luz pintada viene sólo de arriba: la del sol la pone el sombreador según por dónde llegue.
+const TAU = Math.PI * 2;
+const rgb3 = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+// n tonos, de sombra a luz, entre los colores dados
+function ramp(stops, n = 16) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const f = (i / (n - 1)) * (stops.length - 1), k = Math.min(stops.length - 2, f | 0), a = rgb3(stops[k]), b = rgb3(stops[k + 1]);
+    out.push(`rgb(${[0, 1, 2].map((q) => Math.round(lerp(a[q], b[q], f - k))).join(',')})`);
+  }
+  return out;
+}
+// Formas de hoja (el color ya está puesto): r es un azar propio de cada hoja
+const LEAF = {
+  broad: (s) => (g, x, y, r, rng) => { g.beginPath(); g.ellipse(x, y, s * (0.8 + 0.5 * r), s * (0.4 + 0.22 * r), rng() * TAU, 0, TAU); g.fill(); },
+  petal: (s) => (g, x, y, r) => { g.beginPath(); g.arc(x, y, s * (0.6 + 0.6 * r), 0, TAU); g.fill(); },
+  // penacho de agujas que salen de un punto
+  needle: (s, lw = 1.7) => (g, x, y, r, rng) => {
+    g.lineWidth = lw; g.lineCap = 'round'; g.beginPath();
+    for (let k = 0, a0 = rng() * TAU; k < 8; k++) { const a = a0 + k * 0.8 + rng() * 0.4, l = s * (0.55 + 0.6 * rng()); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+    g.stroke();
+  },
+  // ramillo de ciprés: escamas que apuntan hacia arriba
+  spray: (s) => (g, x, y, r, rng) => {
+    g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath();
+    for (let k = 0; k < 3; k++) { const dx = (rng() - 0.5) * s * 0.9; g.moveTo(x + dx * 0.3, y); g.lineTo(x + dx, y - s * (0.6 + 0.7 * rng())); }
+    g.stroke();
+  },
+};
+// Ramilletes: K tonos × V variantes, cada uno en su lienzo de 2R px con n hojas (las de arriba, más claras).
+// Se guardan seguidos: índice = tono · V + variante.
+function sprigs(rng, cols, R, n, leaf, K = 6, V = 4) {
+  const out = [], top = cols.length - 1;
+  for (let k = 0; k < K; k++) for (let v = 0; v < V; v++) {
+    const [c, g] = mk(R * 2, R * 2), L = [];
+    for (let q = 0; q < n; q++) {
+      const a = rng() * TAU, d = Math.sqrt(rng()) * R * 0.74, x = R + Math.cos(a) * d, y = R + Math.sin(a) * d * 0.86;
+      L.push([x, y, clamp(Math.round((k / (K - 1)) * (top - 5) + 2.5 - ((y - R) / R) * 2.8 + (rng() - 0.5) * 3.4), 0, top), rng()]);
+    }
+    L.sort((p, q) => p[2] - q[2]);
+    for (const [x, y, ci, r] of L) { g.fillStyle = g.strokeStyle = cols[ci]; leaf(g, x, y, r, rng); }
+    out.push(c);
+  }
+  out.K = K; out.V = V; out.R = R;
+  return out;
+}
+// Pone un ramillete del tono light (0 sombra … 1 luz) centrado en (x, y). Sin giros ni escalas: copiar píxel a
+// píxel es lo más rápido y la variedad la dan las variantes
+function stamp(g, rng, S, x, y, light) {
+  const k = clamp(Math.round(light * (S.K - 1)), 0, S.K - 1);
+  g.drawImage(S[k * S.V + ((rng() * S.V) | 0)], Math.round(x - S.R), Math.round(y - S.R));
+}
+// Masa de follaje dentro de una elipse: de lo (por debajo y por dentro) a hi (arriba); primero lo oscuro
+function bough(g, rng, S, cx, cy, rx, ry, n, lo, hi) {
+  const L = [];
+  for (let q = 0; q < n; q++) {
+    const a = rng() * TAU, d = Math.pow(rng(), 0.62), x = cx + Math.cos(a) * d * rx, y = cy + Math.sin(a) * d * ry;
+    L.push([x, y, lerp(lo, hi, clamp(0.5 - (0.6 * (y - cy)) / ry + (rng() - 0.5) * 0.36, 0, 1))]);
+  }
+  L.sort((p, q) => p[2] - q[2]);
+  for (const [x, y, l] of L) stamp(g, rng, S, x, y, l);
+}
+// Ramas: cada una se curva un poco y se divide en dos o tres más finas. Llena segs con
+// [x0, y0, cx, cy, x1, y1, grosor, nivel] y tips con las puntas [x, y, nivel]
+function grow(rng, x, y, a, len, w, lvl, o, segs, tips) {
+  const up = -Math.PI / 2, a1 = clamp(a + (rng() - 0.5) * o.bend, up - o.max, up + o.max);
+  const cx = x + Math.cos(a) * len * 0.5, cy = y + Math.sin(a) * len * 0.5, x1 = cx + Math.cos(a1) * len * 0.5, y1 = cy + Math.sin(a1) * len * 0.5;
+  segs.push([x, y, cx, cy, x1, y1, w, lvl]);
+  if (lvl >= o.lvl - 1) tips.push([lvl >= o.lvl ? x1 : cx, lvl >= o.lvl ? y1 : cy, lvl]);
+  if (lvl >= o.lvl) return;
+  const n = rng() < o.three ? 3 : 2;
+  for (let k = 0; k < n; k++) grow(rng, x1, y1, a1 + (k / (n - 1) - 0.5) * 2 * o.spread * (0.65 + 0.7 * rng()), len * o.shrink * (0.8 + 0.35 * rng()), w * (n === 3 ? 0.6 : 0.7), lvl + 1, o, segs, tips);
+}
+// Dibuja las ramas con volumen: trazo oscuro y, por dentro, otro más claro y estrecho
+function limbs(g, segs, dark, light, min = 0, max = 99) {
+  g.lineCap = 'round';
+  for (const pass of [0, 1]) for (const [x0, y0, cx, cy, x1, y1, w, lvl] of segs) {
+    if (lvl < min || lvl > max || (pass && w < 4)) continue;
+    g.strokeStyle = pass ? light : dark; g.lineWidth = pass ? w * 0.42 : Math.max(1.6, w);
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
   }
 }
-
-// Da a una copa pintada con manchas aspecto de follaje: grano de hoja, luz que viene de arriba
-// y claros y sombras sueltos. El tronco (pardo) no se toca.
-function foliage(c, seed) {
-  const g = c.getContext('2d'), w = c.width, h = c.height, img = g.getImageData(0, 0, w, h), d = img.data, rng = mulberry32(seed);
-  const cw = Math.ceil(w / 5) + 1, cells = new Float32Array(cw * (Math.ceil(h / 5) + 1));
-  for (let i = 0; i < cells.length; i++) cells[i] = rng();
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4, r = d[i], gr = d[i + 1];
-    if (d[i + 3] < 128 || (r > gr && r < 130)) continue;
-    const n = cells[((y + (x >> 3 & 1) * 2) / 5 | 0) * cw + (x / 5 | 0)], f = rng();
-    const k = (1.2 - 0.5 * y / h) * (0.84 + 0.3 * f) * (n > 0.82 ? 1.16 : n < 0.25 ? 0.86 : 1);
-    d[i] = Math.min(255, r * k); d[i + 1] = Math.min(255, gr * k); d[i + 2] = Math.min(255, d[i + 2] * k);
+// Tronco de y0 (pie, algo ensanchado) a y1, con su corteza y sombreado de cilindro; bajo la copa queda en sombra
+function trunk(g, rng, x, y0, y1, w0, w1, base, bark, flare = 0.35) {
+  const hw = (y) => { const t = (y0 - y) / (y0 - y1); return lerp(w0, w1, t) / 2 + w0 * flare * Math.pow(1 - Math.min(1, t * 7), 2); };
+  g.save(); g.beginPath(); g.moveTo(x - hw(y0), y0);
+  for (let y = y0; y > y1; y -= 10) g.lineTo(x - hw(y), y);
+  g.lineTo(x - hw(y1), y1); g.lineTo(x + hw(y1), y1);
+  for (let y = y1; y < y0; y += 10) g.lineTo(x + hw(y), y);
+  g.lineTo(x + hw(y0), y0); g.closePath(); g.fillStyle = base; g.fill(); g.clip();
+  bark(g, rng, x, y0, y1, w0);
+  const gr = g.createLinearGradient(x - w0 * 0.62, 0, x + w0 * 0.62, 0);
+  [[0, 0.62], [0.28, 0.1], [0.5, 0], [0.72, 0.1], [1, 0.62]].forEach(([s, a]) => gr.addColorStop(s, `rgba(0,0,0,${a})`));
+  g.fillStyle = gr; g.fillRect(x - w0 * 2, y1, w0 * 4, y0 - y1);
+  const gv = g.createLinearGradient(0, y1, 0, lerp(y1, y0, 0.55)); gv.addColorStop(0, 'rgba(0,0,0,0.5)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gv; g.fillRect(x - w0 * 2, y1, w0 * 4, y0 - y1);
+  g.restore();
+}
+// Cortezas: grietas verticales, placas de pino, manchas de plátano de sombra y bandas de cerezo
+const BARK = {
+  fissure: (dark, light) => (g, rng, x, y0, y1, w) => {
+    g.lineCap = 'round';
+    for (let k = 0; k < (y0 - y1) * 0.35; k++) {
+      const bx = x + (rng() - 0.5) * w * 1.3, by = lerp(y1, y0, rng()), l = 12 + rng() * 34;
+      g.strokeStyle = rng() < 0.62 ? dark : light; g.lineWidth = 1 + rng() * 2.2;
+      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + (rng() - 0.5) * 6, by + l / 2, bx + (rng() - 0.5) * 4, by + l); g.stroke();
+    }
+  },
+  mottle: (cols) => (g, rng, x, y0, y1, w) => {
+    for (let k = 0; k < (y0 - y1) * 0.22; k++) {
+      g.fillStyle = cols[(rng() * cols.length) | 0];
+      g.beginPath(); g.ellipse(x + (rng() - 0.5) * w * 1.2, lerp(y1, y0, rng()), 3 + rng() * 8, 6 + rng() * 16, (rng() - 0.5) * 0.5, 0, TAU); g.fill();
+    }
+  },
+  bands: (dark, light) => (g, rng, x, y0, y1, w) => {
+    g.lineCap = 'round';
+    for (let k = 0; k < (y0 - y1) * 0.3; k++) {
+      const bx = x + (rng() - 0.5) * w, by = lerp(y1, y0, rng()), l = 5 + rng() * 16;
+      g.strokeStyle = rng() < 0.5 ? dark : light; g.lineWidth = 1.2 + rng() * 1.6;
+      g.beginPath(); g.moveTo(bx - l / 2, by); g.lineTo(bx + l / 2, by + (rng() - 0.5) * 2); g.stroke();
+    }
+  },
+};
+// Lienzo → textura de datos. El color medio de cada zona se extiende a los píxeles transparentes para que, al
+// filtrar y en los mipmaps, las hojas no arrastren un cerco negro. También invierte las filas (v = 0 en el pie).
+function leafTex(c) {
+  const w = c.width, h = c.height, g = c.getContext('2d');
+  g.clearRect(0, 0, w, 2); g.clearRect(0, 0, 2, h); g.clearRect(w - 2, 0, 2, h);      // nada toca el borde (salvo el pie)
+  const src = g.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h * 4);
+  const B = 32, bw = Math.ceil(w / B), bh = Math.ceil(h / B), acc = new Float32Array(bw * bh * 4), avg = new Float32Array(bw * bh * 3);
+  for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, k0 = ((y / B) | 0) * bw; x < w; x++, i += 4) {
+    if (src[i + 3] < 200) continue;
+    const k = (k0 + ((x / B) | 0)) * 4; acc[k] += src[i]; acc[k + 1] += src[i + 1]; acc[k + 2] += src[i + 2]; acc[k + 3]++;
   }
-  g.putImageData(img, 0, 0);
+  let tr = 0, tg = 0, tb = 0, tn = 0;
+  for (let k = 0; k < bw * bh; k++) { tr += acc[k * 4]; tg += acc[k * 4 + 1]; tb += acc[k * 4 + 2]; tn += acc[k * 4 + 3]; }
+  tn = tn || 1;
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    // media de la zona y de sus vecinas; donde no hay nada, la media de todo el árbol
+    let r = 0, gg = 0, b = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = bx + dx, y = by + dy; if (x < 0 || y < 0 || x >= bw || y >= bh) continue;
+      const k = (y * bw + x) * 4, m = dx || dy ? 0.25 : 1; r += acc[k] * m; gg += acc[k + 1] * m; b += acc[k + 2] * m; n += acc[k + 3] * m;
+    }
+    const k = (by * bw + bx) * 3;
+    if (n > 8) { avg[k] = r / n; avg[k + 1] = gg / n; avg[k + 2] = b / n; } else { avg[k] = tr / tn; avg[k + 1] = tg / tn; avg[k + 2] = tb / tn; }
+  }
+  for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, o = (h - 1 - y) * w * 4, k0 = ((y / B) | 0) * bw; x < w; x++, i += 4, o += 4) {
+    const a = src[i + 3];
+    if (a > 200) { out[o] = src[i]; out[o + 1] = src[i + 1]; out[o + 2] = src[i + 2]; out[o + 3] = a; continue; }
+    const k = (k0 + ((x / B) | 0)) * 3, f = a / 200;
+    out[o] = avg[k] + (src[i] - avg[k]) * f; out[o + 1] = avg[k + 1] + (src[i + 1] - avg[k + 1]) * f; out[o + 2] = avg[k + 2] + (src[i + 2] - avg[k + 2]) * f; out[o + 3] = a;
+  }
+  const t = new THREE.DataTexture(out, w, h, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+// Copa de un árbol de hoja ancha a partir de sus ramas: masas de follaje en las puntas, en tres capas (fondo
+// en sombra, medio y frente con luz) con las ramas entre ellas; las de arriba reciben más luz que las de abajo
+function crown(g, rng, S, segs, tips, o) {
+  let top = 1e9, bot = -1e9;
+  for (const t of tips) { top = Math.min(top, t[1]); bot = Math.max(bot, t[1]); }
+  const B = tips.map(([x, y]) => ({ x: x + (rng() - 0.5) * o.jit, y: y - o.lift + (rng() - 0.5) * o.jit, rx: lerp(o.rx[0], o.rx[1], rng()), ry: lerp(o.ry[0], o.ry[1], rng()), z: rng() }));
+  const hl = (b) => lerp(1.1, 0.66, clamp((b.y - top) / (bot - top + 1), 0, 1));
+  const layer = (z0, z1, lo, hi) => { for (const b of B) if (b.z >= z0 && b.z < z1) bough(g, rng, S, b.x, b.y, b.rx, b.ry, o.n, lo * hl(b), hi * hl(b)); };
+  for (const [x, y, rx, ry, n] of o.core) bough(g, rng, S, x, y, rx, ry, n, 0, 0.26);
+  layer(0, 0.3, 0, 0.36);
+  limbs(g, segs, o.dark, o.light, 1);
+  layer(0.3, 0.62, 0.1, 0.66);
+  limbs(g, segs.filter(() => rng() < o.twig), o.dark, o.light, 2);
+  layer(0.62, 1.01, 0.3, 1.0);
 }
 
 export function treeTextures() {
-  // se dibujan al doble de resolución: de cerca los bordes de las copas quedan limpios
-  const out = {}, hi = (w, h) => { const [c, g] = mk(w * 2, h * 2); g.scale(2, 2); return [c, g]; };
-  { // frondoso
-    const [c, g] = hi(256, 256), rng = mulberry32(21);
-    g.fillStyle = '#3d2c1e'; g.beginPath(); g.moveTo(118, 256); g.lineTo(123, 140); g.lineTo(134, 140); g.lineTo(140, 256); g.fill();
-    g.fillStyle = '#5a4330'; g.fillRect(124, 150, 4, 106);
-    blobs(g, rng, 128, 104, 104, 88, 170, 14, 26, ['#1c3516', '#203c18', '#18301a']);
-    blobs(g, rng, 124, 96, 92, 76, 190, 8, 17, ['#2f5420', '#35591f', '#294a1c']);
-    blobs(g, rng, 112, 80, 72, 56, 130, 4, 10, ['#557f2b', '#638f33', '#4a7426']);
-    foliage(c, 41); out.leafy = tex(c);
+  const out = {};
+  { // frondoso: plátano de sombra, de copa ancha y tronco moteado
+    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(21), segs = [], tips = [];
+    const S = sprigs(rng, ramp([0x0b160c, 0x152811, 0x223e16, 0x34571d, 0x4a7025, 0x668d30, 0x8cae47]), 34, 40, LEAF.broad(7.5));
+    const O = { bend: 0.6, max: 1.3, lvl: 4, three: 0.36, spread: 0.5, shrink: 0.72 };
+    for (const [a, len, w, y] of [[-2.5, 180, 19, 700], [-2.02, 215, 24, 672], [-1.6, 225, 28, 640], [-1.12, 215, 24, 664], [-0.66, 180, 19, 694]]) grow(rng, 512 + (a + 1.57) * 7, y, a + (rng() - 0.5) * 0.2, len * (0.9 + 0.2 * rng()), w, 1, O, segs, tips);
+    for (const t of tips) { t[0] = clamp(t[0], 104, W - 104); t[1] = Math.max(t[1], 92); }
+    crown(g, rng, S, segs, tips, { jit: 30, lift: 12, rx: [52, 88], ry: [38, 58], n: 11, dark: '#30271d', light: '#6c614d', twig: 0.3,
+      core: [[512, 430, 230, 150, 60], [512, 280, 190, 100, 34]] });
+    trunk(g, rng, 512, W, 632, 46, 30, '#77705c', BARK.mottle(['#a39a7c', '#8f8a6e', '#5e5a48', '#b7ae90', '#6c6a55']));
+    out.leafy = leafTex(c);
   }
-  { // palmera
-    const [c, g] = hi(256, 256), rng = mulberry32(23);
-    for (let k = 0; k < 26; k++) {
-      const t = k / 26, t2 = (k + 1) / 26;
-      const x = (u) => 116 + 26 * u * u, y = (u) => 256 - 166 * u;
-      g.strokeStyle = k % 2 ? '#6b5236' : '#55402a'; g.lineWidth = lerp(15, 8, t); g.lineCap = 'butt';
-      g.beginPath(); g.moveTo(x(t), y(t)); g.lineTo(x(t2), y(t2) - 1); g.stroke();
-    }
-    const cx = 142, cy = 88;
-    for (let f = 0; f < 13; f++) {
-      const a = lerp(-3.5, 0.36, f / 12) + (rng() - 0.5) * 0.12, L = 96 + rng() * 22;
-      const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L * 0.55 + 34 + rng() * 18;
-      const mx = cx + Math.cos(a) * L * 0.55, my = cy + Math.sin(a) * L * 0.5 - 30;
-      const P = (t) => [(1 - t) * (1 - t) * cx + 2 * t * (1 - t) * mx + t * t * ex, (1 - t) * (1 - t) * cy + 2 * t * (1 - t) * my + t * t * ey];
-      for (let k = 2; k <= 30; k++) {
-        const t = k / 30, [x, y] = P(t), [xb, yb] = P(t - 0.03);
-        const dx = x - xb, dy = y - yb, n = Math.hypot(dx, dy) || 1, len = 22 * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 4;
-        g.strokeStyle = ['#3f6d22', '#5c8f2e', '#2c4f1a', '#4d7d27'][(rng() * 4) | 0]; g.lineWidth = 2.4;
-        for (const sgn of [-1, 1]) {
-          g.beginPath(); g.moveTo(x, y);
-          g.lineTo(x + (-dy / n) * len * sgn * 0.7 + (dx / n) * 6, y + (dx / n) * len * sgn * 0.7 + len * 0.55); g.stroke();
+  { // palmera datilera: tronco recto con las cicatrices de las hojas viejas y penacho de hojas que se arquean y cuelgan
+    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(23), X = 512, HY = 330;
+    const green = ramp([0x111f0d, 0x1b3012, 0x284617, 0x3a5d1e, 0x4f7527, 0x688c32, 0x86a643], 12), dry = ramp([0x3d3019, 0x6e5830, 0x9a8148, 0xbfa868], 6);
+    const frond = (a, L, droop, cols, tone, wide) => {
+      // raquis: sale del corazón con ángulo a y se vence por el peso; folíolos a los dos lados, con la punta caída
+      const P = (t) => [X + Math.cos(a) * L * t, HY + Math.sin(a) * L * t + droop * L * t * t], n = Math.round(L / 5.2), dir = Math.cos(a) >= 0 ? 1 : -1;
+      // (cada folíolo es una lámina que se afila: junto al raquis se tocan y la hoja es maciza, y solo se separan hacia la punta)
+      for (const sd of [1, -1]) for (const odd of [0, 1]) {
+        g.fillStyle = cols[clamp(tone + (sd * dir < 0 ? 3 : -1) - odd, 0, cols.length - 1)]; g.beginPath();
+        for (let k = 2 + odd; k <= n; k += 2) {
+          const t = k / n, [x, y] = P(t), [xb, yb] = P(t - 0.02), m = Math.hypot(x - xb, y - yb) || 1, tx = (x - xb) / m, ty = (y - yb) / m;
+          const len = wide * (Math.sin(Math.PI * Math.pow(t, 0.7)) * 0.92 + 0.1) * (0.82 + 0.36 * rng());
+          const ax = tx * 0.56 - ty * sd * 0.83, ay = ty * 0.56 + tx * sd * 0.83, ex = x + ax * len, ey = y + ay * len + len * 0.3;
+          g.moveTo(x - tx * 3.4, y - ty * 3.4); g.quadraticCurveTo(x + ax * len * 0.6 - tx * 2.2, y + ay * len * 0.6 - ty * 2.2, ex, ey);
+          g.quadraticCurveTo(x + ax * len * 0.6 + tx * 2.2, y + ay * len * 0.6 + ty * 2.2, x + tx * 3.4, y + ty * 3.4);
         }
+        g.fill();
       }
-      g.strokeStyle = '#3a521c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
-    }
-    g.fillStyle = '#3b2a17'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx - 6 + k * 5, cy + 6 + (k % 2) * 4, 5, 0, 7); g.fill(); }
-    out.palm = tex(c);
-  }
-  { // arbusto
-    const [c, g] = hi(128, 64), rng = mulberry32(24);
-    blobs(g, rng, 64, 40, 56, 22, 70, 7, 13, ['#22381a', '#1c3016']);
-    blobs(g, rng, 62, 34, 48, 18, 80, 4, 9, ['#3c5a24', '#44652a']);
-    blobs(g, rng, 56, 28, 36, 12, 50, 2, 5, ['#648a36', '#587c30']);
-    foliage(c, 42); out.bush = tex(c);
-  }
-  { // ciprés
-    const [c, g] = hi(64, 256), rng = mulberry32(25);
-    g.fillStyle = '#3a2a1c'; g.fillRect(29, 226, 6, 30);
-    for (let y = 236; y > 8; y -= 3) {
-      const f = (236 - y) / 228, hw = 4 + 18 * Math.pow(Math.sin(Math.PI * Math.pow(f, 0.62) * 0.96 + 0.06), 0.8);
-      for (let k = 0; k < 5; k++) {
-        const x = 32 + (rng() * 2 - 1) * hw;
-        g.fillStyle = x < 30 ? ['#27472a', '#2f5330'][(rng() * 2) | 0] : ['#132a1a', '#193320'][(rng() * 2) | 0];
-        g.beginPath(); g.arc(x, y, 3 + rng() * 3, 0, 7); g.fill();
+      g.strokeStyle = cols[Math.max(0, tone - 2)]; g.lineWidth = 4.5; g.beginPath(); g.moveTo(X, HY);
+      for (let k = 1; k <= 14; k++) { const [x, y] = P(k / 14); g.lineTo(x, y); }
+      g.stroke();
+    };
+    const F = [];
+    for (let k = 0; k < 26; k++) { const a = lerp(-Math.PI - 0.72, 0.72, (k + rng() * 0.8) / 26); F.push([a, 300 + rng() * 75, 0.26 + 0.34 * Math.abs(Math.cos(a)) + rng() * 0.1, rng()]); }
+    F.sort((p, q) => p[3] - q[3]);
+    // hojas del fondo, en sombra
+    for (const [a, L, d, z] of F) if (z < 0.5) frond(a, L, d, green, 1 + Math.round(z * 5), 54);
+    // hojas secas que cuelgan pegadas al tronco
+    for (let k = 0; k < 8; k++) { const sd = k % 2 ? 1 : -1; frond(Math.PI / 2 - sd * (0.3 + rng() * 0.5), 170 + rng() * 80, 0.1, dry, 1 + ((rng() * 3) | 0), 36); }
+    trunk(g, rng, X, W, HY + 6, 40, 34, '#6b563b', (g2) => {
+      for (let y = W, r = 0; y > HY; y -= 13, r++) for (let k = -2; k <= 2; k++) {
+        const x = X + (k + (r % 2) * 0.5) * 18;
+        g2.lineCap = 'round'; g2.strokeStyle = '#3a2c1c'; g2.lineWidth = 3.4; g2.beginPath(); g2.moveTo(x - 9, y - 8); g2.lineTo(x, y); g2.lineTo(x + 9, y - 8); g2.stroke();
+        g2.strokeStyle = '#94795a'; g2.lineWidth = 1.6; g2.beginPath(); g2.moveTo(x - 6, y - 10); g2.lineTo(x, y - 4); g2.lineTo(x + 6, y - 10); g2.stroke();
       }
-    }
-    foliage(c, 43); out.cypress = tex(c);
-  }
-  { // pino piñonero
-    const [c, g] = hi(256, 256), rng = mulberry32(26);
-    g.strokeStyle = '#4a3423'; g.lineCap = 'round';
-    g.lineWidth = 11; g.beginPath(); g.moveTo(126, 256); g.quadraticCurveTo(120, 170, 130, 96); g.stroke();
-    g.lineWidth = 6;
-    for (const [x, y] of [[66, 78], [100, 60], [160, 58], [196, 80]]) { g.beginPath(); g.moveTo(129, 118); g.quadraticCurveTo((129 + x) / 2, 100, x, y); g.stroke(); }
-    blobs(g, rng, 128, 66, 112, 30, 150, 12, 20, ['#1a321c', '#1f3a1e', '#172c1a']);
-    blobs(g, rng, 124, 58, 104, 24, 170, 7, 13, ['#2e5226', '#345a26', '#294a22']);
-    blobs(g, rng, 112, 48, 84, 16, 110, 4, 8, ['#4f7a30', '#5a8734']);
-    foliage(c, 44); out.upine = tex(c);
-  }
-  { // cerezo en flor
-    const [c, g] = hi(256, 256), rng = mulberry32(27);
-    g.strokeStyle = '#3a2a22'; g.lineCap = 'round';
-    g.lineWidth = 12; g.beginPath(); g.moveTo(128, 256); g.lineTo(126, 150); g.stroke();
-    g.lineWidth = 6;
-    for (const [x, y] of [[60, 96], [96, 70], [164, 72], [200, 100]]) { g.beginPath(); g.moveTo(126, 168); g.quadraticCurveTo((126 + x) / 2, 130, x, y); g.stroke(); }
-    blobs(g, rng, 128, 100, 106, 78, 170, 13, 24, ['#b5607c', '#c26b88', '#a85572']);
-    blobs(g, rng, 124, 92, 94, 68, 200, 8, 16, ['#e08fa8', '#e89cb3', '#d67f9b']);
-    blobs(g, rng, 114, 78, 74, 52, 150, 4, 9, ['#f7c6d4', '#fbdbe4', '#f2b3c6']);
-    foliage(c, 45); out.cherry = tex(c);
-  }
-  { // abeto nevado
-    const [c, g] = hi(128, 256), rng = mulberry32(28);
-    g.fillStyle = '#33261b'; g.fillRect(60, 200, 9, 56);
-    for (let t = 0; t < 11; t++) {
-      const f = t / 10, y = 222 - f * 196, hw = 56 * (1 - f) + 5;
-      for (let x = -hw; x <= hw; x += 5) {
-        g.fillStyle = ['#1c3a2a', '#234632', '#16301f'][(rng() * 3) | 0];
-        g.beginPath(); g.moveTo(64 + x * 0.25, y - 40); g.lineTo(64 + x - 7, y - 4 + rng() * 6); g.lineTo(64 + x + rng() * 6 - 3, y + 6 + rng() * 8); g.lineTo(64 + x + 7, y - 4); g.fill();
-      }
-      for (let x = -hw * 0.9; x <= hw * 0.9; x += 4) {
-        g.fillStyle = rng() < 0.5 ? '#f4f7fb' : '#dfe7f0';
-        g.beginPath(); g.ellipse(64 + x, y - 9 - rng() * 12, 5 + rng() * 4, 2.5 + rng() * 2.5, 0, 0, 7); g.fill();
+    }, 0.22);
+    // racimos de dátiles bajo el penacho
+    for (let k = 0; k < 5; k++) {
+      const sd = k % 2 ? 1 : -1, ex = X + sd * (40 + rng() * 60), ey = HY + 70 + rng() * 50;
+      g.strokeStyle = '#b8923a'; g.lineWidth = 3; g.beginPath(); g.moveTo(X, HY + 8); g.quadraticCurveTo(ex, HY + 6, ex, ey); g.stroke();
+      for (let q = 0; q < 46; q++) {
+        const t = rng(), r = (1 - t * 0.6) * 15;
+        g.fillStyle = ['#7d3f17', '#a9591c', '#c97c27', '#d99a3a'][(rng() * 4) | 0];
+        g.beginPath(); g.arc(ex + (rng() - 0.5) * 2 * r, ey + t * 46, 2.6 + rng() * 1.6, 0, TAU); g.fill();
       }
     }
-    out.spine = tex(c);
+    g.fillStyle = '#231d10'; g.beginPath(); g.ellipse(X, HY + 2, 32, 28, 0, 0, TAU); g.fill();
+    // hojas del frente, con luz
+    for (const [a, L, d, z] of F) if (z >= 0.5) frond(a, L, d, green, 3 + Math.round((z - 0.5) * 9), 58);
+    out.palm = leafTex(c);
+  }
+  { // arbusto: mata baja y densa
+    const W = 512, H = 256, [c, g] = mk(W, H), rng = mulberry32(24);
+    const S = sprigs(rng, ramp([0x0d180c, 0x182a12, 0x274018, 0x3b5820, 0x52742a, 0x6f9237, 0x93ae4e]), 24, 30, LEAF.broad(5.6));
+    g.strokeStyle = '#2e2419'; g.lineCap = 'round';
+    for (let k = 0; k < 14; k++) { const x = 256 + (rng() - 0.5) * 300; g.lineWidth = 2 + rng() * 3; g.beginPath(); g.moveTo(256 + (x - 256) * 0.35, H); g.quadraticCurveTo(256 + (x - 256) * 0.6, 200, x, 130 + rng() * 60); g.stroke(); }
+    bough(g, rng, S, 256, 214, 170, 34, 22, 0, 0.3);
+    const B = [];
+    for (let k = 0; k < 34; k++) { const x = 256 + (rng() * 2 - 1) * 196, e = Math.sqrt(Math.max(0, 1 - ((x - 256) / 222) ** 2)); B.push([x, 232 - Math.pow(rng(), 0.7) * 180 * e, rng()]); }
+    B.sort((p, q) => p[2] - q[2]);
+    for (const [x, y, z] of B) { const hl = lerp(1.1, 0.6, y / 230); bough(g, rng, S, x, y, 34 + rng() * 22, 24 + rng() * 14, 9, (z < 0.35 ? 0 : z < 0.65 ? 0.12 : 0.3) * hl, (z < 0.35 ? 0.38 : z < 0.65 ? 0.68 : 1) * hl); }
+    out.bush = leafTex(c);
+  }
+  { // ciprés: columna estrecha y densa de ramillos que suben, acabada en punta
+    const W = 256, H = 1024, [c, g] = mk(W, H), rng = mulberry32(25), X = 128;
+    const S = sprigs(rng, ramp([0x07120b, 0x0e1e13, 0x162d1a, 0x204023, 0x2c532c, 0x3c6735, 0x517c3d]), 15, 9, LEAF.spray(13));
+    g.fillStyle = '#3a2b1e'; g.fillRect(X - 9, 950, 18, 74); g.fillStyle = '#5a4632'; g.fillRect(X - 3, 950, 5, 74);
+    const p1 = rng() * 9, p2 = rng() * 9;
+    for (let y = 992; y > 18; y -= 7) {
+      const f = (992 - y) / 974, hw = 106 * Math.min(1, 0.3 + f * 3.4) * Math.pow(1 - Math.pow(f, 2.3), 0.62);
+      const xl = X - hw * (0.86 + 0.14 * Math.sin(y * 0.021 + p1)), xr = X + hw * (0.86 + 0.14 * Math.sin(y * 0.017 + p2));
+      for (let k = 0, n = 2 + Math.round(hw / 7); k < n; k++) {
+        const x = lerp(xl, xr, rng()), fold = 0.5 + 0.5 * Math.sin(x * 0.085 + 2.2 * Math.sin(y * 0.0045 + p1));
+        stamp(g, rng, S, x, y + (rng() - 0.5) * 8, 0.08 + 0.5 * fold + 0.24 * f + (rng() - 0.5) * 0.3);
+      }
+    }
+    out.cypress = leafTex(c);
+  }
+  { // pino piñonero: tronco alto y desnudo, ramas gruesas en abanico y copa en sombrilla, plana por debajo
+    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(26), X = 512, segs = [], tw = [];
+    const S = sprigs(rng, ramp([0x0a150c, 0x132411, 0x1d3616, 0x2b4a1d, 0x3d6026, 0x537830, 0x70923d]), 30, 13, LEAF.needle(17, 1.9));
+    const topY = (x) => 268 - 180 * Math.sqrt(Math.max(0, 1 - ((x - X) / 476) ** 2));
+    const O = { bend: 0.7, max: 1.2, lvl: 4, three: 0.3, spread: 0.6, shrink: 0.7 };
+    // ramas principales, de lo alto del tronco al envés de la copa; allí se abren en ramas más finas
+    for (const u of [-0.9, -0.62, -0.3, 0.06, 0.36, 0.66, 0.92]) {
+      const x = X + u * 440 + (rng() - 0.5) * 40, y = lerp(topY(x), 336, 0.8), y0 = 470 + Math.abs(u) * 84 + rng() * 26, w = 26 - Math.abs(u) * 10;
+      segs.push([X + u * 6, y0, lerp(X, x, 0.55 + 0.2 * rng()), y0 - 10 - rng() * 30, x, y, w, 1]);
+      for (const d of [-1, 0, 1]) grow(rng, x, y, -1.57 + u * 0.5 + d * 0.8, 40 + rng() * 22, w * 0.5, 3, O, segs, tw);
+    }
+    const B = [];
+    for (let k = 0; k < 44; k++) { const x = lerp(66, 958, (k + rng()) / 44), t = Math.pow(rng(), 0.8); B.push({ x, y: lerp(topY(x) + 42, 318, t), z: rng(), t }); }
+    for (const b of B) if (b.z < 0.36) bough(g, rng, S, b.x, b.y, 62 + rng() * 30, 36 + rng() * 14, 9, 0, 0.34);
+    // envés de la copa: en sombra
+    for (let x = 96; x < 936; x += 40) bough(g, rng, S, x, 318 + rng() * 14, 44, 15, 4, 0, 0.14);
+    limbs(g, segs, '#35261c', '#86624a');
+    B.sort((p, q) => q.t - p.t);
+    for (const b of B) if (b.z >= 0.36) bough(g, rng, S, b.x, b.y, 56 + rng() * 32, 32 + rng() * 16, 9, lerp(0.32, 0.06, b.t), lerp(1, 0.5, b.t));
+    trunk(g, rng, X, W, 474, 50, 30, '#8a5e42', BARK.fissure('#3d2a1e', '#b98860'));
+    out.upine = leafTex(c);
+  }
+  { // cerezo en flor: tronco corto y oscuro, ramas abiertas cuajadas de flores, con huecos entre ellas
+    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(27), segs = [], tips = [];
+    const S = sprigs(rng, ramp([0x6b3f58, 0x8f5173, 0xb86c8e, 0xd98ca8, 0xeeadc2, 0xf8cfdb, 0xfff0f5]), 28, 56, LEAF.petal(4.2));
+    const O = { bend: 0.7, max: 1.4, lvl: 4, three: 0.3, spread: 0.54, shrink: 0.7 };
+    for (const [a, len, w] of [[-2.56, 160, 20], [-2.1, 190, 24], [-1.6, 205, 25], [-1.1, 190, 24], [-0.6, 160, 20]]) grow(rng, 512 + (a + 1.57) * 12, 786, a + (rng() - 0.5) * 0.18, len * (0.9 + 0.2 * rng()), w, 1, O, segs, tips);
+    // flores también a lo largo de las ramas, no sólo en las puntas
+    for (const s of segs) if (s[7] >= 2 && rng() < 0.6) tips.push([s[2], s[3], s[7]]);
+    for (const t of tips) { t[0] = clamp(t[0], 78, W - 78); t[1] = Math.max(t[1], 70); }
+    crown(g, rng, S, segs, tips, { jit: 20, lift: 8, rx: [38, 66], ry: [26, 42], n: 8, dark: '#2a1c1a', light: '#5e4640', twig: 0.5,
+      core: [[512, 500, 170, 100, 26], [512, 370, 140, 80, 16]] });
+    trunk(g, rng, 512, W, 770, 44, 34, '#3a2925', BARK.bands('#1f1513', '#7a5f55'));
+    out.cherry = leafTex(c);
+  }
+  { // abeto nevado: pisos de ramas que caen hacia fuera, verdes por debajo y cargadas de nieve por encima
+    const W = 512, H = 1024, [c, g] = mk(W, H), rng = mulberry32(28), X = 256;
+    const nd = ramp([0x07110c, 0x0e1e15, 0x162d1d, 0x1f3e27, 0x2a5032, 0x38633e], 12), sn = ramp([0x7c90ac, 0xa6b8d0, 0xcfdbea, 0xecf2f8, 0xffffff], 12);
+    const flake = (s) => (g2, x, y, r) => { g2.beginPath(); g2.ellipse(x, y, s * (1 + r * 0.8), s * (0.5 + r * 0.35), 0, 0, TAU); g2.fill(); };
+    // dos tamaños de ramillete: los pisos altos son más menudos
+    const SN = [sprigs(rng, nd, 24, 10, LEAF.needle(17, 2), 5, 3), sprigs(rng, nd, 16, 8, LEAF.needle(11, 1.7), 5, 3)];
+    const SS = [sprigs(rng, sn, 22, 7, flake(8), 5, 3), sprigs(rng, sn, 15, 6, flake(5.5), 5, 3)];
+    g.fillStyle = '#2a1f17'; g.beginPath(); g.moveTo(X - 11, H); g.lineTo(X - 3, 70); g.lineTo(X + 3, 70); g.lineTo(X + 11, H); g.fill();
+    g.fillStyle = '#4a382a'; g.fillRect(X - 3, 820, 5, 204);
+    const N = 16;
+    for (let t = 0; t < N; t++) {
+      const f = t / (N - 1), y = lerp(905, 96, Math.pow(f, 0.9)), hw = lerp(236, 24, Math.pow(f, 0.82)) * (0.88 + 0.24 * rng()), R = [], q2 = f > 0.5 ? 1 : 0;
+      for (let b = 0, nb = 6 + Math.round((1 - f) * 4); b < nb; b++) R.push(hw * Math.cos((b + rng()) / nb * Math.PI) * (0.8 + 0.2 * rng()));
+      R.sort((p, q) => Math.abs(q) - Math.abs(p));
+      for (const r of R) {
+        // rama: cae hacia fuera y levanta un poco la punta; agujas por debajo, nieve por encima y hacia la punta
+        const n = Math.max(2, Math.round(Math.abs(r) / (q2 ? 11 : 17))), drop = 0.34 + 0.12 * rng(), P = (q) => [X + r * q, y + Math.abs(r) * drop * q * (1.5 - 0.62 * q) + 24 * q * (1 - f)];
+        for (let k = 0; k <= n; k++) { const q = k / n, [x, yy] = P(q); stamp(g, rng, SN[q2], x + (rng() - 0.5) * 8, yy + 8 + rng() * 6, 0.12 + 0.55 * q + (rng() - 0.5) * 0.2); }
+        for (let k = 1; k <= n; k++) { const q = k / n, [x, yy] = P(q); if (rng() < 0.86) stamp(g, rng, SS[q2], x + (rng() - 0.5) * 8, yy - 5 - rng() * 4, 0.3 + 0.6 * q + (rng() - 0.5) * 0.3); }
+      }
+    }
+    stamp(g, rng, SS[1], X, 80, 0.9);
+    out.spine = leafTex(c);
   }
   return out;
 }
