@@ -7,10 +7,13 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 - **Dos modos:** en el paso 1 del menú se elige **CIRCUITO** o **CARRERA CALLEJERA** (ver más abajo). El
   modo se guarda en el dispositivo.
-- **Menú en dos pasos:** primero el **circuito** (rejilla con los ocho países, sus estrellas y su mejor tiempo;
-  tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y después el **vehículo** (secciones, prestaciones,
-  diseños, MEJORAR y JUGAR). Arriba del panel del vehículo se vuelve al circuito. En el código los
-  circuitos siguen llamándose `MISSIONS`.
+- **Menú en tres pasos:** 1) **continente** (una tarjeta por continente con su silueta, los países completados
+  y las estrellas), 2) **país** (los del continente en una fila que se desliza de lado, con silueta, estrellas y
+  mejor tiempo; tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y 3) **vehículo** (secciones,
+  prestaciones, diseños, MEJORAR y JUGAR). Se vuelve atrás con el botón del continente, el del país, los
+  indicadores de paso de arriba o la tecla atrás. En el código los circuitos siguen llamándose `MISSIONS`.
+- **Progreso:** el primer país de cada continente está abierto desde el principio; cada uno de los demás se abre
+  al completar el anterior de su continente (están ordenados de menor a mayor dificultad).
 - **Idioma:** inglés por defecto; AJUSTES → LANGUAGE cambia a español (se guarda en el dispositivo). Los textos
   se escriben en español en el código y `js/i18n.js` los traduce (`t('texto')`, diccionario `EN`); países,
   ciudades y el tiempo de cada ciudad se traducen al cargar `js/config.js`. `?lang=es|en` lo fuerza.
@@ -25,7 +28,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   Un roce lateral quita el 30 %, un alcance el 60 %, y la carga se detiene 3 s.
 - **Circuitos:** cada circuito es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
   etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad el circuito queda completado,
-  se cobra el premio y se abre el país siguiente. Sin tiempo, el circuito se pierde.
+  se cobra el premio y se abre el país siguiente de su continente. Sin tiempo, el circuito se pierde.
 - **Bifurcaciones («elige tu aventura»):** a mitad de la primera etapa la carretera se abre en dos ramales. El
   derecho lleva a la ciudad central de siempre y el izquierdo a una ciudad alternativa, con su paisaje, su
   tiempo y sus monumentos (p. ej. saliendo de Barcelona: Sevilla o Granada). Se elige con la posición del
@@ -101,7 +104,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 
 ## Carrera callejera
 
-Segundo modo de juego, elegible en el paso 1 del menú. Las reglas están en `RACE` (`js/config.js`).
+Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están en `RACE` (`js/config.js`).
 
 - **Formato:** sprint nocturno de 4 km en una ciudad (la capital de cada circuito), contra **5 rivales** que
   conduce el juego, con tráfico, sin bifurcación y **sin límite de tiempo**. Se sale el último de la parrilla
@@ -109,17 +112,17 @@ Segundo modo de juego, elegible en el paso 1 del menú. Las reglas están en `RA
 - **Rivales:** se sortean entre los vehículos de prestaciones parecidas al elegido (± 5 puestos en la lista
   ordenada), de cualquier sección. Su ritmo va del 96,5 % al 103,5 % del vehículo de serie, con una «goma» de
   ± 8 % según la distancia al jugador, y sube hasta un 10 % si el jugador lleva las mejoras al máximo.
-- **Premio:** 250 / 150 / 80 / 40 / 20 / 0 monedas del 1.º al 6.º, × (1 + 0,15 × n.º de ciudad), más
+- **Premio:** 250 / 150 / 80 / 40 / 20 / 0 monedas del 1.º al 6.º, × (1 + 0,15 × nivel del país), más
   **1 ★ por podio** (tres primeros), en cada carrera. Las monedas recogidas en la calzada se suman aparte.
-- **Ciudades:** se guarda el mejor puesto de cada una. La siguiente se abre al **ganar** la anterior, siempre
-  que su circuito esté abierto.
-- **Apuestas** (paso 2 del menú, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
+- **Ciudades:** se guarda el mejor puesto de cada una. La siguiente del continente se abre al **ganar** la
+  anterior, siempre que su circuito esté abierto.
+- **Apuestas** (paso 3 del menú, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
   salir; el 1.º cobra el doble, el 2.º la recupera y del 3.º al 6.º se pierde. Si se abandona la carrera
   también se pierde. No interviene dinero real y las monedas no se pueden canjear por dinero.
 - **Persecución policial:** al tercer golpe sale una patrulla (el vehículo `patrulla`, con rotativos y sirena;
   una como mucho a la vez). Corre al 108 % de la punta del vehículo del jugador. Si queda a menos de 12 m con
   el jugador por debajo del 55 % de su punta durante 3 s acumulados: **DETENIDO** (último, apuesta perdida y
-  multa de 150 monedas × (1 + 0,15 × n.º de ciudad), sin bajar de 0). Se la despista con 250 m de ventaja
+  multa de 150 monedas × (1 + 0,15 × nivel del país), sin bajar de 0). Se la despista con 250 m de ventaja
   durante 8 s, o cruzando la meta con ella detrás: **+150 monedas** cada vez.
 - **Pantalla:** puesto (arriba a la izquierda), distancia al rival más cercano, marcha como «M4», cuadro
   de la patrulla con el contador de detención y destello rojo y azul en los bordes cuando está a menos de 60 m.
@@ -134,7 +137,10 @@ de oído.
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Estructura, estilos e interfaz (marcador deportivo, garaje, mejoras, ajustes, tienda, pausa, resultado). |
-| `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios), circuitos (`MISSIONS`: países y ciudades, con su cielo, luz, decorado, clima, túneles, puentes y monumentos) y packs de monedas. |
+| `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios) y packs de monedas. Monta `CONTINENTS` y `MISSIONS` (la lista de países) a partir de `js/atlas/`. |
+| `js/atlas/` | **Países:** un fichero por continente (`europa.js`, `america.js`, `america2.js`, `asia.js`, `asia2.js`, `africa.js`, `oceania.js`) con las fichas de cada país y sus ciudades (cielo, luz, decorado, clima, túneles, puentes y monumentos); `kit.js` tiene los cielos y entornos comunes y `mon-*.js`, los monumentos de cada continente. |
+| `js/maps.js` | Siluetas de continentes y países del menú. Generado por `via-rapida-app/tools/mkmaps.py` a partir de Natural Earth (dominio público). |
+| `js/monkit.js` | Piezas con que se modelan los monumentos. |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
@@ -211,8 +217,8 @@ p. ej. 2048 × 1024, JPG o PNG) a `ads/`. Formato, con ejemplo en `ads/ads.examp
 } ] }
 ```
 
-- `id` e `img` son obligatorios; el resto, opcional. `from`/`to`: fechas de emisión. `missions`: países o
-  números de circuito. `cities`: sólo circuitos que pasan por esas ciudades. `slots`: espacios fijos. `weight`:
+- `id` e `img` son obligatorios; el resto, opcional. `from`/`to`: fechas de emisión. `missions`: países (nombre o id de dos
+  letras, p. ej. "ES") o números de circuito en la lista completa (no recomendado: cambian al añadir países). `cities`: sólo circuitos que pasan por esas ciudades. `slots`: espacios fijos. `weight`:
   peso en el reparto.
 - El juego reparte las campañas activas entre los espacios (primero las de espacio fijo; el resto, por peso) al
   elegir circuito. Con la web, el cambio llega al recargar; en la APK el fichero va dentro del paquete (para
@@ -323,7 +329,7 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
   dos veces por segundo (campo `beacons` que devuelve el constructor); el taxi lleva el rótulo encendido fijo.
   Solo se enciende la lente y su destello: no iluminan la escena ni hay sirena.
 
-### Mejoras (paso 2 del menú → MEJORAR)
+### Mejoras (paso 3 del menú → MEJORAR)
 
 Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **estrellas**
 (el mismo monedero `save.bank` con el que se compran los vehículos):
@@ -340,7 +346,7 @@ Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** ca
   vehículo; colores 1 ★ por nivel, más 1 ★ por cada 20 puestos. Llevar todo al máximo cuesta 41 ★ en el
   URBANO 1.0 y 111 ★ en el ESTAMPIDO JET.
 - **Canje:** en la TIENDA, 500 monedas se cambian por 1 ★ (`PRICE.coinsPerStar`). Las monedas salen de
-  `RULES.reward` (primera vez 200 + 60 por circuito; repetición 60 + 20 por circuito) y media moneda por cada
+  `RULES.reward` (primera vez 200 + 60 × nivel del país; repetición 60 + 20 × nivel) y media moneda por cada
   100 m. Completar los ocho circuitos una vez da unas 4.500 monedas (9 ★).
 - Precios, ganancias y premios son valores de partida, **sin contrastar con jugadores reales**.
 
@@ -354,7 +360,7 @@ ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` an
 ## Compra con dinero real
 
 Hay dos compras previstas: **packs de monedas** (que se canjean por estrellas) y **compra de un vehículo en
-euros** (botón con el precio en el paso 2 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
+euros** (botón con el precio en el paso 3 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
 en `js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
 función que debe cobrar y devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría
