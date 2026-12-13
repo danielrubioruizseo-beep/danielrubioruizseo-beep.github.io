@@ -643,11 +643,11 @@ function setView(v) {
 function updateCamera(dt) {
   if (G.state === 'menu') {
     if (camera.near !== 0.4) camera.near = 0.4;
-    const a = G.t * 0.22 + 2.5, r = Math.max(7.4, P.L * 0.95 + 2.6);      // los vehículos largos, desde más lejos
+    const big = Math.max(0, P.H - 1.9), a = G.t * 0.22 + 2.5, r = Math.max(7.4, P.L * 0.95 + 2.6) + big * 1.1;      // los vehículos largos o altos, desde más lejos
     track.point(G.s, G.x, _o);
     const px = _o.x - world.ox, py = _o.y - world.oy, pz = _o.z - world.oz;
     camera.position.set(px + Math.sin(a) * r, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
-    camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15, pz);
+    camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15 + big * 0.85, pz);
     // el coche queda a la izquierda, fuera del panel del garaje
     camera.fov = Math.min(baseFov, 64); camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
     return;
