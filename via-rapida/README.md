@@ -204,57 +204,85 @@ servidor que reciba `ADS.report`.
 
 ## Vehículos
 
-22 vehículos en tres secciones del garaje (pestañas): **COCHES** (11), **MOTOS** (4) y **ESPECIALES** (7:
-patinete eléctrico, autobús, camión, kart, tanque, monster truck y coche volador). Se definen en `CARS` de
-`js/config.js` (prestaciones, forma y diseños); la sección sale de `CATS`/`catOf`.
+45 vehículos en tres secciones del garaje (pestañas): **COCHES** (18), **MOTOS** (12) y **ESPECIALES** (15).
+Se definen en `CARS` de `js/config.js` (prestaciones, forma y diseños); la sección sale de `CATS`/`catOf`
+(campo `cat` para forzarla). Nombres y formas son propios: no usan marcas, logotipos ni patrocinadores reales.
 
 **Precio:** no se escribe a mano. El juego ordena los vehículos por prestaciones (`carScore`) y el puesto fija
-el precio (`PRICE`): el más sencillo cuesta 0,99 € o 3 ★ y cada puesto suma 1 € y 2 ★. Se compran **con
-estrellas** (monedero `save.bank`: cada misión completada da de 1 a 3) **o con dinero** (desactivado, ver
+el precio (`PRICE`): el más sencillo cuesta 0,99 € o 3 ★ y cada puesto suma 1 € y 1 ★. Se compran **con
+estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con dinero** (desactivado, ver
 «Compra con dinero real»).
 
 | Puesto | Vehículo | Sección | Estrellas | Euros | Punta / con turbo (km/h) | Motor (sonido) |
 |---|---|---|---|---|---|---|
 | — | URBANO 1.0 · utilitario | Coches | de salida | — | 215 / 262 | L3 1.0 |
-| 1 | CICLÓN 125 · escúter urbano | Motos | 3 ★ | 0,99 € | 205 / 252 | monocilíndrico 125 con variador |
-| 2 | CHISPA E · patinete eléctrico | Especiales | 5 ★ | 1,99 € | 212 / 262 | eléctrico de buje |
-| 3 | LÍNEA 27 · autobús urbano | Especiales | 7 ★ | 2,99 € | 228 / 280 | L4 diésel con cambio automático |
-| 4 | LINCE 16V · compacto deportivo | Coches | 9 ★ | 3,99 € | 232 / 282 | L4 16V |
-| 5 | COLOSO 480 · camión | Especiales | 11 ★ | 4,99 € | 238 / 292 | L6 diésel de 13 litros |
-| 6 | CUMBRE 4×4 · todoterreno | Coches | 13 ★ | 5,99 € | 238 / 290 | L5 turbodiésel |
-| 7 | MISTRAL 2.0 · berlina | Coches | 15 ★ | 6,99 € | 245 / 298 | L4 2.0 |
-| 8 | MOSQUITO 125 · kart de competición | Especiales | 17 ★ | 7,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
-| 9 | ACORAZADO · tanque | Especiales | 19 ★ | 8,99 € | 232 / 286 | V12 diésel, turbina y orugas |
-| 10 | BRISA GT · cupé ligero | Coches | 21 ★ | 9,99 € | 262 / 322 | bóxer 4 |
-| 11 | AVISPA 650 · moto naked | Motos | 23 ★ | 10,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
-| 12 | TRUENO 1200 · custom de carretera | Motos | 25 ★ | 11,99 € | 268 / 330 | bicilíndrico en V a 45° |
-| 13 | GOLIAT · monster truck | Especiales | 27 ★ | 12,99 € | 256 / 316 | V8 en cruz con compresor |
-| 14 | HALCÓN RS · deportivo de circuito | Coches | 29 ★ | 13,99 € | 278 / 340 | bóxer 6 |
-| 15 | TORMENTA V8 · muscle car | Coches | 31 ★ | 14,99 € | 290 / 360 | V8 en cruz |
-| 16 | ÁGUILA GT · gran turismo | Coches | 33 ★ | 15,99 € | 300 / 366 | V12 |
-| 17 | RAYO E · eléctrico de altas prestaciones | Coches | 35 ★ | 16,99 € | 302 / 372 | eléctrico |
-| 18 | CENTELLA 1000 RR · superbike carenada | Motos | 37 ★ | 17,99 € | 318 / 392 | L4 1000 |
-| 19 | TITÁN X · hiperdeportivo | Coches | 39 ★ | 18,99 € | 328 / 402 | V10 |
-| 20 | FLECHA F1 · monoplaza de competición | Coches | 41 ★ | 19,99 € | 345 / 420 | V8 plano de competición |
-| 21 | AERO X · coche volador | Especiales | 43 ★ | 20,99 € | 370 / 455 | eléctrico de rotores carenados |
+| 1 | TREN PLAYERO · trenecito turístico | Especiales | 3 ★ | 0,99 € | 202 / 248 | tricilíndrico diésel pequeño y lento |
+| 2 | PETARDO 49 · ciclomotor de pedales | Motos | 4 ★ | 1,99 € | 200 / 246 | monocilíndrico 49 de 2 tiempos con variador |
+| 3 | TUK-TUK 200 · motocarro de tres ruedas | Especiales | 5 ★ | 2,99 € | 208 / 254 | monocilíndrico 200 |
+| 4 | CICLÓN 125 · escúter urbano | Motos | 6 ★ | 3,99 € | 205 / 252 | monocilíndrico 125 con variador |
+| 5 | DOLCE 150 · escúter clásico de chapa | Motos | 7 ★ | 4,99 € | 210 / 258 | monocilíndrico 150 de 2 tiempos |
+| 6 | ÚLTIMO VIAJE · coche fúnebre | Especiales | 8 ★ | 5,99 € | 222 / 272 | V8 grande de bajo régimen |
+| 7 | CÚPULA 200 · escúter con techo y parabrisas | Motos | 9 ★ | 6,99 € | 218 / 268 | monocilíndrico 200 de 4 tiempos con variador |
+| 8 | CHISPA E · patinete eléctrico | Especiales | 10 ★ | 7,99 € | 212 / 262 | eléctrico de buje |
+| 9 | TÁNDEM SIDECAR · moto clásica con sidecar | Motos | 11 ★ | 8,99 € | 226 / 278 | bóxer bicilíndrico refrigerado por aire |
+| 10 | LÍNEA 27 · autobús urbano | Especiales | 12 ★ | 9,99 € | 228 / 280 | L4 diésel con cambio automático |
+| 11 | LINCE 16V · compacto deportivo | Coches | 13 ★ | 10,99 € | 232 / 282 | L4 16V |
+| 12 | TAXI LIBRE · taxi | Especiales | 14 ★ | 11,99 € | 240 / 292 | L4 2.0 turbodiésel con muchos kilómetros |
+| 13 | COLOSO 480 · camión | Especiales | 15 ★ | 12,99 € | 238 / 292 | L6 diésel de 13 litros |
+| 14 | AUXILIO UVI · ambulancia | Especiales | 16 ★ | 13,99 € | 236 / 288 | L4 2.3 turbodiésel de furgón |
+| 15 | CUMBRE 4×4 · todoterreno | Coches | 17 ★ | 14,99 € | 238 / 290 | L5 turbodiésel |
+| 16 | MISTRAL 2.0 · berlina | Coches | 18 ★ | 15,99 € | 245 / 298 | L4 2.0 |
+| 17 | BRIGADA 7 · autobomba con escalera | Especiales | 19 ★ | 16,99 € | 240 / 294 | L6 diésel de 9 litros |
+| 18 | MASTODONTE 750 · tráiler de tres ejes | Especiales | 20 ★ | 17,99 € | 246 / 302 | V8 diésel de 16 litros |
+| 19 | DUNA RAID · todoterreno de rally raid | Coches | 21 ★ | 18,99 € | 244 / 300 | V8 turbodiésel de competición |
+| 20 | MOSQUITO 125 · kart de competición | Especiales | 22 ★ | 19,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
+| 21 | SALTO 450 MX · motocross | Motos | 23 ★ | 20,99 € | 240 / 296 | monocilíndrico 450 de 4 tiempos |
+| 22 | ALISIO CABRIO · descapotable biplaza | Coches | 24 ★ | 21,99 € | 258 / 316 | V6 atmosférico |
+| 23 | ACORAZADO · tanque | Especiales | 25 ★ | 22,99 € | 232 / 286 | V12 diésel, turbina y orugas |
+| 24 | BRISA GT · cupé ligero | Coches | 26 ★ | 23,99 € | 262 / 322 | bóxer 4 |
+| 25 | GRAVA 4×4 RALLY · coche de rally | Coches | 27 ★ | 24,99 € | 250 / 306 | L4 turbo con antilag |
+| 26 | TRÍO 1800 · trike de turismo | Motos | 28 ★ | 25,99 € | 262 / 322 | bóxer 6 |
+| 27 | AVISPA 650 · moto naked | Motos | 29 ★ | 26,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
+| 28 | TRUENO 1200 · custom de carretera | Motos | 30 ★ | 27,99 € | 268 / 330 | bicilíndrico en V a 45° |
+| 29 | GOLIAT · monster truck | Especiales | 31 ★ | 28,99 € | 256 / 316 | V8 en cruz con compresor |
+| 30 | FORAJIDO 1600 · chopper de horquilla larga | Motos | 32 ★ | 29,99 € | 276 / 340 | bicilíndrico en V 1600 |
+| 31 | CENTINELA V6 · coche patrulla | Especiales | 33 ★ | 30,99 € | 270 / 330 | V6 3.5 de persecución |
+| 32 | HALCÓN RS · deportivo de circuito | Coches | 34 ★ | 31,99 € | 278 / 340 | bóxer 6 |
+| 33 | SILUETA COUPÉ · cupé 2+2 de capó largo | Coches | 35 ★ | 32,99 € | 284 / 348 | L6 |
+| 34 | TORMENTA V8 · muscle car | Coches | 36 ★ | 33,99 € | 290 / 360 | V8 en cruz |
+| 35 | ARPÓN 900 · tres ruedas basculante | Motos | 37 ★ | 34,99 € | 284 / 350 | tricilíndrico en línea 900 |
+| 36 | ÁGUILA GT · gran turismo | Coches | 38 ★ | 35,99 € | 300 / 366 | V12 |
+| 37 | TRONADOR STOCK · stock car de óvalo | Coches | 39 ★ | 36,99 € | 318 / 388 | V8 atmosférico de varillas |
+| 38 | RAYO E · eléctrico de altas prestaciones | Coches | 40 ★ | 37,99 € | 302 / 372 | eléctrico |
+| 39 | CENTELLA 1000 RR · superbike carenada | Motos | 41 ★ | 38,99 € | 318 / 392 | L4 1000 |
+| 40 | TITÁN X · hiperdeportivo | Coches | 42 ★ | 39,99 € | 328 / 402 | V10 |
+| 41 | VECTOR P1 · prototipo de resistencia | Coches | 43 ★ | 40,99 € | 338 / 412 | V6 biturbo híbrido |
+| 42 | SAETA OVAL · monoplaza de óvalo | Coches | 44 ★ | 41,99 € | 352 / 428 | V6 biturbo de competición |
+| 43 | FLECHA F1 · monoplaza de competición | Coches | 45 ★ | 42,99 € | 345 / 420 | V8 plano de competición |
+| 44 | AERO X · coche volador | Especiales | 46 ★ | 43,99 € | 370 / 455 | eléctrico de rotores carenados |
 
 - **Sonido:** cada vehículo tiene su perfil de motor en `ENGINES` de `js/audio.js` (cilindros y orden de
-  encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo; zumbido para los
-  eléctricos, orugas y turbina para el tanque). Es sonido sintetizado: comprobado con medidas, **no escuchado
-  en un móvil real**.
+  encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo, freno motor en el
+  tráiler; zumbido para los eléctricos, orugas y turbina para el tanque). Es sonido sintetizado: comprobado
+  con medidas, **no escuchado en un móvil real**.
 - **Vista:** botón de cámara del marcador (o AJUSTES/PAUSA → VISTA, tecla C): exterior o **desde el volante**,
   con salpicadero, volante que gira, relojes y montantes; manillar y retrovisores en motos y patinete, volante
-  desnudo en el kart, cabina alta en camión, autobús y monster truck, y escotilla sobre la torreta en el tanque.
-- Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el volador flota sobre
-  el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
-- **Vehículos pesados** (`ram` en `CARS`: monster truck 0,5 · camión 0,6 · autobús 0,7 · tanque 1): al chocar
-  pierden menos velocidad y menos turbo y apartan al otro coche al carril de al lado. El tanque no pierde nada
-  («EMBESTIDA»). El toque sigue contando para las estrellas.
+  desnudo en el kart, cabina alta en camiones, autobús y monster truck, y escotilla sobre la torreta en el tanque.
+- Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el sidecar y el trike no
+  tumban, y el tres ruedas basculante tumba con las dos ruedas delanteras pegadas al suelo. El volador flota
+  sobre el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
+- **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · DUNA RAID 0,25 · ÚLTIMO VIAJE 0,3 · AUXILIO UVI 0,35 · TREN PLAYERO 0,4 · GOLIAT 0,5 · COLOSO 480 0,6 · LÍNEA 27 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
+  al otro coche al carril de al lado. Con `ram` 1 no se pierde nada («EMBESTIDA»). El toque sigue contando
+  para las estrellas.
 - Con el turbo salen llamas por los escapes (chorro azul en los eléctricos y en el volador).
+- **Balizas:** el coche de policía, la ambulancia y el camión de bomberos llevan luces de emergencia que alternan
+  dos veces por segundo (campo `beacons` que devuelve el constructor); el taxi lleva el rótulo encendido fijo.
+  Solo se enciende la lente y su destello: no iluminan la escena ni hay sirena.
 
-### Mejoras (GARAJE → MEJORAS)
+### Mejoras (paso 2 del menú → MEJORAR)
 
-Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **monedas**:
+Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **estrellas**
+(el mismo monedero `save.bank` con el que se compran los vehículos):
 
 | Apartado | Por nivel |
 |---|---|
@@ -264,25 +292,26 @@ Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** ca
 | TURBO | +1,2 % de punta con turbo y +6 % de duración |
 | COLORES | abre un diseño más (el primero viene de serie) |
 
-- Coste (`UPG.cost`): sube con el nivel y con el puesto del vehículo. Prestaciones: (120 + 50 × puesto) ×
-  nivel; colores: (60 + 25 × puesto) × nivel. Llevar todo al máximo cuesta unas 8.100 monedas en el URBANO y
-  unas 79.000 en el AERO X.
-- Monedas: `RULES.reward` (primera vez 200 + 60 por misión; repetición 60 + 20 por misión) y media moneda por
-  cada 100 m. Completar las ocho misiones una vez da unas 4.500.
+- Coste en estrellas (`UPG.cost`): prestaciones 1, 1, 2, 2 y 3 ★ por nivel, más 1 ★ por cada 14 puestos del
+  vehículo; colores 1 ★ por nivel, más 1 ★ por cada 20 puestos. Llevar todo al máximo cuesta 41 ★ en el
+  URBANO 1.0 y 111 ★ en el AERO X.
+- **Canje:** en la TIENDA, 500 monedas se cambian por 1 ★ (`PRICE.coinsPerStar`). Las monedas salen de
+  `RULES.reward` (primera vez 200 + 60 por circuito; repetición 60 + 20 por circuito) y media moneda por cada
+  100 m. Completar los ocho circuitos una vez da unas 4.500 monedas (9 ★).
 - Precios, ganancias y premios son valores de partida, **sin contrastar con jugadores reales**.
 
 ## Modo pruebas (temporal)
 
-`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 22 vehículos y las 8 misiones se pueden elegir sin
+`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 45 vehículos y los 8 circuitos se pueden elegir sin
 comprar ni completar nada, las mejoras son gratis (al llegar al nivel 5, el botón las pone a cero) y el menú
-muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica las compras ni las misiones ganadas, así que al
+muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica las compras ni los circuitos ganados, así que al
 ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` antes de publicar el juego.**
 
 ## Compra con dinero real
 
-Hay dos compras previstas: **packs de monedas** (para las mejoras) y **compra de un vehículo en euros**
-(botón con el precio en el garaje). Las dos están **desactivadas** (`PAYMENTS.enabled = false` en
-`js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
+Hay dos compras previstas: **packs de monedas** (que se canjean por estrellas) y **compra de un vehículo en
+euros** (botón con el precio en el paso 2 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
+en `js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
 función que debe cobrar y devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría
 modificarlo. Hace falta una de estas dos vías:
