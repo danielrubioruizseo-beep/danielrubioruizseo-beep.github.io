@@ -501,7 +501,7 @@ function step(h) {
           if (dv > 0) {
             G.v = Math.max(0, lerp(t.v - 1.2, G.v - dv * 0.12, rm)); t.v = Math.max(t.v + dv * 0.4, G.v + 4 * rm);
             // el embestido se aparta al carril de al lado
-            if (rm > 0.4 && !t.ghost) { const sd = dx >= 0 ? 1 : -1, nl = t.lane + sd >= 0 && t.lane + sd < LANES ? t.lane + sd : t.lane - sd; t.tl = nl; t.blink = 0; t.kick = (nl > t.lane ? 1 : -1) * 4 * rm; }
+            if (rm > 0.2 && !t.ghost) { const sd = dx >= 0 ? 1 : -1, nl = t.lane + sd >= 0 && t.lane + sd < LANES ? t.lane + sd : t.lane - sd; t.tl = nl; t.blink = 0; t.kick = (nl > t.lane ? 1 : -1) * 4 * rm; }
           }
           G.s = t.s - hl - 0.02;
           if (t.hitCD <= 0) onHit('rear', dv / 35, G.s + car.L / 2, G.x + dx * 0.5);
