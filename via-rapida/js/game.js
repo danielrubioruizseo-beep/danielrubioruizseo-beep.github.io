@@ -663,10 +663,11 @@ function updateCamera(dt) {
     const big = Math.max(0, P.H - 1.9), a = G.t * 0.22 + 2.5, r = Math.max(7.4, P.L * 0.95 + 2.6) + big * 1.1;      // los vehículos largos o altos, desde más lejos
     track.point(G.s, G.x, _o);
     const px = _o.x - world.ox, py = _o.y - world.oy, pz = _o.z - world.oz;
-    camera.position.set(px + Math.sin(a) * r, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
+    const rx = Math.min(r, ROAD_HALF + RAIL_OFF - 0.6 - Math.abs(G.x));                 // de lado, sin salir de la calzada: el quitamiedos no tapa el vehículo
+    camera.position.set(px + Math.sin(a) * rx, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
     camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15 + big * 0.85, pz);
     // paso 1 (circuitos): el coche centrado y arriba, sobre la rejilla · paso 2: a la izquierda, fuera del panel del garaje
-    camera.fov = Math.min(baseFov, 64);
+    camera.fov = Math.min(baseFov, 64) + Math.min(18, (r - rx) * Math.abs(Math.sin(a)) * 4);     // vehículo largo visto de lado: más angular para que quepa
     if (mstep === 1) camera.setViewOffset(vw, vh, 0, vh * 0.07, vw, vh); else camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
     return;
   }
@@ -999,7 +1000,7 @@ function renderGarage() {
   $('mCoins').textContent = fmt(save.coins); $('mStarsTot').textContent = fmt(save.bank);      // estrellas por gastar
   renderMissions();
   $('cName').textContent = def.name; fitText($('cName')); $('cTag').textContent = tagOf(def);
-  $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind;
+  $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind; fitText($('cKind'), 7);
   for (const b of $('tabs').children) b.className = b.dataset.cat === cat ? 'sel' : '';
   // barras: en ámbar lo de serie; en verde, lo que añaden las mejoras
   $('sV').style.width = pct(def.vmax, 'vmax');
