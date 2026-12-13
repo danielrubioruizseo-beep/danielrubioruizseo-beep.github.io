@@ -188,46 +188,86 @@ servidor que reciba `ADS.report`.
 
 ## Vehículos
 
-Se definen en `CARS` de `js/config.js` (precio, prestaciones, forma y diseños). Cada uno se compra con
-monedas o, cuando haya pasarela de pago, directamente en euros.
+22 vehículos en tres secciones del garaje (pestañas): **COCHES** (11), **MOTOS** (4) y **ESPECIALES** (7:
+patinete eléctrico, autobús, camión, kart, tanque, monster truck y coche volador). Se definen en `CARS` de
+`js/config.js` (prestaciones, forma y diseños); la sección sale de `CATS`/`catOf`.
 
-| Vehículo | Tipo | Monedas | Compra directa | Punta / con turbo (km/h) | Diseños |
-|---|---|---|---|---|---|
-| URBANO 1.0 · utilitario | Coche | de salida | — | 215 / 262 | 6 |
-| LINCE 16V · compacto deportivo | Coche | 800 | 0,99 € | 232 / 282 | 6 |
-| MISTRAL 2.0 · berlina | Coche | 1.800 | 0,99 € | 245 / 298 | 6 |
-| CUMBRE 4×4 · todoterreno | Coche | 3.000 | 1,49 € | 238 / 290 | 6 |
-| BRISA GT · cupé ligero | Coche | 4.500 | 1,99 € | 262 / 322 | 7 |
-| AVISPA 650 · moto naked | Moto | 6.500 | 2,49 € | 255 / 318 | 6 |
-| HALCÓN RS · deportivo de circuito | Coche | 9.000 | 2,99 € | 278 / 340 | 7 |
-| TORMENTA V8 · muscle car | Coche | 12.000 | 3,49 € | 290 / 360 | 7 |
-| ÁGUILA GT · gran turismo | Coche | 16.000 | 3,99 € | 300 / 366 | 6 |
-| RAYO E · eléctrico de altas prestaciones | Coche | 20.000 | 4,99 € | 302 / 372 | 6 |
-| CENTELLA 1000 RR · superbike carenada | Moto | 25.000 | 5,49 € | 318 / 392 | 6 |
-| TITÁN X · hiperdeportivo | Coche | 32.000 | 6,99 € | 328 / 402 | 7 |
-| FLECHA F1 · monoplaza de competición | F1 | 45.000 | 8,99 € | 345 / 420 | 7 |
-| AERO X · coche volador | Volador | 70.000 | 12,99 € | 370 / 455 | 6 |
+**Precio:** no se escribe a mano. El juego ordena los vehículos por prestaciones (`carScore`) y el puesto fija
+el precio (`PRICE`): el más sencillo cuesta 0,99 € o 3 ★ y cada puesto suma 1 € y 2 ★. Se compran **con
+estrellas** (monedero `save.bank`: cada misión completada da de 1 a 3) **o con dinero** (desactivado, ver
+«Compra con dinero real»).
 
+| Puesto | Vehículo | Sección | Estrellas | Euros | Punta / con turbo (km/h) | Motor (sonido) |
+|---|---|---|---|---|---|---|
+| — | URBANO 1.0 · utilitario | Coches | de salida | — | 215 / 262 | L3 1.0 |
+| 1 | CICLÓN 125 · escúter urbano | Motos | 3 ★ | 0,99 € | 205 / 252 | monocilíndrico 125 con variador |
+| 2 | CHISPA E · patinete eléctrico | Especiales | 5 ★ | 1,99 € | 212 / 262 | eléctrico de buje |
+| 3 | LÍNEA 27 · autobús urbano | Especiales | 7 ★ | 2,99 € | 228 / 280 | L4 diésel con cambio automático |
+| 4 | LINCE 16V · compacto deportivo | Coches | 9 ★ | 3,99 € | 232 / 282 | L4 16V |
+| 5 | COLOSO 480 · camión | Especiales | 11 ★ | 4,99 € | 238 / 292 | L6 diésel de 13 litros |
+| 6 | CUMBRE 4×4 · todoterreno | Coches | 13 ★ | 5,99 € | 238 / 290 | L5 turbodiésel |
+| 7 | MISTRAL 2.0 · berlina | Coches | 15 ★ | 6,99 € | 245 / 298 | L4 2.0 |
+| 8 | MOSQUITO 125 · kart de competición | Especiales | 17 ★ | 7,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
+| 9 | ACORAZADO · tanque | Especiales | 19 ★ | 8,99 € | 232 / 286 | V12 diésel, turbina y orugas |
+| 10 | BRISA GT · cupé ligero | Coches | 21 ★ | 9,99 € | 262 / 322 | bóxer 4 |
+| 11 | AVISPA 650 · moto naked | Motos | 23 ★ | 10,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
+| 12 | TRUENO 1200 · custom de carretera | Motos | 25 ★ | 11,99 € | 268 / 330 | bicilíndrico en V a 45° |
+| 13 | GOLIAT · monster truck | Especiales | 27 ★ | 12,99 € | 256 / 316 | V8 en cruz con compresor |
+| 14 | HALCÓN RS · deportivo de circuito | Coches | 29 ★ | 13,99 € | 278 / 340 | bóxer 6 |
+| 15 | TORMENTA V8 · muscle car | Coches | 31 ★ | 14,99 € | 290 / 360 | V8 en cruz |
+| 16 | ÁGUILA GT · gran turismo | Coches | 33 ★ | 15,99 € | 300 / 366 | V12 |
+| 17 | RAYO E · eléctrico de altas prestaciones | Coches | 35 ★ | 16,99 € | 302 / 372 | eléctrico |
+| 18 | CENTELLA 1000 RR · superbike carenada | Motos | 37 ★ | 17,99 € | 318 / 392 | L4 1000 |
+| 19 | TITÁN X · hiperdeportivo | Coches | 39 ★ | 18,99 € | 328 / 402 | V10 |
+| 20 | FLECHA F1 · monoplaza de competición | Coches | 41 ★ | 19,99 € | 345 / 420 | V8 plano de competición |
+| 21 | AERO X · coche volador | Especiales | 43 ★ | 20,99 € | 370 / 455 | eléctrico de rotores carenados |
+
+- **Sonido:** cada vehículo tiene su perfil de motor en `ENGINES` de `js/audio.js` (cilindros y orden de
+  encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo; zumbido para los
+  eléctricos, orugas y turbina para el tanque). Es sonido sintetizado: comprobado con medidas, **no escuchado
+  en un móvil real**.
+- **Vista:** botón de cámara del marcador (o AJUSTES/PAUSA → VISTA, tecla C): exterior o **desde el volante**,
+  con salpicadero, volante que gira, relojes y montantes; manillar y retrovisores en motos y patinete, volante
+  desnudo en el kart, cabina alta en camión, autobús y monster truck, y escotilla sobre la torreta en el tanque.
 - Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el volador flota sobre
   el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
-- Con el turbo salen llamas por los escapes (chorro azul en el eléctrico y en el volador).
-- Premios: `RULES.reward` (primera vez 200 + 60 por misión; repetición 60 + 20 por misión) y media moneda por
-  cada 100 m. Completar las ocho misiones una vez da unas 4.500 monedas: la gama alta exige repetir misiones
-  muchas veces o la compra directa. Son valores de partida, sin contrastar con jugadores reales.
+- **Vehículos pesados** (`ram` en `CARS`: monster truck 0,5 · camión 0,6 · autobús 0,7 · tanque 1): al chocar
+  pierden menos velocidad y menos turbo y apartan al otro coche al carril de al lado. El tanque no pierde nada
+  («EMBESTIDA»). El toque sigue contando para las estrellas.
+- Con el turbo salen llamas por los escapes (chorro azul en los eléctricos y en el volador).
+
+### Mejoras (GARAJE → MEJORAS)
+
+Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **monedas**:
+
+| Apartado | Por nivel |
+|---|---|
+| ACELERACIÓN | +6 % de potencia |
+| MANEJO | +4 % de agarre lateral |
+| FRENO | +6 % de frenada |
+| TURBO | +1,2 % de punta con turbo y +6 % de duración |
+| COLORES | abre un diseño más (el primero viene de serie) |
+
+- Coste (`UPG.cost`): sube con el nivel y con el puesto del vehículo. Prestaciones: (120 + 50 × puesto) ×
+  nivel; colores: (60 + 25 × puesto) × nivel. Llevar todo al máximo cuesta unas 8.100 monedas en el URBANO y
+  unas 79.000 en el AERO X.
+- Monedas: `RULES.reward` (primera vez 200 + 60 por misión; repetición 60 + 20 por misión) y media moneda por
+  cada 100 m. Completar las ocho misiones una vez da unas 4.500.
+- Precios, ganancias y premios son valores de partida, **sin contrastar con jugadores reales**.
 
 ## Modo pruebas (temporal)
 
-`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 14 vehículos y las 8 misiones se pueden elegir sin comprar
-ni completar nada, y el menú muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica el progreso guardado
-(monedas, compras, misiones ganadas), así que al ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en
-`false` antes de publicar el juego.**
+`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 22 vehículos y las 8 misiones se pueden elegir sin
+comprar ni completar nada, las mejoras son gratis (al llegar al nivel 5, el botón las pone a cero) y el menú
+muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica las compras ni las misiones ganadas, así que al
+ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` antes de publicar el juego.**
 
 ## Compra con dinero real
 
-Hay dos compras previstas: **packs de monedas** y **compra directa** de un vehículo («COMPRA DIRECTA · X,XX €»
-en el garaje). Las dos están **desactivadas** (`PAYMENTS.enabled = false` en `js/config.js`): los botones
-muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una función que debe cobrar y
-devolver `true` sólo con el pago confirmado.
+Hay dos compras previstas: **packs de monedas** (para las mejoras) y **compra de un vehículo en euros**
+(botón con el precio en el garaje). Las dos están **desactivadas** (`PAYMENTS.enabled = false` en
+`js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
+función que debe cobrar y devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría
 modificarlo. Hace falta una de estas dos vías:
 
