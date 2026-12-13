@@ -197,6 +197,30 @@ export const CARS = [
     shape: { style: 'cruiser' },
   },
   {
+    id: 'tandem', kind: 'bike', name: 'TÁNDEM SIDECAR', tag: 'Moto clásica con sidecar · no tumba', en: 'Classic sidecar outfit · stays flat', rim: 0xcfd3d8, rimStyle: 'multi',
+    vmax: 226, power: 160, lat: 6.0, brake: 9.5, turboVmax: 278, turboDur: 5,
+    colors: [[0x14181c, 0xc9a227, 0x14181c], [0x3d4a2f, 0xe9ebee, 0x3d4a2f], [0x7a1420, 0xe9ebee, 0xe9ebee], [0x23306a, 0xcfd4d9, 0x23306a], [0xe6dcc3, 0x7a1420, 0x7a1420], [0x0f5a4a, 0xf2b705, 0x14181c]],
+    shape: { style: 'sidecar' },
+  },
+  {
+    id: 'petardo', kind: 'bike', name: 'PETARDO 49', tag: 'Ciclomotor de pedales · el más lento', en: 'Pedal moped · the slowest ride', rim: 0xd9dde2, rimStyle: 'multi',
+    vmax: 190, power: 80, lat: 6.8, brake: 8, turboVmax: 236, turboDur: 4,
+    colors: [[0xd8322a, 0xf2f2f2, 0xf2f2f2], [0x1565c0, 0xf2b705, 0x14181c], [0xf2b705, 0x14181c, 0xf2b705], [0x0f7a3a, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0xd35400, 0xd35400], [0xe9ebee, 0x12c6b8, 0x12c6b8]],
+    shape: { style: 'moped' },
+  },
+  {
+    id: 'dolce', kind: 'bike', name: 'DOLCE 150', tag: 'Escúter clásico de chapa', en: 'Classic steel-bodied scooter', rim: 0xe8eaed, rimStyle: 'steel',
+    vmax: 210, power: 115, lat: 7.0, brake: 9, turboVmax: 258, turboDur: 4,
+    colors: [[0x9fd4c3, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0x14181c], [0xe6dcc3, 0x7a1420, 0xe6dcc3], [0x1c3f7a, 0xe9ebee, 0xe9ebee], [0xf2b705, 0x14181c, 0x14181c], [0xff7eb6, 0xf2f2f2, 0xf2f2f2]],
+    shape: { style: 'classic' },
+  },
+  {
+    id: 'cupula', kind: 'bike', name: 'CÚPULA 200', tag: 'Escúter con techo y parabrisas', en: 'Roofed scooter with windscreen', rim: 0xb9bdc2, rimStyle: 'star',
+    vmax: 218, power: 135, lat: 6.8, brake: 9.5, turboVmax: 268, turboDur: 4.5,
+    colors: [[0xb9bec4, 0x1565c0, 0x14181c], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0x14181c, 0xc21a1a], [0x14181c, 0xd9f24a, 0xd9f24a], [0xe9ebee, 0xd35400, 0x14181c], [0x0f7a3a, 0xf2b705, 0xe9ebee]],
+    shape: { style: 'roofed' },
+  },
+  {
     id: 'titan', kind: 'car', name: 'TITÁN X', tag: 'Hiperdeportivo', rim: 0xd9b65a, rimStyle: 'race',
     vmax: 328, power: 440, lat: 8.0, brake: 12.5, turboVmax: 402, turboDur: 5.5,
     colors: [[0x8a0f2e, 0x101317], [0x101317, 0xc9a227], [0xc9a227, 0x101317], [0x3b4a6b, 0xf2f2f2], [0xe9ebee, 0xc21a1a], [0x0f5a4a, 0xf2b705], [0x4a1a6b, 0x18e0d0]],
