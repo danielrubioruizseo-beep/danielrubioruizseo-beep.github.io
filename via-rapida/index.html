@@ -124,7 +124,8 @@
   .mpanel > :last-child { margin-bottom: auto; }
   .carrow { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; }
   .arrow { width: 42px; height: 42px; border-radius: 50%; background: var(--panel); font-size: 24px; font-weight: 900; }
-  .cname { text-align: center; }
+  .cname { text-align: center; min-width: 0; }
+  .cname b, .kind, #mGoal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .cname b { display: block; font: italic 900 23px/1 system-ui, sans-serif; }
   .cname small { opacity: .75; font-size: 12px; }
   .mis { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .16); }

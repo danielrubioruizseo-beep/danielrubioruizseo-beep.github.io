@@ -145,7 +145,7 @@ function setPlayerCar(def, color) {
   // potencia es más aceleración (y algo más de punta) sin cambiar el carácter del vehículo
   const T = tuned(def, upOf(def));
   const vm = def.vmax / 3.6, vt = T.turboVmax / 3.6, kd = def.power / (vm * vm * vm), roll = ROLL[b.kind] || ROLL.car;
-  P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
+  P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, H: b.dims.H, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
     power: T.power, lat: T.lat, brake: T.brake, turboDur: T.turboDur, ram: def.ram || 0,
     rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
   // vista desde el volante: punto de los ojos y puesto de conducción
@@ -643,7 +643,7 @@ function setView(v) {
 function updateCamera(dt) {
   if (G.state === 'menu') {
     if (camera.near !== 0.4) camera.near = 0.4;
-    const a = G.t * 0.22 + 2.5, r = 7.4;
+    const a = G.t * 0.22 + 2.5, r = Math.max(7.4, P.L * 0.95 + 2.6);      // los vehículos largos, desde más lejos
     track.point(G.s, G.x, _o);
     const px = _o.x - world.ox, py = _o.y - world.oy, pz = _o.z - world.oz;
     camera.position.set(px + Math.sin(a) * r, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
@@ -673,10 +673,11 @@ function updateCamera(dt) {
   }
   if (camera.near !== 0.4) camera.near = 0.4;
   // cámara baja y pegada al coche: el asfalto y el arcén pasan más deprisa por la pantalla
-  const dist = 6.5 - G.turboFx * 0.7 + sp * 0.5;
+  // (camión, autobús, monster truck y tanque: más lejos y más alta, para que no tapen la carretera)
+  const big = Math.max(0, P.H - 1.9), dist = 6.5 + Math.max(0, P.L - 5.2) * 0.62 + big * 1.5 - G.turboFx * 0.7 + sp * 0.5;
   G.camX = damp(G.camX, G.x * 0.84, 7, dt);
   track.point(G.s - dist, G.camX, _o);
-  const cy = _o.y + 2.1;
+  const cy = _o.y + 2.1 + big * 0.95;
   G.camY = G.camY == null ? cy : damp(G.camY, cy, 10, dt);
   camFix.k = damp(camFix.k, 0, 5, dt);
   camera.position.set(_o.x + camFix.px * camFix.k - world.ox, G.camY - world.oy, _o.z + camFix.pz * camFix.k - world.oz);

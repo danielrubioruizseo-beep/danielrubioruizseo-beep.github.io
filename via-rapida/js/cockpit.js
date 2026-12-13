@@ -1,7 +1,7 @@
 // Puesto de conducción para la vista desde el volante. Las carrocerías son cascos cerrados sin interior, así que
 // al meter la cámara dentro se añade lo que el piloto tiene delante: salpicadero, volante que gira con la dirección,
 // relojes, montantes del parabrisas, techo y retrovisor. Se monta con la pista `pov` de cada modelo (cars.js):
-//   { eye: [x, y, z], type: 'wheel' | 'bars' | 'own', wheel: [x, y, z] | null, wheelR, bar: [x, y, z] (opcional) }
+//   { eye: [x, y, z], type: 'wheel' | 'bars' | 'own', wheel: [x, y, z] | null, wheelR, pitch }
 // 'wheel' = se dibuja volante (y cabina en los vehículos cerrados) · 'bars' = el modelo ya tiene manillar ·
 // 'own' = nada: el propio modelo se ve desde dentro.
 import * as THREE from '../vendor/three.min.js';
@@ -27,10 +27,9 @@ export class Cockpit {
     this.wheel = null; this.needles = [];
     pc.add(g);
     const pov = b.pov || { eye: [0, b.dims.H * 0.9, 0], type: 'own' }, W = b.dims.W;
-    let eye = pov.eye, tilt = -0.045;
-    // manillar: la cámara baja de los ojos al pecho y mira algo hacia abajo, para que se vean el manillar y los
-    // espejos (bar = centro del manillar, si el modelo lo indica)
-    if (pov.type === 'bars') { eye = pov.bar ? [0, pov.bar[1] + 0.3, pov.bar[2] + 0.55] : [eye[0], eye[1] - 0.3, eye[2] + 0.05]; tilt = -0.2; }
+    // cabeceo: el que sugiere el modelo (en motos y patinete la cámara va a la altura del pecho y mira algo hacia
+    // abajo para que se vean el manillar y los espejos); en los de volante, un poco para que asome el salpicadero
+    const eye = pov.eye, tilt = -Math.max(pov.pitch || 0, pov.type === 'wheel' ? 0.045 : 0);
     const out = { eye, roll: b.kind === 'bike' ? 0.6 : b.kind === 'fly' ? 0.5 : 1, tilt };
     if (pov.type !== 'wheel' || !pov.wheel) return out;
     const [wx, wy, wz] = pov.wheel, R = pov.wheelR || 0.18, k = R / 0.18;

@@ -489,6 +489,13 @@ export function rimStyleTexture(style) {
     spokes(7, 7, 20, 50, '#1a1c20', 0.5); disc(15, '#dfe2e6'); disc(6, '#70757c');
   } else if (style === 'race') {
     ring(58, 6, '#d5d9de'); disc(46, '#15171a'); spokes(10, 4, 10, 55, '#c9cdd2'); disc(15, '#2b2e33'); disc(9, '#e3e6ea');
+  } else if (style === 'truck') {      // llanta de acero de camión: ventanas ovaladas y corona de tuercas
+    disc(62, '#cfd3d8'); ring(59, 5, '#f0f2f4'); ring(46, 2, '#8d9197');
+    g.fillStyle = '#15171a'; for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 45, Math.sin(a) * 45, 8, 5.5, a + Math.PI / 2, 0, TAU); g.fill(); }
+    disc(30, '#b9bdc2'); ring(30, 2, '#7c8187'); disc(15, '#8d9197'); disc(9, '#d9dce0');
+  } else if (style === 'beadlock') {   // llanta todoterreno: aro de bloqueo atornillado y ocho radios gruesos
+    ring(57, 11, '#e3e6ea'); disc(50, '#17181b'); spokes(8, 11, 10, 50, '#cdd1d6'); disc(18, '#aeb3b9'); disc(8, '#2b2e33');
+    g.fillStyle = '#3a3d42'; for (let k = 0; k < 16; k++) { const a = ((k + 0.5) / 16) * TAU; g.beginPath(); g.arc(Math.cos(a) * 57, Math.sin(a) * 57, 2.6, 0, TAU); g.fill(); }
   } else {      // 'bike'
     ring(58, 7, '#d5d9de'); disc(48, '#101113');
     g.strokeStyle = '#c9cdd2'; g.lineWidth = 5;

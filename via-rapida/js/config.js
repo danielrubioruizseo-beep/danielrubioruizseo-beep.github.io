@@ -98,7 +98,7 @@ export const catOf = (def) => (def.kind === 'bike' ? 'bike' : def.kind === 'car'
 // ram = cuánto aguanta un golpe sin perder velocidad ni turbo (0 nada … 1 del todo): vehículos pesados.
 export const CARS = [
   {
-    id: 'urbano', kind: 'car', name: 'URBANO 1.0', tag: 'Utilitario', price: 0, eur: 0, rim: 0xe8eaed, rimStyle: 'steel',
+    id: 'urbano', kind: 'car', name: 'URBANO 1.0', tag: 'Utilitario', rim: 0xe8eaed, rimStyle: 'steel',
     vmax: 215, power: 120, lat: 5.8, brake: 9.5, turboVmax: 262, turboDur: 4,
     colors: [[0xd8322a, 0xd8322a], [0xf2f2f2, 0xf2f2f2], [0x2f7fd1, 0xf2f2f2, 0xf2f2f2], [0xf4c20d, 0x14181c, 0x14181c], [0x7ac143, 0xf2f2f2, 0xf2f2f2], [0x8d99a6, 0xd8322a, 0x14181c]],
     shape: { L: 3.62, W: 1.66, H: 1.5, clear: 0.16, nose: 0.68, hood: 0.92, belt: 0.98, deck: 1.0, tail: 1.0,
@@ -106,7 +106,7 @@ export const CARS = [
       doors: 2, headl: 'round', grille: 1, lights: 'tall', exhaust: 1 },
   },
   {
-    id: 'lince', kind: 'car', name: 'LINCE 16V', tag: 'Compacto deportivo', price: 800, eur: 0.99, rim: 0x2a2d31, rimStyle: 'star',
+    id: 'lince', kind: 'car', name: 'LINCE 16V', tag: 'Compacto deportivo', rim: 0x2a2d31, rimStyle: 'star',
     vmax: 232, power: 150, lat: 6.3, brake: 10, turboVmax: 282, turboDur: 4,
     colors: [[0xc21a1a, 0x14181c, 0x14181c], [0xf2f2f2, 0xc21a1a], [0x14181c, 0xc21a1a], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xf2b705, 0x14181c, 0x14181c], [0x5a6570, 0x7CFFB2]],
     shape: { L: 4.1, W: 1.8, H: 1.42, clear: 0.14, nose: 0.6, hood: 0.84, belt: 0.92, deck: 0.95, tail: 0.95,
@@ -114,7 +114,7 @@ export const CARS = [
       doors: 4, headl: 'quad', grille: 1, lights: 'pair', exhaust: 2, aero: { splitter: 1, skirts: 1, roofSpoiler: 1, stripes: 'offset' } },
   },
   {
-    id: 'mistral', kind: 'car', name: 'MISTRAL 2.0', tag: 'Berlina', price: 1800, eur: 0.99, rim: 0xdfe3e8, rimStyle: 'multi',
+    id: 'mistral', kind: 'car', name: 'MISTRAL 2.0', tag: 'Berlina', rim: 0xdfe3e8, rimStyle: 'multi',
     vmax: 245, power: 170, lat: 6.1, brake: 10, turboVmax: 298, turboDur: 4.5,
     colors: [[0x23306a, 0x23306a], [0xb9bec4, 0xb9bec4], [0x15171a, 0x15171a], [0x7a1420, 0x7a1420, 0x14181c], [0xe9ebee, 0xe9ebee, 0x14181c], [0x1f4d3a, 0xc9a227]],
     shape: { L: 4.72, W: 1.84, H: 1.42, clear: 0.15, nose: 0.58, hood: 0.82, belt: 0.92, deck: 0.98, tail: 0.94,
@@ -122,7 +122,7 @@ export const CARS = [
       doors: 4, headl: 'slim', grille: 2, sunroof: 1, lights: 'bar', exhaust: 2 },
   },
   {
-    id: 'cumbre', kind: 'car', name: 'CUMBRE 4×4', tag: 'Todoterreno · agarra con mal tiempo', price: 3000, eur: 1.49, rim: 0x2a2d31, rimStyle: 'star', awd: 0.6,
+    id: 'cumbre', kind: 'car', name: 'CUMBRE 4×4', tag: 'Todoterreno · agarra con mal tiempo', rim: 0x2a2d31, rimStyle: 'star', awd: 0.6,
     vmax: 238, power: 185, lat: 6.0, brake: 10, turboVmax: 290, turboDur: 4.5,
     colors: [[0x3d4a2f, 0x14181c], [0xb5a58a, 0x14181c, 0x14181c], [0xe9ebee, 0x14181c, 0x14181c], [0x15171a, 0xd35400], [0x8f1d1d, 0x14181c, 0xe9ebee], [0x1c3f7a, 0xf2f2f2, 0xf2f2f2]],
     shape: { L: 4.72, W: 1.96, H: 1.76, clear: 0.27, nose: 0.82, hood: 1.08, belt: 1.14, deck: 1.16, tail: 1.14,
@@ -130,7 +130,7 @@ export const CARS = [
       doors: 4, headl: 'quad', grille: 2, rails: 1, lights: 'tall', exhaust: 2 },
   },
   {
-    id: 'brisa', kind: 'car', name: 'BRISA GT', tag: 'Cupé ligero', price: 4500, eur: 1.99, rim: 0xf2f2f2, rimStyle: 'five',
+    id: 'brisa', kind: 'car', name: 'BRISA GT', tag: 'Cupé ligero', rim: 0xf2f2f2, rimStyle: 'five',
     vmax: 262, power: 215, lat: 6.7, brake: 10.5, turboVmax: 322, turboDur: 4.5,
     colors: [[0x1565c0, 0xf2f2f2], [0xd9dde2, 0xc21a1a], [0xf2b705, 0x14181c], [0x14181c, 0xf2b705], [0xc21a1a, 0xc21a1a], [0x0f7a3a, 0xf2f2f2, 0x14181c], [0xf2f2f2, 0x1565c0, 0x1565c0]],
     shape: { L: 4.3, W: 1.84, H: 1.2, clear: 0.14, nose: 0.46, hood: 0.68, belt: 0.8, deck: 0.86, tail: 0.86,
@@ -138,13 +138,13 @@ export const CARS = [
       doors: 2, headl: 'slim', lights: 'bar', exhaust: 2, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 1, stripes: 'twin' } },
   },
   {
-    id: 'avispa', kind: 'bike', name: 'AVISPA 650', tag: 'Moto naked · estrecha y ágil', price: 6500, eur: 2.49, rim: 0xf2b705, rimStyle: 'bike',
+    id: 'avispa', kind: 'bike', name: 'AVISPA 650', tag: 'Moto naked · estrecha y ágil', rim: 0xf2b705, rimStyle: 'bike',
     vmax: 255, power: 290, lat: 7.4, brake: 10, turboVmax: 318, turboDur: 4,
     colors: [[0xf2b705, 0x14181c, 0x14181c], [0xc21a1a, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0x7CFFB2, 0x14181c], [0x1565c0, 0xf2f2f2, 0x1565c0], [0xf2f2f2, 0xd35400, 0xd35400], [0x6a1b9a, 0xf2b705, 0xf2f2f2]],
     shape: { style: 'naked' },
   },
   {
-    id: 'halcon', kind: 'car', name: 'HALCÓN RS', tag: 'Deportivo de circuito', price: 9000, eur: 2.99, rim: 0x2a2d31, rimStyle: 'star',
+    id: 'halcon', kind: 'car', name: 'HALCÓN RS', tag: 'Deportivo de circuito', rim: 0x2a2d31, rimStyle: 'star',
     vmax: 278, power: 255, lat: 7.2, brake: 11.5, turboVmax: 340, turboDur: 4.5,
     colors: [[0xe8e8ea, 0xc21a1a], [0x0f7a3a, 0xf2f2f2], [0xc21a1a, 0x14181c], [0x2a2f36, 0x2fd0ff], [0xf2b705, 0x14181c, 0x14181c], [0x1565c0, 0xf2b705], [0x14181c, 0x14181c]],
     shape: { L: 4.45, W: 1.9, H: 1.18, clear: 0.12, nose: 0.42, hood: 0.66, belt: 0.78, deck: 0.88, tail: 0.86,
@@ -152,7 +152,7 @@ export const CARS = [
       doors: 2, headl: 'slim', lights: 'bar', exhaust: 2, aero: { splitter: 2, skirts: 1, diffuser: 5, wing: 1, stripes: 'offset', vents: 1, intakes: 1 } },
   },
   {
-    id: 'tormenta', kind: 'car', name: 'TORMENTA V8', tag: 'Muscle car', price: 12000, eur: 3.49, rim: 0x6a6f76, rimStyle: 'five',
+    id: 'tormenta', kind: 'car', name: 'TORMENTA V8', tag: 'Muscle car', rim: 0x6a6f76, rimStyle: 'five',
     vmax: 290, power: 305, lat: 6.5, brake: 10.5, turboVmax: 360, turboDur: 5,
     colors: [[0x2a2d31, 0xd35400], [0xd35400, 0x14181c], [0x6a1b9a, 0xf2f2f2], [0xcfd4d9, 0x14181c], [0x8f1d1d, 0xf2f2f2, 0x14181c], [0x0b3d2e, 0xc9a227], [0x15171a, 0x15171a]],
     shape: { L: 4.9, W: 1.98, H: 1.3, clear: 0.16, nose: 0.6, hood: 0.84, belt: 0.9, deck: 0.92, tail: 0.92,
@@ -160,7 +160,7 @@ export const CARS = [
       doors: 2, headl: 'quad', grille: 1, lights: 'triple', exhaust: 4, aero: { splitter: 1, skirts: 1, diffuser: 3, duck: 2, stripes: 'wide', shaker: 1, louvers: 1 } },
   },
   {
-    id: 'aguila', kind: 'car', name: 'ÁGUILA GT', tag: 'Gran turismo', price: 16000, eur: 3.99, rim: 0xcfd3d8, rimStyle: 'multi',
+    id: 'aguila', kind: 'car', name: 'ÁGUILA GT', tag: 'Gran turismo', rim: 0xcfd3d8, rimStyle: 'multi',
     vmax: 300, power: 335, lat: 7.0, brake: 11.5, turboVmax: 366, turboDur: 5,
     colors: [[0x0b3d2e, 0xc9a227], [0x9aa3ad, 0x14181c], [0x7a1420, 0xe9ebee], [0x14181c, 0xc21a1a], [0x23306a, 0xe9ebee, 0x14181c], [0xe9ebee, 0x23306a, 0x14181c]],
     shape: { L: 4.8, W: 1.96, H: 1.26, clear: 0.13, nose: 0.5, hood: 0.74, belt: 0.84, deck: 0.9, tail: 0.88,
@@ -168,7 +168,7 @@ export const CARS = [
       doors: 2, headl: 'slim', grille: 1, sunroof: 1, lights: 'bar', exhaust: 4, aero: { splitter: 1, skirts: 1, diffuser: 4, duck: 1, vents: 1 } },
   },
   {
-    id: 'rayo', kind: 'car', name: 'RAYO E', tag: 'Eléctrico de altas prestaciones', price: 20000, eur: 4.99, ev: true, rim: 0x9fb4c7, rimStyle: 'turbine', glow: true,
+    id: 'rayo', kind: 'car', name: 'RAYO E', tag: 'Eléctrico de altas prestaciones', ev: true, rim: 0x9fb4c7, rimStyle: 'turbine', glow: true,
     vmax: 302, power: 390, lat: 7.6, brake: 12, turboVmax: 372, turboDur: 5,
     colors: [[0x9fb4c7, 0x18e0d0], [0x0b0d10, 0x18e0d0], [0xf5f5f5, 0xff3d7f], [0x23306a, 0xffd23f], [0x3a0f52, 0xb26bff], [0xd9dde2, 0x7CFFB2]],
     shape: { L: 4.75, W: 1.94, H: 1.24, clear: 0.12, nose: 0.44, hood: 0.66, belt: 0.82, deck: 0.9, tail: 0.9,
@@ -176,13 +176,25 @@ export const CARS = [
       doors: 4, headl: 'slim', lights: 'bar', exhaust: 0, aero: { splitter: 1, skirts: 1, diffuser: 4, wing: 2, fin: 1, glow: 1 } },
   },
   {
-    id: 'centella', kind: 'bike', name: 'CENTELLA 1000 RR', tag: 'Superbike carenada', price: 25000, eur: 5.49, rim: 0xe8eaed, rimStyle: 'bike',
+    id: 'centella', kind: 'bike', name: 'CENTELLA 1000 RR', tag: 'Superbike carenada', rim: 0xe8eaed, rimStyle: 'bike',
     vmax: 318, power: 450, lat: 7.8, brake: 11, turboVmax: 392, turboDur: 4.5,
     colors: [[0xc21a1a, 0xf2f2f2, 0xc21a1a], [0x1565c0, 0xf2b705, 0x1565c0], [0x14181c, 0xc21a1a, 0x14181c], [0xf2f2f2, 0x1565c0, 0xf2f2f2], [0x0f7a3a, 0x14181c, 0x7CFFB2], [0xd35400, 0x14181c, 0xf2f2f2]],
     shape: { style: 'sport' },
   },
   {
-    id: 'titan', kind: 'car', name: 'TITÁN X', tag: 'Hiperdeportivo', price: 32000, eur: 6.99, rim: 0xd9b65a, rimStyle: 'race',
+    id: 'ciclon', kind: 'bike', name: 'CICLÓN 125', tag: 'Escúter urbano', rim: 0xd9dde2, rimStyle: 'steel',
+    vmax: 205, power: 105, lat: 7.0, brake: 9, turboVmax: 252, turboDur: 4,
+    colors: [[0xe9ebee, 0xc21a1a, 0xe9ebee], [0x12c6b8, 0xf2f2f2, 0xf2f2f2], [0xf2b705, 0x14181c, 0x14181c], [0xc21a1a, 0xf2f2f2, 0x14181c], [0x14181c, 0xff3d7f, 0xff3d7f], [0x7ac143, 0xf2f2f2, 0x1565c0]],
+    shape: { style: 'scooter' },
+  },
+  {
+    id: 'trueno', kind: 'bike', name: 'TRUENO 1200', tag: 'Custom de carretera', rim: 0xcfd3d8, rimStyle: 'multi',
+    vmax: 268, power: 250, lat: 6.6, brake: 10, turboVmax: 330, turboDur: 5,
+    colors: [[0x7a1420, 0xc9a227, 0x14181c], [0x14181c, 0xd35400, 0x14181c], [0x23306a, 0xe9ebee, 0xe9ebee], [0x0b3d2e, 0xc9a227, 0x0b3d2e], [0xcfd4d9, 0x14181c, 0xcfd4d9], [0x5b2a86, 0x18e0d0, 0x14181c]],
+    shape: { style: 'cruiser' },
+  },
+  {
+    id: 'titan', kind: 'car', name: 'TITÁN X', tag: 'Hiperdeportivo', rim: 0xd9b65a, rimStyle: 'race',
     vmax: 328, power: 440, lat: 8.0, brake: 12.5, turboVmax: 402, turboDur: 5.5,
     colors: [[0x8a0f2e, 0x101317], [0x101317, 0xc9a227], [0xc9a227, 0x101317], [0x3b4a6b, 0xf2f2f2], [0xe9ebee, 0xc21a1a], [0x0f5a4a, 0xf2b705], [0x4a1a6b, 0x18e0d0]],
     shape: { L: 4.65, W: 2.02, H: 1.1, clear: 0.1, nose: 0.36, hood: 0.56, belt: 0.74, deck: 0.86, tail: 0.84,
@@ -190,16 +202,54 @@ export const CARS = [
       doors: 2, headl: 'slim', lights: 'bar', exhaust: 3, aero: { splitter: 2, skirts: 1, diffuser: 7, wing: 1, fin: 1, scoop: 1, louvers: 2, stripes: 'center', intakes: 1 } },
   },
   {
-    id: 'flecha', kind: 'f1', name: 'FLECHA F1', tag: 'Monoplaza de competición', price: 45000, eur: 8.99, rim: 0x2a2d31, rimStyle: 'race',
+    id: 'flecha', kind: 'f1', name: 'FLECHA F1', tag: 'Monoplaza de competición', rim: 0x2a2d31, rimStyle: 'race',
     vmax: 345, power: 560, lat: 9.2, brake: 15, turboVmax: 420, turboDur: 5.5,
     colors: [[0xc21a1a, 0xf2f2f2, 0xc21a1a], [0x12c6b8, 0x14181c, 0x14181c], [0x1a2a6c, 0xf2b705, 0xc21a1a], [0xf47a1f, 0x2fd0ff, 0x14181c], [0xe9ebee, 0xc21a1a, 0x1565c0], [0x0f7a3a, 0xd9f24a, 0x14181c], [0x14181c, 0xff3d7f, 0x14181c]],
     shape: {},
   },
   {
-    id: 'aero', kind: 'fly', name: 'AERO X', tag: 'Coche volador · no pisa el asfalto', price: 70000, eur: 12.99, ev: true, glow: true, awd: 1,
+    id: 'aero', kind: 'fly', name: 'AERO X', tag: 'Coche volador · no pisa el asfalto', ev: true, glow: true, awd: 1,
     vmax: 370, power: 620, lat: 9.0, brake: 13, turboVmax: 455, turboDur: 6,
     colors: [[0xe9ebee, 0x2fd0ff, 0x14181c], [0x14181c, 0x18e0d0, 0x14181c], [0xc21a1a, 0xffb347, 0x14181c], [0x23306a, 0x7CFFB2, 0xe9ebee], [0xc9a227, 0xff3d7f, 0x14181c], [0x5b2a86, 0xb26bff, 0xe9ebee]],
     shape: { L: 4.9, W: 2.24, H: 1.16, hover: 0.5 },
+  },
+  {
+    id: 'chispa', kind: 'kick', name: 'CHISPA E', tag: 'Patinete eléctrico · cabe en cualquier hueco', ev: true, rim: 0x2a2d31, rimStyle: 'turbine',
+    vmax: 212, power: 130, lat: 8.2, brake: 9, turboVmax: 262, turboDur: 4,
+    colors: [[0xe9ebee, 0x18e0d0, 0x14181c], [0x14181c, 0xff3d7f, 0xff3d7f], [0x2fd0ff, 0xf2f2f2, 0xf2f2f2], [0xf2b705, 0x14181c, 0xf2b705], [0xc21a1a, 0xf2f2f2, 0x14181c], [0x5b2a86, 0xb26bff, 0xe9ebee]],
+    shape: {},
+  },
+  {
+    id: 'mosquito', kind: 'kart', name: 'MOSQUITO 125', tag: 'Kart de competición', rim: 0xd9dde2, rimStyle: 'race',
+    vmax: 236, power: 210, lat: 8.8, brake: 12, turboVmax: 290, turboDur: 4,
+    colors: [[0xc21a1a, 0xf2f2f2, 0xf2f2f2], [0x1565c0, 0xf2b705, 0xf2b705], [0x14181c, 0x7CFFB2, 0x14181c], [0xf2b705, 0x14181c, 0xc21a1a], [0xe9ebee, 0xd35400, 0x1565c0], [0x0f7a3a, 0xd9f24a, 0xe9ebee]],
+    shape: {},
+  },
+  {
+    id: 'coloso', kind: 'truck', name: 'COLOSO 480', tag: 'Camión · aparta el tráfico', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.6,
+    vmax: 238, power: 150, lat: 5.3, brake: 8.5, turboVmax: 292, turboDur: 5.5,
+    colors: [[0xc21a1a, 0xf2f2f2, 0xe9ebee], [0x1c3f7a, 0xf2b705, 0xe9ebee], [0xe9ebee, 0xc21a1a, 0x23306a], [0x14181c, 0xd35400, 0x2a2d31], [0x0f7a3a, 0xf2f2f2, 0xcfd4d9], [0xf2b705, 0x14181c, 0xf2b705]],
+    shape: { L: 8.0, W: 2.5, H: 3.4 },
+  },
+  {
+    id: 'linea', kind: 'bus', name: 'LÍNEA 27', tag: 'Autobús urbano', rim: 0xb9bdc2, rimStyle: 'truck', ram: 0.7,
+    vmax: 228, power: 135, lat: 5.2, brake: 8.5, turboVmax: 280, turboDur: 5.5,
+    colors: [[0xc21a1a, 0xf2f2f2, 0xe9ebee], [0x1565c0, 0xf2b705, 0xe9ebee], [0x0f7a3a, 0xd9f24a, 0xe9ebee], [0xf2b705, 0x14181c, 0x14181c], [0xe9ebee, 0x12c6b8, 0x12c6b8], [0x5b2a86, 0xff3d7f, 0x14181c]],
+    shape: { L: 10.5, W: 2.55, H: 3.0 },
+  },
+  {
+    id: 'goliat', kind: 'monster', name: 'GOLIAT', tag: 'Monster truck · agarra con mal tiempo', rim: 0xcfd3d8, rimStyle: 'beadlock', awd: 0.8, ram: 0.5,
+    vmax: 256, power: 270, lat: 6.2, brake: 10, turboVmax: 316, turboDur: 5,
+    colors: [[0x1565c0, 0xf2b705], [0xc21a1a, 0xf2f2f2, 0x14181c], [0x14181c, 0x7CFFB2], [0xf2b705, 0xc21a1a, 0x14181c], [0x6a1b9a, 0xd9f24a], [0xe9ebee, 0xd35400, 0x14181c]],
+    shape: { L: 5.3, W: 1.92, H: 1.84, clear: 0.3, nose: 0.96, hood: 1.12, belt: 1.18, deck: 1.2, tail: 1.18,
+      cabF: -0.24, roofF0: -0.11, roofF1: 0.2, cabR: 0.26, roofW: 0.86, wheelR: 0.5, noseW: 0.84, boxy: 0.34,
+      doors: 2, headl: 'quad', grille: 2, lights: 'tall', exhaust: 2, bed: true, lift: 1.0, bigR: 0.8, aero: { stripes: 'twin' } },
+  },
+  {
+    id: 'acorazado', kind: 'tank', name: 'ACORAZADO', tag: 'Tanque · nada lo frena', rim: 0x3a3d42, rimStyle: 'steel', awd: 1, ram: 1,
+    vmax: 232, power: 300, lat: 5.0, brake: 12, turboVmax: 286, turboDur: 6,
+    colors: [[0x4b5a32, 0xe9ebee, 0x3f4c2a], [0xc2a878, 0x14181c, 0xa98f62], [0xe4e7ea, 0xc21a1a, 0xcfd4d9], [0x6a7079, 0xf2b705, 0x4a4f57], [0x15171a, 0xd35400], [0xff7eb6, 0xf2f2f2, 0xff4f9a]],
+    shape: {},
   },
 ];
 
