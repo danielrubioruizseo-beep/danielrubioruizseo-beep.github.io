@@ -5,6 +5,8 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 ## Cómo se juega
 
+- **Dos modos:** en el paso 1 del menú se elige **CIRCUITO** o **CARRERA CALLEJERA** (ver más abajo). El
+  modo se guarda en el dispositivo.
 - **Menú en dos pasos:** primero el **circuito** (rejilla con los ocho países, sus estrellas y su mejor tiempo;
   tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y después el **vehículo** (secciones, prestaciones,
   diseños, MEJORAR y JUGAR). Arriba del panel del vehículo se vuelve al circuito. En el código los
@@ -96,6 +98,36 @@ la postura de conducir.
 
 Requiere HTTPS para el sensor (GitHub Pages lo cumple). Se recomienda bloquear el giro automático de
 pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la orientación horizontal).
+
+## Carrera callejera
+
+Segundo modo de juego, elegible en el paso 1 del menú. Las reglas están en `RACE` (`js/config.js`).
+
+- **Formato:** sprint nocturno de 4 km en una ciudad (la capital de cada circuito), contra **5 rivales** que
+  conduce el juego, con tráfico, sin bifurcación y **sin límite de tiempo**. Se sale el último de la parrilla
+  (2 columnas × 3 filas). Gana quien cruza antes la meta; cuando llega el primer rival quedan 40 s para acabar.
+- **Rivales:** se sortean entre los vehículos de prestaciones parecidas al elegido (± 5 puestos en la lista
+  ordenada), de cualquier sección. Su ritmo va del 96,5 % al 103,5 % del vehículo de serie, con una «goma» de
+  ± 8 % según la distancia al jugador, y sube hasta un 10 % si el jugador lleva las mejoras al máximo.
+- **Premio:** 250 / 150 / 80 / 40 / 20 / 0 monedas del 1.º al 6.º, × (1 + 0,15 × n.º de ciudad), más
+  **1 ★ por podio** (tres primeros), en cada carrera. Las monedas recogidas en la calzada se suman aparte.
+- **Ciudades:** se guarda el mejor puesto de cada una. La siguiente se abre al **ganar** la anterior, siempre
+  que su circuito esté abierto.
+- **Apuestas** (paso 2 del menú, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
+  salir; el 1.º cobra el doble, el 2.º la recupera y del 3.º al 6.º se pierde. Si se abandona la carrera
+  también se pierde. No interviene dinero real y las monedas no se pueden canjear por dinero.
+- **Persecución policial:** al tercer golpe sale una patrulla (el vehículo `patrulla`, con rotativos y sirena;
+  una como mucho a la vez). Corre al 108 % de la punta del vehículo del jugador. Si queda a menos de 12 m con
+  el jugador por debajo del 55 % de su punta durante 3 s acumulados: **DETENIDO** (último, apuesta perdida y
+  multa de 150 monedas × (1 + 0,15 × n.º de ciudad), sin bajar de 0). Se la despista con 250 m de ventaja
+  durante 8 s, o cruzando la meta con ella detrás: **+150 monedas** cada vez.
+- **Pantalla:** puesto (arriba a la izquierda), distancia al rival más cercano, marcha como «M4», cuadro
+  de la patrulla con el contador de detención y destello rojo y azul en los bordes cuando está a menos de 60 m.
+
+Comprobado con piloto automático (Chromium sin pantalla): 640 carreras con 5 vehículos en la primera y la
+última ciudad, todas terminan; victorias entre el 10 % y el 45 % sin mejoras y entre el 17 % y el 50 % con
+mejoras al máximo; detenciones en torno al 3 %. Sin comprobar: equilibrio con jugadores reales y la sirena
+de oído.
 
 ## Archivos
 

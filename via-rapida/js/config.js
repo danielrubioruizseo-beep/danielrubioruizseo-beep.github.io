@@ -58,7 +58,7 @@ export const RACE = {
   band: 0.08,                // «goma»: hasta ±8 % de velocidad…
   bandFrom: 150, bandTo: 400,   // …entre 150 m y 400 m de distancia al jugador (afloja el de delante, aprieta el de detrás)
   grace: 40,                 // s para cruzar la meta desde que llega el primer rival; después se acaba como último
-  tune: 0.1,                // los rivales corren hasta un 10 % más si el jugador lleva su vehículo mejorado al máximo (aceleración, manejo y turbo)
+  tune: 0.1,                 // los rivales corren hasta un 10 % más si el jugador lleva su vehículo mejorado al máximo (aceleración, manejo y turbo)
   coins: [250, 150, 80, 40, 20, 0],                   // monedas por puesto…
   cityK: 0.15,                                        // …× (1 + cityK × m)
   prize: (m, pos) => Math.round((RACE.coins[pos - 1] || 0) * (1 + RACE.cityK * m)),

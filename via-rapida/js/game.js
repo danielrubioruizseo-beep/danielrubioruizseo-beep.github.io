@@ -1274,7 +1274,7 @@ function updateHud() {
   if (G.street) hudRace(cur, hits);
   else { setText('hStage', `${cur} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`); setText('hDist', dec((G.dist / 1000).toFixed(2)) + ' km · ' + hits); }
   setText('hCoins', fmt(G.coinsRun));
-  setText('hGear', P.def.ev ? 'D' : ord(G.gear));
+  setText('hGear', P.def.ev ? 'D' : G.street ? tr('M{n}', { n: G.gear }) : ord(G.gear));      // en carrera, sin ordinal: no se confunde con el puesto
   setText('hTurbo', Math.round(G.turbo * 100) + (LANG === 'en' ? '%' : ' %'));
   $('hProg').style.width = ((G.street ? clamp(G.s / STAGE_LEN, 0, 1) : (G.s % STAGE_LEN) / STAGE_LEN) * 100).toFixed(1) + '%';
   $('hRpm').style.width = (clamp(G.rpm, 0, 1) * 100).toFixed(0) + '%';
@@ -1393,7 +1393,7 @@ MISSIONS.forEach((M, m) => {
 });
 // ciudad de la carrera callejera del país m (la última de su circuito) y texto de su mejor puesto
 const cityOf = (m) => MISSIONS[m].cities[MIS_STAGES - 1];
-const bestPos = (m) => (save.street[m] ? tr('Mejor puesto: {p}', { p: posOrd(save.street[m]) + ' ' + tr('de {n}', { n: RACE.rivals + 1 }) }) : tr('Sin marca'));
+const bestPos = (m) => (save.street[m] ? tr('Mejor puesto: {p}', { p: posOrd(save.street[m]) + ' ' + tr('de {n}', { n: RACE.rivals + 1 }) }) : tr('Sin puesto aún'));
 function renderMissions() {
   const street = mode === 'street';
   $('bModeC').className = street ? '' : 'sel'; $('bModeS').className = street ? 'sel' : '';

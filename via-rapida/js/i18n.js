@@ -32,7 +32,7 @@ const EN = {
   'CIRCUITO': 'CIRCUIT', 'VEHÍCULO': 'VEHICLE', 'ELEGIR VEHÍCULO': 'CHOOSE VEHICLE', 'AJUSTES': 'SETTINGS',
   'BLOQUEADO': 'LOCKED', 'Bloqueado: completa {c}': 'Locked: complete {c}', ' o ': ' or ',
   '★★ sobran {a} s · ★★★ {b} s, máx. {h} toques': '★★ {a} s to spare · ★★★ {b} s, max {h} hits',
-  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet',
+  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet', 'Sin puesto aún': 'No result yet', 'M{n}': 'G{n}',
   // ── menú: vehículo ──
   'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS', 'LEYENDAS': 'LEGENDS',
   'COCHE': 'CAR', 'MOTO': 'BIKE', 'MONOPLAZA': 'SINGLE-SEATER', 'VOLADOR': 'FLYING CAR', 'PATINETE': 'E-SCOOTER', 'KART': 'KART',
