@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, CONTINENTS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE } from './config.js';
 import { t as tr, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
@@ -1765,7 +1765,7 @@ const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu(1);
-if (Q.has('debug')) window.__vr = { get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
   RACE, rivals, rOwn, built, setMode, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },

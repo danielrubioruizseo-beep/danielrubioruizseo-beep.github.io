@@ -368,9 +368,10 @@ export function treeTextures() {
     }
     out.cypress = leafTex(c);
   }
-  { // pino piñonero: tronco alto y desnudo, ramas gruesas en abanico y copa en sombrilla, plana por debajo
-    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(26), X = 512, segs = [], tw = [];
-    const S = sprigs(rng, ramp([0x0a150c, 0x132411, 0x1d3616, 0x2b4a1d, 0x3d6026, 0x537830, 0x70923d]), 30, 13, LEAF.needle(17, 1.9));
+  // copa en sombrilla sobre tronco alto y desnudo, con ramas gruesas en abanico: pino piñonero y acacia de sabana
+  const umbrella = (seed, cols, leafFn, limbC, trunkC, barkC) => {
+    const W = 1024, [c, g] = mk(W, W), rng = mulberry32(seed), X = 512, segs = [], tw = [];
+    const S = sprigs(rng, ramp(cols), 30, 13, leafFn);
     const topY = (x) => 268 - 180 * Math.sqrt(Math.max(0, 1 - ((x - X) / 476) ** 2));
     const O = { bend: 0.7, max: 1.2, lvl: 4, three: 0.3, spread: 0.6, shrink: 0.7 };
     // ramas principales, de lo alto del tronco al envés de la copa; allí se abren en ramas más finas
@@ -384,11 +385,27 @@ export function treeTextures() {
     for (const b of B) if (b.z < 0.36) bough(g, rng, S, b.x, b.y, 62 + rng() * 30, 36 + rng() * 14, 9, 0, 0.34);
     // envés de la copa: en sombra
     for (let x = 96; x < 936; x += 40) bough(g, rng, S, x, 318 + rng() * 14, 44, 15, 4, 0, 0.14);
-    limbs(g, segs, '#35261c', '#86624a');
+    limbs(g, segs, limbC[0], limbC[1]);
     B.sort((p, q) => q.t - p.t);
     for (const b of B) if (b.z >= 0.36) bough(g, rng, S, b.x, b.y, 56 + rng() * 32, 32 + rng() * 16, 9, lerp(0.32, 0.06, b.t), lerp(1, 0.5, b.t));
-    trunk(g, rng, X, W, 474, 50, 30, '#8a5e42', BARK.fissure('#3d2a1e', '#b98860'));
-    out.upine = leafTex(c);
+    trunk(g, rng, X, W, 474, 50, 30, trunkC, BARK.fissure(barkC[0], barkC[1]));
+    return leafTex(c);
+  };
+  out.upine = umbrella(26, [0x0a150c, 0x132411, 0x1d3616, 0x2b4a1d, 0x3d6026, 0x537830, 0x70923d], LEAF.needle(17, 1.9), ['#35261c', '#86624a'], '#8a5e42', ['#3d2a1e', '#b98860']);
+  // acacia: la misma sombrilla con hoja menuda y seca; en el mundo se dibuja más ancha que alta
+  out.acacia = umbrella(33, [0x1a2410, 0x2a3616, 0x3d4a1c, 0x566326, 0x717c30, 0x8f963e, 0xb0b054], LEAF.broad(4.2), ['#2a2219', '#6a5a44'], '#5c4a38', ['#2c2219', '#8a7458']);
+  { // cactus de columna: tronco con costillas y brazos que suben en codo
+    const W = 256, H = 512, [c, g] = mk(W, H), rng = mulberry32(35), X = 128;
+    const col = (x0, y0, x1, y1, w) => {      // tramo con los extremos redondeados, costillas y luz por la izquierda
+      const gr = g.createLinearGradient(Math.min(x0, x1) - w / 2, 0, Math.max(x0, x1) + w / 2, 0);
+      gr.addColorStop(0, '#5f8a48'); gr.addColorStop(0.35, '#3f6a36'); gr.addColorStop(1, '#1f3a22');
+      g.strokeStyle = gr; g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (x0 === x1) { g.lineCap = 'butt'; for (let k = -2; k <= 2; k++) { g.strokeStyle = k < 0 ? 'rgba(170,200,120,.34)' : 'rgba(10,30,14,.4)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0 + k * w / 5.6, y0 - w * 0.2); g.lineTo(x0 + k * w / 5.6, y1 + w * 0.2); g.stroke(); } }
+    };
+    for (const [sd, y, len, top] of [[-1, 330, 62, 150], [1, 270, 58, 110], [-1, 210, 40, 120]]) { if (rng() < 0.1) continue; const x = X + sd * len; col(X, y, x, y, 30); col(x, y, x, top + rng() * 30, 30); }
+    col(X, H + 10, X, 44, 46);
+    g.fillStyle = '#e8d8a0'; for (let k = 0; k < 70; k++) { g.globalAlpha = 0.5; g.fillRect(X - 22 + rng() * 44, 40 + rng() * 460, 1.4, 1.4); } g.globalAlpha = 1;
+    out.cactus = leafTex(c);
   }
   { // cerezo en flor: tronco corto y oscuro, ramas abiertas cuajadas de flores, con huecos entre ellas
     const W = 1024, [c, g] = mk(W, W), rng = mulberry32(27), segs = [], tips = [];
@@ -403,9 +420,10 @@ export function treeTextures() {
     trunk(g, rng, 512, W, 770, 44, 34, '#3a2925', BARK.bands('#1f1513', '#7a5f55'));
     out.cherry = leafTex(c);
   }
-  { // abeto nevado: pisos de ramas que caen hacia fuera, verdes por debajo y cargadas de nieve por encima
-    const W = 512, H = 1024, [c, g] = mk(W, H), rng = mulberry32(28), X = 256;
-    const nd = ramp([0x07110c, 0x0e1e15, 0x162d1d, 0x1f3e27, 0x2a5032, 0x38633e], 12), sn = ramp([0x7c90ac, 0xa6b8d0, 0xcfdbea, 0xecf2f8, 0xffffff], 12);
+  // abeto: pisos de ramas que caen hacia fuera; nevado (verdes por debajo y cargadas de nieve por encima) o verde, con la punta de las ramas más clara
+  const firTree = (seed, snow) => {
+    const W = 512, H = 1024, [c, g] = mk(W, H), rng = mulberry32(seed), X = 256;
+    const nd = ramp(snow ? [0x07110c, 0x0e1e15, 0x162d1d, 0x1f3e27, 0x2a5032, 0x38633e] : [0x08130c, 0x10221a, 0x193320, 0x24482a, 0x315c34, 0x426f3e], 12), sn = ramp(snow ? [0x7c90ac, 0xa6b8d0, 0xcfdbea, 0xecf2f8, 0xffffff] : [0x2f5a34, 0x3f6f3c, 0x528446, 0x689a52, 0x80ae62], 12);
     const flake = (s) => (g2, x, y, r) => { g2.beginPath(); g2.ellipse(x, y, s * (1 + r * 0.8), s * (0.5 + r * 0.35), 0, 0, TAU); g2.fill(); };
     // dos tamaños de ramillete: los pisos altos son más menudos
     const SN = [sprigs(rng, nd, 24, 10, LEAF.needle(17, 2), 5, 3), sprigs(rng, nd, 16, 8, LEAF.needle(11, 1.7), 5, 3)];
@@ -421,12 +439,14 @@ export function treeTextures() {
         // rama: cae hacia fuera y levanta un poco la punta; agujas por debajo, nieve por encima y hacia la punta
         const n = Math.max(2, Math.round(Math.abs(r) / (q2 ? 11 : 17))), drop = 0.34 + 0.12 * rng(), P = (q) => [X + r * q, y + Math.abs(r) * drop * q * (1.5 - 0.62 * q) + 24 * q * (1 - f)];
         for (let k = 0; k <= n; k++) { const q = k / n, [x, yy] = P(q); stamp(g, rng, SN[q2], x + (rng() - 0.5) * 8, yy + 8 + rng() * 6, 0.12 + 0.55 * q + (rng() - 0.5) * 0.2); }
-        for (let k = 1; k <= n; k++) { const q = k / n, [x, yy] = P(q); if (rng() < 0.86) stamp(g, rng, SS[q2], x + (rng() - 0.5) * 8, yy - 5 - rng() * 4, 0.3 + 0.6 * q + (rng() - 0.5) * 0.3); }
+        for (let k = 1; k <= n; k++) { const q = k / n, [x, yy] = P(q); if (rng() < (snow ? 0.86 : 0.5)) stamp(g, rng, SS[q2], x + (rng() - 0.5) * 8, yy - 5 - rng() * 4, 0.3 + 0.6 * q + (rng() - 0.5) * 0.3); }
       }
     }
     stamp(g, rng, SS[1], X, 80, 0.9);
-    out.spine = leafTex(c);
-  }
+    return leafTex(c);
+  };
+  out.spine = firTree(28, true);
+  out.fir = firTree(37, false);
   return out;
 }
 

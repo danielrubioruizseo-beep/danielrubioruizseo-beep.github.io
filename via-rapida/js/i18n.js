@@ -32,7 +32,7 @@ const EN = {
   'CIRCUITO': 'CIRCUIT', 'VEHÍCULO': 'VEHICLE', 'ELEGIR VEHÍCULO': 'CHOOSE VEHICLE', 'AJUSTES': 'SETTINGS',
   'BLOQUEADO': 'LOCKED', 'Bloqueado: completa {c}': 'Locked: complete {c}', ' o ': ' or ',
   '★★ sobran {a} s · ★★★ {b} s, máx. {h} toques': '★★ {a} s to spare · ★★★ {b} s, max {h} hits',
-  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet', 'Sin puesto aún': 'No result yet', 'M{n}': 'G{n}',
+  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet', 'EUROPA': 'EUROPE', 'AMÉRICA': 'AMERICAS', 'ÁFRICA': 'AFRICA', 'OCEANÍA': 'OCEANIA', 'Sin puesto aún': 'No result yet', 'M{n}': 'G{n}',
   // ── menú: vehículo ──
   'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS', 'LEYENDAS': 'LEGENDS',
   'COCHE': 'CAR', 'MOTO': 'BIKE', 'MONOPLAZA': 'SINGLE-SEATER', 'VOLADOR': 'FLYING CAR', 'PATINETE': 'E-SCOOTER', 'KART': 'KART',
@@ -153,6 +153,8 @@ export function t(es, vars) {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)) : s;
 }
 // Nombres propios (países, ciudades): si no hay traducción se quedan igual, sin apuntarlos como pendientes
+// Traducciones que aportan otros módulos (nombres de países y ciudades de js/atlas/)
+export function addEN(map) { if (map) for (const k of Object.keys(map)) if (EN[k] == null) EN[k] = map[k]; }
 export const tn = (es) => (LANG === 'en' && EN[es] != null ? EN[es] : es);
 // Traduce los textos fijos del HTML (nodos de texto y aria-label que estén en el diccionario)
 export function translateDom(root) {

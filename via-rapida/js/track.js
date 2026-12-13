@@ -1,6 +1,6 @@
 // Trazado sin fin generado por tramos: curvas con transición progresiva,
 // rasantes y peralte. Todo en metros; el rumbo 0 mira hacia -Z.
-import { SEG, STAGE_SEGS, MIS_STAGES, ROAD_HALF, RAIL_OFF, NMAIN, ALT, FORK, STAGES, stageOf } from './config.js';
+import { SEG, STAGE_SEGS, MIS_STAGES, ROAD_HALF, RAIL_OFF, MAXRANK, ALT, FORK, STAGES, stageOf } from './config.js';
 import { mulberry32, clamp, lerp, smooth } from './util.js';
 
 const FORK_C = 0.0024, FORK_DH = 0.4;   // curvatura y giro total con que se separa cada ramal
@@ -76,7 +76,7 @@ export class Track {
   _gen() {
     const i = this.px.length, j = i - 1, rng = this.rng;
     const stage = Math.floor(i / STAGE_SEGS);
-    const diff = this.def(stage).rank / (NMAIN - 1);
+    const diff = this.def(stage).rank / MAXRANK;
     const coast = this.def(stage).kind === 'coast';
     const h0 = this.hd[j], y0 = this.py[j];
     const f = this.cur, fk = this.fork;
