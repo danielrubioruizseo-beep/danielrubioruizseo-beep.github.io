@@ -72,7 +72,7 @@ export const PAYMENTS = {
 // completada (de 1 a 3 por carrera) y se gastan aquí; las monedas pagan las mejoras.
 export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 1, coinsPerStar: 500 };      // coinsPerStar: monedas que se cambian por una estrella
 
-// Mejoras de cada vehículo: hasta 5 niveles por apartado, pagados con monedas.
+// Mejoras de cada vehículo: hasta 5 niveles por apartado, pagados con estrellas (save.bank).
 // gain = ganancia por nivel; colores: cada nivel abre un diseño más (el primero viene de serie).
 export const UPG = {
   max: 5,
@@ -204,7 +204,7 @@ export const CARS = [
   },
   {
     id: 'petardo', kind: 'bike', name: 'PETARDO 49', tag: 'Ciclomotor de pedales · el más lento', en: 'Pedal moped · the slowest ride', rim: 0xd9dde2, rimStyle: 'multi',
-    vmax: 190, power: 80, lat: 6.8, brake: 8, turboVmax: 236, turboDur: 4,
+    vmax: 200, power: 96, lat: 6.8, brake: 8, turboVmax: 246, turboDur: 4,
     colors: [[0xd8322a, 0xf2f2f2, 0xf2f2f2], [0x1565c0, 0xf2b705, 0x14181c], [0xf2b705, 0x14181c, 0xf2b705], [0x0f7a3a, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0xd35400, 0xd35400], [0xe9ebee, 0x12c6b8, 0x12c6b8]],
     shape: { style: 'moped' },
   },
