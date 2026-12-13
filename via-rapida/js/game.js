@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY } from './config.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -11,6 +11,8 @@ import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { save, persist } from './store.js';
 import { Post } from './post.js';
+import { Cockpit } from './cockpit.js';
+import { Ads } from './ads.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -27,10 +29,13 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 0.5, 0.4, 1500);
 scene.add(camera);
-let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, 2);
+// Calidad: 0 ALTA (aspecto de cine: posprocesado y sombras reales) · 1 BAJA (sin ellos, a resolución 1× y con menos
+// distancia de dibujo) · 2 AHORRO (como BAJA y a 30 imágenes por segundo). ?fx=0 quita el posprocesado; ?q=N fuerza la calidad.
+let quality = Q.has('q') ? clamp(+Q.get('q') | 0, 0, 2) : save.quality, fxDrop = false;
+let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, quality ? 1 : 2);
 let baseFov = 60, weather = null, vw = 2, vh = 1;
-// aspecto de cine (posprocesado y sombras reales); ?fx=0 lo quita para comparar o depurar
-const post = Q.get('fx') === '0' ? null : new Post(renderer);
+const FX_OFF = Q.get('fx') === '0';
+let postFx = null, post = null;      // post: el posprocesado en uso (null = dibujo directo)
 function resize() {
   const w = vw = app.clientWidth, h = vh = app.clientHeight;
   renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
@@ -54,9 +59,26 @@ const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 if (!unlocked(mis)) mis = 0;
 let track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES);
 const world = new World(renderer, scene, track);
-if (post) world.setShadows(true);
 const glowTex = world.glowTex;
-weather = new Weather(camera, scene, glowTex, $('fx')); weather.link(renderer, post);
+weather = new Weather(camera, scene, glowTex, $('fx'));
+function applyQuality() {
+  const hi = quality === 0 && !FX_OFF && !fxDrop;
+  if (hi && !postFx) postFx = new Post(renderer);
+  post = hi ? postFx : null;
+  if (!Q.has('pr')) pixelRatio = Math.min(pixelRatio, window.devicePixelRatio || 1, quality ? 1 : 2);
+  world.setShadows(hi); world.setQuality(quality);
+  weather.link(renderer, post); if (weather.setQuality) weather.setQuality(quality);
+  resize();
+}
+function setQuality(q) {
+  quality = save.quality = q; fxDrop = false; persist();
+  if (!Q.has('pr')) pixelRatio = Math.min(window.devicePixelRatio || 1, q ? 1 : 2);
+  applyQuality();
+}
+applyQuality();
+// Publicidad: campañas del fichero ads/ads.json repartidas entre las vallas, y recuento de impresiones
+const ads = new Ads(ADS, (k, img) => world.setAd(k, img));
+ads.load().then(() => ads.assign(mis, MISSIONS[mis]));
 
 // ───────── Coche del jugador ─────────
 const pc = new THREE.Group(); scene.add(pc);
@@ -86,6 +108,8 @@ scene.add(headlight); scene.add(headlight.target);
 
 // Balanceo según el tipo: [por giro, por curva]. Los coches se inclinan hacia fuera; motos y volador, hacia dentro.
 const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fly: [0.2, 0.07] };
+const cockpit = new Cockpit();
+const upOf = (def) => save.up[def.id] || {};
 function setPlayerCar(def, color) {
   while (pc.children.length) pc.remove(pc.children[0]);
   const b = built[def.id] || (built[def.id] = CR.buildCar({ kind: def.kind, ...def.shape }, true));
@@ -117,12 +141,20 @@ function setPlayerCar(def, color) {
   // resplandor de los rotores del volador
   hoverMat.color.setHex(color[1]);
   pGlow = b.glow.map(([x, y, z, k]) => { const sp = new THREE.Sprite(hoverMat); sp.position.set(x, y, z); sp.userData.k = k; pc.add(sp); return sp; });
-  const vm = def.vmax / 3.6, vt = def.turboVmax / 3.6, kd = def.power / (vm * vm * vm), roll = ROLL[b.kind] || ROLL.car;
+  // prestaciones con las mejoras compradas; la resistencia al aire sale de la potencia de serie, así que más
+  // potencia es más aceleración (y algo más de punta) sin cambiar el carácter del vehículo
+  const T = tuned(def, upOf(def));
+  const vm = def.vmax / 3.6, vt = T.turboVmax / 3.6, kd = def.power / (vm * vm * vm), roll = ROLL[b.kind] || ROLL.car;
   P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
+    power: T.power, lat: T.lat, brake: T.brake, turboDur: T.turboDur, ram: def.ram || 0,
     rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
-  sound.setEngine(!!def.ev);
+  // vista desde el volante: punto de los ojos y puesto de conducción
+  P.pov = cockpit.fit(pc, b, def, mats);
+  if (sound.setVehicle) sound.setVehicle(def); else sound.setEngine(!!def.ev);
 }
-const carColor = (def) => def.colors[save.colors[def.id] || 0] || def.colors[0];   // [pintura, acento]
+// Diseño elegido: [pintura, acento, techo]. El primero viene de serie; los demás se abren con la mejora COLORES.
+const colMax = (def) => Math.min(def.colors.length - 1, upOf(def).col | 0);
+const carColor = (def) => def.colors[Math.min(save.colors[def.id] || 0, colMax(def))] || def.colors[0];
 
 // ───────── Tráfico ─────────
 const tGeo = TRAFFIC_TYPES.map((t) => CR.buildCar(t.shape, false));
@@ -165,6 +197,7 @@ function spawnTraffic(sMin, sMax) {
   Object.assign(t, { on: true, s, x: laneX(lane), lane, tl: lane, vc: lerp(v0, v1, rng()) / 3.6 * (ty.truck ? 0.92 : 1), L: ty.shape.L, W: ty.shape.W,
     kick: 0, lat: 0, hitCD: 0, passed: false, blink: 0, lc: 4 + rng() * 10, truck: !!ty.truck });
   t.v = t.vc;
+  if (track.fork && !track.fork.side && s >= track.fork.a * SEG && laneX(lane) < 0) toLeft(t);
   t.body.geometry = tGeo[ti].geo;
   t.body.material = ty.truck ? tMatsTruck[(rng() * tMatsTruck.length) | 0] : tMats[(rng() * tMats.length) | 0];
   t.sh.scale.set(t.W * 1.75, 1, t.L * 1.42);
@@ -251,12 +284,22 @@ const curveF = (c, v) => c * KCF * v * Math.min(v, KCF_V0);
 // velocidad a la que una curva de curvatura c consume un desplazamiento lateral `lat`
 const curveV = (c, lat) => { const k = lat / (Math.max(c, 1e-5) * KCF); return k <= KCF_V0 * KCF_V0 ? Math.sqrt(k) : k / KCF_V0; };
 const G = { state: 'menu' };
+// Anochecer progresivo: el reloj del día corre durante la partida (DAYNIGHT) y la noche puede caer en cualquier
+// ciudad. 0 = la luz propia de la etapa · 1 = noche cerrada. ?tod=segundos fija la hora de salida; ?dark=0..1, la oscuridad.
+function darkAt(t) {
+  const D = DAYNIGHT; t = ((t % D.cycle) + D.cycle) % D.cycle;
+  if (t < D.day) return 0;
+  if ((t -= D.day) < D.dusk) return smooth(0, D.dusk, t);
+  if ((t -= D.dusk) < D.night) return 1;
+  return 1 - smooth(0, D.dawn, t - D.night);
+}
 function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
   track = new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES); world.reset(track);
   Object.assign(G, { mis, base: mis * MIS_STAGES, clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
     turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
-    shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0 });
+    shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
+    tod: Q.has('tod') ? +Q.get('tod') : Math.random() < 0.8 ? Math.random() * DAYNIGHT.day : Math.random() * DAYNIGHT.cycle, adQ: [], adI: 0 });
   coins = []; weather.clearLens(); camFix.k = 0;
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   let tries = 0, made = 0;
@@ -266,7 +309,8 @@ function resetRun() {
 // ───────── Colocación sobre la carretera ─────────
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M4 = new THREE.Matrix4();
 function place(obj, s, x, yaw = 0, roll = 0, pitch = 0, other = false) {
-  if (other) track.wpoint(s, x, _o); else track.point(s, x, _o);      // other: sobre el ramal que no tomó el jugador
+  if (other) { track.wpoint(s, x, _o); if (other === 2) { track.mirror(_o); _o.c = -_o.c; } }      // other: sobre el ramal que no tomó el jugador (2 = el izquierdo)
+  else track.point(s, x, _o);
   const h = _o.h + yaw;
   Z.set(-Math.sin(h), -(_o.sl + pitch), Math.cos(h)).normalize();
   X.set(Math.cos(h), -(_o.bank + roll), Math.sin(h)).normalize();
@@ -276,12 +320,21 @@ function place(obj, s, x, yaw = 0, roll = 0, pitch = 0, other = false) {
 }
 
 // ───────── Bifurcaciones ─────────
-// Al llegar a la isleta se toma el ramal del lado en que va el coche. Los dos son simétricos, así que nada de
-// lo que se ve cambia: si es el izquierdo, el eje del trazado pasa a ser el de ese ramal y se recolocan sobre
-// él el coche y la cámara, en el mismo punto del mundo.
+// El ramal se decide justo donde los dos empiezan a separarse (fork.pick): mitad izquierda de la calzada, ramal
+// izquierdo; mitad derecha, el derecho. En ese punto los dos ejes aún coinciden, así que el cambio de eje no se
+// nota: el coche sigue su ramal como una curva más. Si es el izquierdo, el eje del trazado pasa a ser el de ese
+// ramal y se recolocan sobre él el coche y la cámara, en el mismo punto del mundo.
 const camFix = { px: 0, pz: 0, tx: 0, tz: 0, k: 0 };
 function forkCommit() {
   const fk = track.fork, left = G.x < -track.forkOpen(G.s);
+  // El tráfico de delante ya se ha repartido por carriles al llegar a la bifurcación (toLeft). Si el jugador toma el
+  // ramal izquierdo, los que iban por él pasan a ser tráfico normal y los del derecho quedan en el otro ramal.
+  // ghost: 1 = va por el ramal derecho y el jugador por el izquierdo · 2 = va por el izquierdo y el jugador por el derecho
+  if (left) for (const t of traffic) {
+    if (!t.on) continue;
+    if (t.ghost === 2) { t.ghost = 0; t.x = -t.x; t.lane = t.tl = LANES - 1 - t.lane; t.kick = -t.kick; t.lat = -t.lat; t.lc = 4 + rng() * 10; }
+    else if (t.s >= fk.a * SEG) { t.ghost = 1; t.tl = t.lane; t.blink = 0; t.lc = 1e9; }
+  }
   if (left) {
     const camD = 6.5, P = track.point(G.s, G.x, {}), C = track.point(G.s - camD, G.camX, {}), T = track.point(G.s + 17, G.x * 0.7, {}), h0 = P.h;
     track.commit(-1);
@@ -291,13 +344,17 @@ function forkCommit() {
     // la cámara no salta: arrastra la diferencia y la suelta en medio segundo
     track.point(G.s - camD, G.camX, _o); camFix.px = C.x - _o.x; camFix.pz = C.z - _o.z;
     track.point(G.s + 17, G.x * 0.7, _o); camFix.tx = T.x - _o.x; camFix.tz = T.z - _o.z; camFix.k = 1;
-    for (const t of traffic) if (t.on) t.ghost = true;         // el tráfico que iba delante siguió por el otro ramal
-    for (let k = 0; k < 6; k++) spawnTraffic(G.s + 260 + k * 100, G.s + 350 + k * 100);
+    for (let k = 0; k < 6; k++) spawnTraffic(G.s + 300 + k * 100, G.s + 390 + k * 100);
   } else track.commit(1);
   world.forkChosen();
   const d = stageOf(track.stage(fk.k));
   toast(`RUMBO A ${d.name}\n${roadOf(d.name).join(' · ')}`, 'good');
 }
+// Un coche que llega por la mitad izquierda a una bifurcación aún sin decidir toma el ramal izquierdo: se dibuja
+// como simétrico del derecho, con su posición lateral reflejada
+function toLeft(t) { t.ghost = 2; t.x = -t.x; t.lane = t.tl = LANES - 1 - t.tl; t.blink = 0; t.kick = -t.kick; t.lat = -t.lat; t.lc = 1e9; }
+// Posición lateral de un coche del otro ramal medida sobre el eje del jugador (sólo cuenta mientras los ramales se tocan)
+const ghostX = (t) => (t.ghost === 2 ? -t.x - 2 * track.forkCl(t.s) : t.x + 2 * track.forkCl(t.s));
 
 // ───────── Sucesos ─────────
 function toast(text, cls = 'info') {
@@ -310,15 +367,15 @@ function announce(stage, pre) {
 }
 function onHit(kind, strength, s, x) {
   if (G.state !== 'play') return;
-  const loss = kind === 'side' ? RULES.hitSide : RULES.hitRear;
-  if (G.turboOn) sound.blowoff();
-  G.turbo = Math.max(0, G.turbo - loss); G.turboOn = false; G.chargePause = RULES.hitPause; G.clean = 0; G.sinceHit = 0; G.hits++;
-  G.shake = Math.max(G.shake, kind === 'side' ? 0.5 : 0.9);
+  const rm = P.ram, loss = (kind === 'side' ? RULES.hitSide : RULES.hitRear) * (1 - rm);
+  if (rm < 0.95) { if (G.turboOn) sound.blowoff(); G.turboOn = false; }
+  G.turbo = Math.max(0, G.turbo - loss); G.chargePause = RULES.hitPause * (1 - rm); G.clean = 0; G.sinceHit = 0; G.hits++;
+  G.shake = Math.max(G.shake, (kind === 'side' ? 0.5 : 0.9) * (1 - 0.5 * rm));
   sound.crash(clamp(strength, 0.2, 1));
   if (navigator.vibrate) navigator.vibrate(kind === 'side' ? 50 : [80, 40, 80]);
   sparks(s, x, kind === 'side' ? 14 : 22);
   if (world.env.wet * (1 - G.tun) > 0.4) weather.splash('w', kind === 'side' ? 8 : 16);
-  toast(`TOQUE · −${Math.round(loss * 100)} % TURBO`, 'bad');
+  toast(loss >= 0.005 ? `TOQUE · −${Math.round(loss * 100)} % TURBO` : 'EMBESTIDA', 'bad');
 }
 
 function autoSteer(c) {
@@ -326,11 +383,12 @@ function autoSteer(c) {
   const dist = (l) => { let d = 400; for (const t of traffic) if (t.on && !t.ghost && t.s > G.s - 6 && Math.abs(t.x - laneX(l)) < 2.6) d = Math.min(d, t.s - G.s); return d; };
   if (dist(G.autoLane) < 60 + G.v * 1.4) blocked = true;
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
-  const lat = Math.max(1, Math.min(G.v * 0.22, P.def.lat) * G.grip);
+  // ante una bifurcación se coloca en el carril de su ramal (?fork=l: el izquierdo)
+  const fk = track.fork; if (fk && !fk.side && G.s > (fk.a - 90) * SEG) G.autoLane = AUTO_LEFT ? 0 : LANES - 1;
+  const lat = Math.max(1, Math.min(G.v * 0.22, P.lat) * G.grip);
   let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
-  G.autoBrake = G.v > curveV(cm, P.def.lat * G.grip * 0.95) || dist(G.autoLane) < 10 + G.v * 0.45;
-  const open = AUTO_LEFT ? track.forkOpen(G.s + 30) : 0;      // el eje del ramal izquierdo queda a 2·open a la izquierda
-  return clamp((laneX(G.autoLane) - 2 * open - G.x) * 0.9 / lat * 3 + curveF(c, G.v) / lat, -1, 1);
+  G.autoBrake = G.v > curveV(cm, P.lat * G.grip * 0.95) || dist(G.autoLane) < 10 + G.v * 0.45;
+  return clamp((laneX(G.autoLane) - G.x) * 0.9 / lat * 3 + curveF(c, G.v) / lat, -1, 1);
 }
 
 // ───────── Física ─────────
@@ -355,10 +413,10 @@ function step(h) {
     let steer = AUTO || done ? autoSteer(c) : input.steer;
     const braking = playing ? (AUTO ? G.autoBrake : input.braking) : true;
     const want = playing && (input.boosting || (AUTO && G.turbo > 0.9));
-    if (playing) G.clock += h;
+    if (playing) { G.clock += h; G.tod += h; }
     // turbo
     if (G.turboOn) {
-      G.turbo -= h / def.turboDur;
+      G.turbo -= h / car.turboDur;
       if (G.turbo <= 0 || !(input.boosting || AUTO) || braking) { G.turbo = Math.max(0, G.turbo); G.turboOn = false; sound.blowoff(); }
     } else if (want && G.turbo >= RULES.turboMin && !braking) {
       G.turboOn = true;
@@ -374,11 +432,11 @@ function step(h) {
     let a = 0; G.throttle = 0;
     if (playing && !braking) {
       if (G.shiftT > 0) G.shiftT -= h;
-      else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : def.power) / Math.max(G.v, 4)); G.throttle = 1; }
+      else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : car.power) / Math.max(G.v, 4)); G.throttle = 1; }
     }
-    if (braking) a -= playing ? def.brake * grip : done ? 7 : 3.4;
-    const open = track.forkOpen(G.s), edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;      // open > 0: calzada doble antes de la isleta de una bifurcación
-    const out = car.kind !== 'fly' && (G.x > edge || G.x < -edge - 2 * open);
+    if (braking) a -= playing ? car.brake * grip : done ? 7 : 3.4;
+    const edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;
+    const out = car.kind !== 'fly' && Math.abs(G.x) > edge;
     G.rumble = out && G.v > 6 ? 1 : 0;
     a -= car.kd * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
     G.v = Math.max(0, G.v + a * h);
@@ -392,15 +450,15 @@ function step(h) {
       G.rpm = clamp(0.12 + 0.88 * G.v / hi, 0, 1) + (G.v > hi ? Math.sin(G.t * 90) * 0.012 : 0);
     }
     // lateral
-    const latMax = Math.min(G.v * 0.22, def.lat) * grip, cf = curveF(c, G.v);
+    const latMax = Math.min(G.v * 0.22, car.lat) * grip, cf = curveF(c, G.v);
     G.steer = steer;
     G.vx = damp(G.vx, steer * latMax, 9 * grip * grip, h);
     G.kick = damp(G.kick, 0, 5, h);
     G.x += (G.vx - cf + G.kick) * h;
     const lim = ROAD_HALF + RAIL_OFF - car.W / 2 - 0.1;
     G.scrape = 0;
-    if (G.x > lim || G.x < -lim - 2 * open) {
-      const sg = Math.sign(G.x); G.x = sg > 0 ? lim : -lim - 2 * open;
+    if (Math.abs(G.x) > lim) {
+      const sg = Math.sign(G.x); G.x = sg * lim;
       if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
       if (G.vx * sg > 0) G.vx *= 0.5;
     }
@@ -413,22 +471,30 @@ function step(h) {
     G.roll = damp(G.roll, clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6), 8, h);
     G.pitch = damp(G.pitch, (G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01) * car.pitchK, 7, h);
     G.topV = Math.max(G.topV, G.v); G.dist = G.s - S0;
-    if (track.fork && !track.fork.side && track.fork.nose > 0 && G.s >= track.fork.nose * SEG) forkCommit();
+    if (track.fork && !track.fork.side && G.s >= track.fork.pick * SEG) forkCommit();
 
     // colisiones y adelantamientos
     for (const t of traffic) {
-      if (!t.on || t.ghost) continue;
-      const ds = t.s - G.s, dx = t.x - G.x, hl = (t.L + car.L) / 2, hw = (t.W + car.W) / 2 - 0.07;
+      if (!t.on) continue;
+      // un coche del otro ramal sólo estorba mientras los dos ramales comparten asfalto
+      const gs = t.ghost === 2 ? -1 : 1, gx = t.ghost ? ghostX(t) : t.x;
+      if (t.ghost && Math.abs(gx - G.x) > 8) continue;
+      const ds = t.s - G.s, dx = gx - G.x, hl = (t.L + car.L) / 2, hw = (t.W + car.W) / 2 - 0.07;
       if (Math.abs(ds) < hl && Math.abs(dx) < hw) {
         const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx);
         if (pX / hw < pS / hl) {
-          const dir = Math.sign(dx) || 1;
-          G.x -= dir * pX * 0.55; t.x += dir * pX * 0.45;
-          G.kick = -dir * 3.2; t.kick = dir * 2.2; G.vx *= 0.3;
-          if (t.hitCD <= 0) { G.v *= 0.9; onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2); }
+          // ram: los vehículos pesados apenas se desvían ni pierden velocidad; es el otro el que sale despedido
+          const dir = Math.sign(dx) || 1, rm = car.ram;
+          G.x -= dir * pX * 0.55 * (1 - rm * 0.8); t.x += gs * dir * pX * (0.45 + rm * 0.5);
+          G.kick = -dir * 3.2 * (1 - rm * 0.8); t.kick = gs * dir * (2.2 + rm * 3); G.vx *= 0.3 + 0.7 * rm;
+          if (t.hitCD <= 0) { G.v *= 1 - 0.1 * (1 - rm); onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2); }
         } else if (ds > 0) {
-          const dv = G.v - t.v;
-          if (dv > 0) { G.v = Math.max(0, t.v - 1.2); t.v += dv * 0.4; }
+          const dv = G.v - t.v, rm = car.ram;
+          if (dv > 0) {
+            G.v = Math.max(0, lerp(t.v - 1.2, G.v - dv * 0.12, rm)); t.v = Math.max(t.v + dv * 0.4, G.v + 4 * rm);
+            // el embestido se aparta al carril de al lado
+            if (rm > 0.4 && !t.ghost) { const sd = dx >= 0 ? 1 : -1, nl = t.lane + sd >= 0 && t.lane + sd < LANES ? t.lane + sd : t.lane - sd; t.tl = nl; t.blink = 0; t.kick = (nl > t.lane ? 1 : -1) * 4 * rm; }
+          }
           G.s = t.s - hl - 0.02;
           if (t.hitCD <= 0) onHit('rear', dv / 35, G.s + car.L / 2, G.x + dx * 0.5);
         } else {
@@ -494,7 +560,9 @@ function step(h) {
       const gap = Math.max(7, t.v * 1.3);
       if (lead < gap) vT = Math.min(vT, leadV * clamp(lead / gap, 0, 1) + (lead < 4 ? -2 : 0));
       t.v = Math.max(0, t.v + clamp(vT - t.v, -7.5 * h, 2.2 * h));
+      const fk = track.fork, sA = fk && !fk.side ? fk.a * SEG : 1e12, s0 = t.s;
       t.s += t.v * h;
+      if (s0 < sA && t.s >= sA && !t.ghost && laneX(t.tl) < 0) toLeft(t);
       // cambio de carril
       t.lc -= h;
       if (t.lc <= 0 && t.tl === t.lane && !t.truck) {
@@ -518,13 +586,12 @@ function step(h) {
       t.x += t.kick * h; t.kick = damp(t.kick, 0, 4, h);
       const tl = ROAD_HALF + RAIL_OFF - t.W / 2 - 0.1; t.x = clamp(t.x, -tl, tl);
       t.lat = damp(t.lat, (t.x - x0) / h, 8, h);
-      const fk = track.fork;
       if (t.s < G.s - 130 || t.s > G.s + 1000 || (fk && (t.ghost || !fk.side) && t.s > fk.b * SEG - 16)) { t.on = false; t.g.visible = false; }
     }
     G.spawnT -= h;
     if (G.spawnT <= 0 && moving) {
       G.spawnT = 0.28;
-      let n = 0; for (const t of traffic) if (t.on) n++;
+      let n = 0; for (const t of traffic) if (t.on && !t.ghost) n++;
       if (n < clamp(Math.round(12 + (G.base + G.stage) * 0.8), 12, 31)) spawnTraffic(G.s + 790, G.s + 880);
     }
   }
@@ -537,6 +604,8 @@ function finish(won) {
   const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[G.mis] || 0;
   let starCoins = 0; for (let k = had + 1; k <= stars; k++) starCoins += STARS.coins(G.mis, k);
   if (stars > had) save.stars[G.mis] = stars;
+  save.bank += stars;      // las estrellas de cada misión completada se guardan para comprar vehículos
+  ads.flush({ mission: G.mis, won, seconds: Math.round(G.clock) });
   const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0) + starCoins;
   const prev = save.times[G.mis], record = won && (!prev || G.clock < prev);
   save.coins += G.coinsRun + bonus;
@@ -551,6 +620,7 @@ function finish(won) {
   $('rStars').innerHTML = starsHtml(stars); $('rStars').hidden = !won;
   $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
   $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '+' + fmt(bonus);
+  $('rBank').textContent = won ? `+${stars} ★ · tienes ${fmt(save.bank)}` : '—';
   $('rBest').textContent = won
     ? (stars > had && stars > 1 ? `¡${stars} ESTRELLAS! +${fmt(starCoins)} monedas · ` : '') + (record ? '¡NUEVO MEJOR TIEMPO!' : `Mejor tiempo: ${fmtTime(prev)}`)
       + (first && next ? `\nNueva misión: ${MISSIONS[G.mis + 1].country}` : '') + (Math.max(stars, had) < 3 ? '\n' + starGoal(G.mis, Math.max(stars, had) + 1) : '')
@@ -562,9 +632,17 @@ function finish(won) {
 }
 
 // ───────── Cámara ─────────
-const camT = new THREE.Vector3();
+// view: 0 = exterior, detrás del coche · 1 = desde el volante
+const camT = new THREE.Vector3(), rig = new THREE.Object3D();
+let view = Q.has('view') ? +Q.get('view') & 1 : save.view;
+const VIEW_NAME = ['EXTERIOR', 'VOLANTE'];
+function setView(v) {
+  view = save.view = v & 1; persist(); showOpts();
+  if (G.state !== 'menu' && G.state !== 'paused' && G.state !== 'over') toast('VISTA: ' + VIEW_NAME[view], 'info');
+}
 function updateCamera(dt) {
   if (G.state === 'menu') {
+    if (camera.near !== 0.4) camera.near = 0.4;
     const a = G.t * 0.22 + 2.5, r = 7.4;
     track.point(G.s, G.x, _o);
     const px = _o.x - world.ox, py = _o.y - world.oy, pz = _o.z - world.oz;
@@ -575,8 +653,27 @@ function updateCamera(dt) {
     return;
   }
   if (camera.view) camera.clearViewOffset();
+  const sp = clamp(G.v / P.vm, 0, 1.3);
+  if (view === 1) {
+    // desde el volante: los ojos del piloto; la cámara sigue al coche, con el balanceo y la guiñada amortiguados
+    const pv = P.pov, piv = P.L * 0.27 * Math.sin(G.yaw);
+    place(rig, G.s, G.x - piv, G.yaw * 0.55, G.roll * pv.roll, G.pitch * 0.5);
+    camera.quaternion.copy(rig.quaternion);
+    camera.position.set(pv.eye[0], pv.eye[1], pv.eye[2]).applyQuaternion(pc.quaternion).add(pc.position);
+    const sh = G.shake * 0.05 + sp * sp * sp * 0.006 + G.rumble * 0.012 + G.turboFx * 0.006;
+    camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
+    camera.rotateX(pv.tilt + (Math.random() - 0.5) * G.shake * 0.012);
+    camera.rotateZ((Math.random() - 0.5) * G.shake * 0.015);
+    camera.fov = Math.min(baseFov + 4 + 6 * sp * sp + 5 * G.turboFx, 96);
+    if (camera.near !== 0.1) camera.near = 0.1;
+    camera.updateProjectionMatrix();
+    track.point(G.s + 40, G.x, _q); camT.set(_q.x - world.ox, _q.y - world.oy + 1, _q.z - world.oz);
+    G.camX = G.x; G.camY = G.lookY = null; camFix.k = 0;
+    return;
+  }
+  if (camera.near !== 0.4) camera.near = 0.4;
   // cámara baja y pegada al coche: el asfalto y el arcén pasan más deprisa por la pantalla
-  const sp = clamp(G.v / P.vm, 0, 1.3), dist = 6.5 - G.turboFx * 0.7 + sp * 0.5;
+  const dist = 6.5 - G.turboFx * 0.7 + sp * 0.5;
   G.camX = damp(G.camX, G.x * 0.84, 7, dt);
   track.point(G.s - dist, G.camX, _o);
   const cy = _o.y + 2.1;
@@ -597,11 +694,13 @@ function updateCamera(dt) {
 const dummy = new THREE.Object3D();
 function draw(dt) {
   world.update(G.s, G.t);
+  world.env.dark = G.state === 'menu' ? 0 : Q.has('dark') ? +Q.get('dark') : darkAt(G.tod);
   world.env.at(G.s);
   const env = world.env, night = Math.max(env.night, G.tun);
   const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done' || G.state === 'paused';
   // El coche gira sobre el eje delantero: el morro entra en la curva y la zaga se desplaza hacia fuera.
-  const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu';
+  const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu', inside = running && view === 1;
+  cockpit.update(inside, G.steer, G.v, clamp(G.rpm, 0, 1), night);
   place(pShadow, G.s, G.x - piv, G.yaw, 0, 0); pShadow.position.y += 0.05;
   place(pc, G.s, G.x - piv, G.yaw, G.roll, G.pitch);
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
@@ -691,7 +790,7 @@ function draw(dt) {
   }
   spkGeo.attributes.position.needsUpdate = true;
   // líneas de velocidad
-  const rush = G.state === 'menu' ? 0 : Math.max(G.turboFx, smooth(0.6, 1, G.v / P.vm) * 0.6);
+  const rush = G.state === 'menu' ? 0 : Math.max(G.turboFx, smooth(0.6, 1, G.v / P.vm) * 0.6) * (inside ? 0.6 : 1);
   lineMat.opacity = rush * 0.22; lines.visible = rush > 0.02;
   if (lines.visible) {
     const la = lineGeo.attributes.position.array;
@@ -706,8 +805,44 @@ function draw(dt) {
   world.applyEnv(camera, S, G.tun, _o.h);
   weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog,
     env, s: G.s, x: G.x, camX: G.camX, cars: traffic, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
-  if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1), pc.position, G.t);
+  if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1) * (inside ? 0.7 : 1), inside ? camT : pc.position, G.t);
   else renderer.render(scene, camera);
+}
+
+// ───────── Mariposa ─────────
+// De vez en cuando (cada 25-60 s, de día y sin lluvia, nieve ni túnel) una mariposa pequeña cruza la pantalla
+// revoloteando. Es un adorno sobre la imagen: no afecta a la carrera.
+const BF_COLORS = [['#ff9a1f', '#ffd34d'], ['#3fa7ff', '#9fe0ff'], ['#ff5c8a', '#ffc2d4'], ['#f4e04d', '#fff7b0'], ['#8a6bff', '#d0c2ff']];
+const bf = { el: $('bfly'), on: false, wait: 12 + Math.random() * 20, t: 0, dur: 8, dir: 1, y0: 0.3, amp: 0.1, ph: 0, size: 36 };
+function butterfly(dt) {
+  if (!bf.on) {
+    const e = world.env, ok = (G.state === 'play' || G.state === 'menu') && e.night < 0.5 && e.rain < 0.3 && e.snow < 0.3 && e.dust < 0.4 && G.tun < 0.3;
+    if (ok && (bf.wait -= dt) <= 0) {
+      const c = BF_COLORS[(Math.random() * BF_COLORS.length) | 0];
+      Object.assign(bf, { on: true, t: 0, dur: 7 + Math.random() * 4, dir: Math.random() < 0.5 ? 1 : -1, y0: 0.2 + Math.random() * 0.3, amp: 0.05 + Math.random() * 0.07, ph: Math.random() * 6.28, size: 30 + Math.random() * 12 });
+      bf.el.style.setProperty('--c1', c[0]); bf.el.style.setProperty('--c2', c[1]);
+      bf.el.style.width = bf.size + 'px'; bf.el.style.height = bf.size * 0.85 + 'px'; bf.el.hidden = false;
+    }
+    return;
+  }
+  bf.t += dt;
+  const u = bf.t / bf.dur;
+  if (u >= 1 || G.state === 'over') { bf.on = false; bf.el.hidden = true; bf.wait = 25 + Math.random() * 35; return; }
+  // avance a tirones con vaivén, como vuela una mariposa
+  const k = u + Math.sin(u * 19 + bf.ph) * 0.012, x = (bf.dir > 0 ? k : 1 - k) * (vw + 80) - 40;
+  const y = (bf.y0 + Math.sin(u * 9 + bf.ph) * bf.amp + Math.sin(u * 23 + bf.ph * 2) * 0.025 - u * 0.06) * vh;
+  const tilt = bf.dir * (18 + Math.cos(u * 9 + bf.ph) * 22);
+  bf.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+}
+
+// ───────── Publicidad ─────────
+// Una impresión = una valla que el jugador ha tenido delante y ha rebasado en carrera. La exposición es el tiempo
+// que ha estado a menos de ADS.range metros por delante. Las vallas de cada tramo las apunta world.seg().
+function trackAds() {
+  const i = Math.floor(G.s / SEG), ahead = i + Math.round(ADS.range / SEG);
+  if (G.adI < i) G.adI = i;
+  for (; G.adI < ahead; G.adI++) { const sg = world.seg(G.adI + 1); if (sg.ad != null) G.adQ.push([G.adI + 1, sg.ad, G.clock]); }
+  while (G.adQ.length && G.adQ[0][0] <= i) { const q = G.adQ.shift(); ads.seen(q[1], Math.min(30, G.clock - q[2])); }
 }
 
 // ───────── HUD ─────────
@@ -720,7 +855,8 @@ function updateHud() {
   $('hTime').classList.toggle('low', G.time < 10);
   const fk = track.fork, fs = fk && !fk.side ? fk.a * SEG - G.s : 1e9, showF = fs < 900;      // aviso de bifurcación
   if (hudCache.fork !== showF) { hudCache.fork = showF; $('fork').hidden = !showF; }
-  if (showF) { setText('fkL', '◀ ' + stageOf(fk.left).name); setText('fkR', stageOf(fk.right).name + ' ▶'); setText('fkD', fs > 40 ? `BIFURCACIÓN A ${Math.ceil(fs / 50) * 50} m` : 'ELIGE LADO'); }
+  if (showF) { setText('fkL', '◀ ' + stageOf(fk.left).name); setText('fkR', stageOf(fk.right).name + ' ▶'); setText('fkD', fs > 40 ? `BIFURCACIÓN A ${Math.ceil(fs / 50) * 50} m` : 'ELIGE LADO');
+    const sd = G.x < 0 ? 'l' : 'r'; if (hudCache.fkS !== sd) { hudCache.fkS = sd; $('fork').dataset.side = sd; } }
   const cur = stageOf(track.stage(G.stage)).name;
   setText('hRoad', roadOf(cur)[0]); setText('hStage', `${cur} · ${Math.min(G.stage, MIS_STAGES - 1) + 1}/${MIS_STAGES}`);
   setText('hDist', (G.dist / 1000).toFixed(2).replace('.', ',') + ' km · ' + (G.hits === 1 ? '1 toque' : G.hits + ' toques'));
@@ -739,6 +875,7 @@ function updateHud() {
 let last = performance.now(), perfT = 0, perfN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (quality === 2 && now - last < 30) return;      // modo ahorro: 30 imágenes por segundo
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   input.update(dt);
   if (G.state !== 'paused') {
@@ -747,77 +884,174 @@ function frame(now) {
   }
   draw(G.state === 'paused' ? 0 : dt);
   updateHud();
+  if (G.state === 'play') trackAds();
+  if (G.state !== 'paused') butterfly(dt);
   const run = G.state === 'play' || G.state === 'timeup' || G.state === 'done' || G.state === 'countdown';
   sound.update({ on: run && G.state !== 'timeup', rpm: clamp(G.rpm, 0, 1), throttle: G.throttle, speed: run ? clamp(G.v / 100, 0, 1) : 0,
     turbo: G.turboFx, squeal: run ? G.squeal : 0, rumble: run ? G.rumble : 0, scrape: run ? G.scrape : 0,
-    rain: run ? world.env.rain : 0, tunnel: run ? G.tun : 0 });
-  // resolución adaptativa
-  if (!Q.has('pr')) {
+    rain: run ? world.env.rain : 0, tunnel: run ? G.tun : 0, brake: run && G.braking ? 1 : 0, gear: G.gear });
+  // calidad adaptativa (sólo en ALTA; BAJA y AHORRO ya van al mínimo)
+  if (!Q.has('pr') && quality === 0 && G.state !== 'paused') {
     perfT += dt; perfN++;
     if (perfN >= 120) {
       const avg = perfT / perfN; perfT = 0; perfN = 0;
-      // si el móvil no llega a 45 fps: primero baja la resolución y, si no basta, quita las sombras reales
+      // si el móvil no llega a 45 fps: primero baja la resolución; si no basta, quita las sombras reales y,
+      // por último, el posprocesado
       if (avg > 1 / 45 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
       else if (avg > 1 / 40 && world.shadows) world.setShadows(false);
+      else if (avg > 1 / 34 && post) { fxDrop = true; applyQuality(); }
     }
   }
 }
 
 // ───────── Pantallas y garaje ─────────
-const SCREENS = ['menu', 'shop', 'pause', 'over', 'perm'];
+const SCREENS = ['menu', 'shop', 'opts', 'adsP', 'pause', 'over', 'perm'];
 function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; }
 let idx = Math.max(0, CARS.findIndex((c) => c.id === save.car));
-const pct = (v, a, b) => clamp((v - a) / (b - a), 0.06, 1) * 100 + '%';
+// secciones del garaje: dentro de cada una, de menos a más prestaciones (y precio)
+let cat = catOf(CARS[idx]);
+const catList = (c) => CARS.filter((d) => catOf(d) === c).sort((p, q) => p.rank - q.rank);
 const eur = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
-const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'F1', fly: 'VOLADOR' };
+const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'MONOPLAZA', fly: 'VOLADOR', kick: 'PATINETE', kart: 'KART', truck: 'CAMIÓN', bus: 'AUTOBÚS', monster: 'MONSTER TRUCK', tank: 'TANQUE' };
+// barras del garaje: recorrido entre el vehículo más modesto y el mejor del catálogo con todas las mejoras
+const TOP = tuned({ power: 1, lat: 1, brake: 1, turboVmax: 1, turboDur: 1 }, { acc: UPG.max, han: UPG.max, brk: UPG.max, tur: UPG.max });
+const span = (k, top = 1) => { let a = 1e9, b = 0; for (const c of CARS) { a = Math.min(a, c[k]); b = Math.max(b, c[k]); } return [a - (b - a) * 0.12, b * top]; };
+const SPAN = { vmax: span('vmax'), power: span('power', TOP.power), lat: span('lat', TOP.lat), brake: span('brake', TOP.brake), turboVmax: span('turboVmax', TOP.turboVmax) };
+const pct = (v, k) => clamp((v - SPAN[k][0]) / (SPAN[k][1] - SPAN[k][0]), 0.05, 1) * 100 + '%';
 // ★★☆: n estrellas encendidas de 3
 const starsHtml = (n) => [1, 2, 3].map((k) => `<i${k <= n ? ' class="on"' : ''}>★</i>`).join('');
 const starGoal = (m, k) => (k === 2 ? `Para ★★: llega con ${STARS.spare2(m)} s de sobra` : `Para ★★★: llega con ${STARS.spare3(m)} s de sobra y como mucho ${STARS.hits3} toques`);
+const upTotal = (def) => { const u = upOf(def); let n = 0; for (const [k] of UPG.parts) n += u[k] | 0; return n; };
+for (const [id, label] of CATS) {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.cat = id; b.onclick = () => selectCat(id); $('tabs').appendChild(b);
+}
+function colorDots(box, def) {
+  box.innerHTML = '';
+  const sel = Math.min(save.colors[def.id] || 0, colMax(def));
+  def.colors.forEach((c, i) => {
+    const lock = i > colMax(def), b = document.createElement('button'); b.className = 'dot' + (sel === i ? ' sel' : '') + (lock ? ' lock' : '');
+    b.style.background = c[2] != null && c[2] !== c[0]
+      ? `linear-gradient(135deg, ${hex(c[0])} 50%, ${hex(c[1])} 50% 74%, ${hex(c[2])} 74%)`
+      : `linear-gradient(135deg, ${hex(c[0])} 62%, ${hex(c[1])} 62%)`;
+    b.setAttribute('aria-label', 'Diseño ' + (i + 1) + (lock ? ' (bloqueado)' : ''));
+    b.onclick = () => {
+      if (lock) { $('gTune').hidden ? openTune() : 0; $('tuneNote').textContent = `El diseño ${i + 1} se abre con COLORES nivel ${i}.`; return; }
+      save.colors[def.id] = i; persist(); setPlayerCar(def, carColor(def)); renderGarage();
+    };
+    box.appendChild(b);
+  });
+}
 function renderGarage() {
-  const def = CARS[idx], owned = owns(def.id);
+  const def = CARS[idx], owned = owns(def.id), L = catList(cat), T = tuned(def, upOf(def));
   $('cName').textContent = def.name; $('cTag').textContent = def.tag;
-  $('cKind').textContent = `${KIND[def.kind] || 'COCHE'} · ${idx + 1}/${CARS.length}`; $('cKind').className = 'kind k-' + def.kind;
-  // barras: recorrido entre el vehículo más modesto y el más rápido del catálogo
-  $('sV').style.width = pct(def.vmax, 195, 370); $('sA').style.width = pct(def.power, 85, 620);
-  $('sG').style.width = pct(def.lat, 5.4, 9.2); $('sT').style.width = pct(def.turboVmax, 245, 455);
+  $('cKind').textContent = `${KIND[def.kind] || 'COCHE'} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind;
+  for (const b of $('tabs').children) b.className = b.dataset.cat === cat ? 'sel' : '';
+  // barras: en ámbar lo de serie; en verde, lo que añaden las mejoras
+  $('sV').style.width = pct(def.vmax, 'vmax');
+  $('sA').style.width = pct(def.power, 'power'); $('sAu').style.width = pct(T.power, 'power');
+  $('sG').style.width = pct(def.lat, 'lat'); $('sGu').style.width = pct(T.lat, 'lat');
+  $('sB').style.width = pct(def.brake, 'brake'); $('sBu').style.width = pct(T.brake, 'brake');
+  $('sT').style.width = pct(def.turboVmax, 'turboVmax'); $('sTu').style.width = pct(T.turboVmax, 'turboVmax');
+  $('sLv').textContent = `MEJORAS ${upTotal(def)}/${UPG.max * UPG.parts.length}`;
   $('mCoins').textContent = fmt(save.coins);
   const M = MISSIONS[mis], open = unlocked(mis), bt = save.times[mis];
-  const st = save.stars[mis] || 0; let tot = 0; for (let m = 0; m < NMIS; m++) tot += save.stars[m] || 0;
+  const st = save.stars[mis] || 0;
   $('mNum').innerHTML = `MISIÓN ${mis + 1} DE ${NMIS} <span class="stars">${starsHtml(st)}</span>`;
-  $('mStarsTot').textContent = `${tot}/${NMIS * 3}`;
+  $('mStarsTot').textContent = fmt(save.bank);      // estrellas por gastar
   $('mGoal').textContent = `★★ sobran ${STARS.spare2(mis)} s · ★★★ ${STARS.spare3(mis)} s, máx. ${STARS.hits3} toques`;
   $('mName').textContent = M.country;
   $('mCities').textContent = open ? M.cities.map((c, k) => c.name + (k === 1 && M.alt ? ' o ' + M.alt.name : '')).join(' › ') : `Bloqueada: completa ${MISSIONS[mis - 1].country}`;
   $('mBest').textContent = bt ? fmtTime(bt) : '—';
-  const dots = $('dots'); dots.innerHTML = '';
-  def.colors.forEach((c, i) => {
-    const b = document.createElement('button'); b.className = 'dot' + ((save.colors[def.id] || 0) === i ? ' sel' : '');
-    b.style.background = c[2] != null && c[2] !== c[0]
-      ? `linear-gradient(135deg, ${hex(c[0])} 50%, ${hex(c[1])} 50% 74%, ${hex(c[2])} 74%)`
-      : `linear-gradient(135deg, ${hex(c[0])} 62%, ${hex(c[1])} 62%)`;
-    b.setAttribute('aria-label', 'Diseño ' + (i + 1));
-    b.onclick = () => { save.colors[def.id] = i; persist(); setPlayerCar(def, carColor(def)); renderGarage(); };
-    dots.appendChild(b);
-  });
+  colorDots($('dots'), def);
   const bp = $('bPlay');
   bp.className = 'btn' + (owned ? '' : ' buy');
-  bp.textContent = !owned ? `COMPRAR · ${fmt(def.price)} MONEDAS` : open ? 'JUGAR' : 'MISIÓN BLOQUEADA';
+  bp.textContent = !owned ? `COMPRAR · ${def.stars} ★` : open ? 'JUGAR' : 'MISIÓN BLOQUEADA';
   bp.disabled = owned && !open;
   const be = $('bBuyEur'); be.hidden = owned || !(def.eur > 0);
   be.textContent = `COMPRA DIRECTA · ${eur(def.eur || 0)}`;
-  $('bSens').textContent = 'GIRO: ' + ['SUAVE', 'MEDIO', 'RÁPIDO'][save.sens];
-  $('bSound').textContent = 'SONIDO: ' + (save.sound ? 'SÍ' : 'NO');
+  if (!$('gTune').hidden) renderTune();
+  showOpts();
 }
 function selectCar(d) {
-  idx = (idx + d + CARS.length) % CARS.length;
-  const def = CARS[idx];
+  const L = catList(cat), def = L[(L.indexOf(CARS[idx]) + d + L.length) % L.length];
+  idx = CARS.indexOf(def);
+  if (owns(def.id)) { save.car = def.id; persist(); }
+  setPlayerCar(def, carColor(def)); renderGarage();
+}
+function selectCat(c) {
+  if (c === cat) return;
+  cat = c;
+  const L = catList(c), def = L.find((d) => d.id === save.car) || L.find((d) => owns(d.id)) || L[0];
+  idx = CARS.indexOf(def);
   if (owns(def.id)) { save.car = def.id; persist(); }
   setPlayerCar(def, carColor(def)); renderGarage();
 }
 function selectMission(d) {
   mis = (mis + d + NMIS) % NMIS; save.mission = mis; persist();
+  ads.assign(mis, MISSIONS[mis]);
   toMenu();
+}
+// ───────── Mejoras ─────────
+// Cinco niveles por apartado, pagados con monedas. En modo pruebas son gratis y, al llegar al máximo, el botón
+// las devuelve a cero para poder comparar.
+const UP_INFO = { acc: `+${Math.round(UPG.gain.acc * 100)} % de potencia por nivel`, han: `+${Math.round(UPG.gain.han * 100)} % de agarre lateral por nivel`,
+  brk: `+${Math.round(UPG.gain.brk * 100)} % de frenada por nivel`, tur: `+${Math.round(UPG.gain.turD * 100)} % de duración y más punta por nivel`, col: 'Cada nivel abre un diseño más' };
+function renderTune() {
+  const def = CARS[idx], owned = owns(def.id), u = upOf(def), box = $('tuneRows');
+  $('tuneName').textContent = def.name; $('tuneCoins').textContent = fmt(save.coins);
+  box.innerHTML = '';
+  for (const [k, label] of UPG.parts) {
+    const lv = u[k] | 0, top = k === 'col' ? Math.min(UPG.max, def.colors.length - 1) : UPG.max, full = lv >= top, cost = UPG.cost(def, k, lv);
+    const row = document.createElement('div'); row.className = 'trow';
+    row.innerHTML = `<span>${label}<small>${UP_INFO[k]}</small></span><div class="pips">${[1, 2, 3, 4, 5].map((n) => `<i${n <= lv ? ' class="on"' : ''}></i>`).join('')}</div>`;
+    const b = document.createElement('button'); b.className = 'btn' + (full ? ' alt' : '');
+    b.innerHTML = full ? (TEST_UNLOCK ? 'A CERO' : 'MÁXIMO') : TEST_UNLOCK ? 'GRATIS' : `<span class="coin"></span>${fmt(cost)}`;
+    b.disabled = !owned || (full && !TEST_UNLOCK);
+    b.onclick = () => upgrade(def, k);
+    row.appendChild(b); box.appendChild(row);
+  }
+  colorDots($('dots2'), def);
+  $('tuneNote').textContent = !owned ? 'Compra el vehículo para poder mejorarlo.' : TEST_UNLOCK ? 'Modo pruebas: las mejoras no cuestan monedas.' : 'Las mejoras se pagan con monedas y son para este vehículo.';
+}
+function upgrade(def, k) {
+  if (!owns(def.id)) return;
+  const u = save.up[def.id] || (save.up[def.id] = {}), lv = u[k] | 0, top = k === 'col' ? Math.min(UPG.max, def.colors.length - 1) : UPG.max;
+  if (lv >= top) { if (!TEST_UNLOCK) return; u[k] = 0; }
+  else {
+    const cost = TEST_UNLOCK ? 0 : UPG.cost(def, k, lv);
+    if (save.coins < cost) { openShop(`Te faltan ${fmt(cost - save.coins)} monedas para esta mejora.`); return; }
+    save.coins -= cost; u[k] = lv + 1;
+    sound.start(); sound.setMuted(!save.sound); sound.buy();
+  }
+  persist(); setPlayerCar(def, carColor(def)); renderGarage();
+}
+function openTune() { $('gMain').hidden = true; $('gTune').hidden = false; renderTune(); }
+function closeTune() { $('gTune').hidden = true; $('gMain').hidden = false; }
+// ───────── Ajustes ─────────
+const QUAL_NOTE = ['ALTA: sombras reales y efectos de cine. Si el móvil no llega, el juego los va quitando solo.',
+  'BAJA: sin sombras ni efectos de cine, menos resolución y menos distancia de dibujo. Más fluidez, menos batería y menos calor.',
+  'AHORRO: como BAJA y a 30 imágenes por segundo. El móvil gasta y se calienta lo mínimo.'];
+function showOpts() {
+  $('bSens').textContent = 'GIRO: ' + ['SUAVE', 'MEDIO', 'RÁPIDO'][save.sens];
+  $('bSound').textContent = 'SONIDO: ' + (save.sound ? 'SÍ' : 'NO');
+  $('bQual').textContent = $('bQualP').textContent = 'CALIDAD: ' + QUALITY[quality];
+  $('bViewM').textContent = $('bViewP').textContent = 'VISTA: ' + VIEW_NAME[view];
+  $('bInvM').textContent = $('bInv').textContent = 'INVERTIR GIRO: ' + (save.invert ? 'SÍ' : 'NO');
+  $('qualNote').textContent = QUAL_NOTE[quality];
+}
+// ───────── Panel de publicidad ─────────
+function openAds() {
+  const st = ads.summary(), box = $('adsRows');
+  $('adsIntro').textContent = `${ADS.slots.length} espacios (vallas de ${ADS.w} × ${ADS.h} m, una cada ${ADS.every * SEG} m). `
+    + (st.campaigns ? `Campañas activas en esta misión: ${st.campaigns}.` : `Sin campañas en ${ADS.manifest}: se enseñan los carteles de reserva.`)
+    + ` Recuento guardado en este dispositivo${st.since ? ' desde el ' + st.since : ''}.`;
+  box.innerHTML = '';
+  const row = (a, b, c) => { const d = document.createElement('div'); d.className = 'adrow'; d.innerHTML = `<b>${a}</b><span>${b}</span><small class="num">${c}</small>`; box.appendChild(d); };
+  for (const r of st.slots) row(r.id, r.name, `${fmt(r.n)} impr. · ${fmt(r.sec)} s`);
+  for (const r of st.camps) row('▸', r.name, `${fmt(r.n)} impr. · ${fmt(r.sec)} s`);
+  row('Σ', `${fmt(st.runs)} partidas`, `${fmt(st.n)} impr. · ${fmt(st.sec)} s`);
+  $('opts').hidden = true; $('adsP').hidden = false;
 }
 // ───────── Dinero real ─────────
 // ÚNICO punto de enganche con la pasarela de pago. Hoy PAYMENTS.enabled es false y no se cobra ni se entrega nada.
@@ -832,7 +1066,7 @@ function grantCar(def) {
   save.car = def.id; persist();
   sound.start(); sound.setMuted(!save.sound); sound.buy(); renderGarage();
 }
-const PAY_OFF = 'Los pagos con dinero real todavía no están disponibles: de momento todo se consigue con monedas.';
+const PAY_OFF = 'Los pagos con dinero real todavía no están disponibles: de momento los vehículos se consiguen con estrellas y las mejoras, con monedas.';
 function openShop(note, title = 'Monedas', packs = true) {
   $('shopTitle').textContent = title; $('shopIntro').hidden = !packs;
   const box = $('packs'); box.innerHTML = '';
@@ -864,6 +1098,7 @@ function toMenu() {
   resetRun(); G.state = 'menu';
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   const def = CARS[idx]; setPlayerCar(def, carColor(def));
+  cat = catOf(def); closeTune();
   $('hud').hidden = true; show('menu'); renderGarage();
 }
 
@@ -884,7 +1119,7 @@ function beginRun() {
   resetRun();
   document.documentElement.style.setProperty('--sign', SIGN_COLORS[mis][0]);      // color de las señales del país
   const def = CARS.find((c) => c.id === save.car) || CARS[0]; idx = CARS.indexOf(def);
-  setPlayerCar(def, carColor(def));
+  setPlayerCar(def, carColor(def)); ads.assign(mis, MISSIONS[mis]);
   G.state = 'countdown'; G.cd = 3.999; $('big').textContent = '3'; sound.beep(false);
   for (const k in hudCache) delete hudCache[k];
   show(null); $('hud').hidden = false;
@@ -921,21 +1156,27 @@ $('bNextM').onclick = () => { if (unlocked(mis + 1)) { mis++; save.mission = mis
 $('bPlay').onclick = () => {
   const def = CARS[idx];
   if (owns(def.id)) { if (!unlocked(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
-  if (save.coins >= def.price) { save.coins -= def.price; grantCar(def); }
-  else openShop(`Te faltan ${fmt(def.price - save.coins)} monedas para el ${def.name}.`);
+  if (save.bank >= def.stars) { save.bank -= def.stars; grantCar(def); }
+  else openShop(`Te faltan ${def.stars - save.bank} ★ para el ${def.name}. Las estrellas se ganan completando misiones: de 1 a 3 por carrera, también al repetirlas.`, 'Estrellas', false);
 };
 $('bBuyEur').onclick = buyDirect;
 $('bShop').onclick = () => openShop('');
 $('bShopClose').onclick = () => { $('shop').hidden = true; };
-$('bSens').onclick = () => { save.sens = (save.sens + 1) % 3; input.sens = save.sens; persist(); renderGarage(); };
-$('bSound').onclick = () => { save.sound = !save.sound; sound.setMuted(!save.sound); persist(); renderGarage(); };
+$('bSens').onclick = () => { save.sens = (save.sens + 1) % 3; input.sens = save.sens; persist(); showOpts(); };
+$('bSound').onclick = () => { save.sound = !save.sound; sound.setMuted(!save.sound); persist(); showOpts(); };
+$('bTune').onclick = openTune;
+$('bTuneClose').onclick = closeTune;
+$('bOpts').onclick = () => { showOpts(); $('opts').hidden = false; };
+$('bOptsClose').onclick = () => { $('opts').hidden = true; };
+$('bQual').onclick = $('bQualP').onclick = () => { setQuality((quality + 1) % QUALITY.length); showOpts(); };
+$('bViewM').onclick = $('bViewP').onclick = $('bView').onclick = () => setView(view ^ 1);
+$('bAds').onclick = openAds;
+$('bAdsClose').onclick = () => { $('adsP').hidden = true; $('opts').hidden = false; };
 $('bPause').onclick = pause;
 $('bResume').onclick = resume;
 $('bCalib').onclick = () => { input.calibrate(300); resume(); toast('Inclinación recalibrada', 'info'); };
 // por si el sensor del móvil da la inclinación al revés con la pantalla apaisada
-const showInv = () => { $('bInv').textContent = 'INVERTIR GIRO: ' + (save.invert ? 'SÍ' : 'NO'); };
-$('bInv').onclick = () => { save.invert = !save.invert; input.invert = save.invert; persist(); showInv(); };
-showInv();
+$('bInv').onclick = $('bInvM').onclick = () => { save.invert = !save.invert; input.invert = save.invert; persist(); showOpts(); };
 $('bQuit').onclick = () => { sound.resume(); releaseWake(); toMenu(); };
 $('bAgain').onclick = () => startFlow(true);
 $('bGarage').onclick = toMenu;
@@ -943,7 +1184,10 @@ $('bPermRetry').onclick = () => startFlow(false);
 $('bPermSkip').onclick = () => startFlow(true);
 input.bindButton($('bBrake'), 'brake');
 input.bindButton($('bTurbo'), 'turbo');
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') (G.state === 'paused' ? resume : pause)(); });
+addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' || e.code === 'KeyP') (G.state === 'paused' ? resume : pause)();
+  else if (e.code === 'KeyC' || e.code === 'KeyV') setView(view ^ 1);
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (wake === null && G.state !== 'menu') keepAwake(); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -952,10 +1196,13 @@ const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
 const onUpright = () => { $('rotate').hidden = !upright.matches; if (upright.matches) pause(); };
 upright.addEventListener('change', onUpright); onUpright();
 
-if (!TOUCH) $('mHow').textContent = 'Flechas: girar · ↓ freno · espacio turbo';
+if (!TOUCH) $('mHow').textContent = 'Flechas: girar · ↓ freno · espacio turbo · C vista';
 // Botón «atrás» de la app Android: pausa en vez de salir a mitad de partida.
 window.__vrBack = () => {
   if (!$('shop').hidden) { $('shop').hidden = true; return true; }
+  if (!$('adsP').hidden) { $('adsP').hidden = true; $('opts').hidden = false; return true; }
+  if (!$('opts').hidden) { $('opts').hidden = true; return true; }
+  if (!$('gTune').hidden) { closeTune(); return true; }
   if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done') { pause(); return true; }
   if (G.state === 'paused') { resume(); return true; }
   if (G.state === 'over') { toMenu(); return true; }
@@ -965,8 +1212,8 @@ const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu();
-if (Q.has('debug')) window.__vr = { get track() { return track; }, forkCommit, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
-  ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) world.env.at(G.s); step(1 / 120); } },
+if (Q.has('debug')) window.__vr = { get track() { return track; }, forkCommit, bf, ads, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+  ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };
 if (AUTO) beginRun();

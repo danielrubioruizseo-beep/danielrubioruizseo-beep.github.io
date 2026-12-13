@@ -41,7 +41,7 @@ export const RULES = {
 export const STARS = {
   spare2: (m) => 30,                 // s de sobra para ★★
   spare3: (m) => 65 - 2 * m,         // s de sobra para ★★★
-  hits3: 2,                          // toques máximos para ★★★
+  hits3: 5,                          // toques máximos para ★★★
   coins: (m, star) => (star === 3 ? 300 + 100 * m : star === 2 ? 150 + 50 * m : 0),   // premio la primera vez que se logra cada estrella
 };
 export const starsFor = (m, spare, hits) => (spare >= STARS.spare3(m) && hits <= STARS.hits3 ? 3 : spare >= STARS.spare2(m) ? 2 : 1);
@@ -66,10 +66,36 @@ export const PAYMENTS = {
   ],
 };
 
-// Vehículos del jugador, en orden de progresión: utilitarios → deportivos → motos → monoplaza → volador.
-// kind: 'car' | 'bike' | 'f1' | 'fly'. Velocidades en km/h, potencia en W/kg, agarre en m/s de desplazamiento
-// lateral máximo, freno en m/s². price = monedas; eur = precio de la compra directa con dinero real.
+// Precio de los vehículos: se ordenan de menos a más prestaciones (ver el final del catálogo) y cada puesto
+// cuesta un euro más que el anterior, o su equivalente en estrellas. Las estrellas se ganan en cada misión
+// completada (de 1 a 3 por carrera) y se gastan aquí; las monedas pagan las mejoras.
+export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 2 };
+
+// Mejoras de cada vehículo: hasta 5 niveles por apartado, pagados con monedas.
+// gain = ganancia por nivel; colores: cada nivel abre un diseño más (el primero viene de serie).
+export const UPG = {
+  max: 5,
+  parts: [['acc', 'ACELERACIÓN'], ['han', 'MANEJO'], ['brk', 'FRENO'], ['tur', 'TURBO'], ['col', 'COLORES']],
+  gain: { acc: 0.06, han: 0.04, brk: 0.06, turV: 0.012, turD: 0.06 },
+  // monedas para pasar del nivel `level` al siguiente: más caro cuanto mejor es el vehículo
+  cost: (def, part, level) => Math.round((part === 'col' ? 60 + 25 * def.rank : 120 + 50 * def.rank) * (level + 1) / 10) * 10,
+};
+// Prestaciones del vehículo con sus mejoras: up = { acc, han, brk, tur } (niveles de 0 a 5)
+export function tuned(def, up = {}) {
+  const g = UPG.gain, n = (k) => Math.min(UPG.max, Math.max(0, up[k] | 0));
+  return { power: def.power * (1 + g.acc * n('acc')), lat: def.lat * (1 + g.han * n('han')), brake: def.brake * (1 + g.brk * n('brk')),
+    turboVmax: def.turboVmax * (1 + g.turV * n('tur')), turboDur: def.turboDur * (1 + g.turD * n('tur')) };
+}
+
+// Secciones del garaje
+export const CATS = [['car', 'COCHES'], ['bike', 'MOTOS'], ['special', 'ESPECIALES']];
+export const catOf = (def) => (def.kind === 'bike' ? 'bike' : def.kind === 'car' || def.kind === 'f1' ? 'car' : 'special');
+
+// Vehículos del jugador. kind: 'car' | 'bike' | 'f1' | 'fly' y los especiales ('kick', 'kart', 'truck', 'bus',
+// 'monster', 'tank'). Velocidades en km/h, potencia en W/kg, agarre en m/s de desplazamiento lateral máximo,
+// freno en m/s². El precio (eur, stars) y el puesto (rank) se calculan al final del catálogo.
 // colors = diseños: [pintura, acento, techo/casco opcional]. awd = parte del agarre que conserva con mal tiempo.
+// ram = cuánto aguanta un golpe sin perder velocidad ni turbo (0 nada … 1 del todo): vehículos pesados.
 export const CARS = [
   {
     id: 'urbano', kind: 'car', name: 'URBANO 1.0', tag: 'Utilitario', price: 0, eur: 0, rim: 0xe8eaed, rimStyle: 'steel',
@@ -176,6 +202,14 @@ export const CARS = [
     shape: { L: 4.9, W: 2.24, H: 1.16, hover: 0.5 },
   },
 ];
+
+// Puesto y precio de cada vehículo: el de salida es gratis y el resto, de menos a más prestaciones
+export const STARTER = 'urbano';
+const carScore = (c) => c.vmax + c.turboVmax * 0.5 + c.power * 0.15 + c.lat * 12 + c.brake * 3 + (c.ram || 0) * 30 + (c.awd || 0) * 15;
+for (const c of CARS) { c.rank = 0; c.eur = 0; c.stars = 0; }
+CARS.filter((c) => c.id !== STARTER).sort((a, b) => carScore(a) - carScore(b)).forEach((c, n) => {
+  c.rank = n + 1; c.eur = Math.round((PRICE.eur0 + PRICE.eurStep * n) * 100) / 100; c.stars = PRICE.stars0 + PRICE.starStep * n;
+});
 
 // Tráfico. speed = [mín, máx] km/h por carril (0 = izquierdo, el rápido).
 export const TRAFFIC_TYPES = [
@@ -402,15 +436,36 @@ export const stageOf = (n) => STAGES[clampI(n, 0, NST - 1)];
 function clampI(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 // ───────── Espacios publicitarios ─────────
-// Vallas de 14 × 7 m junto a la carretera, en todas las ciudades. Cada espacio enseña un cartel
-// de reserva hasta que tenga anunciante: basta con poner en img la ruta de su imagen
-// (proporción 2:1, p. ej. 'ads/marca.jpg' de 1024 × 512) y sustituye al cartel generado.
+// Vallas de 22 × 11 m junto a la carretera, en todas las ciudades. Cada espacio enseña un cartel de reserva
+// hasta que tenga anunciante. Los anuncios se insertan sin tocar el código, con el fichero ads/ads.json
+// (ver README): cada campaña indica su imagen (proporción 2:1, p. ej. 2048 × 1024), fechas, países o ciudades
+// y peso; el juego reparte las campañas activas entre los espacios y cuenta las impresiones de cada una.
 export const ADS = {
   every: 85,          // tramos entre vallas (340 m): unas 35 por misión
+  w: 22, h: 11,       // tamaño del cartel (m)
+  range: 320,         // metros por delante desde los que una valla cuenta como «a la vista» (tiempo de exposición)
+  manifest: 'ads/ads.json',
+  // Envío de estadísticas al terminar cada partida: null = no se envía nada (sólo se guardan en el dispositivo).
+  // Para activarlo: report = async (datos) => { … } (p. ej. un fetch al servidor de anuncios).
+  report: null,
   slots: [
-    { id: 'A1', title: 'TU MARCA AQUÍ', sub: 'Espacio publicitario disponible', bg: '#0d3b66', fg: '#f4d35e', img: null },
-    { id: 'A2', title: 'ANÚNCIATE', sub: 'Miles de conductores pasan por aquí', bg: '#1b1b1e', fg: '#ff5a36', img: null },
-    { id: 'A3', title: 'ESPACIO LIBRE', sub: 'Valla de 14 × 7 m', bg: '#f4f1ea', fg: '#0a7d5a', img: null },
-    { id: 'A4', title: 'VÍA RÁPIDA', sub: 'Publicidad en carrera', bg: '#5a189a', fg: '#ffd166', img: null },
+    { id: 'A1', title: 'TU MARCA AQUÍ', sub: 'Espacio publicitario disponible', bg: '#0d3b66', fg: '#f4d35e' },
+    { id: 'A2', title: 'ANÚNCIATE', sub: 'Miles de conductores pasan por aquí', bg: '#1b1b1e', fg: '#ff5a36' },
+    { id: 'A3', title: 'ESPACIO LIBRE', sub: 'Valla de 22 × 11 m', bg: '#f4f1ea', fg: '#0a7d5a' },
+    { id: 'A4', title: 'VÍA RÁPIDA', sub: 'Publicidad en carrera', bg: '#5a189a', fg: '#ffd166' },
+    { id: 'A5', title: 'TU ANUNCIO', sub: 'Visible en todas las misiones', bg: '#b3261e', fg: '#ffffff' },
+    { id: 'A6', title: 'RESERVA YA', sub: 'Publicidad por ciudades y países', bg: '#0b3d2e', fg: '#c9f29b' },
   ],
 };
+
+// ───────── Día y noche ─────────
+// En cualquier etapa puede hacerse de noche poco a poco (y volver a amanecer). El reloj da una vuelta cada
+// `cycle` segundos de carrera: día → anochecer → noche → amanecer; cada partida empieza en un momento al azar del día
+// o del atardecer. Las ciudades que ya son nocturnas no cambian.
+export const DAYNIGHT = { cycle: 300, day: 110, dusk: 50, night: 90, dawn: 50 };
+
+// ───────── Calidad gráfica ─────────
+// 0 ALTA: posprocesado de cine y sombras (baja sola la resolución y quita las sombras si el móvil no llega).
+// 1 BAJA: sin posprocesado ni sombras, resolución 1×, menos distancia de dibujo y menos partículas.
+// 2 AHORRO: como BAJA y además a 30 imágenes por segundo, para cuidar batería y temperatura.
+export const QUALITY = ['ALTA', 'BAJA', 'AHORRO'];

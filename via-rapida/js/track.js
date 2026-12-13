@@ -23,10 +23,11 @@ export class Track {
     this.ft = [0];                         // 0 = nada, 1 = túnel, 2 = puente
     this.feats = [];                       // { type, a, b, y, coast, susp, stage }
     this.cur = null;
-    // bifurcación: a…b tramos de la zona de dos ramales, nose = tramo donde los separa la isleta,
+    // bifurcación: a…b tramos de la zona de dos ramales, pick = tramo donde se decide ramal (los dos aún coinciden:
+    // el cambio de eje no se nota), nose = tramo donde los separa la isleta,
     // side = 0 sin decidir · 1 ramal derecho · −1 izquierdo, cl[i − a] = distancia del eje del ramal al eje de simetría
     const alt = ALT[STAGES[base].mission];
-    this.fork = alt >= 0 ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, nose: -1, side: 0,
+    this.fork = alt >= 0 ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
       alt, left: alt, right: base + FORK.stage + 1, ax: 0, az: 0, ah: 0, cl: [] } : null;
     this._plan(70);
   }
@@ -143,6 +144,14 @@ export class Track {
     const f = this.fork; if (!f || f.side) return 0;
     const q = s / SEG, i = Math.floor(q);
     if (i < f.a || i >= f.b) return 0;
+    return lerp(f.cl[i - f.a], f.cl[i + 1 - f.a], q - i);
+  }
+  // Distancia al eje de simetría a la distancia s, se haya elegido ramal o no (0 antes de la bifurcación)
+  forkCl(s) {
+    const f = this.fork; if (!f) return 0;
+    const q = s / SEG, i = Math.floor(q);
+    if (i < f.a) return 0;
+    if (i >= f.b || i + 1 - f.a >= f.cl.length) return 1e6;
     return lerp(f.cl[i - f.a], f.cl[i + 1 - f.a], q - i);
   }
   // Simétrico de un punto y un rumbo respecto del eje de la bifurcación

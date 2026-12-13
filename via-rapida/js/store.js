@@ -1,12 +1,13 @@
 // Progreso guardado en el dispositivo (localStorage).
-import { TEST_UNLOCK } from './config.js';
+import { TEST_UNLOCK, STARTER, UPG } from './config.js';
 
 const KEY = 'viaRapida.v1';
 // Vehículo de salida: siempre en propiedad. Las partidas guardadas con versiones anteriores
 // conservan lo que ya tenían (el BRISA GT era entonces el coche inicial).
-const STARTER = 'urbano';
-// won: misiones completadas · times: mejor tiempo (s) de cada misión · stars: estrellas (1-3) de cada misión · mission: la elegida
-const DEF = { coins: 0, owned: [STARTER], car: STARTER, colors: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false };
+// won: misiones completadas · times: mejor tiempo (s) de cada misión · stars: mejor marca de estrellas (1-3) de cada misión
+// bank: estrellas por gastar (se ganan en cada misión completada) · up: mejoras por vehículo { id: { acc, han, brk, tur, col } }
+// quality: 0 alta · 1 baja · 2 ahorro · view: 0 exterior · 1 desde el volante · mission: la elegida
+const DEF = { coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0 };
 
 function load() {
   try {
@@ -22,8 +23,14 @@ function load() {
     if (!s.stars || typeof s.stars !== 'object') s.stars = {};
     for (const k of Object.keys(s.stars)) s.stars[k] = Math.max(0, Math.min(3, Math.floor(+s.stars[k] || 0)));
     for (const m of s.won) if (!s.stars[m]) s.stars[m] = 1;      // partidas guardadas antes de que hubiera estrellas
+    // partidas guardadas antes de que las estrellas se gastaran: empiezan con las que ya tenían ganadas
+    if (typeof s.bank !== 'number' || !isFinite(s.bank)) { s.bank = 0; for (const k of Object.keys(s.stars)) s.bank += s.stars[k]; }
+    s.bank = Math.max(0, Math.floor(s.bank));
+    if (!s.up || typeof s.up !== 'object') s.up = {};
+    for (const id of Object.keys(s.up)) { const u = s.up[id] && typeof s.up[id] === 'object' ? s.up[id] : (s.up[id] = {}); for (const k of Object.keys(u)) u[k] = Math.max(0, Math.min(UPG.max, Math.floor(+u[k] || 0))); }
+    s.quality = [0, 1, 2].includes(s.quality) ? s.quality : 0; s.view = s.view === 1 ? 1 : 0;
     return s;
-  } catch (e) { return { ...DEF, owned: [STARTER], colors: {}, won: [], times: {}, stars: {} }; }
+  } catch (e) { return { ...DEF, bank: 0, owned: [STARTER], colors: {}, up: {}, won: [], times: {}, stars: {} }; }
 }
 
 export const save = load();

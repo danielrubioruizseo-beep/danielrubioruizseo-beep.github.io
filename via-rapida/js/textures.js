@@ -227,21 +227,29 @@ export function treeTextures() {
 
 // Carteles de las vallas publicitarias: uno por espacio de ADS.slots. Si el espacio tiene
 // imagen del anunciante (img, proporción 2:1) se pinta encima en cuanto carga.
+// Carteles de las vallas (2048 × 1024). Cada textura lleva userData.paint(img): pinta la imagen de una campaña
+// (se recorta para llenar la proporción 2:1) o, con null, el cartel de reserva del espacio.
 export function billboardTextures(slots) {
   return slots.map((ad) => {
-    const [c, g] = mk(1024, 512), t = tex(c, { aniso: 4 });
-    g.fillStyle = ad.bg; g.fillRect(0, 0, 1024, 512);
-    g.fillStyle = ad.fg; g.fillRect(0, 372, 1024, 140);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 900 120px system-ui, Arial, sans-serif'; g.fillText(ad.title, 512, 196, 940);
-    g.fillStyle = ad.bg; g.font = '700 50px system-ui, Arial, sans-serif'; g.fillText(ad.sub, 512, 442, 940);
-    g.fillStyle = ad.fg; g.globalAlpha = 0.85; g.font = '700 30px system-ui, Arial, sans-serif'; g.textAlign = 'left';
-    g.fillText('PUBLICIDAD · ' + ad.id, 34, 46); g.globalAlpha = 1;
-    if (ad.img) {
-      const im = new Image();
-      im.onload = () => { g.drawImage(im, 0, 0, 1024, 512); t.needsUpdate = true; };
-      im.src = ad.img;
-    }
+    const W = 2048, H = 1024, [c, g] = mk(W, H), t = tex(c, { aniso: 8 });
+    const blank = () => {
+      g.globalAlpha = 1; g.fillStyle = ad.bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = ad.fg; g.fillRect(0, 744, W, 280);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'italic 900 240px system-ui, Arial, sans-serif'; g.fillText(ad.title, W / 2, 392, W - 170);
+      g.fillStyle = ad.bg; g.font = '700 100px system-ui, Arial, sans-serif'; g.fillText(ad.sub, W / 2, 884, W - 170);
+      g.fillStyle = ad.fg; g.globalAlpha = 0.85; g.font = '700 60px system-ui, Arial, sans-serif'; g.textAlign = 'left';
+      g.fillText('PUBLICIDAD · ' + ad.id, 68, 92); g.globalAlpha = 1;
+    };
+    t.userData.paint = (im) => {
+      if (!im) blank();
+      else {
+        const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+        g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      }
+      t.needsUpdate = true;
+    };
+    blank();
     return t;
   });
 }

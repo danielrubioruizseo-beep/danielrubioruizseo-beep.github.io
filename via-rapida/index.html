@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Vía Rápida</title>
-<meta name="description" content="Vía Rápida: juego de conducción en horizontal. Inclina el móvil para girar, frena, carga el turbo y compra coches con monedas.">
+<meta name="description" content="Vía Rápida: juego de conducción en horizontal. Inclina el móvil para girar, frena, carga el turbo y consigue vehículos con estrellas y mejóralos con monedas.">
 <meta name="theme-color" content="#0b0d12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,53 +28,77 @@
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: none; }
   .num { font-variant-numeric: tabular-nums; }
 
-  /* HUD */
-  #hud { position: absolute; inset: 0; pointer-events: none; }
-  #hud::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0, 0, 0, .38) 100%); }
-  .top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 10px); left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); display: grid; grid-template-columns: 1fr minmax(0, 250px) 1fr; gap: 8px; align-items: start; }
-  .top > .box:first-child { justify-self: start; }
-  .right { justify-self: end; }
-  .box { background: var(--panel); border-radius: 12px; padding: 6px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  #fork { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) inset; border-radius: 9px; padding: 7px 14px; font-weight: 800; font-size: 15px; letter-spacing: .05em; white-space: nowrap; }
-  #fork span { font-size: 10px; letter-spacing: .12em; opacity: .9; }
-  .box small { display: block; font-size: 10px; letter-spacing: .12em; opacity: .7; }
-  #hTime { font: italic 900 30px/1 system-ui, sans-serif; }
-  #hTime.low { color: var(--red); animation: blink .5s steps(2) infinite; }
-  .mid { text-align: center; }
-  #hStage { font-size: 11px; letter-spacing: .14em; }
+  /* HUD deportivo: paneles inclinados de carbono con filo de color, cifras en cursiva gruesa */
+  #hud { position: absolute; inset: 0; pointer-events: none; --ac: #ff3b30; --ac2: #ffb020; --nos: #23d5ff; font-style: italic; }
+  #hud::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .5), transparent 22%, transparent 68%, rgba(0, 0, 0, .55)); }
+  .top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 9px); left: calc(var(--sl) + 16px); right: calc(var(--sr) + 14px); display: grid; grid-template-columns: 1fr minmax(0, 280px) 1fr; gap: 10px; align-items: start; }
+  .sp { position: relative; isolation: isolate; padding: 6px 16px 5px; text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
+  .sp::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); border-radius: 3px; background: linear-gradient(180deg, rgba(8, 10, 14, .88), rgba(22, 26, 34, .66)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 3px 0 var(--ac), 0 4px 14px rgba(0, 0, 0, .4); }
+  .sp small { display: block; font: italic 800 9px/1 system-ui, sans-serif; letter-spacing: .2em; opacity: .75; margin-bottom: 1px; }
+  .tm { justify-self: start; min-width: 92px; }
+  #hTime { font: italic 900 34px/0.95 system-ui, sans-serif; letter-spacing: -.01em; }
+  #hTime.low { color: var(--ac); animation: blink .5s steps(2) infinite; }
+  .mid { text-align: center; --ac: var(--ac2); }
+  #hStage { font: italic 800 12px/1.2 system-ui, sans-serif; letter-spacing: .12em; }
   .hst { display: flex; gap: 7px; align-items: center; justify-content: center; white-space: nowrap; }
-  #hRoad { font-size: 10px; font-weight: 800; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9) inset; }
+  #hRoad { font: 800 10px/1.3 system-ui, sans-serif; font-style: normal; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9) inset; }
   #hRoad:empty { display: none; }
-  .prog { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); margin: 5px 0 4px; overflow: hidden; }
-  .prog i { display: block; height: 100%; width: 0; background: var(--amber); }
-  #hDist { font-size: 13px; opacity: .9; }
-  .right { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+  .prog { height: 6px; margin: 5px 2px 4px; transform: skewX(-14deg); background: rgba(255, 255, 255, .16); overflow: hidden; -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); }
+  .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ac2), #fff0c2); }
+  #hDist { font: italic 700 12px/1.2 system-ui, sans-serif; opacity: .92; }
+  .right { justify-self: end; display: flex; gap: 9px; align-items: stretch; pointer-events: auto; }
+  .cn { --ac: var(--ac2); display: flex; align-items: center; font: italic 900 17px/1 system-ui, sans-serif; }
   .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b301 55%, #b97a00); vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 0 1px #8a5a00 inset; }
-  #bPause { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); font-weight: 900; }
-  #toast { position: absolute; z-index: 2; top: 21%; left: 12px; right: 12px; text-align: center; font: italic 900 19px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); opacity: 0; white-space: pre-line; }
+  .hb { width: 42px; height: 40px; padding: 0; font: 900 14px/1 system-ui, sans-serif; font-style: normal; --ac: rgba(255, 255, 255, .55); }
+  .hb svg { width: 20px; height: 20px; vertical-align: middle; }
+  #fork { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 70px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) inset; border-radius: 9px; padding: 7px 14px; font: 800 15px/1.2 system-ui, sans-serif; letter-spacing: .05em; white-space: nowrap; }
+  #fork span { font-size: 10px; letter-spacing: .12em; opacity: .9; }
+  #fork b { opacity: .55; transition: opacity .15s; }
+  #fork[data-side="l"] #fkL, #fork[data-side="r"] #fkR { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+  #toast { position: absolute; z-index: 2; top: 30%; left: 12px; right: 12px; text-align: center; font: italic 900 20px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; white-space: pre-line; }
   #toast.show { animation: toast 1.9s ease-out forwards; }
-  #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--amber); }
-  #big { position: absolute; z-index: 2; top: 30%; left: 0; right: 0; text-align: center; font: italic 900 96px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
-  #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 112px); width: 120px; height: 5px; margin-left: -60px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
-  #tilt i { position: absolute; top: -4px; left: 50%; width: 5px; height: 13px; margin-left: -2.5px; border-radius: 2px; background: #fff; }
-  .bottom { position: absolute; z-index: 2; left: calc(var(--sl) + 18px); right: calc(var(--sr) + 18px); bottom: calc(env(safe-area-inset-bottom) + 14px); display: grid; grid-template-columns: 104px 1fr 104px; align-items: end; }
-  .pad { pointer-events: auto; width: 104px; height: 104px; border-radius: 50%; position: relative; font: italic 900 15px/1 system-ui, sans-serif; letter-spacing: .06em; display: grid; place-items: center; }
-  .pad.brake { background: radial-gradient(circle at 50% 35%, rgba(255, 90, 80, .5), rgba(120, 10, 5, .72)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .28) inset, 0 6px 18px rgba(0, 0, 0, .45); }
-  .pad.brake.down { background: radial-gradient(circle at 50% 35%, #ff6a5e, #c41409); transform: scale(.95); }
-  .pad.turbo { --p: 0; background: conic-gradient(var(--cyan) calc(var(--p) * 1%), rgba(255, 255, 255, .16) 0); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
-  .pad.turbo::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, rgba(40, 80, 100, .85), rgba(8, 20, 30, .9)); }
-  .pad.turbo.ready::before { background: radial-gradient(circle at 50% 35%, rgba(34, 211, 238, .75), rgba(6, 60, 80, .9)); }
-  .pad.turbo.on::before { background: radial-gradient(circle at 50% 35%, #a5f3fc, #0891b2); }
-  .pad.turbo.down { transform: scale(.95); }
+  #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--ac2); }
+  #big { position: absolute; z-index: 2; top: 32%; left: 0; right: 0; text-align: center; font: italic 900 100px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
+  #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 120px; height: 4px; margin-left: -60px; transform: skewX(-14deg); background: rgba(255, 255, 255, .22); }
+  #tilt i { position: absolute; top: -4px; left: 50%; width: 5px; height: 12px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); }
+  .bottom { position: absolute; z-index: 2; left: calc(var(--sl) + 18px); right: calc(var(--sr) + 18px); bottom: calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: 112px 1fr 112px; align-items: end; }
+  /* botones: aro de metal mecanizado; freno = disco rojo rayado, turbo = manómetro que se llena */
+  .pad { pointer-events: auto; width: 112px; height: 112px; border-radius: 50%; position: relative; isolation: isolate; display: grid; place-items: center; font: italic 900 15px/1 system-ui, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+    background: conic-gradient(from 200deg, #2c3038, #c3cad4 10%, #59606b 24%, #15171c 44%, #9aa2ae 60%, #2a2e36 76%, #b0b7c2 90%, #2c3038); box-shadow: 0 8px 22px rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .7); transition: transform .06s; }
+  .pad::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; z-index: -1; }
+  .pad.down { transform: scale(.94); }
   .pad span { position: relative; text-align: center; }
-  .pad small { display: block; font: 700 11px/1.5 system-ui, sans-serif; opacity: .85; }
+  .pad small { display: block; font: italic 800 12px/1.5 system-ui, sans-serif; letter-spacing: .04em; opacity: .9; }
+  .pad svg { display: block; width: 26px; height: 26px; margin: 0 auto 3px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+  .pad.brake::after { background: repeating-conic-gradient(from 8deg, rgba(0, 0, 0, .3) 0 3deg, transparent 3deg 30deg), radial-gradient(circle at 50% 36%, #ff6a5c, #cf1b10 52%, #6a0602);
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), inset 0 -10px 18px rgba(0, 0, 0, .42), inset 0 7px 10px rgba(255, 255, 255, .28); }
+  .pad.brake.down::after { background: repeating-conic-gradient(from 8deg, rgba(0, 0, 0, .25) 0 3deg, transparent 3deg 30deg), radial-gradient(circle at 50% 40%, #ffd0a8, #ff4a2c 45%, #b00d04); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), 0 0 30px 4px rgba(255, 59, 48, .75); }
+  .pad.turbo { --p: 0; }
+  .pad.turbo::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; z-index: -2;
+    background: repeating-conic-gradient(from 225deg, transparent 0 7.2deg, #0a0c10 7.2deg 9deg), conic-gradient(from 225deg, var(--nos) calc(var(--p) * 2.7deg), rgba(255, 255, 255, .13) 0 270deg, #0a0c10 0); }
+  .pad.turbo::after { inset: 15px; background: radial-gradient(circle at 50% 34%, #2b3440, #0c0f14 70%); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .6), inset 0 6px 10px rgba(255, 255, 255, .12); }
+  .pad.turbo.ready::after { background: radial-gradient(circle at 50% 34%, #1a6f8a, #06202b 72%); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .6), 0 0 22px 2px rgba(35, 213, 255, .6); animation: ready 1s ease-in-out infinite; }
+  .pad.turbo.on::after { background: radial-gradient(circle at 50% 40%, #fff3c9, #ff9a1c 46%, #c43a06); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), 0 0 34px 6px rgba(255, 140, 20, .8); animation: none; }
+  .pad.turbo.on::before { --nos: #ffb020; }
   /* velocímetro junto al turbo: el centro queda libre para ver el coche */
-  .speedo { justify-self: end; width: 150px; margin-right: 14px; text-align: right; padding-bottom: 4px; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
-  #hSpeed { font: italic 900 50px/1 system-ui, sans-serif; display: block; }
-  .speedo .u { font-size: 11px; letter-spacing: .14em; opacity: .8; }
-  .rpm { height: 6px; margin: 6px 0 0; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-  .rpm i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7CFFB2 0 62%, var(--amber) 62% 86%, var(--red) 86%); background-size: 200px 100%; }
-  #hGear { display: inline-block; margin-top: 4px; font: italic 900 15px/1 system-ui, sans-serif; background: rgba(0, 0, 0, .45); border-radius: 6px; padding: 3px 8px; }
+  .speedo { justify-self: end; width: 172px; margin-right: 16px; text-align: right; padding-bottom: 2px; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); }
+  #hSpeed { font: italic 900 60px/0.88 system-ui, sans-serif; letter-spacing: -.03em; display: inline-block; }
+  .speedo .u { font: italic 800 11px/1 system-ui, sans-serif; letter-spacing: .16em; color: var(--ac2); margin-left: 6px; }
+  .rpm { height: 10px; margin: 6px 0 0; transform: skewX(-14deg); background: rgba(255, 255, 255, .15); overflow: hidden; -webkit-mask: repeating-linear-gradient(90deg, #000 0 11px, transparent 11px 14px); mask: repeating-linear-gradient(90deg, #000 0 11px, transparent 11px 14px); }
+  .rpm i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #35e07a 0 60%, var(--ac2) 60% 84%, var(--ac) 84%); background-size: 172px 100%; }
+  #hGear { display: inline-block; position: relative; isolation: isolate; margin-top: 5px; padding: 3px 12px; font: italic 900 16px/1 system-ui, sans-serif; }
+  #hGear::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--ac); border-radius: 2px; }
+
+  /* Mariposa que cruza la pantalla de vez en cuando */
+  #bfly { position: absolute; left: 0; top: 0; width: 40px; height: 34px; z-index: 1; pointer-events: none; will-change: transform; --c1: #ff9a1f; --c2: #ffd34d; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+  #bfly svg { width: 100%; height: 100%; overflow: visible; }
+  #bfly .wg { transform-origin: 0 0; animation: flap .2s ease-in-out infinite alternate; }
+  #bfly .w1 { fill: var(--c1); stroke: #1a1410; stroke-width: 1.3; }
+  #bfly .w2 { fill: var(--c2); stroke: #1a1410; stroke-width: 1.3; }
+  #bfly .sp { fill: #fff; opacity: .85; }
+  #bfly .bd { fill: #1a1410; }
+  #bfly .an { fill: none; stroke: #1a1410; stroke-width: .8; stroke-linecap: round; }
+  @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.18); } }
 
   /* Pantallas */
   .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
@@ -106,9 +130,31 @@
   .mis { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
   .mis b { color: var(--amber); font-size: 22px; margin: 1px 0; }
   .mis small { display: block; letter-spacing: .04em; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+  .tabs button { padding: 7px 2px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .12em; border-radius: 3px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .75); }
+  .tabs button.sel { background: var(--amber); color: #15120a; }
   .stats { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 10px; margin: 7px 4px; font-size: 10px; letter-spacing: .1em; align-items: center; }
-  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--amber); border-radius: 3px; transition: width .25s; }
+  .bar { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; display: block; height: 100%; background: var(--amber); border-radius: 3px; transition: width .25s; }
+  .bar i.up { background: #7CFFB2; }
+  #sLv { grid-column: span 2; text-align: right; color: #7CFFB2; }
+  .dot.lock { opacity: .32; border-style: dashed; }
+  /* mejoras del vehículo */
+  .trow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .trow span { font-size: 11px; letter-spacing: .1em; }
+  .trow span small { display: block; letter-spacing: 0; opacity: .7; font-weight: 500; }
+  .pips { display: flex; gap: 3px; }
+  .pips i { width: 12px; height: 12px; transform: skewX(-14deg); background: rgba(255, 255, 255, .16); }
+  .pips i.on { background: #7CFFB2; }
+  .trow .btn { width: 86px; padding: 8px 2px; font-size: 11px; letter-spacing: .04em; white-space: nowrap; }
+  .trow .btn .coin { width: 11px; height: 11px; margin-right: 3px; }
+  #tuneHead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+  #tuneHead b { font-weight: 200; font-size: 20px; letter-spacing: .06em; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid2 .btn { font-size: 11px; letter-spacing: .06em; padding: 12px 4px; }
+  .adrow { display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .1); font-size: 12px; font-weight: 500; }
+  .adrow b { font-weight: 800; }
+  .adrow small { opacity: .7; }
   .dots { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; margin-bottom: 8px; min-height: 26px; }
   .dot { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); }
   .dot.sel { border-color: #fff; }
@@ -139,87 +185,142 @@
   .res b { text-align: right; }
   .stack { display: grid; gap: 8px; width: min(100%, 280px); }
   .stack .btn { padding: 11px; font-size: 16px; }
-  /* Tema de cine: interfaz ligera en dorado sobre la imagen, sin cajas opacas */
-  #hud::after { background: linear-gradient(rgba(0, 0, 0, .55), transparent 24%, transparent 66%, rgba(0, 0, 0, .6)); }
-  .box, #bPause { backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
-  :is(#hTime, #hSpeed, #hGear, h1, h2, .cname b, #big, #toast) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
-  #hTime, .mis b { color: var(--amber); }
+  /* Menús: interfaz ligera en dorado sobre la imagen */
+  :is(h1, h2, .cname b) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
+  .mis b { color: var(--amber); }
   h1 { font-size: 36px; letter-spacing: .2em; line-height: 1.15; }
-  .pad { font-style: normal; font-weight: 500; font-size: 12px; letter-spacing: .22em; }
-  .pad.brake { background: rgba(0, 0, 0, .3); box-shadow: 0 0 0 1.5px rgba(242, 192, 120, .85) inset; }
-  .pad.turbo::before { background: rgba(0, 0, 0, .55); }
-  .pad.turbo.ready::before { background: rgba(110, 76, 26, .72); }
-  .pad.turbo.on::before { background: radial-gradient(circle at 50% 35%, #ffe6bb, #c8842a); }
   .btn { border-radius: 3px; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .24em; }
-  .rpm i { background: var(--amber); }
   .row .btn { font-size: 10px; letter-spacing: .08em; }
+  /* Pantallas bajas (móviles de ~360 px de alto): garaje y mejoras compactos para que quepan sin desplazar */
+  @media (max-height: 400px) {
+    .mpanel { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
+    .cname { min-width: 0; } .mis .cname b { font-size: 19px; } #mCities { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabs { margin: 3px 0 4px; } .tabs button { padding: 6px 2px; }
+    .kind { margin-bottom: 2px; } #cTag, #gMain .hint { display: none; }
+    .arrow { width: 36px; height: 36px; }
+    .stats { margin: 5px 4px; gap: 3px 10px; } .dots { margin-bottom: 6px; min-height: 22px; }
+    .mpanel .btn { padding: 10px; } .row { margin-top: 6px; } .row .btn { padding: 8px 4px; }
+    .trow { padding: 4px 0; } .trow span small { display: none; } .trow .btn { padding: 7px 2px; }
+  }
+  @media (max-height: 350px), (max-width: 700px) {
+    .bottom { grid-template-columns: 96px 1fr 96px; } .pad { width: 96px; height: 96px; font-size: 13px; }
+    .pad svg { width: 22px; height: 22px; } #hSpeed { font-size: 46px; } .speedo { width: 136px; margin-right: 10px; }
+    .top { grid-template-columns: auto minmax(0, 1fr) auto; } #hTime { font-size: 28px; }
+  }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes blink { 50% { opacity: .35; } }
+  @keyframes ready { 50% { filter: brightness(1.35); } }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="gl"></canvas>
   <canvas id="fx"></canvas>
+  <div id="bfly" hidden><svg viewBox="-24 -20 48 40" aria-hidden="true">
+      <g class="wg l"><path class="w1" d="M-1 -2C-7 -19 -23 -17 -21 -5C-20 1 -10 2 -1 0Z"/><path class="w2" d="M-1 1C-10 2 -17 8 -13 14C-9 19 -3 12 -1 4Z"/><circle class="sp" cx="-14" cy="-8" r="2.4"/><circle class="sp" cx="-9" cy="10" r="1.6"/></g>
+      <g class="wg r"><path class="w1" d="M1 -2C7 -19 23 -17 21 -5C20 1 10 2 1 0Z"/><path class="w2" d="M1 1C10 2 17 8 13 14C9 19 3 12 1 4Z"/><circle class="sp" cx="14" cy="-8" r="2.4"/><circle class="sp" cx="9" cy="10" r="1.6"/></g>
+      <path class="bd" d="M0 -7C1.600 -7 1.600 9 0 11C-1.600 9 -1.600 -7 0 -7Z"/><path class="an" d="M-0.500 -6.500C-2 -11 -4 -12 -5.500 -12.500M0.500 -6.500C2 -11 4 -12 5.500 -12.500"/>
+    </svg></div>
 
   <div id="hud" hidden>
     <div class="top">
-      <div class="box"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
-      <div class="box mid"><div class="hst"><b id="hRoad"></b><span id="hStage">BARCELONA · 1/3</span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
-      <div class="right"><div class="box"><span class="coin"></span><span id="hCoins" class="num">0</span></div><button id="bPause" aria-label="Pausa">❙❙</button></div>
+      <div class="tm sp"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
+      <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage">BARCELONA · 1/3</span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
+      <div class="right">
+        <div class="cn sp"><span class="coin"></span><span id="hCoins" class="num">0</span></div>
+        <button id="bView" class="hb sp" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M3.7 10.6 9.9 11.6M20.3 10.6 14.1 11.6M12 14.2V20.4"/></svg></button>
+        <button id="bPause" class="hb sp" aria-label="Pausa">❙❙</button>
+      </div>
     </div>
     <div id="fork" hidden><b id="fkL"></b><span id="fkD"></span><b id="fkR"></b></div>
     <div id="toast"></div>
     <div id="big"></div>
     <div id="tilt"><i id="tiltDot"></i></div>
     <div class="bottom">
-      <button id="bBrake" class="pad brake"><span>FRENO</span></button>
+      <button id="bBrake" class="pad brake"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 8.2v4.6M12 15.6v.2M3 6.5A11 11 0 0 0 3 17.5M21 6.5A11 11 0 0 1 21 17.5"/></svg>FRENO</span></button>
       <div class="speedo"><span id="hSpeed" class="num">0</span><span class="u">KM/H</span><div class="rpm"><i id="hRpm"></i></div><span id="hGear">1ª</span></div>
-      <button id="bTurbo" class="pad turbo"><span>TURBO<small id="hTurbo" class="num">0 %</small></span></button>
+      <button id="bTurbo" class="pad turbo"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 1.5c.6 3.3-.9 5-2.7 6.9C8.600 10.4 6.500 12.300 6.500 15.800a5.500 5.500 0 0 0 11 0c0-2.200-1-3.800-2-5.100-.300 1.500-.900 2.400-2 3 .800-3.900-.100-8.900-.300-12.200z"/></svg>TURBO<small id="hTurbo" class="num">0 %</small></span></button>
     </div>
   </div>
 
   <div id="menu" class="screen">
     <div class="mtop">
       <div><h1>VÍA<br><span>RÁPIDA</span></h1><i class="kind" id="testTag" hidden>MODO PRUEBAS · TODO ABIERTO</i></div>
-      <div class="pills"><div class="pill"><span class="star">★</span><span id="mStarsTot" class="num">0/24</span></div><div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div></div>
+      <div class="pills"><div class="pill"><span class="star">★</span><span id="mStarsTot" class="num">0</span></div><div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div></div>
     </div>
     <div class="mpanel">
-      <div class="carrow mis">
-        <button class="arrow" id="mPrev" aria-label="Misión anterior">‹</button>
-        <div class="cname"><small id="mNum">MISIÓN 1 DE 8</small><b id="mName">ESPAÑA</b><small id="mCities"></small><small id="mGoal"></small></div>
-        <button class="arrow" id="mNext" aria-label="Misión siguiente">›</button>
+      <div id="gMain">
+        <div class="carrow mis">
+          <button class="arrow" id="mPrev" aria-label="Misión anterior">‹</button>
+          <div class="cname"><small id="mNum">MISIÓN 1 DE 8</small><b id="mName">ESPAÑA</b><small id="mCities"></small><small id="mGoal"></small></div>
+          <button class="arrow" id="mNext" aria-label="Misión siguiente">›</button>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="carrow">
+          <button class="arrow" id="bPrev" aria-label="Vehículo anterior">‹</button>
+          <div class="cname"><i class="kind" id="cKind">COCHE</i><b id="cName">URBANO 1.0</b><small id="cTag"></small></div>
+          <button class="arrow" id="bNext" aria-label="Vehículo siguiente">›</button>
+        </div>
+        <div class="stats">
+          <span>VELOCIDAD</span><div class="bar"><i id="sV"></i></div>
+          <span>ACELERACIÓN</span><div class="bar"><i class="up" id="sAu"></i><i id="sA"></i></div>
+          <span>MANEJO</span><div class="bar"><i class="up" id="sGu"></i><i id="sG"></i></div>
+          <span>FRENO</span><div class="bar"><i class="up" id="sBu"></i><i id="sB"></i></div>
+          <span>TURBO</span><div class="bar"><i class="up" id="sTu"></i><i id="sT"></i></div>
+          <span id="sLv">MEJORAS 0/25</span>
+        </div>
+        <div class="dots" id="dots"></div>
+        <button class="btn" id="bPlay">JUGAR</button>
+        <button class="btn eur" id="bBuyEur" hidden>COMPRA DIRECTA</button>
+        <div class="row">
+          <button class="btn alt" id="bTune">MEJORAR</button>
+          <button class="btn alt" id="bOpts">AJUSTES</button>
+          <button class="btn alt" id="bShop">+ MONEDAS</button>
+        </div>
+        <p class="hint"><span id="mHow">Inclina el móvil para girar</span> · Mejor tiempo: <span id="mBest">—</span></p>
       </div>
-      <div class="carrow">
-        <button class="arrow" id="bPrev" aria-label="Coche anterior">‹</button>
-        <div class="cname"><i class="kind" id="cKind">COCHE</i><b id="cName">URBANO 1.0</b><small id="cTag"></small></div>
-        <button class="arrow" id="bNext" aria-label="Coche siguiente">›</button>
+      <div id="gTune" hidden>
+        <div id="tuneHead"><b id="tuneName"></b><span><span class="coin"></span><span id="tuneCoins" class="num">0</span></span></div>
+        <div id="tuneRows"></div>
+        <div class="dots" id="dots2" style="margin-top:8px"></div>
+        <p class="hint" id="tuneNote" style="margin:0 0 8px"></p>
+        <button class="btn alt" id="bTuneClose">VOLVER</button>
       </div>
-      <div class="stats">
-        <span>VELOCIDAD</span><div class="bar"><i id="sV"></i></div>
-        <span>ACELERACIÓN</span><div class="bar"><i id="sA"></i></div>
-        <span>AGARRE</span><div class="bar"><i id="sG"></i></div>
-        <span>TURBO</span><div class="bar"><i id="sT"></i></div>
-      </div>
-      <div class="dots" id="dots"></div>
-      <button class="btn" id="bPlay">JUGAR</button>
-      <button class="btn eur" id="bBuyEur" hidden>COMPRA DIRECTA</button>
-      <div class="row">
-        <button class="btn alt" id="bShop">+ MONEDAS</button>
-        <button class="btn alt" id="bSens">GIRO: MEDIO</button>
-        <button class="btn alt" id="bSound">SONIDO: SÍ</button>
-      </div>
-      <p class="hint"><span id="mHow">Inclina el móvil para girar</span> · Mejor tiempo: <span id="mBest">—</span></p>
     </div>
   </div>
 
   <div id="shop" class="screen scrim" hidden>
     <div class="sheet">
       <h2 id="shopTitle">Monedas</h2>
-      <p class="hint" id="shopIntro" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se compran los vehículos.</p>
+      <p class="hint" id="shopIntro" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se mejoran los vehículos. Los vehículos se compran con estrellas (de 1 a 3 por misión completada) o con dinero.</p>
       <p class="hint note" id="payNote"></p>
       <div id="packs"></div>
       <button class="btn alt" id="bShopClose" style="margin-top:12px">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="opts" class="screen scrim" hidden>
+    <div class="sheet">
+      <h2>Ajustes</h2>
+      <div class="grid2">
+        <button class="btn alt" id="bSens">GIRO: MEDIO</button>
+        <button class="btn alt" id="bSound">SONIDO: SÍ</button>
+        <button class="btn alt" id="bQual">CALIDAD: ALTA</button>
+        <button class="btn alt" id="bViewM">VISTA: EXTERIOR</button>
+        <button class="btn alt" id="bInvM">INVERTIR GIRO: NO</button>
+        <button class="btn alt" id="bAds">PUBLICIDAD</button>
+      </div>
+      <p class="hint" id="qualNote" style="text-align:left"></p>
+      <button class="btn alt" id="bOptsClose" style="margin-top:10px">CERRAR</button>
+    </div>
+  </div>
+
+  <div id="adsP" class="screen scrim" hidden>
+    <div class="sheet">
+      <h2>Publicidad</h2>
+      <p class="hint" id="adsIntro" style="text-align:left;margin:0 0 6px"></p>
+      <div id="adsRows"></div>
+      <button class="btn alt" id="bAdsClose" style="margin-top:12px">CERRAR</button>
     </div>
   </div>
 
@@ -228,6 +329,8 @@
     <div class="stack">
       <button class="btn" id="bResume">CONTINUAR</button>
       <button class="btn alt" id="bCalib">RECALIBRAR INCLINACIÓN</button>
+      <button class="btn alt" id="bViewP">VISTA: EXTERIOR</button>
+      <button class="btn alt" id="bQualP">CALIDAD: ALTA</button>
       <button class="btn alt" id="bInv">INVERTIR GIRO: NO</button>
       <button class="btn alt" id="bQuit">SALIR AL GARAJE</button>
     </div>
@@ -244,6 +347,7 @@
       <span>Toques</span><b id="rHits" class="num"></b>
       <span>Monedas recogidas</span><b id="rCoins" class="num"></b>
       <span>Premio</span><b id="rBonus" class="num"></b>
+      <span>Estrellas ganadas</span><b id="rBank" class="num"></b>
     </div>
     <div id="rBest" class="hint" style="font-weight:800;color:var(--amber);white-space:pre-line"></div>
     <div class="stack">

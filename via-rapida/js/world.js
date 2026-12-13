@@ -9,6 +9,7 @@ import { monument } from './monuments.js';
 import { patchRoad } from './weather.js';
 
 const N = WIN_AHEAD + WIN_BACK;
+const LOW_SEGS = 150;      // calidad baja: decorado y niebla hasta 600 m
 const E = [-1.0, 0, 1.4, 4, 9, 20, 42, 80, 140, 235];   // desplazamientos del terreno desde el borde
 const TS = E.length * 2;
 const QL = E.length - 1 - 3, QR = E.length + 3;         // vértices del terreno a 4 m del borde (izq. y dcha.)
@@ -78,17 +79,40 @@ function terrC(bi, side, k, y, wx, wz) {
 const COLOR_KEYS = ['zenith', 'horizon', 'ground', 'cloud', 'cloudShade', 'sunColor', 'hemiSky', 'hemiGround', 'fog', 'mtnFar', 'mtnNear', 'water', 'steel', 'win'];
 const NUM_KEYS = ['cloudiness', 'sunEl', 'sunAz', 'sunI', 'hemiI', 'fogNear', 'fogFar', 'exposure', 'night', 'stars', 'mtn', 'city', 'rain', 'snow', 'dust', 'wet', 'grip', 'snowRoad'];
 const BC = STAGES.map((b) => { const o = {}; COLOR_KEYS.forEach((k) => (o[k] = new THREE.Color(b[k]))); return o; });
+// colores de la noche cerrada y tinte del crepúsculo (anochecer progresivo, ver Env.set)
+const NIGHT_KEYS = ['zenith', 'horizon', 'ground', 'cloud', 'cloudShade', 'hemiSky', 'hemiGround', 'fog', 'mtnFar', 'mtnNear', 'water'];
+const NIGHT = { zenith: 0x04060d, horizon: 0x1b2242, ground: 0x08090d, cloud: 0x2a3050, cloudShade: 0x0c0f1c, hemiSky: 0x39456e, hemiGround: 0x2a2620, fog: 0x161c36, mtnFar: 0x1a2040, mtnNear: 0x10142a, water: 0x0a1a2c, sunColor: 0xa8b8ff };
+for (const k in NIGHT) NIGHT[k] = new THREE.Color(NIGHT[k]);
+const DUSK = { horizon: new THREE.Color(0xf08a52), sun: new THREE.Color(0xff8a4a), cloud: new THREE.Color(0xe89a78), fog: new THREE.Color(0xa87868) };
 
 export class Env {
   constructor() {
     COLOR_KEYS.forEach((k) => (this[k] = new THREE.Color()));
     this.sunDir = new THREE.Vector3(); this.base = 0;
+    this.dark = 0;        // 0 = la luz propia de la etapa … 1 = noche cerrada (lo fija el juego: anochecer progresivo)
+    this.baseNight = 0;   // oscuridad de la etapa sin contar el anochecer
     this.set(0, 0, 0);
   }
   set(a, b, t) {
     this.a = a; this.b = b; this.t = t;
     COLOR_KEYS.forEach((k) => this[k].lerpColors(BC[a][k], BC[b][k], t));
     NUM_KEYS.forEach((k) => (this[k] = lerp(STAGES[a][k], STAGES[b][k], t)));
+    this.baseNight = this.night;
+    const k = this.dark;
+    if (k > 0.001) {
+      // Anochecer sobre cualquier cielo: primero el sol baja y todo se tiñe de naranja; después los colores se
+      // van a los de la noche, salen las estrellas y la luna toma el relevo del sol. El tiempo que haga no cambia.
+      const w = smooth(0.15, 1, k), glow = Math.sin(Math.PI * smooth(0, 0.85, k)) * (1 - 0.6 * this.cloudiness);
+      this.horizon.lerp(DUSK.horizon, glow * 0.7); this.sunColor.lerp(DUSK.sun, glow * 0.85); this.cloud.lerp(DUSK.cloud, glow * 0.5); this.fog.lerp(DUSK.fog, glow * 0.3);
+      for (const c of NIGHT_KEYS) this[c].lerp(NIGHT[c], w);
+      const down = smooth(0, 0.55, k), moon = smooth(0.6, 0.9, k);
+      this.sunEl = moon > 0 ? lerp(8, 38, moon) : lerp(this.sunEl, 2.5, down);
+      if (moon > 0) this.sunColor.lerp(NIGHT.sunColor, 1);
+      this.sunI = moon > 0 ? 0.5 * moon * (1 - 0.6 * this.cloudiness) : this.sunI * (1 - down) * (1 - down);
+      this.hemiI = lerp(this.hemiI, 0.95, w); this.exposure = lerp(this.exposure, 1.05, w);
+      this.night = lerp(this.night, 1, smooth(0.2, 0.9, k));
+      this.stars = Math.max(this.stars, smooth(0.55, 1, k) * (1 - 0.8 * smooth(0.5, 1, this.cloudiness)));
+    }
     const el = this.sunEl * Math.PI / 180, az = this.sunAz * Math.PI / 180;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     return this;
@@ -366,13 +390,14 @@ export class World {
       [new THREE.BoxGeometry(0.7, 0.12, 0.3).translate(2.4, 8.94, 0), 1],
     ]);
     this.lampHead = new THREE.MeshLambertMaterial({ color: 0x777777, emissive: 0xffe2b0, emissiveIntensity: 0 });
-    // valla publicitaria de 14 × 7 m sobre un mástil, con pasarela y focos
+    // valla publicitaria de ADS.w × ADS.h m (22 × 11) sobre dos mástiles, con pasarela y focos
+    const BW = ADS.w, BH = ADS.h, BY = 8 + BH / 2;
     const bbGeo = mergeSimple([
-      [new THREE.PlaneGeometry(14, 7).translate(0, 10.5, 0.16), 0],
-      [new THREE.BoxGeometry(14.5, 7.5, 0.3).translate(0, 10.5, 0), 1],
-      [new THREE.CylinderGeometry(0.42, 0.5, 7.4, 10).translate(0, 3.7, -0.4), 1],
-      [new THREE.BoxGeometry(14.5, 0.12, 1.1).translate(0, 6.7, 0.6), 1],
-      ...[-5, -1.7, 1.7, 5].map((x) => [new THREE.BoxGeometry(0.5, 0.16, 0.9).translate(x, 6.9, 1.3), 2]),
+      [new THREE.PlaneGeometry(BW, BH).translate(0, BY, 0.2), 0],
+      [new THREE.BoxGeometry(BW + 0.6, BH + 0.6, 0.36).translate(0, BY, 0), 1],
+      ...[-BW * 0.27, BW * 0.27].map((x) => [new THREE.CylinderGeometry(0.5, 0.62, 8.6, 10).translate(x, 4.3, -0.45), 1]),
+      [new THREE.BoxGeometry(BW + 0.6, 0.14, 1.3).translate(0, 7.75, 0.7), 1],
+      ...[-0.4, -0.24, -0.08, 0.08, 0.24, 0.4].map((k) => [new THREE.BoxGeometry(0.6, 0.18, 1).translate(k * BW, 7.95, 1.5), 2]),
     ]);
     this.adLamp = new THREE.MeshLambertMaterial({ color: 0x555555, emissive: 0xfff0d0, emissiveIntensity: 0 });
     this.adMats = bb.map((map) => new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 }));
@@ -645,6 +670,7 @@ export class World {
     }
     // decorado: [tipo, x, y, z, sx, sy, sz, giro, r, g, b] por elemento
     const items = [], lamps = [], rng = mulberry32(i * 7919 + tr.seed), ID = this.typeIds;
+    let ad = null;
     const raw = (type, d, y, sx, sy, sz, rot, tint) => items.push(type, rx * d, y, rz * d, sx, sy, sz, rot, tint ? tint[0] : 1, tint ? tint[1] : 1, tint ? tint[2] : 1);
     const sc = this.signClear.get(i);     // junto a una señal no se planta nada que la tape
     const put = (type, side, e, sx, sy, sz, rot, sink = 0.25, tint) => (side < 0 && ROAD_HALF + e > cl - 1.5) || (sc && e > 1.5 && e < sc[side < 0 ? 0 : 1]) || raw(type, side * (ROAD_HALF + e), H(side, e < 1.5 ? 2 : 9, e) - cy - sink, sx, sy, sz, rot, tint);
@@ -670,16 +696,21 @@ export class World {
       // espacios publicitarios: una valla cada ADS.every tramos, alternando lado y anunciante
       if (!near && !inF && i > 60 && i % ADS.every === 40) {
         const n = Math.floor(i / ADS.every), s = D.kind === 'coast' || n % 2 ? -1 : 1;
-        if (!(mons.length && clear(s, 7, 26, false))) put(ID['bb' + n % ADS.slots.length], s, 7, 1, 1, 1, -h - s * 0.32, 0.3);
+        const k = n % ADS.slots.length, c0 = items.length;
+        if (!(mons.length && clear(s, 13, 30, false))) put(ID['bb' + k], s, 13, 1, 1, 1, -h - s * 0.3, 0.5);
+        if (items.length > c0) ad = k;      // valla colocada: el juego cuenta la impresión al pasar por aquí
       }
-      if (D.row && !near && i % D.row[1] === 0) for (const s of [-1, 1]) { const k = lerp(D.row[3], D.row[4], rng()); put(ID[D.row[0]], s, D.row[2], k, k, k, rng() * 6.28); }
+      // delante de cada valla se despeja la vegetación de su lado, para que el cartel se lea desde lejos
+      const ia = i + ((40 - i % ADS.every) % ADS.every + ADS.every) % ADS.every, sA = D.kind === 'coast' || Math.floor(ia / ADS.every) % 2 ? -1 : 1;
+      const adC = (s, e) => s === sA && ia - i <= 30 && e < 36 && ia > 60;
+      if (D.row && !near && i % D.row[1] === 0) for (const s of [-1, 1]) { const k = lerp(D.row[3], D.row[4], rng()); if (adC(s, D.row[2])) continue; put(ID[D.row[0]], s, D.row[2], k, k, k, rng() * 6.28); }
       if (D.lamps && !near && i % 10 === 0) for (const s of [-1, 1]) lamp(s, 2.0, 0);
       for (const sc of D.scatter) for (const s of [-1, 1]) {
         if ((sc[7] === 'l' && s > 0) || (sc[7] === 'r' && s < 0)) continue;
         let n = Math.floor(sc[1]); if (rng() < sc[1] - n) n++;
         for (let q = 0; q < n; q++) {
           const e = sc[2] + Math.pow(rng(), sc[4]) * (sc[3] - sc[2]), k = lerp(sc[5], sc[6], rng()), rot = rng() * 6.28;
-          if ((near && e < 9) || (mons.length && clear(s, e, 8, false))) continue;
+          if ((near && e < 9) || (mons.length && clear(s, e, 8, false)) || (adC(s, e) && sc[0] !== 'bush' && sc[0] !== 'rock')) continue;
           if (sc[0] === 'rock') put(ID.rock, s, e, k, k * (0.6 + rng() * 0.5), k, rot);
           else put(ID[sc[0]], s, e, k, k, k, rot, sc[0] === 'bush' ? 0.1 : 0.25);
         }
@@ -692,7 +723,7 @@ export class World {
         put(ID.build, s, e, dp, hh, w, -h + (e > 55 ? rng() - 0.5 : 0), 2, tint);
       }
     }
-    s = { tp, tc, items, lamps, ft: inT ? 1 : onB ? 2 : 0, cl };
+    s = { tp, tc, items, lamps, ft: inT ? 1 : onB ? 2 : 0, cl, ad };
     this.segs.set(i, s);
     return s;
   }
@@ -743,7 +774,7 @@ export class World {
       counts[ty] = c2 + 1; return c2;
     };
     const gp = this.lampGlowGeo.attributes.position.array; let gn = 0;
-    const RL = ROAD_HALF + RAIL_OFF, DE = ROAD_HALF + 1.3;
+    const RL = ROAD_HALF + RAIL_OFF, DE = ROAD_HALF + 1.3, VN = this.q ? LOW_SEGS : N;
     const tunR = [], brR = [], railR = [];
     let runT = -1, runB = -1, runR = 0, prev = 0;
     for (let n = 0; n <= N; n++) {
@@ -808,9 +839,9 @@ export class World {
           o += 12;
         }
       }
-      // decorado
+      // decorado (en calidad baja, sólo hasta donde llega la niebla)
       const it = sg.items;
-      for (let q = 0; q < it.length; q += 11) {
+      if (n <= VN) for (let q = 0; q < it.length; q += 11) {
         const c = inst(it[q], it[q + 1] + cx, it[q + 2] + cy, it[q + 3] + cz, it[q + 4], it[q + 5], it[q + 6], it[q + 7]);
         if (c >= 0 && it[q] === ID.build) { bcol[c * 3] = it[q + 8]; bcol[c * 3 + 1] = it[q + 9]; bcol[c * 3 + 2] = it[q + 10]; }
         if (inF) { const c2 = mir(it[q], c); if (c2 >= 0 && it[q] === ID.build) { bcol[c2 * 3] = it[q + 8]; bcol[c2 * 3 + 1] = it[q + 9]; bcol[c2 * 3 + 2] = it[q + 10]; } }
@@ -930,6 +961,10 @@ export class World {
 
   // Sombras reales del sol sobre la calzada y el terreno (además de la mancha bajo cada coche).
   // Al quitarlas no desaparecen de golpe: se desvanecen y luego se apaga la pasada (applyEnv).
+  // Calidad: 0 alta · 1 y 2 baja (menos distancia de dibujo: la niebla cierra antes y el decorado lejano no se coloca)
+  setQuality(q) { if (this.q !== q) { this.q = q; this.i0 = -1; } }
+  // Cartel de una valla: img = imagen de la campaña, o null para el cartel de reserva
+  setAd(k, img) { const m = this.adMats[k]; if (m) m.map.userData.paint(img); }
   setShadows(on) {
     this.shadows = on; this.shGoal = on ? 1 : 0;
     if (on) this._shadowPass(true);
@@ -958,7 +993,8 @@ export class World {
   applyEnv(camera, shared, tun = 0, heading = 0) {
     const env = this.env, sc = this.scene, cp = camera.position;
     applySky(this.skyU, env);
-    sc.fog.color.copy(env.fog).lerp(TUN_FOG, tun); sc.fog.near = lerp(env.fogNear, 60, tun); sc.fog.far = env.fogFar;
+    sc.fog.color.copy(env.fog).lerp(TUN_FOG, tun); sc.fog.near = lerp(env.fogNear, 60, tun); sc.fog.far = this.q ? Math.min(env.fogFar, LOW_SEGS * SEG - 20) : env.fogFar;
+    if (this.q) sc.fog.near = Math.min(sc.fog.near, 150);
     this.hemi.color.copy(env.hemiSky).lerp(TUN_LIGHT, tun); this.hemi.groundColor.copy(env.hemiGround).lerp(TUN_GROUND, tun);
     // alumbrado: con farolas, la noche no es negra (luz ambiente cálida y charcos de luz en la calzada)
     const lampOn = env.night * (STAGES[env.t < 0.5 ? env.a : env.b].lamps ? 1 : 0.25) * (1 - tun);
@@ -987,7 +1023,8 @@ export class World {
       this.sun.position.copy(t).addScaledVector(sd, far / 2);
     } else { this.sun.position.copy(env.sunDir).multiplyScalar(100); this.sun.target.position.set(0, 0, 0); }
     sc.environment = this.envMap(env.t < 0.5 ? env.a : env.b);
-    sc.environmentIntensity = 1 - 0.8 * tun;
+    // el reflejo del cielo de la etapa se apaga al anochecer
+    sc.environmentIntensity = (1 - 0.8 * tun) * (1 - 0.82 * env.dark * (1 - env.baseNight));
     this.renderer.toneMappingExposure = env.exposure;
     this.sky.position.copy(cp);
     const H = 230;
