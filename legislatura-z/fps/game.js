@@ -102,8 +102,10 @@ function pushOut(o, r, vx = 0, vz = 0, dt = 0) { // saca al cuerpo de farolas, b
     if (c.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), m = r + c.r; if (d >= m || d < 1e-4) continue;
     const k = (m - d) / d; if (!hitsWall(o.x + dx * k, o.z + dz * k, r)) { o.x += dx * k; o.z += dz * k; } else if (!hitsWall(o.x + dx * k, o.z, r)) o.x += dx * k; else if (!hitsWall(o.x, o.z + dz * k, r)) o.z += dz * k;
     const sp = Math.hypot(vx, vz); if (sp < .3 || !dt) continue;
-    const tx = -dz / d, tz = dx / d, st = sp * dt * .85; let s = tx * vx + tz * vz >= 0 ? 1 : -1;
+    // el lado por el que se rodea se mantiene mientras dure el contacto: si se recalcula cada fotograma, entre un poste y una esquina se queda oscilando
+    const tx = -dz / d, tz = dx / d, st = sp * dt * .85; let s = o.sc === c && G.t - o.sct < .4 ? o.ss : tx * vx + tz * vz >= 0 ? 1 : -1;
     if (hitsWall(o.x + tx * s * .2, o.z + tz * s * .2, r)) s = -s;
+    o.sc = c; o.ss = s; o.sct = G.t;
     if (!hitsWall(o.x + tx * s * st, o.z + tz * s * st, r)) { o.x += tx * s * st; o.z += tz * s * st; }
   }
 }
@@ -313,6 +315,7 @@ function updPlayer(dt) {
 function spawnFoe(k, x, z, o = {}) {
   const K = Object.assign({}, EK[LD.kinds && LD.kinds[k] ? LD.kinds[k].base || k : k] || EK.walker, LD.kinds && LD.kinds[k] || {}), hp = K.hp * DF().hp * (1 + G.li * .08);
   const e = Object.assign({ id: nextId++, k, K, x, z, hp, mhp: hp, st: 'sleep', t: rnd(1), ph: rnd(TAU), cd: rnd(.5, 1.5), awake: false, r: K.r || .24, size: K.size || 1, burn: 0, flash: 0, vx: 0, vz: 0, dead: false, face: rnd(TAU), zig: rnd(TAU), seen: false, reg: M.region[cellAt(x, z)] }, o);
+  if (hitsWall(e.x, e.z, e.r + .02)) { const cx = Math.floor(x) + .5, cz = Math.floor(z) + .5; if (!hitsWall(cx, cz, e.r)) { e.x = cx; e.z = cz; } } // nacer pegado a un muro lo dejaba clavado
   foes.push(e); return e;
 }
 function wake(e, loud) { if (e.awake || e.dead) return; e.awake = true; e.st = 'chase'; e.t = 0; if (loud !== false && Math.random() < .5) Snd.play('groan'); }
@@ -549,6 +552,7 @@ function startLevel(i, o = {}) {
   if (cp) { for (const d of M.doors) if (G.doorIds.has(d.i)) { d.locked = false; if (d.kind === ':') d.stay = true; } P.x = cp.x; P.z = cp.z; P.a = cp.a; P.keys = cp.keys; P.own = cp.own.slice(); P.ammo = cp.ammo.map((a, j) => Math.max(a, P.own[j] ? Math.min(W3[j].start, W3[j].max) * .5 : 0)); P.wi = cp.wi; }
   if (cp && G.bossTries) P.lives = Math.min(9, DF().lives + Math.min(2, G.bossTries)); // tras caer ante el jefe, una vida extra por intento (hasta dos)
   G.cp = cp; G.cpIds = cp && cp.cps ? cp.cps.slice() : [];
+  AMB.init(); G.msAt = M.things.find(q => q.kind === 'mstart') || null; if (!G.msAt) G.ms.arr = true;
   MIS_ = MISSIONS[LD.id] || null; if (MIS_ && MIS_.init) MIS_.init(!!cp);
   flow(); Snd.music(LD.song); Snd.ambience(LD.id);
   if (!cp) banner(LD.city.toUpperCase(), LD.title, 3.4);
@@ -574,7 +578,9 @@ function sim(dt) {
   // puntos de control y entrada a la sala del jefe
   for (const q of props) if (q.cp && !q.used && Math.hypot(q.x - P.x, q.z - P.z) < .8 && !P.dead) { q.used = true; G.cpIds.push(q.sid); saveCp(); Snd.play('pick'); banner('PUNTO DE CONTROL', '', 1.8); if (P.lives < DF().lives) P.lives++; }
   if (!G.bossOn && !G.bossDead && !P.dead) { const t = M.things.find(q => q.kind === 'boss'); if (t && M.region[cellAt(P.x, P.z)] === M.region[cellAt(t.x, t.z)] && (!MIS_ || !MIS_.bossGate || MIS_.bossGate())) { const breg = M.region[cellAt(t.x, t.z)]; for (const d of M.doors) { let adj = 0; for (const o of [1, -1, M.w, -M.w]) if (M.region[d.i + o] === breg) adj = o; if (adj) { d.locked = true; d.boss = true; d.stay = false; d.hold = 0; const cx = d.x + .5, cz = d.z + .5, nx = adj === 1 ? 1 : adj === -1 ? -1 : 0, nz = adj === M.w ? 1 : adj === -M.w ? -1 : 0; if (!P.mount && Math.abs(P.x - cx) < 1 && Math.abs(P.z - cz) < 1 && (P.x - cx) * nx + (P.z - cz) * nz < 1.05) { P.x = nx ? cx + nx * 1.05 : P.x; P.z = nz ? cz + nz * 1.05 : P.z; } } } saveCp(); spawnBoss(); } }
-  if (MIS_ && MIS_.update && !P.dead) MIS_.update(dt);
+  if (!P.dead) AMB.update(dt);
+  if (!G.ms.arr && G.msAt && Math.hypot(P.x - G.msAt.x, P.z - G.msAt.z) < 3.2) { G.ms.arr = true; saveCp(); } // la misión de la ciudad empieza al llegar a su barrio
+  if (MIS_ && MIS_.update && !P.dead && G.ms.arr) MIS_.update(dt);
   for (let i = props.length - 1; i >= 0; i--) if (props[i].dead) props.splice(i, 1);
   // temporizadores de pantalla
   G.shake = Math.max(0, G.shake - dt * 2.2); G.red = Math.max(0, G.red - dt * 1.6); G.white = Math.max(0, G.white - dt * 2.5); G.wflash = Math.max(0, (G.wflash || 0) - dt);
@@ -587,11 +593,26 @@ function sim(dt) {
 }
 
 /* objetivo actual para la flecha */
+/* celdas a las que se llega andando desde el jugador sin cruzar puertas cerradas (se recalcula cada medio segundo) */
+let reachT = -9, reach = null;
+function canReach(x, z) {
+  if (!reach || G.t - reachT > .5 || G.t < reachT) {
+    reachT = G.t; const w = M.w, n = w * M.h; reach = new Uint8Array(n); const s = cellAt(P.x, P.z); if (s < 0) return true; reach[s] = 1; const q = [s];
+    for (let h = 0; h < q.length; h++) { const c = q[h]; for (const d of [1, -1, w, -w]) { const j = c + d; if (j < 0 || j >= n || reach[j] || M.solid[j] || (M.door[j] && doorAt[j].locked)) continue; reach[j] = 1; q.push(j); } }
+  }
+  const c = cellAt(x, z); return c >= 0 && !!reach[c];
+}
+/* a dónde hay que ir: el primer objetivo, por orden de urgencia, al que se pueda llegar */
 function objective() {
   if (G.bossOn && G.boss) return { x: G.boss.x, z: G.boss.z, label: 'JEFE' };
-  if (MIS_ && MIS_.obj) { const o = MIS_.obj(); if (o) return o; }
-  const kd = M.doors.find(d => d.kind === '=' && d.locked && !d.boss);
-  if (kd) { if (P.keys > 0) return { x: kd.x + .5, z: kd.z + .5, label: 'PUERTA' }; const k = picks.find(q => !q.dead && q.kind === 'key'); if (k) return { x: k.x, z: k.z, label: 'ACTA' }; }
-  const b = M.things.find(q => q.kind === 'boss'); if (b && !G.bossDead) return { x: b.x, z: b.z, label: 'JEFE' };
-  return null;
+  const c = [], am = AMB.active();
+  if (am) { let best = null, bd = 1e9; for (const e of foes) if (e.wave && !e.dead) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } } return best ? { x: best.x, z: best.z, label: 'ENCERRONA' } : { x: am.t.x, z: am.t.z, label: 'AGUANTA' }; }
+  if (MIS_ && MIS_.obj && G.ms.arr) { const o = MIS_.obj(); if (o) c.push(o); }
+  const kd = M.doors.filter(d => d.kind === '=' && d.locked && !d.boss);
+  if (kd.length) { if (P.keys > 0) for (const d of kd) c.push({ x: d.x + .5, z: d.z + .5, label: 'PUERTA', door: true }); for (const k of picks) if (!k.dead && k.kind === 'key') c.push({ x: k.x, z: k.z, label: 'ACTA' }); }
+  const na = AMB.next(); if (na) c.push({ x: na.t.x, z: na.t.z, label: na.t.label || 'AVANZA' });
+  if (!G.ms.arr && G.msAt) c.push({ x: G.msAt.x, z: G.msAt.z, label: 'AVANZA' });
+  const b = M.things.find(q => q.kind === 'boss'); if (b && !G.bossDead) c.push({ x: b.x, z: b.z, label: 'JEFE' });
+  for (const o of c) if (o.door ? [[1, 0], [-1, 0], [0, 1], [0, -1]].some(d => canReach(o.x + d[0], o.z + d[1])) : canReach(o.x, o.z)) return o;
+  return c[0] || null;
 }

@@ -9,12 +9,14 @@ function MapB(w, h, wall) {
   const g = [], zn = [], things = [], doors = [];
   for (let z = 0; z < h; z++) { g.push(new Array(w).fill(wall)); zn.push(new Array(w).fill(null)); }
   const ok = (x, z) => x >= 0 && z >= 0 && x < w && z < h;
+  let ox = 0, oz = 0;
   const b = {
     w, h, g, zn, things, doors,
-    box(x0, z0, x1, z1, ch) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (ok(x, z)) { g[z][x] = ch; zn[z][x] = null; } return b; },
-    room(x0, z0, x1, z1, zone) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (ok(x, z)) { g[z][x] = '.'; zn[z][x] = zone; } return b; },
-    door(x, z, kind = '/', o = {}) { g[z][x] = '.'; zn[z][x] = '#door'; doors.push(Object.assign({ x, z, kind }, o)); return b; },
-    t(kind, x, z, o = {}) { things.push(Object.assign({ kind, x: x + .5, z: z + .5 }, o)); return b; },
+    at(x, z) { ox = x; oz = z; return b; }, // desplaza lo que venga después (para unir barrios hechos por separado)
+    box(x0, z0, x1, z1, ch) { for (let z = z0 + oz; z <= z1 + oz; z++) for (let x = x0 + ox; x <= x1 + ox; x++) if (ok(x, z)) { g[z][x] = ch; zn[z][x] = null; } return b; },
+    room(x0, z0, x1, z1, zone) { for (let z = z0 + oz; z <= z1 + oz; z++) for (let x = x0 + ox; x <= x1 + ox; x++) if (ok(x, z)) { g[z][x] = '.'; zn[z][x] = zone; } return b; },
+    door(x, z, kind = '/', o = {}) { x += ox; z += oz; g[z][x] = '.'; zn[z][x] = '#door'; doors.push(Object.assign({ x, z, kind }, o)); return b; },
+    t(kind, x, z, o = {}) { things.push(Object.assign({ kind, x: x + ox + .5, z: z + oz + .5 }, o)); return b; },
     row(kind, x0, z0, n, dx, dz, o) { for (let i = 0; i < n; i++) b.t(kind, x0 + dx * i, z0 + dz * i, o); return b; }
   };
   return b;

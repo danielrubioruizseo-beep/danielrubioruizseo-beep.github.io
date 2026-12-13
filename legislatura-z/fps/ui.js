@@ -81,7 +81,7 @@ function lightsNow() { const out = []; for (let i = dls.length - 1; i >= 0 && ou
 let VWp = 960, VHp = 540, hud = null, hg = null, DPR = 1;
 function fit() {
   const w = innerWidth, h = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2);
-  const gs = Math.min(DPR, 1.5, 900 / h, 1700 / w);
+  const gs = Math.min(DPR, 1.5, 900 / h, 1700 / w) * [.72, .86, 1, 1][R3.quality];
   R3.resize(w, h, Math.max(.5, gs));
   const c = document.getElementById('c'); c.style.width = w + 'px'; c.style.height = h + 'px';
   hud.width = Math.round(w * DPR); hud.height = Math.round(h * DPR); hud.style.width = w + 'px'; hud.style.height = h + 'px'; VWp = hud.width; VHp = hud.height;
@@ -204,7 +204,9 @@ function drawHud() {
     g.save(); g.translate(W / 2, y); g.rotate(rel); g.fillStyle = on ? '#8affa0' : '#f2d21b'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(0, -16 * u); g.lineTo(12 * u, 10 * u); g.lineTo(0, 4 * u); g.lineTo(-12 * u, 10 * u); g.closePath(); g.stroke(); g.fill(); g.restore();
     if (!G.bossOn) txt(g, `${o.label} · ${Math.round(d * 2.4)} M`, W / 2, y + 30 * u, 14 * u, '#efe6d2', 'center');
   }
-  if (MIS_ && MIS_.hud) MIS_.hud(g, W, H, u);
+  const amb_ = AMB.active();
+  if (amb_) txt(g, `ENCERRONA · OLEADA ${Math.max(1, amb_.wave)} DE ${amb_.t.waves.length} · QUEDAN ${waveLeft()}`, W / 2, 84 * u, 16 * u, '#ff5a4a', 'center');
+  else if (MIS_ && MIS_.hud && G.ms.arr) MIS_.hud(g, W, H, u);
   // rótulos
   if (G.banner) { const b = G.banner, a = Math.min(1, b.t * 2.5, (b.max - b.t) * 5); g.globalAlpha = Math.max(0, a); g.fillStyle = 'rgba(10,6,6,.55)'; g.fillRect(0, H * .19, W, H * (b.sub ? .2 : .14)); txt(g, b.txt, W / 2, H * .25, Math.min(54 * u, W / Math.max(8, b.txt.length) * 1.5), '#f2d21b', 'center'); if (b.sub) txt(g, b.sub, W / 2, H * .34, Math.min(20 * u, W / Math.max(10, b.sub.length) * 1.7), '#efe6d2', 'center'); g.globalAlpha = 1; }
   G.toasts.forEach((t, i) => { g.globalAlpha = Math.min(1, t.t * 2); txt(g, t.txt, W / 2, H * .6 + i * 24 * u, 19 * u, t.col, 'center'); }); g.globalAlpha = 1;
@@ -240,10 +242,22 @@ function endLevel() {
 function gameOver() { G.state = 'over'; setPlayUi(false); Snd.flameOn(false); $('ov-rec').textContent = `${LD.city} · ${G.kills} bajas · ${G.score} puntos`; $('retry').textContent = G.cp ? 'Seguir desde el control' : 'Reintentar nivel'; show('s-over'); }
 function pause(on) { if (on && G.state === 'play') { G.state = 'pause'; setPlayUi(false); Snd.suspend(true); show('s-pause'); } else if (!on && G.state === 'pause') { G.state = 'play'; Snd.suspend(false); show(''); setPlayUi(true); } }
 
+/* calidad gráfica: −1 automática (baja un escalón si el móvil no llega a ~40 fps), 0–3 fija */
+const GQ = { mode: -1, auto: 3, n: 0, ms: 0, warm: 0, names: ['Baja', 'Media', 'Alta', 'Máxima'] };
+function gqApply() { const q = GQ.mode < 0 ? GQ.auto : GQ.mode; if (q !== R3.quality) { R3.setQuality(q); if (hud) fit(); } GQ.n = 0; GQ.ms = 0; GQ.warm = 1.5; const b = $('gq'); if (b) b.textContent = 'Gráficos: ' + (GQ.mode < 0 ? `auto (${GQ.names[q].toLowerCase()})` : GQ.names[q].toLowerCase()); }
+function gqCycle() { GQ.mode = GQ.mode < 0 ? 3 : GQ.mode - 1; if (GQ.mode < 0) GQ.auto = 3; store('lz3_gq', GQ.mode); store('lz3_gqa', GQ.auto); gqApply(); }
+function gqMeasure(ms) {
+  if (GQ.mode >= 0 || GQ.auto < 1 || ms > 250) return;
+  if (GQ.warm > 0) { GQ.warm -= ms / 1000; return; }
+  GQ.ms += ms; if (++GQ.n < 90) return;
+  const avg = GQ.ms / GQ.n; GQ.n = 0; GQ.ms = 0;
+  if (avg > 24) { GQ.auto--; store('lz3_gqa', GQ.auto); gqApply(); }
+}
+
 let lastT = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
+  const raw = t - lastT, dt = Math.min(.05, raw / 1000 || .016); lastT = t; if (G.state === 'play') gqMeasure(raw); else GQ.warm = 1.5;
   if (Ctl.muteQ) { Ctl.muteQ = false; Snd.setMuted(!Snd.muted); $('mute').textContent = 'Sonido: ' + (Snd.muted ? 'no' : 'sí'); }
   if (Ctl.pauseQ) { Ctl.pauseQ = false; if (G.state === 'play') pause(true); else if (G.state === 'pause') pause(false); }
   if (G.state === 'play') { const n = dt > .034 ? 2 : 1; for (let k = 0; k < n; k++) sim(dt / n); if (G.done === 'clear') { G.done = null; endLevel(); } else if (G.done === 'over') { G.done = null; gameOver(); } }
@@ -253,11 +267,13 @@ function boot() {
   hud = $('hud'); hg = hud.getContext('2d'); initCore();
   if (!R3.init($('c'))) { $('s-title').querySelector('.sub').textContent = 'Este dispositivo no admite gráficos 3D (WebGL 2). Puedes jugar a la versión 2D.'; $('go').hidden = true; return; }
   G.diff = clamp(load('lz3_diff', 1), 0, 2); G.best = load('lz3_best', 0);
+  GQ.mode = clamp(load('lz3_gq', -1), -1, 3); GQ.auto = clamp(load('lz3_gqa', 3), 0, 3); gqApply();
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); if (G.state === 'play') pause(true); }); $('c').addEventListener('webglcontextrestored', () => location.reload());
   R3.loadView(ARMS.build());
   bindTouch($('pad')); addEventListener('resize', fit); fit();
   $('go').addEventListener('click', () => begin(0));
   $('resume').addEventListener('click', () => pause(false)); $('b-pause').addEventListener('click', () => pause(true));
+  $('gq').addEventListener('click', gqCycle);
   $('mute').addEventListener('click', () => { Snd.setMuted(!Snd.muted); $('mute').textContent = 'Sonido: ' + (Snd.muted ? 'no' : 'sí'); });
   $('quit').addEventListener('click', () => { Snd.suspend(false); toTitle(); }); $('over-quit').addEventListener('click', toTitle); $('again').addEventListener('click', toTitle);
   $('retry').addEventListener('click', () => play(G.li, { cp: G.cp, keep: G.cp ? null : G.lvKeep }));

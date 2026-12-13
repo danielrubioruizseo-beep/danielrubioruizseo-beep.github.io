@@ -4,7 +4,7 @@
 const MISSIONS = {};
 const thing = k => M.things.find(t => t.kind === k), thingsOf = k => M.things.filter(t => t.kind === k);
 function waveSpawn(kinds, n, o = {}) { // reparte n enemigos por los puntos de aparición: los más lejanos, o los más cercanos que no estén encima
-  let pts = thingsOf(o.at || 'spawn').slice().sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
+  let pts = (o.pts || thingsOf(o.at || 'spawn')).slice().sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
   if (o.near) pts = pts.filter(t => Math.hypot(t.x - P.x, t.z - P.z) > 3.5).reverse().slice(0, 3); else pts = pts.slice(0, Math.max(2, Math.ceil(pts.length * .75)));
   const out = [];
   for (let i = 0; i < n; i++) { const t = pts[i % pts.length], e = spawnFoe(kinds[i % kinds.length], t.x + rnd(-.3, .3), t.z + rnd(-.3, .3), Object.assign({ wave: true, noSnap: true, noDrop: Math.random() < .5 }, o.e || {})); wake(e, false); puff(e.x, .5, e.z, 'smoke', 3, .5); out.push(e); }
@@ -25,6 +25,37 @@ function failMission(txt, sub) { if (P.dead) return; banner(txt, sub, 2.6); P.de
 const fmtT = t => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
 function bar(g, W, y, u, k, col) { const bw = 220 * u, x = W / 2 - bw / 2; g.fillStyle = 'rgba(10,6,6,.7)'; g.fillRect(x - 3 * u, y - 3 * u, bw + 6 * u, 16 * u); g.fillStyle = col; g.fillRect(x, y, bw * clamp(k, 0, 1), 10 * u); }
 const waveLeft = () => foes.reduce((n, e) => n + (e.wave && !e.dead ? 1 : 0), 0);
+
+/* ENCERRONAS (en cualquier ciudad): al pisar la zona se cierran las puertas y llegan oleadas; al acabar se abre el paso.
+   En el mapa: 'amb' {id, r, waves:[{k:[tipos], n}], msg}, 'aspawn' {id} por donde entran, puertas con tag 'lock:id'
+   (se cierran mientras dura) y verjas ':' con tag 'amb:id' (no se abren hasta superarla). */
+const AMB = {
+  list: [],
+  init() {
+    if (!G.ms.amb) G.ms.amb = {};
+    this.list = thingsOf('amb').map(t => ({ t, id: t.id, st: G.ms.amb[t.id] === 2 ? 2 : 0, wave: 0, tm: 0, pts: M.things.filter(q => q.kind === 'aspawn' && q.id === t.id) }));
+  },
+  active() { return this.list.find(a => a.st === 1) || null; },
+  next() { return this.list.find(a => a.st === 0) || null; },
+  doors(a, locked) { for (const d of M.doors) if (d.tag === 'lock:' + a.id) { d.locked = locked; if (locked) d.hold = 0; } G.ffCell = -1; },
+  update(dt) {
+    for (const a of this.list) {
+      const t = a.t;
+      if (a.st === 0) {
+        if (Math.hypot(P.x - t.x, P.z - t.z) < (t.r || 2.5)) { a.st = 1; a.wave = 0; a.tm = 1.4; this.doors(a, true); banner('¡ENCERRONA!', t.msg || 'Han cerrado las salidas: aguanta hasta el final', 2.8); Snd.play('door'); Snd.play('groan'); G.shake = Math.max(G.shake, .3); }
+      } else if (a.st === 1) {
+        a.tm -= dt;
+        if (a.tm <= 0 && waveLeft() === 0) {
+          if (a.wave >= t.waves.length) {
+            a.st = 2; G.ms.amb[a.id] = 2; this.doors(a, false); openGate('amb:' + a.id);
+            addPick('life', t.x, t.z); if (!LD.katana) addPick('ammo', t.x + .6, t.z + .3);
+            banner('ZONA DESPEJADA', t.done || 'Se abre el paso', 2.6); Snd.play('bugle'); saveCp();
+          } else { const w = t.waves[a.wave++]; waveSpawn(w.k, w.n + (G.diff > 1 ? 1 : 0) - (G.diff < 1 ? 1 : 0), { pts: a.pts }); toast(`OLEADA ${a.wave} DE ${t.waves.length}`, '#f2d21b'); Snd.play('groan'); a.tm = 1.2; }
+        }
+      }
+    }
+  }
+};
 
 /* MADRID · 2 de mayo de 1808: defender el cañón; al acabar, el cañón abre la puerta del Congreso */
 MISSIONS.madrid = {
@@ -53,7 +84,7 @@ MISSIONS.madrid = {
 /* PARÍS · agosto de 1944: la orden era volar la ciudad. Cuatro cargas con el reloj en marcha */
 MISSIONS.paris = {
   init() {
-    const S = G.ms; if (S.st === undefined) { S.st = 0; S.done = []; S.time = [240, 200, 170][G.diff]; }
+    const S = G.ms; if (S.st === undefined) { S.st = 0; S.done = []; S.time = [285, 240, 205][G.diff]; }
     this.b = thingsOf('bomb').map((t, i) => ({ t, i, k: 0, p: null, amb: false })); this.time = S.time; this.tick = 0;
     for (const b of this.b) if (!S.done.includes(b.i)) { b.p = { f: 'bomb', x: b.t.x, z: b.t.z, h: .62, w: .62, blink: true }; props.push(b.p); }
   },
@@ -171,9 +202,9 @@ MISSIONS.washington = {
 
 /* TOKIO · los 47 ronin (Edo, 1703): a katana, que no quede ni uno; después, el Shogun */
 MISSIONS.tokio = {
-  init() { const S = G.ms; if (S.st === undefined) S.st = 0; this.total = thingsOf('foe').length; this.said = false; this.k = 0; this.due = false; },
-  onKill(e) { if (e.sid && ++this.k % 8 === 0) this.due = true; },
-  left() { let n = 0; for (const e of foes) if (!e.dead && e.sid && !e.boss) n++; return n; },
+  init() { const S = G.ms; if (S.st === undefined) S.st = 0; this.total = thingsOf('foe').filter(t => t.tag !== 'pre').length; this.said = false; this.k = 0; this.due = false; },
+  onKill(e) { if (e.sid && e.tag !== 'pre' && ++this.k % 8 === 0) this.due = true; },
+  left() { let n = 0; for (const e of foes) if (!e.dead && e.sid && !e.boss && e.tag !== 'pre') n++; return n; },
   update() {
     const S = G.ms;
     if (S.st === 0 && !this.said) { this.said = true; if (!G.cp) banner('TOKIO · LOS 47 RONIN', 'Edo, 1703: que no quede ni uno. Después, el Shogun', 4); }
@@ -181,7 +212,7 @@ MISSIONS.tokio = {
     if (S.st === 0 && this.left() === 0) { S.st = 1; openGate('gate'); banner('LOS 47 HAN CAÍDO', 'La torre del Shogun está abierta · +1 vida', 3.4); if (P.lives < 9) P.lives++; Snd.play('taiko'); saveCp(); }
   },
   obj() {
-    if (G.ms.st !== 0) return null; let best = null, bd = 1e9; for (const e of foes) if (!e.dead && e.sid && !e.boss) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } }
+    if (G.ms.st !== 0) return null; let best = null, bd = 1e9; for (const e of foes) if (!e.dead && e.sid && !e.boss && e.tag !== 'pre') { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = e; } }
     return best ? { x: best.x, z: best.z, label: 'RONIN' } : null;
   },
   hud(g, W, H, u) { if (G.ms.st === 0) txt(g, `CAÍDOS ${this.total - this.left()} DE ${this.total}`, W / 2, 84 * u, 17 * u, '#f2d21b', 'center'); }
