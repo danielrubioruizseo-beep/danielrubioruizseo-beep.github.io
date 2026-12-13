@@ -335,14 +335,14 @@ function resetRun() {
   // carrera callejera: pos = puesto · limit = cuenta atrás desde que llega el primer rival (−1 = aún no) · out = 'time' | 'bust' (fuera de carrera)
   // bet = monedas apostadas · heat = alerta policial (toques) · cop = patrulla que persigue · bust = segundos de detención acumulados
   Object.assign(G, { street: mode === 'street', pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
-  Object.assign(G, { mis, base: track.base, clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
+  Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (mode === 'street' ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
     turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
     shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
     tod: Q.has('tod') ? +Q.get('tod') : Math.random() < 0.8 ? Math.random() * DAYNIGHT.day : Math.random() * DAYNIGHT.cycle, adQ: [], adI: 0 });
   coins = []; weather.clearLens(); camFix.k = 0;
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   let tries = 0, made = 0;
-  while (made < 9 + mis && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
+  while (made < 9 + MISSIONS[mis].lvl && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
 }
 
 // ───────── Colocación sobre la carretera ─────────
@@ -978,7 +978,7 @@ function step(h) {
       // cambio de carril
       t.lc -= h;
       if (t.lc <= 0 && t.tl === t.lane && !t.truck) {
-        t.lc = (5 + rng() * 12) * (1 - 0.45 * G.base / 21);
+        t.lc = (5 + rng() * 12) * (1 - 0.45 * G.rank / 21);
         const nl = t.lane + (rng() < 0.5 ? -1 : 1);
         if (nl >= 0 && nl < LANES) {
           let free = !(G.s > t.s - 12 && G.s < t.s + 45 && Math.abs(G.x - laneX(nl)) < 3) && !(G.s < t.s && t.s - G.s < 70 + G.v * 0.8);
@@ -1005,7 +1005,7 @@ function step(h) {
     if (G.spawnT <= 0 && moving) {
       G.spawnT = 0.28;
       let n = 0; for (const t of traffic) if (t.on && !t.ghost) n++;
-      if (n < clamp(Math.round(12 + (G.base + G.stage) * 0.8), 12, 31)) spawnTraffic(G.s + 790, G.s + 880);
+      if (n < clamp(Math.round(12 + (G.rank + G.stage) * 0.8), 12, 31)) spawnTraffic(G.s + 790, G.s + 880);
     }
     if (G.street) raceStep(h, playing);
   }
