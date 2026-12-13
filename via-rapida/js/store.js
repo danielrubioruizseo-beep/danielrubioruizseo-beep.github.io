@@ -1,5 +1,5 @@
 // Progreso guardado en el dispositivo (localStorage).
-import { TEST_UNLOCK, STARTER, UPG } from './config.js';
+import { TEST_UNLOCK, STARTER, UPG, RACE } from './config.js';
 
 const KEY = 'viaRapida.v1';
 // Vehículo de salida: siempre en propiedad. Las partidas guardadas con versiones anteriores
@@ -7,7 +7,9 @@ const KEY = 'viaRapida.v1';
 // won: misiones completadas · times: mejor tiempo (s) de cada misión · stars: mejor marca de estrellas (1-3) de cada misión
 // bank: estrellas por gastar (se ganan en cada misión completada) · up: mejoras por vehículo { id: { acc, han, brk, tur, col } }
 // quality: 0 alta · 1 baja · 2 ahorro · view: 0 exterior · 1 desde el volante · mission: la elegida
-const DEF = { coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0 };
+// mode: 'circuit' | 'street' (carrera callejera) · street: mejor puesto en la carrera callejera de cada país { m: 1…6 }
+// bet: última apuesta elegida para la carrera callejera (monedas)
+const DEF = { coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', street: {}, bet: 0 };
 
 function load() {
   try {
@@ -29,8 +31,12 @@ function load() {
     if (!s.up || typeof s.up !== 'object') s.up = {};
     for (const id of Object.keys(s.up)) { const u = s.up[id] && typeof s.up[id] === 'object' ? s.up[id] : (s.up[id] = {}); for (const k of Object.keys(u)) u[k] = Math.max(0, Math.min(UPG.max, Math.floor(+u[k] || 0))); }
     s.quality = [0, 1, 2].includes(s.quality) ? s.quality : 0; s.view = s.view === 1 ? 1 : 0;
+    s.mode = s.mode === 'street' ? 'street' : 'circuit';
+    if (!s.street || typeof s.street !== 'object' || Array.isArray(s.street)) s.street = {};
+    for (const k of Object.keys(s.street)) { const v = Math.floor(+s.street[k] || 0); if (v >= 1 && v <= RACE.rivals + 1) s.street[k] = v; else delete s.street[k]; }
+    s.bet = RACE.bets.includes(s.bet) ? s.bet : 0;
     return s;
-  } catch (e) { return { ...DEF, bank: 0, owned: [STARTER], colors: {}, up: {}, won: [], times: {}, stars: {} }; }
+  } catch (e) { return { ...DEF, bank: 0, owned: [STARTER], colors: {}, up: {}, won: [], times: {}, stars: {}, street: {} }; }
 }
 
 export const save = load();

@@ -47,6 +47,38 @@ export const STARS = {
 };
 export const starsFor = (m, spare, hits) => (spare >= STARS.spare3(m) && hits <= STARS.hits3 ? 3 : spare >= STARS.spare2(m) ? 2 : 1);
 
+// ───────── Carrera callejera ─────────
+// Segundo modo de juego: sprint nocturno de una etapa (la ciudad final de cada país) contra `rivals` vehículos
+// conducidos por el juego, con tráfico, sin bifurcación y sin límite de tiempo. m = número de ciudad (de 0 a 7).
+export const RACE = {
+  rivals: 5,                 // rivales en parrilla (2 columnas × 3 filas; el jugador sale en la última)
+  window: 5,                 // se eligen entre los vehículos a ± este número de puestos del jugador, ordenados por prestaciones
+  skill: [0.965, 1.035],     // ritmo de los rivales: velocidad respecto a la de serie, repartida entre ellos
+  turbo: [0.85, 1.25],       // lo que tardan en cargar el turbo respecto al jugador sin racha (×RULES.chargeTime)
+  band: 0.08,                // «goma»: hasta ±8 % de velocidad…
+  bandFrom: 150, bandTo: 400,   // …entre 150 m y 400 m de distancia al jugador (afloja el de delante, aprieta el de detrás)
+  grace: 40,                 // s para cruzar la meta desde que llega el primer rival; después se acaba como último
+  tune: 0.1,                // los rivales corren hasta un 10 % más si el jugador lleva su vehículo mejorado al máximo (aceleración, manejo y turbo)
+  coins: [250, 150, 80, 40, 20, 0],                   // monedas por puesto…
+  cityK: 0.15,                                        // …× (1 + cityK × m)
+  prize: (m, pos) => Math.round((RACE.coins[pos - 1] || 0) * (1 + RACE.cityK * m)),
+  podium: 3, podiumStars: 1, // estrellas al monedero por acabar entre los `podium` primeros, en cada carrera
+  // Apuestas (monedas del juego): se descuentan al salir y se pagan según el puesto (multiplicador sobre lo apostado)
+  bets: [0, 100, 250, 500],
+  betPay: [2, 1, 0, 0, 0, 0],
+  // Persecución policial: a los `heatHits` toques del jugador sale una patrulla (como mucho una a la vez)
+  heatHits: 3,
+  copId: 'patrulla',         // vehículo de CARS que hace de patrulla
+  copSpeed: 1.08,            // velocidad punta de la patrulla respecto a la de serie del jugador (sin turbo)
+  copNear: 12,               // m: con la patrulla a menos de esto…
+  bustV: 0.55,               // …y el jugador por debajo de esta fracción de su velocidad punta…
+  bustTime: 3,               // …durante estos segundos acumulados: DETENIDO (último, sin apuesta y con multa)
+  fine: (m) => Math.round(150 * (1 + 0.15 * m)),      // multa en monedas (nunca deja el saldo por debajo de 0)
+  escapeDist: 250, escapeTime: 8,                     // m de ventaja durante estos segundos seguidos: la patrulla abandona
+  escape: 150,               // monedas extra por despistarla (también al cruzar la meta con ella detrás)
+  copFlash: 60,              // m: por debajo, destello rojo y azul en los bordes de la pantalla
+};
+
 // MODO PRUEBAS (temporal): con true, todos los vehículos y todas las misiones están abiertos sin comprar
 // ni completar nada. No modifica el progreso guardado (monedas, compras, misiones ganadas): al ponerlo en
 // false vuelve la progresión normal tal como estaba. PONER EN false ANTES DE PUBLICAR.
@@ -486,7 +518,7 @@ export const CARS = [
 // Puesto y precio de cada vehículo: el de salida es gratis y el resto, de menos a más prestaciones
 export const STARTER = 'urbano';
 const carScore = (c) => c.vmax + c.turboVmax * 0.5 + c.power * 0.15 + c.lat * 12 + c.brake * 3 + (c.ram || 0) * 30 + (c.awd || 0) * 15;
-for (const c of CARS) { c.rank = 0; c.eur = 0; c.stars = 0; }
+for (const c of CARS) { c.rank = 0; c.eur = 0; c.stars = 0; c.score = carScore(c); }      // score: prestaciones (ordena también a los rivales de la carrera callejera)
 CARS.filter((c) => c.id !== STARTER).sort((a, b) => carScore(a) - carScore(b)).forEach((c, n) => {
   c.rank = n + 1; c.eur = Math.round((PRICE.eur0 + PRICE.eurStep * n) * 100) / 100; c.stars = PRICE.stars0 + PRICE.starStep * n;
 });

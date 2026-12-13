@@ -559,6 +559,21 @@ export class Sound {
     gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.008); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(gn).connect(this.master); o.start(t); o.stop(t + dur + 0.05);
   }
+  // Sirena de la patrulla (carrera callejera): dos tonos alternos, suavizados; k = cercanía de 0 a 1 (0 la apaga).
+  // Sale por el volumen general, así que respeta el silencio; el oscilador se crea la primera vez que hace falta.
+  siren(k) {
+    if (!this.ctx || (!this.sir && !(k > 0))) return;
+    const t = this.ctx.currentTime;
+    if (!this.sir) {
+      const o = this.ctx.createOscillator(), lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = 650; lp.type = 'lowpass'; lp.frequency.value = 2200; g.gain.value = 0;
+      o.connect(lp).connect(g).connect(this.master); o.start();
+      this.sir = { o, g, k: 0, hi: false };
+    }
+    const q = this.sir, hi = t % 1.2 < 0.6, v = clamp01(k) * 0.05;
+    if (hi !== q.hi) { q.hi = hi; q.o.frequency.setTargetAtTime(hi ? 870 : 650, t, 0.03); }
+    if (Math.abs(v - q.k) > 0.002 || (v === 0 && q.k !== 0)) { q.k = v; q.g.gain.setTargetAtTime(v, t, 0.15); }
+  }
   crash(k) { if (!this.ctx) return; this._burst(0.4, 1800, 180, 0.35 + 0.45 * k); this._tone(95, 0.3, 0.5 * k + 0.2, 'sine', 0, 38); }
   blowoff() { if (this.ctx) this._burst(0.35, 3200, 700, 0.22, 'bandpass'); }
   coin() { if (!this.ctx) return; this._tone(1320, 0.07, 0.1, 'square'); this._tone(1760, 0.12, 0.1, 'square', 0.06); }

@@ -7,11 +7,13 @@ const FORK_C = 0.0024, FORK_DH = 0.4;   // curvatura y giro total con que se sep
 
 export class Track {
   // base: índice de la primera etapa (ciudad) de la misión
-  constructor(seed, base = 0) {
+  // street: carrera callejera, una sola etapa por la ciudad `base`, sin bifurcación (la meta está al final de esa etapa)
+  constructor(seed, base = 0, street = false) {
     this.seed = seed; this.base = base;
     this.rng = mulberry32(seed);
+    this.goal = street ? 1 : MIS_STAGES;      // etapas hasta la meta
     // ciudades por las que pasa la misión; la bifurcación puede cambiar la central
-    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(base + k);
+    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(street ? base : base + k);
     this.px = [0]; this.py = [6]; this.pz = [0];
     this.hd = [0]; this.cv = [0]; this.sl = [0]; this.bk = [0];
     // copia «de obra»: igual que el eje real salvo en la bifurcación, donde guarda siempre el ramal derecho
@@ -27,7 +29,7 @@ export class Track {
     // el cambio de eje no se nota), nose = tramo donde los separa la isleta,
     // side = 0 sin decidir · 1 ramal derecho · −1 izquierdo, cl[i − a] = distancia del eje del ramal al eje de simetría
     const alt = ALT[STAGES[base].mission];
-    this.fork = alt >= 0 ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
+    this.fork = alt >= 0 && !street ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
       alt, left: alt, right: base + FORK.stage + 1, ax: 0, az: 0, ah: 0, cl: [] } : null;
     this._plan(70);
   }

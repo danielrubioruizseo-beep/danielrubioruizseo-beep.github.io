@@ -46,6 +46,15 @@
   .prog { height: 6px; margin: 5px 2px 4px; transform: skewX(-14deg); background: rgba(255, 255, 255, .16); overflow: hidden; -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); }
   .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ac2), #fff0c2); }
   #hDist { font: italic 700 12px/1.2 system-ui, sans-serif; opacity: .92; }
+  /* carrera callejera: marcas de los rivales (y de la patrulla) sobre la barra de progreso, alerta policial bajo el puesto */
+  .progw { position: relative; }
+  #hRiv { position: absolute; left: 2px; right: 2px; top: -2px; height: 10px; }
+  #hRiv i { position: absolute; top: 0; width: 3px; height: 10px; margin-left: -1.5px; transform: skewX(-14deg); background: #ff5a4a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+  #hRiv i.b { background: #fff; opacity: .8; } #hRiv i.cop { background: #4d8dff; }
+  #hHeat { display: flex; gap: 3px; margin: 4px 0 1px; }
+  #hHeat i { width: 15px; height: 4px; transform: skewX(-14deg); background: rgba(255, 255, 255, .22); }
+  #hHeat i.on { background: var(--ac2); }
+  #hHeat.cop i { background: #4d8dff; animation: blink .5s steps(2) infinite; } #hHeat.cop i:nth-child(2) { background: var(--ac); animation-delay: .25s; }
   .right { justify-self: end; display: flex; gap: 9px; align-items: stretch; pointer-events: auto; }
   .cn { --ac: var(--ac2); display: flex; align-items: center; font: italic 900 17px/1 system-ui, sans-serif; }
   .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b301 55%, #b97a00); vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 0 1px #8a5a00 inset; }
@@ -59,7 +68,16 @@
   #fork[data-side="l"] #fkL::after, #fork[data-side="r"] #fkR::after { content: ""; display: block; height: 2px; margin-top: 1px; background: currentColor; }
   #side { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 142px); right: calc(var(--sr) + 16px); max-width: 210px; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
   #side.show { animation: side 2.1s ease-out forwards; }
-  #side.good { color: #7CFFB2; } #side.info { color: var(--ac2); }
+  #side.good { color: #7CFFB2; } #side.info { color: var(--ac2); } #side.bad { color: #ff6b5e; }
+  /* patrulla: distancia y contador de detención (donde va el cartel de bifurcación, que en carrera callejera no existe) */
+  #cop { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); right: calc(var(--sr) + 14px); min-width: 128px; padding: 5px 11px 7px; text-align: right; font: 800 12px/1.25 system-ui, sans-serif; font-style: normal; letter-spacing: .08em; white-space: nowrap; border-radius: 6px; background: rgba(8, 12, 28, .82); box-shadow: inset 0 0 0 2px #4d8dff, 0 4px 14px rgba(0, 0, 0, .4); }
+  #cop small { display: block; font-size: 8px; letter-spacing: .16em; opacity: .8; margin-top: 3px; }
+  #cop span { display: block; height: 5px; margin-top: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+  #cop span i { display: block; height: 100%; width: 0; background: var(--ac); }
+  #copFx { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  #copFx::before, #copFx::after { content: ""; position: absolute; inset: 0; animation: copfx .9s ease-in-out infinite alternate; }
+  #copFx::before { background: linear-gradient(90deg, rgba(255, 40, 40, .42), transparent 17%, transparent 83%, rgba(255, 40, 40, .42)); }
+  #copFx::after { background: linear-gradient(90deg, rgba(50, 110, 255, .42), transparent 17%, transparent 83%, rgba(50, 110, 255, .42)); animation-direction: alternate-reverse; }
   #toast { position: absolute; z-index: 2; top: 30%; left: 12px; right: 12px; text-align: center; font: italic 900 20px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; white-space: pre-line; }
   #toast.show { animation: toast 1.9s ease-out forwards; }
   #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--ac2); }
@@ -111,6 +129,10 @@
   #menu.s2 .steps { display: none; }
   /* paso 1: los ocho circuitos en una rejilla; el coche se ve por encima */
   #gMis { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px calc(var(--sr) + 18px) calc(env(safe-area-inset-bottom) + 12px) calc(var(--sl) + 18px); background: linear-gradient(transparent, rgba(5, 7, 10, .78) 30px, rgba(5, 7, 10, .92)); }
+  /* selector de modo: circuito o carrera callejera */
+  .modes { display: flex; gap: 6px; margin-bottom: 8px; }
+  .modes button { padding: 7px 14px; border-radius: 999px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .75); touch-action: manipulation; }
+  .modes button.sel { background: var(--amber); color: #15120a; }
   .mcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .mcard { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 9px; align-items: center; text-align: left; padding: 7px 10px 7px 8px; border-radius: 4px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 3px 0 0 var(--mc, #fff); min-width: 0; touch-action: manipulation; }
   .mcard > i { grid-row: span 2; font: 200 30px/1 system-ui, sans-serif; font-style: normal; opacity: .55; min-width: 20px; text-align: center; }
@@ -132,6 +154,13 @@
   .back small { display: block; font: 600 9px/1.2 system-ui, sans-serif; letter-spacing: .14em; opacity: .7; }
   .back b { display: block; font: 700 14px/1.15 system-ui, sans-serif; letter-spacing: .1em; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .back > span { min-width: 0; }
+  /* apuesta de la carrera callejera */
+  .bets { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 10px; letter-spacing: .1em; }
+  .bets .coin { width: 11px; height: 11px; margin: 0 0 0 5px; vertical-align: -1px; }
+  #betBtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  #betBtns button { padding: 6px 1px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .03em; border-radius: 3px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .8); touch-action: manipulation; }
+  #betBtns button.sel { background: var(--amber); color: #15120a; }
+  #betBtns button:disabled { opacity: .35; }
   .go { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px; }
   .go .btn { padding: 12px 4px; white-space: nowrap; }
   .btn.up { background: none; color: #7CFFB2; box-shadow: inset 0 0 0 1.5px #7CFFB2; font-size: 12px; letter-spacing: .12em; }
@@ -220,7 +249,7 @@
   /* Pantallas bajas (móviles de ~360 px de alto): garaje y mejoras compactos para que quepan sin desplazar */
   @media (max-height: 400px) {
     .mpanel { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
-    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .mcard { padding: 5px 8px 5px 6px; } .mcard > i { font-size: 24px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
+    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .modes { margin-bottom: 6px; } .modes button { padding: 6px 12px; } .bets { margin-bottom: 4px; } #betBtns button { padding: 5px 1px; } .mcard { padding: 5px 8px 5px 6px; } .mcard > i { font-size: 24px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
     .back { margin-bottom: 4px; padding: 3px 8px 3px 4px; }
     .sheet { padding: 12px 16px; } .sheet h2 { font-size: 22px; } .pack { padding: 6px 10px; margin-top: 6px; } #packs { gap: 6px; } .sheet .grid2 { gap: 6px; } .sheet .grid2 .btn { padding: 10px 4px; }
     .tabs { margin: 3px 0 4px; } .tabs button { padding: 6px 2px; }
@@ -234,16 +263,21 @@
     .bottom { grid-template-columns: 96px 1fr 96px; } .pad { width: 96px; height: 96px; font-size: 13px; }
     .pad svg { width: 22px; height: 22px; } #hSpeed { font-size: 46px; } .speedo { width: 136px; margin-right: 10px; }
     .top { grid-template-columns: auto minmax(0, 1fr) auto; } #hTime { font-size: 28px; }
-    .mcard b { font-size: 11px; letter-spacing: .03em; } .mcard > i { font-size: 20px; min-width: 14px; } .mcard { gap: 0 6px; }
+    .mcard b { font-size: 11px; letter-spacing: .03em; } .mcard > i { font-size: 20px; min-width: 14px; } .mcard { gap: 0 6px; }    /* resultados: tabla y botones caben en una fila sin desplazar */
+    #over { padding: 8px 16px; gap: 5px 14px; } #over h2 { font-size: 22px; } #over .stars.big { font-size: 20px; }
+    .res { min-width: 0; flex: 0 1 292px; padding: 6px 12px; gap: 1px 12px; font-size: 12px; } #rBest { font-size: 10px; }
+    .stack { width: 200px; gap: 6px; } .stack .btn { padding: 9px 4px; font-size: 12px; letter-spacing: .1em; }
   }
   @media (max-width: 600px) {
     .dots { gap: 4px 5px; } .dot { width: 22px; height: 22px; border-width: 2px; }
     .trow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; } .trow span { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; } .trow .btn { width: 62px; font-size: 10px; }
+    .steps { display: none; } .pills { flex: none; flex-wrap: nowrap; }
     .mcard b { font-size: 10px; letter-spacing: 0; } .mcard > i { font-size: 17px; min-width: 11px; } .mcard { gap: 0 4px; padding-left: 6px; padding-right: 5px; }
   }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes side { 0% { opacity: 0; transform: translateX(18px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(8px); } }
   @keyframes blink { 50% { opacity: .35; } }
+  @keyframes copfx { 0% { opacity: 0; } 100% { opacity: 1; } }
   @keyframes ready { 50% { filter: brightness(1.35); } }
 </style>
 </head>
@@ -253,8 +287,8 @@
   <canvas id="fx"></canvas>
   <div id="hud" hidden>
     <div class="top">
-      <div class="tm sp"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
-      <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage"></span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num"></div></div>
+      <div class="tm sp"><small id="hTimeL">TIEMPO</small><span id="hTime" class="num">75</span><div id="hHeat" hidden><i></i><i></i><i></i></div></div>
+      <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage"></span></div><div class="progw"><div class="prog"><i id="hProg"></i></div><div id="hRiv" hidden></div></div><div id="hDist" class="num"></div></div>
       <div class="right">
         <div class="cn sp"><span class="coin"></span><span id="hCoins" class="num">0</span></div>
         <button id="bView" class="hb sp" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M3.7 10.6 9.9 11.6M20.3 10.6 14.1 11.6M12 14.2V20.4"/></svg></button>
@@ -262,6 +296,8 @@
       </div>
     </div>
     <div id="fork" hidden><b id="fkL"></b><span id="fkD"></span><b id="fkR"></b></div>
+    <div id="copFx" hidden></div>
+    <div id="cop" hidden><b id="copD"></b><small id="copL">DETENCIÓN</small><span><i id="copB"></i></span></div>
     <div id="toast"></div>
     <div id="side"></div>
     <div id="big"></div>
@@ -281,6 +317,7 @@
     </div>
     <!-- paso 1: circuito -->
     <div id="gMis">
+      <div class="modes"><button id="bModeC">CIRCUITO</button><button id="bModeS">CARRERA CALLEJERA</button></div>
       <div class="mcards" id="mCards"></div>
       <div class="mfoot">
         <div class="minfo"><b id="mName"></b><small id="mCities"></small><small id="mGoal"></small></div>
@@ -307,6 +344,7 @@
           <span id="sLv"></span>
         </div>
         <div class="dots" id="dots"></div>
+        <div class="bets" id="betRow" hidden><span><span>APUESTA</span><span class="coin"></span></span><div id="betBtns"></div></div>
         <div class="go">
           <button class="btn up" id="bTune"><span class="star">★</span><span>MEJORAR</span></button>
           <button class="btn" id="bPlay">JUGAR</button>
@@ -375,19 +413,22 @@
       <button class="btn alt" id="bInv"></button>
       <button class="btn alt" id="bQuit">SALIR AL GARAJE</button>
     </div>
+    <p class="hint" id="pauseNote" hidden>Si sales ahora pierdes la apuesta.</p>
   </div>
 
   <div id="over" class="screen scrim" hidden>
     <h2 id="oTitle">FIN DE LA PARTIDA</h2>
     <div id="rStars" class="stars big" hidden></div>
     <div class="res">
-      <span>Circuito</span><b id="rMis"></b>
+      <span id="rMisL">Circuito</span><b id="rMis"></b>
       <span id="rStageL">Ciudades</span><b id="rStage"></b>
       <span>Tiempo</span><b id="rTime" class="num"></b>
       <span>Velocidad máxima</span><b id="rTop" class="num"></b>
       <span>Toques</span><b id="rHits" class="num"></b>
       <span>Monedas recogidas</span><b id="rCoins" class="num"></b>
       <span>Premio</span><b id="rBonus" class="num"></b>
+      <span id="rBetL" hidden>Apuesta</span><b id="rBet" class="num" hidden></b>
+      <span id="rCopL" hidden>Policía</span><b id="rCop" class="num" hidden></b>
       <span>Estrellas ganadas</span><b id="rBank" class="num"></b>
     </div>
     <div id="rBest" class="hint" style="font-weight:800;color:var(--amber);white-space:pre-line"></div>

@@ -2,7 +2,7 @@
 // decorado instanciado, túneles, puentes, cielo, telón de fondo, monumentos, mar e
 // iluminación de cada etapa.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, MIS_SEGS, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES, ADS, SIGN_COLORS, roadOf } from './config.js';
+import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES, ADS, SIGN_COLORS, roadOf } from './config.js';
 import { clamp, lerp, smooth, mulberry32, fbm, vnoise } from './util.js';
 import * as TX from './textures.js';
 import { monument } from './monuments.js';
@@ -830,18 +830,18 @@ export class World {
   _signs() {
     const tr = this.track, fk = tr.fork, L = [], [bg, fg] = SIGN_COLORS[tr.def(0).mission] || SIGN_COLORS[0];
     const name = (k) => STAGES[tr.stage(k)].name, km = (n) => dec((n * SEG / 1000).toFixed(1)) + ' km';
-    for (let k = 0; k < MIS_STAGES; k++) {
+    for (let k = 0; k < tr.goal; k++) {
       const S0 = k * STAGE_SEGS, rd = roadOf(name(k));
       L.push({ i: S0 + (k ? 40 : START_SEG + 36), d: { kind: 'city', bg, fg, city: name(k), id: rd[0], name: rd[1] } });
       for (const o of [250, 500, 750]) {
         const i = S0 + o, rows = [];
         if (fk && i > fk.a - 300 && i < fk.b + 20) continue;
-        for (let q = k + 1; q < MIS_STAGES; q++) {
+        for (let q = k + 1; q < tr.goal; q++) {
           // antes de la bifurcación aún no se sabe por cuál de las dos ciudades se pasará
           if (fk && q === fk.k && i < fk.a) rows.push([STAGES[fk.right].name, km(q * STAGE_SEGS - i)], [STAGES[fk.left].name, km(q * STAGE_SEGS - i)]);
           else rows.push([name(q), km(q * STAGE_SEGS - i)]);
         }
-        if (!rows.length) rows.push([tl('META'), km(MIS_SEGS - i)]);
+        if (!rows.length) rows.push([tl('META'), km(tr.goal * STAGE_SEGS - i)]);
         L.push({ i, d: { kind: 'dist', bg, fg, rows } });
       }
     }
@@ -1179,7 +1179,8 @@ export class World {
     };
     place(this.gStart, START_SEG);
     const nc = Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
-    place(this.gCtrl, nc < MIS_SEGS ? nc : -1); place(this.gMeta, MIS_SEGS);
+    const goal = tr.goal * STAGE_SEGS;      // la meta: al final de la misión (o de la única etapa de una carrera callejera)
+    place(this.gCtrl, nc < goal ? nc : -1); place(this.gMeta, goal);
     // señales: fuera de túneles, puentes y sus rampas
     for (const g of this.signs) g.visible = false;
     for (const e of this.signList) {
