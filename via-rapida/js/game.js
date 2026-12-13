@@ -116,6 +116,9 @@ function setPlayerCar(def, color) {
   if (pPaint) { pPaint.dispose(); pAccent.dispose(); if (pRoof) pRoof.dispose(); }
   pPaint = CR.playerPaint(color[0]); pAccent = CR.accentPaint(color[1], def.glow);
   pRoof = color[2] != null ? CR.playerPaint(color[2]) : null;
+  // de noche la pintura conserva un mínimo de su color para que el vehículo no quede en silueta negra
+  pPaint.emissive.copy(pPaint.color); if (pRoof) pRoof.emissive.copy(pRoof.color);
+  pPaint.emissiveIntensity = 0; if (pRoof) pRoof.emissiveIntensity = 0;
   S.rimPlayer.color.setHex(def.rim || 0xffffff); S.rimPlayer.map = CR.rimMap(def.rimStyle || 'five');
   const mats = CR.materialSet(S, pPaint, { player: true, accent: pAccent, roof: pRoof });
   const body = new THREE.Mesh(b.geo, mats); body.castShadow = body.receiveShadow = true; pc.add(body);
@@ -707,6 +710,7 @@ function draw(dt) {
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
   for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < P.front ? -G.steer * P.steerK : 0; }
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;
+  if (pPaint) { pPaint.emissiveIntensity = night * 0.1; if (pRoof) pRoof.emissiveIntensity = night * 0.1; }
   for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.85 + Math.random() * 0.15 + G.turboFx * 0.35));
   // fuego del turbo (el volador lleva siempre las toberas encendidas al ralentí)
   const fire = Math.max(G.turboFx, P.kind === 'fly' ? 0.2 + 0.12 * clamp(G.v / P.vm, 0, 1) : 0), fireOn = fire > 0.03;
