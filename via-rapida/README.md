@@ -7,8 +7,8 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 - **Menú en dos pasos:** primero el **circuito** (rejilla con los ocho países, sus estrellas y su mejor tiempo;
   tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y después el **vehículo** (secciones, prestaciones,
-  diseños, MEJORAR y JUGAR). Arriba del panel del vehículo se vuelve al circuito. En la interfaz, las
-  «misiones» se llaman ahora «circuitos».
+  diseños, MEJORAR y JUGAR). Arriba del panel del vehículo se vuelve al circuito. En el código los
+  circuitos siguen llamándose `MISSIONS`.
 - **Idioma:** inglés por defecto; AJUSTES → LANGUAGE cambia a español (se guarda en el dispositivo). Los textos
   se escriben en español en el código y `js/i18n.js` los traduce (`t('texto')`, diccionario `EN`); países,
   ciudades y el tiempo de cada ciudad se traducen al cargar `js/config.js`. `?lang=es|en` lo fuerza.
@@ -21,9 +21,9 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **FRENO** y **TURBO:** botones en pantalla. El coche acelera solo.
 - **Turbo:** se carga mientras no haya toques con otros coches (más rápido cuanto más dura la racha limpia).
   Un roce lateral quita el 30 %, un alcance el 60 %, y la carga se detiene 3 s.
-- **Misiones:** cada misión es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
-  etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad la misión queda completada,
-  se cobra el premio y se abre el país siguiente. Sin tiempo, la misión se pierde.
+- **Circuitos:** cada circuito es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
+  etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad el circuito queda completado,
+  se cobra el premio y se abre el país siguiente. Sin tiempo, el circuito se pierde.
 - **Bifurcaciones («elige tu aventura»):** a mitad de la primera etapa la carretera se abre en dos ramales. El
   derecho lleva a la ciudad central de siempre y el izquierdo a una ciudad alternativa, con su paisaje, su
   tiempo y sus monumentos (p. ej. saliendo de Barcelona: Sevilla o Granada). Se elige con la posición del
@@ -37,20 +37,20 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   de la carretera: uno a la entrada de cada ciudad con la carretera y el nombre, y paneles de distancias a las
   siguientes ciudades cada kilómetro. Azules o verdes según el país (`SIGN_COLORS`). No se colocan dentro de
   túneles ni puentes, así que alguno puede faltar.
-- **Estrellas:** cada misión se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
-  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 5 toques.
-  Se guarda la mejor marca de cada misión y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
-  misión; ★★★: 300 + 100 por misión). Además, las estrellas de **cada** misión completada (también al
-  repetirla) van a un monedero de estrellas con el que se compran los vehículos y sus mejoras (ver «Vehículos»).
-  El menú muestra las estrellas de la misión, el objetivo y las estrellas por gastar; el
+- **Estrellas:** cada circuito se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
+  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en el último circuito) y como mucho 5 toques.
+  Se guarda la mejor marca de cada circuito y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
+  circuito; ★★★: 300 + 100 por circuito). Además, las estrellas de **cada** circuito completado (también al
+  repetirlo) van a un monedero de estrellas con el que se compran los vehículos y sus mejoras (ver «Vehículos»).
+  El menú muestra las estrellas del circuito, el objetivo y las estrellas por gastar; el
   marcador de partida, los toques que llevas. Umbrales en `STARS` (`js/config.js`), calibrados con el piloto
-  automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar la misión
+  automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar el circuito
   y la ★★★ uno claramente más rápido conducido casi sin toques.
 - **Monumentos:** junto a la carretera se levantan los edificios característicos de cada ciudad (modelos 3D
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; **nieve** en copos y pegotes que se quedan pegados, se derriten soltando una gota y el aire barre hacia los bordes, aguanieve que se acumula abajo y escarcha que crece desde las esquinas; **barro** al pisar el arcén o chocar con mal tiempo: salpicón desde la rueda de ese lado, chorretones, costra que se seca y se desprende (7-9 s; con lluvia se lava en 3-4 s), en tres tonos (tierra, arena rojiza y gris de nieve). Nada tapa el centro de la imagen y todo toma la luz de la escena (no brilla de noche). En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se limpia.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
-- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Se cambian por estrellas en la tienda (500 monedas = 1 ★, `PRICE.coinsPerStar`).
+- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar el circuito). Se cambian por estrellas en la tienda (500 monedas = 1 ★, `PRICE.coinsPerStar`).
 - **Vehículos:** en tres secciones del garaje (COCHES, MOTOS y ESPECIALES); ver «Vehículos».
 - **Vista:** exterior (detrás del coche) o desde el volante. Se cambia con el botón del volante del marcador,
   en PAUSA, en AJUSTES o con la tecla C.
@@ -61,7 +61,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Vallas publicitarias:** cada 340 m hay una valla de 22 × 11 m (ver «Publicidad»).
 - En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, C vista, P pausa.
 
-| Misión | Ciudades (tiempo que hace) | Monumentos |
+| Circuito | Ciudades (tiempo que hace) | Monumentos |
 |---|---|---|
 | 1 · España | Barcelona (atardecer en la costa), Sevilla (tarde de calor con calima), Madrid (día despejado) | Sagrada Familia, Torre Glòries, monumento a Colón · Giralda, Torre del Oro, Plaza de España · torres inclinadas, Puerta de Alcalá, Cuatro Torres |
 | 2 · Francia | Marsella (costa), Lyon (llovizna), París (anochecer) | Notre-Dame de la Garde, catedral de la Major, castillo de If · basílica de Fourvière, torre Part-Dieu · Torre Eiffel, Arco del Triunfo, Sacré-Cœur |
@@ -72,9 +72,9 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 | 7 · EE. UU. | San Francisco (niebla), Las Vegas (anochecer), Nueva York (noche) | pirámide Transamerica, Coit Tower, Alcatraz · torre Strat, pirámide de cristal, noria · Empire State, Estatua de la Libertad, One WTC |
 | 8 · Japón | Osaka (atardecer), Kioto (niebla), Tokio (lluvia nocturna) | castillo, Tsutenkaku · pagoda, torii, Pabellón Dorado · Torre de Tokio, Skytree |
 
-Ciudad alternativa de cada misión (ramal izquierdo de la bifurcación; sustituye a la ciudad central):
+Ciudad alternativa de cada circuito (ramal izquierdo de la bifurcación; sustituye a la ciudad central):
 
-| Misión | En lugar de | Ciudad alternativa (tiempo que hace) | Monumentos |
+| Circuito | En lugar de | Ciudad alternativa (tiempo que hace) | Monumentos |
 |---|---|---|---|
 | 1 · España | Sevilla | Granada (tormenta de verano) | Alhambra, catedral |
 | 2 · Francia | Lyon | Burdeos (tarde soleada entre viñedos) | aguja de Saint-Michel, palacio de la Bolsa |
@@ -86,8 +86,8 @@ Ciudad alternativa de cada misión (ramal izquierdo de la bifurcación; sustituy
 | 8 · Japón | Kioto | Nagoya (día despejado) | castillo, Spiral Towers |
 
 Agarre según el tiempo: seco 100 %, calima 96–97 %, niebla 94 %, llovizna 89–90 %, polvo 90 %, nevada ligera 87 %, lluvia 86 %, nevada 80 %.
-El tiempo disponible por misión (`RULES.startTime` y `RULES.bonusTime`: de 242 s en la primera a 229 s en la
-última) se ha ajustado con el piloto automático (`?auto=1`) y el utilitario de salida, no con jugadores reales:
+El tiempo disponible por circuito (`RULES.startTime` y `RULES.bonusTime`: de 242 s en el primero a 229 s en el
+último) se ha ajustado con el piloto automático (`?auto=1`) y el utilitario de salida, no con jugadores reales:
 es el primer valor a retocar si resulta fácil o difícil.
 
 El punto «recto» de la inclinación se toma de la postura del móvil durante la cuenta atrás (mediana de las
@@ -102,7 +102,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | Archivo | Qué hace |
 |---|---|
 | `index.html` | Estructura, estilos e interfaz (marcador deportivo, garaje, mejoras, ajustes, tienda, pausa, resultado). |
-| `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios), misiones (`MISSIONS`: países y ciudades, con su cielo, luz, decorado, clima, túneles, puentes y monumentos) y packs de monedas. |
+| `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios), circuitos (`MISSIONS`: países y ciudades, con su cielo, luz, decorado, clima, túneles, puentes y monumentos) y packs de monedas. |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
@@ -164,7 +164,7 @@ la carga de la GPU (menos píxeles y sin pasadas extra) y que AHORRO la reduzca 
 
 ## Publicidad
 
-Vallas de 22 × 11 m en todas las ciudades, una cada 340 m (unas 35 por misión), alternando lado, iluminadas de
+Vallas de 22 × 11 m en todas las ciudades, una cada 340 m (unas 35 por circuito), alternando lado, iluminadas de
 noche y con la vegetación despejada por delante. Hay 6 espacios (`ADS.slots` en `js/config.js`, A1…A6); sin
 anunciante, cada uno enseña su cartel de reserva.
 
@@ -180,10 +180,10 @@ p. ej. 2048 × 1024, JPG o PNG) a `ads/`. Formato, con ejemplo en `ads/ads.examp
 ```
 
 - `id` e `img` son obligatorios; el resto, opcional. `from`/`to`: fechas de emisión. `missions`: países o
-  números de misión. `cities`: sólo misiones que pasan por esas ciudades. `slots`: espacios fijos. `weight`:
+  números de circuito. `cities`: sólo circuitos que pasan por esas ciudades. `slots`: espacios fijos. `weight`:
   peso en el reparto.
 - El juego reparte las campañas activas entre los espacios (primero las de espacio fijo; el resto, por peso) al
-  elegir misión. Con la web, el cambio llega al recargar; en la APK el fichero va dentro del paquete (para
+  elegir circuito. Con la web, el cambio llega al recargar; en la APK el fichero va dentro del paquete (para
   cambiarlo sin recompilar, `ADS.manifest` puede apuntar a una URL `https` que permita CORS).
 
 **Inspección:** AJUSTES → PUBLICIDAD muestra, por espacio y por campaña, las impresiones y los segundos de
