@@ -57,7 +57,7 @@
   #fork b { opacity: .5; transition: opacity .15s; }
   #fork[data-side="l"] #fkL, #fork[data-side="r"] #fkR { opacity: 1; }
   #fork[data-side="l"] #fkL::after, #fork[data-side="r"] #fkR::after { content: ""; display: block; height: 2px; margin-top: 1px; background: currentColor; }
-  #side { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 142px); right: calc(var(--sr) + 16px); max-width: 300px; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
+  #side { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 142px); right: calc(var(--sr) + 16px); max-width: 210px; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
   #side.show { animation: side 2.1s ease-out forwards; }
   #side.good { color: #7CFFB2; } #side.info { color: var(--ac2); }
   #toast { position: absolute; z-index: 2; top: 30%; left: 12px; right: 12px; text-align: center; font: italic 900 20px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; white-space: pre-line; }
