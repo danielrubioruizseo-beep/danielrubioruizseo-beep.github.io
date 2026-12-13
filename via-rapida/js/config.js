@@ -497,6 +497,43 @@ export const CARS = [
     shape: { style: 'trenecito', L: 10, W: 1.7, H: 2.3 },
   },
   {
+    id: 'grua', kind: 'truck', cat: 'special', label: 'GRÚA', name: 'REMOLQUE 24H', tag: 'Grúa de arrastre · brazo con gancho y rotativos ámbar', en: 'Tow truck · boom with hook and amber beacons', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.45,
+    vmax: 235, power: 190, lat: 5.6, brake: 9.2, turboVmax: 288, turboDur: 5,
+    colors: [[0xf2b705, 0x14181c, 0xc21a1a], [0xc21a1a, 0xf2f2f2, 0x14181c], [0xf2f2f2, 0xff6a00, 0x1565c0], [0x1565c0, 0xf2d21a, 0xf2f2f2], [0x14181c, 0xd9f24a, 0xd9f24a], [0x0f7a3a, 0xf2d21a, 0xe9ebee]],
+    shape: { style: 'grua', L: 6.6, W: 2.2, H: 2.65 },
+  },
+  {
+    id: 'basura', kind: 'truck', cat: 'special', label: 'BASURA', name: 'COMPACTA 26', tag: 'Camión de la basura · caja compactadora, aparta el tráfico', en: 'Refuse truck · compactor body, shoves traffic aside', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.6,
+    vmax: 222, power: 180, lat: 5.1, brake: 8.6, turboVmax: 272, turboDur: 5.5,
+    colors: [[0xf2f2f2, 0xf2d21a, 0x0f8a4a], [0xf2f2f2, 0x14181c, 0xff6a00], [0x1565c0, 0xf2d21a, 0xe9ebee], [0xf2b705, 0x14181c, 0x2a2d31], [0x0b3d2e, 0xd9f24a, 0xe6dcc3], [0xc21a1a, 0xf2f2f2, 0xb9bec4]],
+    shape: { style: 'basura', L: 8.2, W: 2.5, H: 3.4 },
+  },
+  {
+    id: 'hormigonera', kind: 'truck', cat: 'special', label: 'HORMIGONERA', name: 'CUBA 9 M3', tag: 'Camión hormigonera · la cuba gira; pesada, aparta el tráfico', en: 'Concrete mixer · spinning drum; heavy, shoves traffic aside', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.65,
+    vmax: 220, power: 185, lat: 5.0, brake: 8.5, turboVmax: 270, turboDur: 5.5,
+    colors: [[0xc21a1a, 0xc21a1a, 0xf2f2f2], [0xf2b705, 0x14181c, 0xe9ebee], [0x1565c0, 0x1565c0, 0xf2f2f2], [0xff6a00, 0xf2f2f2, 0x2a2d31], [0x0f7a3a, 0xf2d21a, 0xe6dcc3], [0x14181c, 0xd9f24a, 0xb9bec4]],
+    shape: { style: 'hormigonera', L: 8.6, W: 2.5, H: 3.7 },
+  },
+  {
+    id: 'quitanieves', kind: 'truck', cat: 'special', label: 'QUITANIEVES', name: 'VENTISCA 4×4', tag: 'Quitanieves · cuña y esparcidor; agarra con nieve y aparta el tráfico', en: 'Snowplough · wedge blade and spreader; grips on snow, shoves traffic aside', rim: 0xd9dde2, rimStyle: 'truck', awd: 1, ram: 0.7,
+    vmax: 228, power: 200, lat: 5.2, brake: 8.8, turboVmax: 280, turboDur: 5.5,
+    colors: [[0xff6a00, 0xf2d21a, 0x2a2d31], [0xf2b705, 0xc21a1a, 0x2a2d31], [0xf2f2f2, 0xff6a00, 0x1565c0], [0x1565c0, 0xf2d21a, 0xe9ebee], [0xc21a1a, 0xf2f2f2, 0x14181c], [0x0f7a3a, 0xf2d21a, 0x2a2d31]],
+    shape: { style: 'quitanieves', L: 9.0, W: 2.8, H: 3.0 },
+  },
+  {
+    id: 'helados', kind: 'truck', cat: 'special', label: 'HELADOS', name: 'POLO DE FRESA', tag: 'Furgón de helados · cucurucho gigante y musiquilla propia', en: 'Ice-cream van · giant cone and its own little tune', rim: 0xf2f2f2, rimStyle: 'steel',
+    vmax: 215, power: 140, lat: 5.6, brake: 9.2, turboVmax: 262, turboDur: 5,
+    colors: [[0xffc4d6, 0x9be3d0, 0xd9a35c], [0xbfe6ff, 0xffc4d6, 0xd9a35c], [0xfff1b8, 0xff9ec4, 0xd9a35c], [0xc9f2c7, 0xfff1b8, 0xd9a35c], [0xe2d1ff, 0xfff1b8, 0xd9a35c], [0xfdf6ec, 0xff8fa3, 0xd9a35c]],
+    shape: { style: 'helados', L: 5.7, W: 2.1, H: 3.5 },
+  },
+  // loot = monedas que suelta por cada golpe que da a un coche del tráfico (no a los rivales ni a la patrulla de la carrera callejera)
+  {
+    id: 'blindado', kind: 'truck', cat: 'special', label: 'BLINDADO', name: 'CAUDALES B7', tag: 'Furgón blindado · suelta monedas al golpear el tráfico', en: 'Armoured cash van · drops coins when it hits traffic', rim: 0x8d9197, rimStyle: 'steel', ram: 0.55, loot: 5,
+    vmax: 230, power: 210, lat: 5.6, brake: 9.4, turboVmax: 282, turboDur: 5,
+    colors: [[0x5d6b78, 0xf2b705, 0x3a444d], [0x2f3a24, 0xe6dcc3, 0x23291c], [0x14181c, 0xc21a1a, 0x2a2d31], [0xb9bec4, 0x1565c0, 0x8d9197], [0x16233f, 0xd9dde2, 0x101a30], [0x6b4a2b, 0xf2d21a, 0x4a321c]],
+    shape: { style: 'blindado', L: 6.0, W: 2.2, H: 2.75 },
+  },
+  {
     id: 'reactor', kind: 'car', cat: 'legend', label: 'REACTOR', name: 'ESTAMPIDO JET', tag: 'Coche de récord a reacción · el más rápido; gira y frena poco', en: 'Jet-powered record car · the fastest; slow to turn and stop', rim: 0xcfd3d8, rimStyle: 'turbine',
     vmax: 395, power: 700, lat: 7.1, brake: 9.6, turboVmax: 485, turboDur: 6,
     colors: [[0xd9dde2, 0xd35400, 0x14181c], [0x14181c, 0xf2b705, 0x2a2d31], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0x14181c], [0xf2b705, 0x14181c, 0x14181c], [0x0f7a3a, 0xd9f24a, 0xe9ebee]],

@@ -124,6 +124,15 @@ scene.add(headlight); scene.add(headlight.target);
 const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fly: [0.2, 0.07] };
 const cockpit = new Cockpit();
 const upOf = (def) => save.up[def.id] || {};
+// Piezas que giran sobre su propio eje (cars.js: spin = [{ geo, at, rx, w }]; la cuba de la hormigonera, el plato del quitanieves):
+// una malla aparte por pieza, como las ruedas, que se orienta sola con el reloj del juego antes de dibujarse
+function spinParts(b, g, mats) {
+  for (const q of b.spin || []) {
+    const m = new THREE.Mesh(q.geo, mats); m.position.set(q.at[0], q.at[1], q.at[2]); m.rotation.x = q.rx; m.castShadow = true;
+    m.onBeforeRender = () => { m.rotation.z = G.t * q.w; };
+    g.add(m);
+  }
+}
 function setPlayerCar(def, color) {
   while (pc.children.length) pc.remove(pc.children[0]);
   const b = built[def.id] || (built[def.id] = CR.buildCar({ kind: def.kind, ...def.shape }, true));
@@ -142,6 +151,7 @@ function setPlayerCar(def, color) {
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
     pc.add(m); return m;
   });
+  spinParts(b, pc, mats);
   if (pShadow) { scene.remove(pShadow); pShadow.geometry.dispose(); }
   pShadow = CR.shadowMesh(S, b.dims); scene.add(pShadow);
   // llamas del turbo en cada escape (los eléctricos sin escape, dos toberas de plasma bajo la zaga)
@@ -463,6 +473,7 @@ function addRival(def, color, cop) {
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
     g.add(m); return m;
   });
+  spinParts(b, g, mats);
   const sh = new THREE.Mesh(unitShadow, S.shadow); sh.renderOrder = 1; sh.scale.set(b.dims.W * 1.75, 1, b.dims.L * 1.42);
   // balizas de los vehículos de servicio, como las del jugador: una lente y un destello por cada una
   const beacons = (b.beacons || []).map(([x, y, z, col, ph, k, d]) => {
@@ -494,6 +505,7 @@ function removeRival(r) {
 }
 function clearRivals() {
   while (rivals.length) removeRival(rivals[rivals.length - 1]);
+  for (const id in rOwn) for (const q of rOwn[id].spin || []) q.geo.dispose();
   for (const id in rOwn) { const b = rOwn[id]; b.geo.dispose(); if (b.wheelGeo) b.wheelGeo.dispose(); delete rOwn[id]; }
   cars = traffic; G.cop = null;
 }
@@ -896,6 +908,8 @@ function step(h) {
           t.v = Math.min(t.v, Math.max(0, G.v - 1)); G.v += 1.2; t.s = G.s - hl - 0.02;
           if (t.hitCD <= 0) onHit('rear', 0.35, G.s - car.L / 2, G.x + dx * 0.5);
         }
+        // furgón blindado (ficha: loot): cada golpe que da a un coche del tráfico —no a un rival ni a la patrulla— le hace soltar monedas
+        if (t.hitCD <= 0 && !t.rival && def.loot && playing) { G.coinsRun += def.loot; sound.coin(); side(tr('¡SALTAN MONEDAS!\n+{n}', { n: def.loot }), 'good'); }
         t.hitCD = 0.9;
         if (t.rival) rivalHit(t, ds > 0 && pX / hw >= pS / hl);
       }

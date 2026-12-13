@@ -254,6 +254,42 @@ export const ENGINES = {
   trenecito: { cfg: 'tricilíndrico diésel pequeño y lento', fire: E(3), idle: 850, red: 3200, un: 0.25, sk: 6, w: [42, 32], b: [22, 40], drive: [0.9, 1.4],
     hp: 70, fm: [[230, 1.5, 7], [900, 1.2, 4]], lp: [520, 1900, 0.6], jit: [24, 8],
     clat: { src: 'fire', mul: 1, f: 1900, q: 1.5, g: [0.7, 0.3, -0.2, 0] }, vol: 0.42 },
+  // ── vehículos de trabajo ──
+  grua: { cfg: 'L4 3.0 turbodiésel de camión ligero', idle: 750, red: 3800, un: 0.22, sk: 5, w: [40, 30], b: [28, 52], drive: [0.9, 1.5],
+    hp: 52, fm: [[230, 1.4, 6], [1100, 1.2, 4]], lp: [620, 2600, 0.58], jit: [14, 5],
+    clat: { src: 'fire', mul: 1, f: 2200, q: 1.7, g: [0.75, 0.35, -0.3, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [2400, 5400], pw: 1, g: [0, 0, 0.035] }], vol: 0.38 },
+  basura: { cfg: 'L6 diésel de 7 litros con cambio automático y bomba hidráulica', fire: E(6), idle: 650, red: 2400, map: [0.08, 0.88], slur: 0.2, un: 0.2, sk: 4,
+    w: [36, 28], b: [30, 50], drive: [0.9, 1.4], hp: 55, fm: [[220, 1.8, 8], [800, 1, 4]], lp: [560, 2000, 0.62], jit: [12, 5], air: true,
+    clat: { src: 'fire', mul: 1, f: 1900, q: 1.5, g: [0.6, 0.3, -0.18, 0] },
+    wh: [{ t: 'triangle', src: 'gear', f: [240, 900], pw: 1, g: [0, 0.008, 0.03] }], vol: 0.36 },
+  hormigonera: { cfg: 'L6 diésel de 11 litros, con el rumor del reductor de la cuba', fire: E(6), idle: 600, red: 2200, un: 0.2, sk: 4, w: [30, 24], b: [40, 70], drive: [1.1, 1.7],
+    hp: 50, fm: [[180, 1.3, 6], [800, 1, 5]], lp: [620, 2300, 0.6], jit: [12, 5], air: true, jake: [0.25, 1.0],
+    clat: { src: 'fire', mul: 1, f: 2000, q: 1.6, g: [0.75, 0.4, -0.2, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [2100, 5000], pw: 1, g: [0, 0, 0.06] },
+      { t: 'triangle', src: 'rpm', f: [96, 150], pw: 1, g: [0.02, 0.005, 0] }],
+    turbo: { hiss: 0.1, tone: 0.05, type: 'sine', f: [2300, 1400, 500] }, vol: 0.31 },
+  quitanieves: { cfg: 'L6 diésel de 13 litros con tracción total y reductora', fire: E(6), idle: 620, red: 2400, un: 0.2, sk: 4, w: [30, 24], b: [42, 72], drive: [1.1, 1.8],
+    hp: 50, fm: [[200, 1.3, 6], [880, 1, 5]], lp: [650, 2500, 0.6], jit: [12, 5], air: true,
+    clat: { src: 'fire', mul: 1, f: 2100, q: 1.6, g: [0.75, 0.4, -0.2, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [2200, 5300], pw: 1, g: [0, 0, 0.06] },
+      { t: 'triangle', src: 'gear', f: [300, 1150], pw: 1, g: [0, 0.01, 0.035] }],
+    turbo: { hiss: 0.1, tone: 0.05, type: 'sine', f: [2400, 1400, 500] }, vol: 0.31 },
+  // `tune`: melodía propia del vehículo (ver Sound._tune): caja de música original en sol mayor, compás de 6/8.
+  // beat = segundos por corchea · vol = nivel · notes = [nota MIDI (0 = silencio), corcheas]
+  helados: { cfg: 'L4 1.6 de gasolina con muchos veranos encima (y caja de música)', idle: 850, red: 5200, un: 0.26, sk: 6, w: [62, 44], b: [12, 30], drive: [0.6, 1.2],
+    hp: 80, fm: [[380, 1.3, 5], [1500, 1.2, 3]], lp: [600, 3000, 0.5], jit: [20, 6],
+    nz: { src: 'rpm', f: [500, 1700], q: 0.8, g: [0.05, 0.22, 0.12, 0], mod: 0.7 }, vol: 0.42,
+    tune: { beat: 0.2, vol: 0.055, notes: [
+      [74, 1], [79, 1], [83, 1], [86, 1], [83, 1], [79, 1], [76, 1], [79, 1], [84, 1], [88, 2], [84, 1],
+      [78, 1], [81, 1], [84, 1], [86, 1], [84, 1], [81, 1], [83, 2], [79, 1], [74, 3],
+      [76, 1], [79, 1], [83, 1], [88, 1], [86, 1], [83, 1], [84, 2], [88, 1], [91, 2], [88, 1],
+      [90, 1], [88, 1], [86, 1], [84, 1], [81, 1], [78, 1], [79, 2], [83, 1], [79, 3], [0, 6]] } },
+  blindado: { cfg: 'V8 turbodiésel de 6,6 litros con mucho peso encima', fire: E(8), amp: XP, idle: 650, red: 3600, un: 0.2, sk: 5, w: [38, 28], b: [34, 64], drive: [1.1, 1.8],
+    hp: 45, fm: [[170, 1.3, 7], [900, 1.1, 5]], lp: [600, 2800, 0.58], jit: [14, 5],
+    nz: { src: 'rpm', f: [400, 1500], q: 0.7, g: [0.08, 0.3, 0.15, 0], mod: 0.9 },
+    clat: { src: 'fire', mul: 1, f: 2000, q: 1.6, g: [0.5, 0.25, -0.22, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [2300, 5600], pw: 1, g: [0, 0, 0.05] }], vol: 0.33 },
   // ── leyendas ──
   reactor: { cfg: 'dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera', fire: null, hp: 60, jit: [4, 2], lv: [0.42, 0.48, 0.1],
     fm: [[300, 0.8, 4], [2600, 1, 5]], lp: [900, 5000, 0.7],
@@ -481,6 +517,7 @@ export class Sound {
     }
     const rpm = clamp01(st.rpm), speed = clamp01(st.speed), turbo = clamp01(st.turbo), tunnel = clamp01(st.tunnel);
     this._engine(st, rpm, clamp01(st.throttle), speed, dt, set);
+    this._tune(this._p.tune, !!st.on, t);
     const tb = this._p.turbo;
     set(this.windG.gain, speed * speed * 0.22); set(this.windF.frequency, 400 + speed * 900);
     set(this.roadG.gain, speed * (0.5 + 0.4 * tunnel));
@@ -573,6 +610,32 @@ export class Sound {
     const q = this.sir, hi = t % 1.2 < 0.6, v = clamp01(k) * 0.05;
     if (hi !== q.hi) { q.hi = hi; q.o.frequency.setTargetAtTime(hi ? 870 : 650, t, 0.03); }
     if (Math.abs(v - q.k) > 0.002 || (v === 0 && q.k !== 0)) { q.k = v; q.g.gain.setTargetAtTime(v, t, 0.15); }
+  }
+  // Melodía de caja de música del vehículo que la lleve en su perfil (`tune`: el furgón de helados). Suena en bucle mientras se
+  // conduce (on) y calla al acabar la partida o cambiar de vehículo. Sale por el volumen general, así que respeta el ajuste de
+  // sonido; en pausa el contexto está suspendido y, al volver, empieza de nuevo. Las notas se programan con medio segundo de adelanto.
+  _tune(tn, on, t) {
+    let m = this.mus;
+    if (!tn || !on) { if (m && m.on) { m.on = false; m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(0, t, 0.04); } return; }
+    if (!m) { m = this.mus = { g: this.ctx.createGain(), on: false, i: 0, at: 0, n: 0 }; m.g.gain.value = 0; m.g.connect(this.master); }
+    if (!m.on) {
+      m.on = true; m.i = 0; m.at = Math.max(m.at, t) + 0.35;
+      m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(tn.vol, m.at - 0.05, 0.015);
+    }
+    if (m.at < t) m.at = t + 0.05;                       // tras un parón (pestaña oculta) sigue sin amontonar notas
+    while (m.at < t + 0.5) {
+      const [note, len] = tn.notes[m.i++ % tn.notes.length];
+      if (note) this._pluck(440 * Math.pow(2, (note - 69) / 12), m.at, m.g);
+      m.at += len * tn.beat; m.n++;
+    }
+  }
+  // Nota de caja de música: lengüeta pulsada (fundamental y un armónico agudo) que se apaga sola
+  _pluck(freq, at, dest) {
+    const ctx = this.ctx, o = ctx.createOscillator(), h = ctx.createOscillator(), g = ctx.createGain(), hg = ctx.createGain();
+    o.frequency.value = freq; h.frequency.value = freq * 4; hg.gain.value = 0.2;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(1, at + 0.006); g.gain.exponentialRampToValueAtTime(0.001, at + 1.1);
+    o.connect(g); h.connect(hg).connect(g); g.connect(dest);
+    o.start(at); h.start(at); o.stop(at + 1.15); h.stop(at + 1.15);
   }
   crash(k) { if (!this.ctx) return; this._burst(0.4, 1800, 180, 0.35 + 0.45 * k); this._tone(95, 0.3, 0.5 * k + 0.2, 'sine', 0, 38); }
   blowoff() { if (this.ctx) this._burst(0.35, 3200, 700, 0.22, 'bandpass'); }
