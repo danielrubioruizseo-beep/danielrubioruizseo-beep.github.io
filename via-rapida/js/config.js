@@ -89,7 +89,8 @@ export function tuned(def, up = {}) {
 
 // Secciones del garaje
 export const CATS = [['car', 'COCHES'], ['bike', 'MOTOS'], ['special', 'ESPECIALES']];
-export const catOf = (def) => (def.kind === 'bike' ? 'bike' : def.kind === 'car' || def.kind === 'f1' ? 'car' : 'special');
+// cat (opcional) en la ficha del vehículo fija la sección cuando el tipo no basta (p. ej. un sidecar va con las motos)
+export const catOf = (def) => def.cat || (def.kind === 'bike' ? 'bike' : def.kind === 'car' || def.kind === 'f1' ? 'car' : 'special');
 
 // Vehículos del jugador. kind: 'car' | 'bike' | 'f1' | 'fly' y los especiales ('kick', 'kart', 'truck', 'bus',
 // 'monster', 'tank'). Velocidades en km/h, potencia en W/kg, agarre en m/s de desplazamiento lateral máximo,
