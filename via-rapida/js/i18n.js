@@ -34,7 +34,7 @@ const EN = {
   '★★ sobran {a} s · ★★★ {b} s, máx. {h} toques': '★★ {a} s to spare · ★★★ {b} s, max {h} hits',
   'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet',
   // ── menú: vehículo ──
-  'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS',
+  'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS', 'LEYENDAS': 'LEGENDS',
   'COCHE': 'CAR', 'MOTO': 'BIKE', 'MONOPLAZA': 'SINGLE-SEATER', 'VOLADOR': 'FLYING CAR', 'PATINETE': 'E-SCOOTER', 'KART': 'KART',
   'MOTOCARRO': 'TUK-TUK', 'PROTOTIPO': 'PROTOTYPE', 'RALLY': 'RALLY', 'STOCK CAR': 'STOCK CAR', 'RAID': 'RALLY RAID', 'CABRIO': 'CONVERTIBLE', 'COUPÉ': 'COUPÉ', 'FÚNEBRE': 'HEARSE',
   'SIDECAR': 'SIDECAR', 'CICLOMOTOR': 'MOPED', 'ESCÚTER': 'SCOOTER', 'MOTOCROSS': 'MOTOCROSS', 'TRIKE': 'TRIKE', 'TRES RUEDAS': 'THREE-WHEELER', 'CHOPPER': 'CHOPPER', 'CUSTOM': 'CRUISER', 'TRÁILER': 'SEMI TRUCK',

@@ -946,6 +946,7 @@ const starsHtml = (n) => [1, 2, 3].map((k) => `<i${k <= n ? ' class="on"' : ''}>
 const starGoal = (m, k) => (k === 2 ? tr('Para ★★: llega con {n} s de sobra', { n: STARS.spare2(m) }) : tr('Para ★★★: llega con {n} s de sobra y como mucho {h} toques', { n: STARS.spare3(m), h: STARS.hits3 }));
 const upTotal = (def) => { const u = upOf(def); let n = 0; for (const [k] of UPG.parts) n += u[k] | 0; return n; };
 for (const [id, label] of CATS) {
+  if (!CARS.some((d) => catOf(d) === id)) continue;                 // sección sin vehículos: sin pestaña
   const b = document.createElement('button'); b.textContent = tr(label); b.dataset.cat = id; b.onclick = () => selectCat(id); $('tabs').appendChild(b);
 }
 // ── Paso 1: circuitos ──
