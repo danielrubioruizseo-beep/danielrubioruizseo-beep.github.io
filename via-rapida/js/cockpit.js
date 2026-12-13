@@ -1,7 +1,7 @@
 // Puesto de conducción para la vista desde el volante. Las carrocerías son cascos cerrados sin interior, así que
 // al meter la cámara dentro se añade lo que el piloto tiene delante: salpicadero, volante que gira con la dirección,
 // relojes, montantes del parabrisas, techo y retrovisor. Se monta con la pista `pov` de cada modelo (cars.js):
-//   { eye: [x, y, z], type: 'wheel' | 'bars' | 'own', wheel: [x, y, z] | null, wheelR }
+//   { eye: [x, y, z], type: 'wheel' | 'bars' | 'own', wheel: [x, y, z] | null, wheelR, bar: [x, y, z] (opcional) }
 // 'wheel' = se dibuja volante (y cabina en los vehículos cerrados) · 'bars' = el modelo ya tiene manillar ·
 // 'own' = nada: el propio modelo se ve desde dentro.
 import * as THREE from '../vendor/three.min.js';
@@ -11,8 +11,8 @@ const CLOSED = { car: 1, truck: 1, bus: 1, monster: 1 };      // vehículos con 
 export class Cockpit {
   constructor() {
     this.g = new THREE.Group(); this.g.visible = false;
-    this.trim = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.82, metalness: 0.05 });
-    this.grip = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0.1 });
+    this.trim = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.78, metalness: 0.05 });
+    this.grip = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.42, metalness: 0.15 });
     this.metal = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.9 });
     this.face = new THREE.MeshBasicMaterial({ color: 0x050607 });
     this.lit = new THREE.MeshBasicMaterial({ color: 0xffb020, toneMapped: false });
@@ -26,8 +26,12 @@ export class Cockpit {
     for (const o of [...g.children]) { g.remove(o); o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
     this.wheel = null; this.needles = [];
     pc.add(g);
-    const pov = b.pov || { eye: [0, b.dims.H * 0.9, 0], type: 'own' }, eye = pov.eye, W = b.dims.W;
-    const out = { eye, roll: b.kind === 'bike' ? 0.6 : b.kind === 'fly' ? 0.5 : 1, tilt: pov.type === 'bars' ? -0.1 : -0.045 };
+    const pov = b.pov || { eye: [0, b.dims.H * 0.9, 0], type: 'own' }, W = b.dims.W;
+    let eye = pov.eye, tilt = -0.045;
+    // manillar: la cámara baja de los ojos al pecho y mira algo hacia abajo, para que se vean el manillar y los
+    // espejos (bar = centro del manillar, si el modelo lo indica)
+    if (pov.type === 'bars') { eye = pov.bar ? [0, pov.bar[1] + 0.3, pov.bar[2] + 0.55] : [eye[0], eye[1] - 0.3, eye[2] + 0.05]; tilt = -0.2; }
+    const out = { eye, roll: b.kind === 'bike' ? 0.6 : b.kind === 'fly' ? 0.5 : 1, tilt };
     if (pov.type !== 'wheel' || !pov.wheel) return out;
     const [wx, wy, wz] = pov.wheel, R = pov.wheelR || 0.18, k = R / 0.18;
     const box = (w, h, d, x, y, z, mat = this.trim, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); g.add(m); return m; };

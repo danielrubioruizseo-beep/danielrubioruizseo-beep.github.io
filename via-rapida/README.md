@@ -17,7 +17,9 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Bifurcaciones («elige tu aventura»):** a mitad de la primera etapa la carretera se abre en dos ramales. El
   derecho lleva a la ciudad central de siempre y el izquierdo a una ciudad alternativa, con su paisaje, su
   tiempo y sus monumentos (p. ej. saliendo de Barcelona: Sevilla o Granada). Se elige con la posición del
-  coche al llegar a la isleta: mitad izquierda o mitad derecha de la calzada. Los dos ramales miden lo mismo y
+  coche justo donde la calzada empieza a abrirse (el último pórtico): mitad izquierda o mitad derecha. En ese
+  punto los dos ramales aún coinciden, así que el coche sigue el suyo como una curva más, sin salto. El tráfico
+  también se reparte: cada coche toma el ramal de su carril. Los dos ramales miden lo mismo y
   vuelven a la misma ciudad final. Lo avisan un rótulo en pantalla desde 900 m antes, pórticos a 1000 m, 500 m y
   en el punto de separación, y un panel en la isleta. Zona y ciudades en `FORK` y `alt` (`js/config.js`).
 - **Señales de carretera:** cada ciudad tiene su carretera (`ROADS` en `js/config.js`, p. ej. B-10 Ronda Litoral,
@@ -26,9 +28,11 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   siguientes ciudades cada kilómetro. Azules o verdes según el país (`SIGN_COLORS`). No se colocan dentro de
   túneles ni puentes, así que alguno puede faltar.
 - **Estrellas:** cada misión se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
-  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 2 toques.
+  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 5 toques.
   Se guarda la mejor marca de cada misión y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
-  misión; ★★★: 300 + 100 por misión). El menú muestra las estrellas de la misión, el objetivo y el total; el
+  misión; ★★★: 300 + 100 por misión). Además, las estrellas de **cada** misión completada (también al
+  repetirla) van a un monedero de estrellas con el que se compran los vehículos (ver «Vehículos»).
+  El menú muestra las estrellas de la misión, el objetivo y las estrellas por gastar; el
   marcador de partida, los toques que llevas. Umbrales en `STARS` (`js/config.js`), calibrados con el piloto
   automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar la misión
   y la ★★★ uno claramente más rápido conducido casi sin toques.
@@ -36,10 +40,18 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; vaho, escarcha y película de polvo; rociones tras las ruedas. En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se seca.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
-- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se compran vehículos en el garaje.
-- **Vehículos:** 14, de un utilitario de salida a deportivos, dos motos, un F1 y un coche volador (ver «Vehículos»).
-- **Vallas publicitarias:** cada 340 m hay una valla de 14 × 7 m (ver «Espacios publicitarios»).
-- En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, P pausa.
+- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se pagan las mejoras de cada vehículo.
+- **Vehículos:** en tres secciones del garaje (COCHES, MOTOS y ESPECIALES); ver «Vehículos».
+- **Vista:** exterior (detrás del coche) o desde el volante. Se cambia con el botón del volante del marcador,
+  en PAUSA, en AJUSTES o con la tecla C.
+- **Anochecer:** el reloj del día corre durante la partida y la noche puede caer en cualquier ciudad y con
+  cualquier tiempo, poco a poco: el sol baja, el cielo se tiñe de naranja, se encienden faros, farolas y
+  ventanas, salen las estrellas y la luna. Ciclo en `DAYNIGHT` (`js/config.js`): 300 s (día 110, anochecer 50,
+  noche 90, amanecer 50); cada partida sale a una hora al azar, casi siempre de día.
+- **Vallas publicitarias:** cada 340 m hay una valla de 22 × 11 m (ver «Publicidad»).
+- **Mariposa:** de vez en cuando (cada 25-60 s, de día y sin lluvia, nieve ni túnel) una mariposa pequeña cruza
+  la pantalla. Es un adorno; no afecta a la carrera.
+- En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, C vista, P pausa.
 
 | Misión | Ciudades (tiempo que hace) | Monumentos |
 |---|---|---|
@@ -81,7 +93,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 
 | Archivo | Qué hace |
 |---|---|
-| `index.html` | Estructura, estilos e interfaz (HUD, garaje, tienda, pausa, resultado). |
+| `index.html` | Estructura, estilos e interfaz (marcador deportivo, garaje, mejoras, ajustes, tienda, pausa, resultado). |
 | `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios), misiones (`MISSIONS`: países y ciudades, con su cielo, luz, decorado, clima, túneles, puentes y monumentos) y packs de monedas. |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
@@ -93,12 +105,17 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios, señales de carretera…). |
 | `js/audio.js` | Sonido sintetizado (motor, viento, turbo, golpes). |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
+| `js/cockpit.js` | Puesto de conducción de la vista desde el volante: salpicadero, volante que gira, relojes, montantes y techo. |
+| `js/ads.js` | Publicidad: lee las campañas de `ads/ads.json`, las reparte entre las vallas y cuenta las impresiones. |
+| `ads/ads.json` | Campañas publicitarias en emisión (vacío = carteles de reserva). `ads/ads.example.json` es un ejemplo. |
 | `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |
 | `sw.js` | Service worker (red primero): permite instalar la web en la pantalla de inicio y jugar sin conexión. |
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
-`?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo).
+`?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo),
+`?q=0|1|2` (calidad), `?view=1` (vista desde el volante), `?tod=segundos` (hora de salida del ciclo día/noche),
+`?dark=0…1` (oscuridad fija).
 
 ## Aspecto visual
 
@@ -113,23 +130,56 @@ las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` 
 - **Edificios** con fachada a escala real pintada en el sombreador (plantas de 3,1 m, ventanas con marco que
   reflejan el cielo, escaparates, cubierta) y ventanas que se encienden de noche.
 - **Farolas** que iluminan el asfalto de noche.
-- **Interfaz** ligera en dorado, sin cajas opacas (bloque «Tema de cine» de `index.html`).
+- **Marcador deportivo:** paneles inclinados con filo de color, cifras en cursiva gruesa, barras segmentadas de
+  progreso y de revoluciones, freno como disco rojo en aro de metal y turbo como manómetro que se llena.
+- **Menús** ligeros en dorado, sin cajas opacas.
 
-Si el móvil no llega a 45 fps, el juego baja solo la resolución y, si no basta, quita las sombras reales (con un fundido).
-`?fx=0` desactiva el posprocesado y las sombras (para comparar o depurar). El coste en un móvil real no está medido.
+### Calidad (AJUSTES o PAUSA → CALIDAD)
 
-## Espacios publicitarios
+| Modo | Qué hace |
+|---|---|
+| ALTA | Posprocesado y sombras reales, resolución hasta 2×. Si el móvil no llega a 45 fps, el juego baja solo la resolución; si no basta, quita las sombras (con un fundido) y, por último, el posprocesado. |
+| BAJA | Sin posprocesado ni sombras reales, resolución 1×, niebla y decorado hasta 600 m (antes ~860 m). |
+| AHORRO | Como BAJA y limitado a 30 imágenes por segundo. |
 
-Las vallas salen en todas las ciudades, alternando lado y anunciante, iluminadas de noche. Se definen en
-`ADS` de `js/config.js`:
+El ahorro real de batería y temperatura **no está medido** en un móvil: lo esperable es que BAJA reduzca bastante
+la carga de la GPU (menos píxeles y sin pasadas extra) y que AHORRO la reduzca aproximadamente a la mitad otra vez.
+`?fx=0` desactiva el posprocesado y las sombras (para comparar o depurar).
 
-- `every`: tramos de 4 m entre vallas (85 = una cada 340 m, unas 35 por misión).
-- `slots`: los espacios. Cada uno tiene `id`, textos y colores del cartel de reserva, e `img`.
-- Para poner un anunciante: guardar su imagen (proporción 2:1, p. ej. 1024 × 512) dentro de `via-rapida/`
-  y poner su ruta en `img` (p. ej. `'ads/marca.jpg'`). Sustituye al cartel generado en cuanto carga.
+## Publicidad
 
-Lo que **no** hay todavía: medición de impresiones, rotación por campaña ni carga desde un servidor de
-anuncios; las imágenes van dentro del propio juego.
+Vallas de 22 × 11 m en todas las ciudades, una cada 340 m (unas 35 por misión), alternando lado, iluminadas de
+noche y con la vegetación despejada por delante. Hay 6 espacios (`ADS.slots` en `js/config.js`, A1…A6); sin
+anunciante, cada uno enseña su cartel de reserva.
+
+**Insertar anuncios** (sin tocar el código): editar `ads/ads.json` y subir las imágenes (proporción 2:1,
+p. ej. 2048 × 1024, JPG o PNG) a `ads/`. Formato, con ejemplo en `ads/ads.example.json`:
+
+```json
+{ "campaigns": [ {
+  "id": "marca-verano", "name": "Marca · Verano", "img": "ads/marca-verano.jpg",
+  "from": "2027-06-01", "to": "2027-08-31",
+  "missions": ["ESPAÑA", 2], "cities": ["MADRID"], "slots": ["A1", "A2"], "weight": 2
+} ] }
+```
+
+- `id` e `img` son obligatorios; el resto, opcional. `from`/`to`: fechas de emisión. `missions`: países o
+  números de misión. `cities`: sólo misiones que pasan por esas ciudades. `slots`: espacios fijos. `weight`:
+  peso en el reparto.
+- El juego reparte las campañas activas entre los espacios (primero las de espacio fijo; el resto, por peso) al
+  elegir misión. Con la web, el cambio llega al recargar; en la APK el fichero va dentro del paquete (para
+  cambiarlo sin recompilar, `ADS.manifest` puede apuntar a una URL `https` que permita CORS).
+
+**Inspección:** AJUSTES → PUBLICIDAD muestra, por espacio y por campaña, las impresiones y los segundos de
+exposición. Una impresión = una valla rebasada en carrera; la exposición es el tiempo que ha estado a menos de
+320 m por delante (`ADS.range`). El recuento se guarda en el dispositivo (`localStorage`, clave `viaRapida.ads`).
+
+**Envío a un servidor:** `ADS.report` (por defecto `null`: no se envía nada). Si se le asigna una función,
+recibe al acabar cada partida `{ mission, won, seconds, date, impressions: [{ slot, campaign, n, sec }] }`.
+
+Lo que **no** hay todavía: servidor de anuncios, recuento centralizado ni verificación antifraude (el recuento
+local se puede manipular), anuncios en vídeo ni enlaces al pulsar. Para vender impresiones hace falta el
+servidor que reciba `ADS.report`.
 
 ## Instalar en el móvil
 
