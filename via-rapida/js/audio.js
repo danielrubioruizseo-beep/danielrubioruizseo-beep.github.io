@@ -314,6 +314,31 @@ export const ENGINES = {
     wh: [{ t: 'sine', src: 'rpm', f: [160, 1900], pw: 0.85, g: [0.05, 0.05, 0.22] },         // orden del motor
       { t: 'triangle', src: 'rpm', f: [430, 5100], pw: 0.85, g: [0.012, 0.03, 0.08] },      // reductora
       { t: 'sawtooth', src: 'rpm', f: [80, 950], pw: 0.85, g: [0.006, 0.012, 0.03] }], vol: 0.42 },
+  hippie: { cfg: 'bóxer 4 de 1,5 litros refrigerado por aire, perezoso y traqueteante', fire: [0, 202, 360, 562], amp: [1, 0.72, 0.9, 0.68], idle: 800, red: 4400, un: 0.16, sk: 4,
+    w: [56, 40], b: [14, 34], drive: [0.8, 1.5], hp: 70, fm: [[300, 1.5, 6], [1100, 1.3, 5]], lp: [560, 2600, 0.55], jit: [26, 8],
+    nz: { src: 'rpm', f: [450, 1500], q: 0.8, g: [0.07, 0.26, 0.12, 0], mod: 0.9 },
+    clat: { src: 'fire', mul: 2, f: 2400, q: 1.5, g: [0.22, 0.1, 0.14, 0] }, vol: 0.5 },
+  cuna: { cfg: 'V12 a 60° de 4 litros con carburadores, agudo y rabioso', fire: E(12), amp: [1, 0.86, 1, 0.86, 1, 0.86, 1, 0.86, 1, 0.86, 1, 0.86], idle: 1000, red: 8600, un: 0.1, sk: 2,
+    w: [58, 36], b: [26, 84], drive: [0.7, 1.7], hp: 60, fm: [[520, 1.5, 5], [2000, 1.9, 7]], lp: [800, 6200, 0.42], pops: 0.35, jit: [9, 3],
+    nz: { src: 'rpm', f: [700, 2700], q: 0.9, g: [0.08, 0.4, 0.28, 0], mod: 0.6 }, turbo: HOT_TURBO, vol: 0.27 },
+  espia: { cfg: 'L6 de 4 litros con tres carburadores, redondo y elegante', fire: E(6), idle: 700, red: 6000, un: 0.07, sk: 2, w: [62, 42], b: [20, 54], drive: [0.55, 1.3],
+    hp: 55, fm: [[420, 1.5, 5], [1700, 1.6, 5]], lp: [650, 4400, 0.45], pops: 0.15, jit: [9, 3],
+    nz: { src: 'rpm', f: [550, 2000], q: 0.8, g: [0.05, 0.24, 0.15, 0], mod: 0.5 }, vol: 0.38 },
+  bala: { cfg: 'L8 de 2 litros con compresor volumétrico y escape libre', fire: E(8), idle: 1200, red: 6200, un: 0.16, sk: 4, w: [46, 30], b: [26, 84], drive: [1.0, 2.1],
+    hp: 75, fm: [[480, 1.8, 6], [1700, 1.8, 6]], lp: [850, 5200, 0.5], pops: 0.5, jit: [18, 6],
+    nz: { src: 'rpm', f: [700, 2600], q: 0.9, g: [0.1, 0.46, 0.26, 0], mod: 0.8 },
+    wh: [{ t: 'triangle', src: 'rpm', f: [700, 3300], pw: 1, g: [0.004, 0.02, 0.035] }], turbo: HOT_TURBO, vol: 0.3 },      // aullido del compresor
+  aerodes: { cfg: 'turbina de gas y hélice carenada de cinco palas: sin pistones, zumbido de palas, silbido de turbina y soplido de aire', fire: null, hp: 50, jit: [5, 2], lv: [0.4, 0.46, 0.12],
+    fm: [[220, 0.9, 5], [1900, 1, 4]], lp: [800, 4200, 0.7],
+    nz: { src: 'vrel', f: [300, 1300], q: 0.5, g: [0.17, 0.4, 0, 0.45], mod: 0 },
+    wh: [{ t: 'sawtooth', src: 'vrel', f: [64, 132], pw: 0.7, g: [0.05, 0.05, 0.05] },      // paso de las palas
+      { t: 'triangle', src: 'vrel', f: [128, 264], pw: 0.7, g: [0.02, 0.02, 0.03] },        // su segundo armónico
+      { t: 'sine', src: 'vrel', f: [2300, 5200], pw: 0.6, g: [0.012, 0.008, 0.02] }],       // turbina
+    turbo: { hiss: 0.26, tone: 0.03, type: 'sine', f: [1700, 900, 400] }, vol: 0.4 },
+  carroza: { cfg: 'L4 diésel de tractor escondido bajo la plataforma, lento y con reductora', idle: 700, red: 2400, un: 0.24, sk: 6, w: [44, 34], b: [22, 40], drive: [0.9, 1.4],
+    hp: 60, fm: [[200, 1.5, 7], [800, 1.2, 4]], lp: [480, 1700, 0.6], jit: [22, 8],
+    clat: { src: 'fire', mul: 1, f: 1800, q: 1.5, g: [0.7, 0.3, -0.2, 0] },
+    wh: [{ t: 'triangle', src: 'gear', f: [220, 760], pw: 1, g: [0, 0.008, 0.03] }], vol: 0.42 },
   // ── genéricos (vehículos sin perfil propio) ──
   _car: { cfg: 'L4 genérico', idle: 800, red: 6600, vol: 0.48 },
   _bike: { cfg: 'bicilíndrico genérico', fire: [0, 270], idle: 1300, red: 9500, w: [45, 30], b: [24, 70], drive: [0.8, 1.6],

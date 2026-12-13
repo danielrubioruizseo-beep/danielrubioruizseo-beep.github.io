@@ -563,6 +563,42 @@ export const CARS = [
     colors: [[0x1a1d24, 0x9dff3a, 0x1a1d24], [0xe9ebee, 0xff3d7f, 0xe9ebee], [0x14181c, 0xffd23f, 0x14181c], [0x23104a, 0xb26bff, 0x23104a], [0x0b2a2a, 0x7CFFB2, 0x0b2a2a], [0xcfd4d9, 0x2f6bff, 0x14181c]],
     shape: { style: 'neon' },
   },
+  {
+    id: 'hippie', kind: 'car', cat: 'legend', label: 'HIPPIE', name: 'FLORIPONDIA 68', tag: 'Furgoneta de los 60 · flores, baca y ninguna prisa', en: "'60s flower van · flowers, a roof rack and no hurry at all", rim: 0xe8eaed, rimStyle: 'steel',
+    vmax: 215, power: 120, lat: 5.6, brake: 9, turboVmax: 262, turboDur: 4.5,
+    colors: [[0x19a7a0, 0xff7a1a, 0xf2ead8], [0xf2a20c, 0xd8322a, 0xf2ead8], [0x7ac143, 0xf4c20d, 0xf2f2f2], [0x5b8fd9, 0xf4c20d, 0xf2f2f2], [0xd8322a, 0xf2b705, 0xf2ead8], [0x6a3fa0, 0xff7eb6, 0xf3dfa2]],
+    shape: { style: 'hippie' },
+  },
+  {
+    id: 'cuna', kind: 'car', cat: 'legend', label: 'CUÑA', name: 'ARISTA 74', tag: 'Deportivo en cuña de los 70 · bajísimo, afilado y con faros escamoteables', en: "'70s wedge sports car · very low, sharp-edged, pop-up headlights", rim: 0xd9dde2, rimStyle: 'turbine',
+    vmax: 330, power: 500, lat: 8.0, brake: 12, turboVmax: 408, turboDur: 5,
+    colors: [[0xd8322a, 0x14181c, 0x14181c], [0xf4c20d, 0x14181c, 0xf4c20d], [0xf2f2f2, 0xc21a1a, 0xf2f2f2], [0x14181c, 0xc9a227, 0x14181c], [0xf47a1f, 0x14181c, 0x14181c], [0x1f8a4c, 0xf2f2f2, 0x1f8a4c]],
+    shape: { style: 'cuna' },
+  },
+  {
+    id: 'espia', kind: 'car', cat: 'legend', label: 'ESPÍA', name: 'INCÓGNITO GT', tag: 'Gran turismo británico de los 60 · capó largo, cromados y llantas de radios', en: "'60s British grand tourer · long bonnet, chrome and wire wheels", rim: 0xdfe3e8, rimStyle: 'wire',
+    vmax: 290, power: 360, lat: 7.1, brake: 10.8, turboVmax: 358, turboDur: 5,
+    colors: [[0xb4b9bf, 0x7a1420, 0xb4b9bf], [0x0b3d2e, 0xc9a227, 0x0b3d2e], [0x15171a, 0xc21a1a, 0x15171a], [0x7a1420, 0xe6dcc3, 0x7a1420], [0x1c3f7a, 0xcfd3d8, 0x1c3f7a], [0xe6dcc3, 0x0b3d2e, 0x15171a]],
+    shape: { style: 'espia' },
+  },
+  {
+    id: 'bala', kind: 'car', cat: 'legend', label: 'AÑOS 20', name: 'BÓLIDO 1924', tag: 'Coche de carreras de los años 20 · estrecho, con cola de bala y el piloto al aire', en: '1920s racing car · narrow, boat-tailed and open to the wind', rim: 0xc9cdd2, rimStyle: 'wire',
+    vmax: 262, power: 250, lat: 6.5, brake: 9, turboVmax: 322, turboDur: 5,
+    colors: [[0x1f4fa8, 0xf2f2f2, 0x6b4423], [0x0b3d2e, 0xf2f2f2, 0x6b4423], [0xb3161b, 0xf2f2f2, 0x3a2a1c], [0xd9dde2, 0xf2d21a, 0x6b4423], [0xf2d21a, 0xf2f2f2, 0x3a2a1c], [0x15171a, 0xc9a227, 0x6b4423]],
+    shape: { style: 'bala' },
+  },
+  {
+    id: 'aerodes', kind: 'fly', cat: 'legend', label: 'AERODESLIZADOR', name: 'VUELO RASANTE', tag: 'Aerodeslizador · flota a un palmo del suelo y se desliza en las curvas', en: 'Hovercraft · floats a hand above the ground and slides through the bends', awd: 1,
+    vmax: 268, power: 280, lat: 5.3, brake: 8.6, turboVmax: 330, turboDur: 5.5,
+    colors: [[0xe8572a, 0xf2f2f2, 0xf2f2f2], [0xf2f2f2, 0x1565c0, 0x1565c0], [0xf2b705, 0x14181c, 0x14181c], [0x1c3f7a, 0xf2b705, 0xe9ebee], [0x12a88f, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0xd9f24a, 0x2a2d31]],
+    shape: { style: 'aerodes', hover: 0.3 },
+  },
+  {
+    id: 'carroza', kind: 'car', cat: 'legend', label: 'CARROZA', name: 'GRAN CABALGATA', tag: 'Carroza de desfile · guirnaldas, luces de colores y una estrella gigante; lentísima', en: 'Parade float · garlands, coloured lights and a giant star; very slow', rim: 0x2a2d31, rimStyle: 'steel', ram: 0.5,
+    vmax: 206, power: 105, lat: 5.0, brake: 8.2, turboVmax: 252, turboDur: 5,
+    colors: [[0xc21a1a, 0xf2c21a, 0xf2f2f2], [0x1565c0, 0xf2c21a, 0xf2f2f2], [0x6a3fa0, 0xf2c21a, 0xff7eb6], [0x0f7a3a, 0xf2f2f2, 0xc21a1a], [0xff7eb6, 0xf2f2f2, 0x7ec8e3], [0x14181c, 0xf2c21a, 0xc21a1a]],
+    shape: { style: 'carroza' },
+  },
 ];
 
 // Puesto y precio de cada vehículo: el de salida es gratis y el resto, de menos a más prestaciones

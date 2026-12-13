@@ -33,6 +33,8 @@ const EN = {
   'BLOQUEADO': 'LOCKED', 'Bloqueado: completa {c}': 'Locked: complete {c}', ' o ': ' or ',
   '★★ sobran {a} s · ★★★ {b} s, máx. {h} toques': '★★ {a} s to spare · ★★★ {b} s, max {h} hits',
   'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet', 'CONTINENTE': 'CONTINENT', 'PAÍS': 'COUNTRY', '{a}/{b} países': '{a}/{b} countries', '{a}/{b} victorias': '{a}/{b} wins', '{n} países': '{n} countries', '{n} ciudades': '{n} cities', 'Volver a los continentes': 'Back to continents', 'Volver a los países': 'Back to countries', 'EUROPA': 'EUROPE', 'AMÉRICA': 'AMERICAS', 'ÁFRICA': 'AFRICA', 'OCEANÍA': 'OCEANIA', 'Sin puesto aún': 'No result yet', 'M{n}': 'G{n}',
+  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet', 'Sin puesto aún': 'No result yet', 'M{n}': 'G{n}',
+  'HIPPIE': 'HIPPIE VAN', 'CUÑA': 'WEDGE', 'ESPÍA': 'SPY GT', 'AÑOS 20': "'20s RACER", 'AERODESLIZADOR': 'HOVERCRAFT', 'CARROZA': 'PARADE FLOAT',
   // ── menú: vehículo ──
   'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS', 'LEYENDAS': 'LEGENDS',
   'COCHE': 'CAR', 'MOTO': 'BIKE', 'MONOPLAZA': 'SINGLE-SEATER', 'VOLADOR': 'FLYING CAR', 'PATINETE': 'E-SCOOTER', 'KART': 'KART',

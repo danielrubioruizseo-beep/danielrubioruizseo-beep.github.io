@@ -124,7 +124,7 @@ scene.add(headlight); scene.add(headlight.target);
 const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fly: [0.2, 0.07] };
 const cockpit = new Cockpit();
 const upOf = (def) => save.up[def.id] || {};
-// Piezas que giran sobre su propio eje (cars.js: spin = [{ geo, at, rx, w }]; la cuba de la hormigonera, el plato del quitanieves):
+// Piezas que giran sobre su propio eje (cars.js: spin = [{ geo, at, rx, w }]; la cuba de la hormigonera, el plato del quitanieves, la hélice del aerodeslizador):
 // una malla aparte por pieza, como las ruedas, que se orienta sola con el reloj del juego antes de dibujarse
 function spinParts(b, g, mats) {
   for (const q of b.spin || []) {
