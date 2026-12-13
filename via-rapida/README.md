@@ -5,6 +5,16 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 ## Cómo se juega
 
+- **Menú en dos pasos:** primero el **circuito** (rejilla con los ocho países, sus estrellas y su mejor tiempo;
+  tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y después el **vehículo** (secciones, prestaciones,
+  diseños, MEJORAR y JUGAR). Arriba del panel del vehículo se vuelve al circuito. En la interfaz, las
+  «misiones» se llaman ahora «circuitos».
+- **Idioma:** inglés por defecto; AJUSTES → LANGUAGE cambia a español (se guarda en el dispositivo). Los textos
+  se escriben en español en el código y `js/i18n.js` los traduce (`t('texto')`, diccionario `EN`); países,
+  ciudades y el tiempo de cada ciudad se traducen al cargar `js/config.js`. `?lang=es|en` lo fuerza.
+- **Avisos:** los de carrera (ciudad, control, golpe) salen centrados arriba; el cartel de bifurcación, el rumbo
+  tomado y los adelantamientos apurados, en una columna a la derecha para no tapar la carretera.
+
 - **Pantalla:** en horizontal. Con el móvil de pie el juego se pausa y pide girarlo.
 - **Girar:** inclinando el móvil como un volante (sensor de orientación). En iOS el navegador pide permiso al pulsar JUGAR.
   Si en algún móvil el giro sale al revés: PAUSA → INVERTIR GIRO.
@@ -20,7 +30,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   coche justo donde la calzada empieza a abrirse (el último pórtico): mitad izquierda o mitad derecha. En ese
   punto los dos ramales aún coinciden, así que el coche sigue el suyo como una curva más, sin salto. El tráfico
   también se reparte: cada coche toma el ramal de su carril. Los dos ramales miden lo mismo y
-  vuelven a la misma ciudad final. Lo avisan un rótulo en pantalla desde 900 m antes, pórticos a 1000 m, 500 m y
+  vuelven a la misma ciudad final. Lo avisan un rótulo en pantalla desde 900 m antes (a la derecha, bajo los botones), pórticos a 1000 m, 500 m y
   en el punto de separación, y un panel en la isleta. Zona y ciudades en `FORK` y `alt` (`js/config.js`).
 - **Señales de carretera:** cada ciudad tiene su carretera (`ROADS` en `js/config.js`, p. ej. B-10 Ronda Litoral,
   M-30). Se ve en el marcador (cajetín junto al nombre de la ciudad), en el aviso de cada etapa y en los paneles
@@ -31,7 +41,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en la última misión) y como mucho 5 toques.
   Se guarda la mejor marca de cada misión y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
   misión; ★★★: 300 + 100 por misión). Además, las estrellas de **cada** misión completada (también al
-  repetirla) van a un monedero de estrellas con el que se compran los vehículos (ver «Vehículos»).
+  repetirla) van a un monedero de estrellas con el que se compran los vehículos y sus mejoras (ver «Vehículos»).
   El menú muestra las estrellas de la misión, el objetivo y las estrellas por gastar; el
   marcador de partida, los toques que llevas. Umbrales en `STARS` (`js/config.js`), calibrados con el piloto
   automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar la misión
@@ -40,7 +50,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; **nieve** en copos y pegotes que se quedan pegados, se derriten soltando una gota y el aire barre hacia los bordes, aguanieve que se acumula abajo y escarcha que crece desde las esquinas; **barro** al pisar el arcén o chocar con mal tiempo: salpicón desde la rueda de ese lado, chorretones, costra que se seca y se desprende (7-9 s; con lluvia se lava en 3-4 s), en tres tonos (tierra, arena rojiza y gris de nieve). Nada tapa el centro de la imagen y todo toma la luz de la escena (no brilla de noche). En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se limpia.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
-- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Con ellas se pagan las mejoras de cada vehículo.
+- **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar la misión). Se cambian por estrellas en la tienda (500 monedas = 1 ★, `PRICE.coinsPerStar`).
 - **Vehículos:** en tres secciones del garaje (COCHES, MOTOS y ESPECIALES); ver «Vehículos».
 - **Vista:** exterior (detrás del coche) o desde el volante. Se cambia con el botón del volante del marcador,
   en PAUSA, en AJUSTES o con la tecla C.
@@ -49,8 +59,6 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   ventanas, salen las estrellas y la luna. Ciclo en `DAYNIGHT` (`js/config.js`): 300 s (día 110, anochecer 50,
   noche 90, amanecer 50); cada partida sale a una hora al azar, casi siempre de día.
 - **Vallas publicitarias:** cada 340 m hay una valla de 22 × 11 m (ver «Publicidad»).
-- **Mariposa:** de vez en cuando (cada 25-60 s, de día y sin lluvia, nieve ni túnel) una mariposa pequeña cruza
-  la pantalla. Es un adorno; no afecta a la carrera.
 - En ordenador: flechas o A/D para girar, ↓ o S freno, espacio turbo, C vista, P pausa.
 
 | Misión | Ciudades (tiempo que hace) | Monumentos |
@@ -106,6 +114,7 @@ pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la o
 | `js/audio.js` | Sonido sintetizado: un perfil de motor por vehículo (`ENGINES`), viento, turbo, golpes. |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
 | `js/cockpit.js` | Puesto de conducción de la vista desde el volante: salpicadero, volante que gira, relojes, montantes y techo. |
+| `js/i18n.js` | Idioma: diccionario español → inglés, `t()`, traducción de los textos fijos del HTML y formato de números. |
 | `js/ads.js` | Publicidad: lee las campañas de `ads/ads.json`, las reparte entre las vallas y cuenta las impresiones. |
 | `ads/ads.json` | Campañas publicitarias en emisión (vacío = carteles de reserva). `ads/ads.example.json` es un ejemplo. |
 | `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |

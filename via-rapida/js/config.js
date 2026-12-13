@@ -70,7 +70,7 @@ export const PAYMENTS = {
 // Precio de los vehículos: se ordenan de menos a más prestaciones (ver el final del catálogo) y cada puesto
 // cuesta un euro más que el anterior, o su equivalente en estrellas. Las estrellas se ganan en cada misión
 // completada (de 1 a 3 por carrera) y se gastan aquí; las monedas pagan las mejoras.
-export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 2, coinsPerStar: 500 };      // coinsPerStar: monedas que se cambian por una estrella
+export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 1, coinsPerStar: 500 };      // coinsPerStar: monedas que se cambian por una estrella
 
 // Mejoras de cada vehículo: hasta 5 niveles por apartado, pagados con monedas.
 // gain = ganancia por nivel; colores: cada nivel abre un diseño más (el primero viene de serie).
