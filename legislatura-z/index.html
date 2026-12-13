@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Legislatura Z</title>
-<meta name="claude:search" content="Legislatura Z es un juego de acción 2D para jugar en horizontal con un joystick y tres botones. Cinco capitales y cinco formas de jugar contra políticos zombis ficticios: Madrid a pie y a tiros, París en una persecución en moto, Londres subiendo una torre con el fuego detrás, Washington defendiendo una posición con una torreta y Tokio sin balas, a katana. Cada ciudad tiene sus propios enemigos, su jefe y una misión inspirada en su historia. Sátira de acción, arcade de zombis con explosiones y sangre.">
+<meta name="claude:search" content="Legislatura Z es un juego de disparos 3D en primera persona para jugar en horizontal en el móvil: un solo stick mueve y gira, y tres botones disparan, cambian de arma y dan media vuelta, con apuntado asistido. Cinco capitales (Madrid, París, Londres, Washington y Tokio) llenas de políticos zombis ficticios que revientan en sangre, seis armas que se recogen por el camino, un jefe por ciudad y una misión inspirada en la historia de cada una. Sátira de acción tipo shooter clásico de pasillos, con gráficos y sonido generados por código.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0606">
@@ -20,8 +20,9 @@
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
   body { color: var(--bone); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
-  #app { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
-  #c { display: block; background: #000; touch-action: none; }
+  #app { position: fixed; inset: 0; background: #000; }
+  #c, #hud { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+  #c { background: #000; } #hud { z-index: 2; pointer-events: none; }
 
   /* Botones táctiles */
   #pad { position: absolute; inset: 0; touch-action: none; z-index: 3; }
@@ -29,15 +30,15 @@
   .pb { position: absolute; border-radius: 50%; border: 2px solid rgba(239, 230, 210, .5); background: rgba(10, 6, 6, .38); color: var(--bone); display: grid; place-items: center; align-content: center; gap: .2vh; padding: 0; font: 700 clamp(9px, 2.5vh, 14px)/1 var(--disp); letter-spacing: .06em; pointer-events: none; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .pb svg { width: 42%; height: 42%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .pb.on { background: rgba(196, 22, 28, .62); border-color: #fff; transform: scale(.94); }
-  #stick { position: absolute; left: calc(3vw + env(safe-area-inset-left)); bottom: calc(6vh + env(safe-area-inset-bottom)); width: 48vh; height: 23vh; border-radius: 11.5vh; border: 2px solid rgba(239, 230, 210, .42); background: rgba(10, 6, 6, .34); pointer-events: none; }
-  #stick svg { position: absolute; top: 50%; width: 6vh; height: 6vh; margin-top: -3vh; fill: none; stroke: rgba(239, 230, 210, .6); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  #stick svg.l { left: 3.4vh; } #stick svg.r { right: 3.4vh; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 18vh; height: 18vh; margin: -9vh 0 0 -9vh; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); background: radial-gradient(circle at 38% 32%, rgba(120, 112, 104, .9), rgba(34, 30, 28, .92) 70%); box-shadow: 0 .6vh 1.6vh rgba(0, 0, 0, .6); }
+  #stick { position: absolute; left: calc(5vw + 17vh + env(safe-area-inset-left)); top: calc(100vh - 27vh - env(safe-area-inset-bottom)); width: 34vh; height: 34vh; margin: -17vh 0 0 -17vh; border-radius: 50%; border: 2px solid rgba(239, 230, 210, .38); background: rgba(10, 6, 6, .3); pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 15vh; height: 15vh; margin: -7.5vh 0 0 -7.5vh; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); background: radial-gradient(circle at 38% 32%, rgba(120, 112, 104, .9), rgba(34, 30, 28, .92) 70%); box-shadow: 0 .6vh 1.6vh rgba(0, 0, 0, .6); }
+  #stick svg { position: absolute; width: 5vh; height: 5vh; fill: none; stroke: rgba(239, 230, 210, .55); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #stick svg.u { left: 50%; top: 1.4vh; margin-left: -2.5vh; } #stick svg.d { left: 50%; bottom: 1.4vh; margin-left: -2.5vh; } #stick svg.l { left: 1.4vh; top: 50%; margin-top: -2.5vh; } #stick svg.r { right: 1.4vh; top: 50%; margin-top: -2.5vh; }
   #stick.on { border-color: rgba(255, 255, 255, .75); } #stick.on #knob { background: radial-gradient(circle at 38% 32%, #e0474c, #8f0f14 72%); }
   body.nopad #stick { display: none; }
   #b-swap { right: calc(3vw + 4vh + env(safe-area-inset-right)); bottom: calc(34vh + env(safe-area-inset-bottom)); width: 17vh; height: 17vh; }
   #b-fire { right: calc(3vw + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 25vh; height: 25vh; }
-  #b-jump { right: calc(3vw + 28vh + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 21vh; height: 21vh; }
+  #b-turn { right: calc(3vw + 28vh + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); width: 21vh; height: 21vh; }
   body.nopad #pad .pb { display: none; }
 
   #b-pause { position: absolute; z-index: 4; top: calc(1.6vh + env(safe-area-inset-top)); right: calc(1.4vw + env(safe-area-inset-right)); width: 9vh; height: 9vh; min-width: 34px; min-height: 34px; border-radius: 8px; border: 1px solid rgba(239, 230, 210, .4); background: rgba(10, 6, 6, .5); color: var(--bone); font: 700 16px/1 var(--disp); cursor: pointer; }
@@ -75,16 +76,18 @@
   #rot p { font: 400 28px/1.1 var(--disp); letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 0; }
   #rot svg { width: 84px; height: 84px; stroke: var(--red); fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   @media (orientation: portrait) and (pointer: coarse) { #rot { display: grid; } }
+  .ov a { color: #d9cfbb; }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="c" aria-label="Legislatura Z"></canvas>
+  <canvas id="hud"></canvas>
 
   <div id="pad" hidden>
-    <div id="stick"><svg class="l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><svg class="r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><div id="knob"></div></div>
+    <div id="stick"><svg class="u" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg><svg class="d" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg><svg class="l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><svg class="r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><div id="knob"></div></div>
     <div class="pb" id="b-swap" data-b="swap"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>ARMA</span></div>
-    <div class="pb" id="b-jump" data-b="jump"><svg viewBox="0 0 24 24"><path d="M4 19C6 9 13 6 20 8M20 8l-5-3M20 8l-3 5"/></svg><span>SALTAR</span></div>
+    <div class="pb" id="b-turn" data-b="turn"><svg viewBox="0 0 24 24"><path d="M6 14a6 6 0 1 1 6 6M12 20l-3-3M12 20l-3 3"/></svg><span>GIRO</span></div>
     <div class="pb" id="b-fire" data-b="fire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>DISPARAR</span></div>
   </div>
   <button id="b-pause" hidden aria-label="Pausa">II</button>
@@ -93,28 +96,20 @@
     <div class="box">
       <p class="kick">Cinco capitales · un pleno de muertos vivientes</p>
       <h1>Legislatura <b>Z</b></h1>
-      <p class="sub">Los políticos han vuelto de la tumba y siguen sin dimitir. Cada ciudad se juega distinto: a pie, en moto, trepando, con torreta y a katana.</p>
+      <p class="sub">Los políticos han vuelto de la tumba y siguen sin dimitir. Entra, apunta y disuelve la cámara.</p>
       <div class="row">
         <button class="btn" id="go">Jugar</button>
-        <button class="btn alt" id="horde">Modo horda</button>
         <button class="btn alt" id="install" hidden>Instalar app</button>
       </div>
       <div class="lv" id="df"></div>
       <div class="lv" id="lv"></div>
       <p class="rec" id="rec"></p>
-      <p class="keys" id="keys"><kbd>←</kbd> <kbd>→</kbd> moverse · <kbd>↑</kbd>/<kbd>Espacio</kbd> saltar · <kbd>J</kbd>/<kbd>X</kbd> atacar · <kbd>K</kbd>/<kbd>C</kbd> arma o esquiva · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido</p>
       <p class="note" id="ios-tip" hidden>Para instalarla: botón Compartir de Safari → «Añadir a pantalla de inicio».</p>
-      <p class="note">Sátira de ficción: ningún personaje representa a una persona real. Contiene violencia y sangre de dibujos.</p>
+      <p class="note">Sátira de ficción: ningún personaje representa a una persona real. Contiene violencia y sangre de dibujos. · <a href="clasico.html">Versión 2D clásica</a></p>
     </div>
   </div>
 
-  <div class="ov clear" id="s-intro">
-    <div class="box">
-      <p class="kick" id="in-k">Nivel 1</p>
-      <h2 id="in-c">Madrid</h2>
-      <p class="sub" id="in-t"></p>
-    </div>
-  </div>
+  <div class="ov clear" id="s-load"><div class="box"><p class="kick" id="ld-t">Cargando…</p></div></div>
 
   <div class="ov" id="s-pause">
     <div class="box">
@@ -168,18 +163,15 @@
 
 <script src="js/core.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/chars.js"></script>
-<script src="js/world.js"></script>
-<script src="js/stage.js"></script>
-<script src="js/cities.js"></script>
-<script src="js/hazards.js"></script>
-<script src="js/missions.js"></script>
-<script src="js/modes.js"></script>
-<script src="js/moto.js"></script>
-<script src="js/torreta.js"></script>
-<script src="js/torre.js"></script>
-<script src="js/katana.js"></script>
-<script src="js/game.js"></script>
+<script src="fps/gl.js"></script>
+<script src="fps/tex.js"></script>
+<script src="fps/art.js"></script>
+<script src="fps/view.js"></script>
+<script src="fps/maps.js"></script>
+<script src="fps/game.js"></script>
+<script src="fps/mis.js"></script>
+<script src="fps/ui.js"></script>
 <script src="js/app.js"></script>
+<script>boot();</script>
 </body>
 </html>

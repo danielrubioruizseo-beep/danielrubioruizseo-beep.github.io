@@ -1,9 +1,10 @@
 /* LEGISLATURA Z · service worker: deja el juego disponible sin conexión.
    Con red se sirve siempre la versión nueva; sin red (o si tarda), la guardada.
    Solo actúa dentro de esta carpeta y solo toca sus propias cachés (prefijo lz-). */
-const CACHE = 'lz-v4';
+const CACHE = 'lz-v5';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest',
+  './', 'index.html', 'clasico.html', 'manifest.webmanifest',
+  'fps/gl.js', 'fps/tex.js', 'fps/art.js', 'fps/view.js', 'fps/maps.js', 'fps/game.js', 'fps/mis.js', 'fps/ui.js',
   'js/core.js', 'js/audio.js', 'js/chars.js', 'js/world.js', 'js/stage.js', 'js/cities.js', 'js/hazards.js', 'js/missions.js', 'js/modes.js', 'js/moto.js', 'js/torreta.js', 'js/torre.js', 'js/katana.js', 'js/game.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
