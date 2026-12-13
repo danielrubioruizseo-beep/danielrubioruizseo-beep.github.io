@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { LANES, LANE_W, SHOULDER, ROAD_HALF } from './config.js';
 import { mulberry32, tnoise, lerp, clamp } from './util.js';
+import { t as tl } from './i18n.js';
 
 function mk(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -440,10 +441,10 @@ export function billboardTextures(slots) {
       g.globalAlpha = 1; g.fillStyle = ad.bg; g.fillRect(0, 0, W, H);
       g.fillStyle = ad.fg; g.fillRect(0, 744, W, 280);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'italic 900 240px system-ui, Arial, sans-serif'; g.fillText(ad.title, W / 2, 392, W - 170);
-      g.fillStyle = ad.bg; g.font = '700 100px system-ui, Arial, sans-serif'; g.fillText(ad.sub, W / 2, 884, W - 170);
+      g.font = 'italic 900 240px system-ui, Arial, sans-serif'; g.fillText(tl(ad.title), W / 2, 392, W - 170);
+      g.fillStyle = ad.bg; g.font = '700 100px system-ui, Arial, sans-serif'; g.fillText(tl(ad.sub), W / 2, 884, W - 170);
       g.fillStyle = ad.fg; g.globalAlpha = 0.85; g.font = '700 60px system-ui, Arial, sans-serif'; g.textAlign = 'left';
-      g.fillText('PUBLICIDAD · ' + ad.id, 68, 92); g.globalAlpha = 1;
+      g.fillText(tl('PUBLICIDAD · ') + ad.id, 68, 92); g.globalAlpha = 1;
     };
     t.userData.paint = (im) => {
       if (!im) blank();

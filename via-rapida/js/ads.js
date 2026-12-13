@@ -23,6 +23,8 @@ function loadStats() {
   } catch (e) { return { since: day(new Date()), runs: 0, slots: {}, camps: {} }; }
 }
 
+import { t } from './i18n.js';
+
 export class Ads {
   // paint(k, img): pinta en la valla k la imagen de la campaña (o el cartel de reserva con null)
   constructor(cfg, paint) {
@@ -48,9 +50,9 @@ export class Ads {
 
   // campañas que tocan hoy en la misión mi (M = su definición: país y ciudades)
   active(mi, M, today = day(new Date())) {
-    const cities = M ? [...M.cities.map((c) => c.name), ...(M.alt ? [M.alt.name] : [])] : [];
+    const cities = M ? [...M.cities, ...(M.alt ? [M.alt] : [])].flatMap((c) => [c.name, c.key]) : [];      // nombre traducido y original
     return this.campaigns.filter((c) => (!c.from || today >= c.from) && (!c.to || today <= c.to)
-      && (!c.missions || c.missions.some((m) => m === mi + 1 || (M && String(m).toUpperCase() === M.country)))
+      && (!c.missions || c.missions.some((m) => m === mi + 1 || (M && (String(m).toUpperCase() === M.country || String(m).toUpperCase() === M.key))))
       && (!c.cities || c.cities.some((n) => cities.includes(n))));
   }
 
@@ -102,7 +104,7 @@ export class Ads {
   }
 
   summary() {
-    const S = this.stats, slots = this.cfg.slots.map((s, k) => { const e = S.slots[s.id] || [0, 0], c = this.slotCamp[k]; return { id: s.id, name: c ? c.name : 'Libre · cartel de reserva', n: e[0], sec: Math.round(e[1]) }; });
+    const S = this.stats, slots = this.cfg.slots.map((s, k) => { const e = S.slots[s.id] || [0, 0], c = this.slotCamp[k]; return { id: s.id, name: c ? c.name : t('Libre · cartel de reserva'), n: e[0], sec: Math.round(e[1]) }; });
     const camps = Object.keys(S.camps).map((id) => ({ id, name: S.camps[id][2] || id, n: S.camps[id][0], sec: Math.round(S.camps[id][1]) }));
     return { since: S.since.split('-').reverse().join('/'), runs: S.runs, campaigns: new Set(this.slotCamp.filter(Boolean)).size, slots, camps,
       n: slots.reduce((a, r) => a + r.n, 0), sec: slots.reduce((a, r) => a + r.sec, 0) };

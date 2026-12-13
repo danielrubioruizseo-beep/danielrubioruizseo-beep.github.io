@@ -40,6 +40,8 @@ export const ENGINE_BASE = {
   jit: [16, 5],          // temblor del régimen en centésimas de semitono: ralentí / corte
   vol: 1,                // ajuste de sonoridad (medido, para igualar vehículos)
   pops: 0,               // petardeo al soltar gas
+  pv: 1.5,               // fuerza de cada petardo (antilag: más)
+  jake: null,            // freno motor de camión al frenar en marcha: [nivel añadido, tableteo añadido]
   air: false,            // soplido de frenos neumáticos al soltar el freno
   turbo: { hiss: 0.12, tone: 0.035, type: 'sine', f: [1300, 900, 600] },   // turbo del juego: f = base + turbo + régimen
 };
@@ -134,6 +136,79 @@ export const ENGINES = {
     nz: { src: 'vrel', f: [400, 1800], q: 0.6, g: [0.09, 0.12, 0, 0.4], mod: 0.15 },
     wh: [{ t: 'triangle', src: 'rpm', f: [314, 773], pw: 1, g: [0.05, 0.03, 0.03] },
       { t: 'sine', src: 'rpm', f: [1700, 5200], pw: 1, g: [0.006, 0.006, 0.02] }], vol: 0.35 },
+  // ── ampliación 0.8: coches ──
+  vector: { cfg: 'Twin-turbo V6 hybrid', fire: [0, 90, 240, 330, 480, 570], idle: 1800, red: 9000, un: 0.1, sk: 2, w: [44, 28], b: [34, 120], drive: [0.8, 1.9],
+    hp: 90, fm: [[700, 1.8, 6], [2700, 2, 7]], lp: [1100, 7500, 0.45], pops: 0.3, jit: [8, 3],
+    nz: { src: 'rpm', f: [1000, 3600], q: 1, g: [0.08, 0.45, 0.3, 0], mod: 0.6 },
+    wh: [{ t: 'sine', src: 'vrel', f: [500, 3400], pw: 0.8, g: [0.006, 0.02, 0.05] },      // motor eléctrico del eje
+      { t: 'sine', src: 'boost', f: [3000, 6800], pw: 1, g: [0, 0, 0.03] },
+      { t: 'triangle', src: 'gear', f: [700, 2600], pw: 1, g: [0, 0.004, 0.015] }], turbo: { ...HOT_TURBO, hiss: 0.2 }, vol: 0.29 },
+  grava: { cfg: 'Turbo inline-4 with anti-lag', idle: 1500, red: 8000, un: 0.25, sk: 7, w: [42, 26], b: [30, 100], drive: [1.1, 2.4],
+    hp: 80, fm: [[450, 1.6, 6], [2000, 1.6, 7]], lp: [900, 6000, 0.5], pops: 1.5, pv: 2.4, jit: [20, 6],
+    nz: { src: 'rpm', f: [700, 2800], q: 0.8, g: [0.1, 0.5, 0.25, 0], mod: 0.9 },
+    wh: [{ t: 'sine', src: 'boost', f: [2800, 6200], pw: 1, g: [0, 0, 0.045] }], turbo: HOT_TURBO, vol: 0.32 },
+  stock: { cfg: 'Naturally aspirated pushrod V8', fire: E(8), amp: [1, 0.78, 0.78, 1, 0.78, 1, 1, 0.78], idle: 1100, red: 9200, un: 0.2, sk: 6,
+    w: [40, 26], b: [34, 120], drive: [1.3, 2.6], hp: 55, fm: [[330, 1.4, 6], [1600, 1.5, 7]], lp: [900, 6800, 0.5], pops: 0.5, jit: [28, 6],
+    lv: [0.42, 0.5, 0.12], nz: { src: 'rpm', f: [600, 2600], q: 0.7, g: [0.2, 0.8, 0.4, 0], mod: 0.9 }, turbo: { ...HOT_TURBO, hiss: 0.2 }, vol: 0.25 },
+  saeta: { cfg: 'Twin-turbo racing V6', fire: E(6), idle: 3000, red: 12200, un: 0.1, sk: 2, w: [46, 30], b: [30, 90], drive: [0.9, 2.0],
+    hp: 110, fm: [[900, 2, 6], [2300, 2, 6]], lp: [1200, 6500, 0.45], pops: 0.4, jit: [6, 2],
+    nz: { src: 'rpm', f: [1200, 3800], q: 1, g: [0.1, 0.45, 0.3, 0], mod: 0.6 },
+    wh: [{ t: 'sine', src: 'boost', f: [3200, 7000], pw: 1, g: [0, 0, 0.04] },
+      { t: 'triangle', src: 'gear', f: [800, 3000], pw: 1, g: [0, 0.005, 0.018] }], turbo: { ...HOT_TURBO, hiss: 0.2 }, vol: 0.27 },
+  duna: { cfg: 'Racing turbodiesel V8', fire: E(8), amp: XP, idle: 800, red: 5000, un: 0.2, sk: 5, w: [36, 26], b: [40, 90], drive: [1.2, 2.1],
+    hp: 60, fm: [[290, 1.4, 6], [1400, 1.4, 6]], lp: [800, 4600, 0.55], jit: [14, 5],
+    nz: { src: 'rpm', f: [450, 1700], q: 0.7, g: [0.1, 0.4, 0.2, 0], mod: 0.9 },
+    clat: { src: 'fire', mul: 1, f: 2300, q: 1.6, g: [0.4, 0.2, -0.25, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [2400, 6000], pw: 1, g: [0, 0, 0.07] }],
+    turbo: { hiss: 0.12, tone: 0.05, type: 'sine', f: [2200, 1400, 500] }, vol: 0.28 },
+  alisio: { cfg: 'Naturally aspirated V6', fire: E(6), amp: [1, 0.82, 1, 0.82, 1, 0.82], idle: 700, red: 6800, un: 0.1, sk: 2, w: [75, 52], b: [12, 26], drive: [0.45, 0.9],
+    hp: 55, fm: [[350, 1.2, 4], [1100, 1.2, 3]], lp: [520, 3000, 0.5], jit: [9, 3],
+    nz: { src: 'rpm', f: [450, 1500], q: 0.7, g: [0.045, 0.18, 0.1, 0], mod: 0.5 }, vol: 0.42 },
+  silueta: { cfg: 'Inline-6', fire: E(6), idle: 650, red: 7200, un: 0.05, sk: 1, w: [60, 40], b: [22, 60], drive: [0.5, 1.2],
+    hp: 60, fm: [[520, 1.5, 5], [2200, 1.6, 5]], lp: [700, 5000, 0.42], jit: [7, 2],
+    nz: { src: 'rpm', f: [600, 2200], q: 0.8, g: [0.04, 0.2, 0.14, 0], mod: 0.4 }, vol: 0.4 },
+  ultimo: { cfg: 'Large low-revving V8', fire: E(8), amp: [1, 0.85, 0.85, 1, 0.85, 1, 1, 0.85], idle: 550, red: 4500, un: 0.1, sk: 3, w: [85, 65], b: [8, 16], drive: [0.4, 0.7],
+    hp: 40, fm: [[150, 1.1, 5], [480, 1, 3]], lp: [320, 1500, 0.55], jit: [14, 4], lv: [0.3, 0.45, 0.1],
+    nz: { src: 'rpm', f: [300, 900], q: 0.7, g: [0.03, 0.1, 0.05, 0], mod: 0.5 }, vol: 0.46 },
+  // ── ampliación 0.8: motos ──
+  tandem: { cfg: 'Air-cooled boxer twin', fire: [0, 360], amp: [1, 0.82], idle: 900, red: 6500, un: 0.08, sk: 3, w: [44, 32], b: [26, 60], drive: [0.9, 1.6],
+    hp: 55, fm: [[220, 1.3, 6], [900, 1.2, 4]], lp: [600, 3400, 0.5], jit: [22, 7],
+    nz: { src: 'rpm', f: [400, 1500], q: 0.7, g: [0.08, 0.3, 0.12, 0], mod: 0.9 },
+    clat: { src: 'fire', mul: 1, f: 3200, q: 2, g: [0.3, 0.1, 0.1, 0] }, vol: 0.52 },
+  petardo: { cfg: '49 cc two-stroke single, CVT', fire: [0, 360], ampOff: [1, 0.3], idle: 1800, red: 9000, cvt: [0.62, 0.95, 0.5], slur: 0.15, un: 0.15, sk: 3,
+    w: [26, 18], b: [40, 100], drive: [1.2, 2.2], hp: 320, fm: [[1500, 3, 9], [3300, 2, 6]], lp: [1400, 5500, 0.5], jit: [35, 12],
+    nz: { src: 'rpm', f: [1500, 3600], q: 1, g: [0.12, 0.45, 0.2, 0], mod: 0.8 }, turbo: HOT_TURBO, vol: 0.41 },
+  dolce: { cfg: '150 cc two-stroke single', fire: [0, 360], ampOff: [1, 0.35], idle: 1300, red: 7000, un: 0.12, sk: 3, w: [34, 24], b: [30, 80], drive: [1.0, 1.9],
+    hp: 110, fm: [[650, 2.5, 8], [1900, 2, 5]], lp: [800, 4200, 0.5], jit: [28, 9],
+    nz: { src: 'rpm', f: [700, 2400], q: 0.9, g: [0.1, 0.4, 0.18, 0], mod: 0.9 },
+    wh: [{ t: 'triangle', src: 'gear', f: [200, 700], pw: 1, g: [0, 0.006, 0.02] }], vol: 0.49 },
+  cupula: { cfg: '200 cc four-stroke single, CVT', fire: [0], idle: 1400, red: 7600, cvt: [0.5, 0.86, 0.45], slur: 0.2, un: 0, sk: 0, w: [44, 32], b: [24, 50], drive: [0.8, 1.5],
+    hp: 80, fm: [[330, 1.5, 6], [1300, 1.3, 4]], lp: [550, 2800, 0.5], jit: [20, 7],
+    nz: { src: 'rpm', f: [450, 1500], q: 0.8, g: [0.04, 0.16, 0.08, 0], mod: 0.8 },
+    wh: [{ t: 'triangle', src: 'vrel', f: [180, 560], pw: 1, g: [0, 0.012, 0.035] }], vol: 0.63 },
+  salto: { cfg: '450 cc four-stroke single', fire: [0], idle: 1900, red: 11500, un: 0, sk: 0, w: [34, 25], b: [50, 130], drive: [1.3, 2.6],
+    hp: 95, fm: [[380, 1.4, 6], [1500, 1.4, 7]], lp: [1000, 7000, 0.5], pops: 0.5, jit: [22, 6],
+    nz: { src: 'rpm', f: [700, 3000], q: 0.8, g: [0.1, 0.45, 0.2, 0], mod: 0.6 }, turbo: HOT_TURBO, vol: 0.47 },
+  trio: { cfg: 'Flat-six', fire: E(6), amp: [1, 0.9, 0.94, 1, 0.9, 0.94], idle: 800, red: 6000, un: 0.06, sk: 1, w: [70, 50], b: [14, 30], drive: [0.5, 0.9],
+    hp: 85, fm: [[260, 1.3, 5], [900, 1, 2]], lp: [450, 2300, 0.5], jit: [8, 3],
+    nz: { src: 'rpm', f: [400, 1300], q: 0.7, g: [0.04, 0.14, 0.08, 0], mod: 0.5 },
+    wh: [{ t: 'triangle', src: 'gear', f: [300, 1100], pw: 1, g: [0, 0.004, 0.014] }], vol: 0.39 },
+  arpon: { cfg: '900 cc inline triple', fire: E(3), idle: 1200, red: 11500, un: 0.12, sk: 3, w: [42, 26], b: [30, 110], drive: [0.9, 2.0],
+    hp: 85, fm: [[560, 1.8, 6], [2500, 2, 7]], lp: [900, 6800, 0.42], pops: 0.35, jit: [14, 4],
+    nz: { src: 'rpm', f: [800, 3200], q: 0.9, g: [0.07, 0.36, 0.24, 0], mod: 0.8 }, turbo: HOT_TURBO, vol: 0.38 },
+  forajido: { cfg: '1600 cc V-twin', fire: [0, 315], ampOff: [1, 0.5], idle: 600, red: 4600, un: 0.1, sk: 0, w: [38, 29], b: [44, 100], drive: [1.3, 2.3],
+    hp: 42, fm: [[300, 1.6, 7], [1600, 1.5, 9]], lp: [1100, 5500, 0.65], pops: 0.5, jit: [55, 10],
+    nz: { src: 'rpm', f: [500, 2200], q: 0.7, g: [0.2, 0.7, 0.25, 0], mod: 0.7 }, turbo: { ...HOT_TURBO, hiss: 0.19 }, vol: 0.34 },
+  // ── ampliación 0.8: especiales ──
+  tuktuk: { cfg: '200 cc single', fire: [0], idle: 1100, red: 5500, un: 0, sk: 0, w: [40, 30], b: [26, 60], drive: [1.0, 1.8],
+    hp: 100, fm: [[300, 1.5, 6], [1100, 1.5, 6]], lp: [600, 2600, 0.55], jit: [30, 10],
+    nz: { src: 'rpm', f: [500, 1600], q: 0.8, g: [0.06, 0.25, 0.1, 0], mod: 0.9 },
+    clat: { src: 'fire', mul: 2, f: 2600, q: 1.4, g: [0.3, 0.15, 0.2, 0] }, vol: 0.55 },
+  mastodonte: { cfg: '16-litre V8 diesel', fire: E(8), amp: XP, idle: 500, red: 1900, un: 0.2, sk: 4, w: [30, 24], b: [44, 76], drive: [1.2, 1.8],
+    hp: 40, fm: [[130, 1.3, 7], [560, 1, 5]], lp: [550, 2300, 0.6], jit: [16, 5], air: true, jake: [0.35, 1.3],
+    clat: { src: 'fire', mul: 1, f: 1700, q: 1.5, g: [0.75, 0.4, -0.2, 0] },
+    wh: [{ t: 'sine', src: 'boost', f: [1600, 4200], pw: 1, g: [0, 0, 0.06] }],
+    turbo: { hiss: 0.1, tone: 0.05, type: 'sine', f: [1900, 1200, 400] }, vol: 0.31 },
   // ── genéricos (vehículos sin perfil propio) ──
   _car: { cfg: 'L4 genérico', idle: 800, red: 6600, vol: 0.48 },
   _bike: { cfg: 'bicilíndrico genérico', fire: [0, 270], idle: 1300, red: 9500, w: [45, 30], b: [24, 70], drive: [0.8, 1.6],
@@ -188,7 +263,7 @@ export class Sound {
     this.ctx = null; this.muted = false; this.ev = false;
     this._p = engineFor('_car'); this._pend = null; this._vtop = 0.7; this._vt = 0.85; this._waveCache = new Map();
     this._th = 0; this._r = 0; this._boost = 0; this._on = false; this._t = 0; this._snap = true;
-    this._onT = 0; this._offT = 9; this._brT = 0; this._xs = { rpm: 0, vrel: 0, boost: 0, gear: 0 };
+    this._onT = 0; this._offT = 9; this._brT = 0; this._jk = 0; this._xs = { rpm: 0, vrel: 0, boost: 0, gear: 0 };
   }
 
   // ctx (opcional): cualquier BaseAudioContext, p. ej. un OfflineAudioContext para medir el sonido.
@@ -322,7 +397,7 @@ export class Sound {
     if (p.clat) { q(e.cBP.frequency, p.clat.f); q(e.cBP.Q, p.clat.q); }
     e.wO.forEach((o, i) => { if (p.wh[i]) o.type = p.wh[i].t; });
     this.tw.type = p.turbo.type;
-    this._snap = true; this._onT = 0; this._offT = 9; this._brT = 0;
+    this._snap = true; this._onT = 0; this._offT = 9; this._brT = 0; this._jk = 0;
   }
 
   // st: { on, rpm, throttle, speed, turbo, squeal, rumble, scrape, rain, tunnel } (todo entre 0 y 1);
@@ -361,15 +436,18 @@ export class Sound {
     if (p.cvt) r = th * mix(p.cvt[0], p.cvt[1], vr * vr) + (1 - th) * p.cvt[2] * vr;
     r = mix(p.map[0], p.map[1], r);
     if (p.slur) r = this._r += (r - this._r) * ease(p.slur); else this._r = r;
+    // freno motor: al frenar en marcha el escape ladra como si el motor fuera cargado
+    const jk = p.jake ? (this._jk += ((on && thr <= 0.5 && vr > 0.04 && (st.brake !== undefined ? !!st.brake : this._offT > 0.25) ? clamp01((r - 0.25) * 3) : 0) - this._jk) * ease(0.08)) : 0;
+    const tt = Math.max(th, jk);                                             // carga que se oye en el tono del escape
     const bt = th * (0.25 + 0.75 * r); this._boost += (bt - this._boost) * ease(bt > this._boost ? 0.5 : 0.25);   // el turbo tarda en soplar
     const xs = this._xs; xs.rpm = r; xs.vrel = vr; xs.boost = this._boost; xs.gear = rpm;
     const fc = (p.idle + (p.red - p.idle) * r) / 120, n = p.fire ? p.fire.length : 0;   // Hz del ciclo de 720°
     // explosiones
     set(e.A.frequency, fc, k); set(e.B.frequency, fc, k);
-    set(e.gA.gain, n ? 1 - th : 0, k); set(e.gB.gain, n ? th : 0, k);
-    set(e.pre.gain, mix(p.drive[0], p.drive[1], th), k);
+    set(e.gA.gain, n ? 1 - tt : 0, k); set(e.gB.gain, n ? tt : 0, k);
+    set(e.pre.gain, mix(p.drive[0], p.drive[1], tt), k);
     set(e.jit.gain, mix(p.jit[0], p.jit[1], r), 0.1);
-    set(e.lp.frequency, p.lp[0] + p.lp[1] * r * mix(p.lp[2], 1, th), k);
+    set(e.lp.frequency, p.lp[0] + p.lp[1] * r * mix(p.lp[2], 1, tt), k);
     // soplido del escape
     const z = p.nz, zx = xs[z.src];
     set(e.nBP.frequency, mix(z.f[0], z.f[1], zx), k);
@@ -378,7 +456,7 @@ export class Sound {
     const c = p.clat;
     if (c) {
       set(e.cO.frequency, Math.max(0.01, (c.src === 'fire' ? fc * n : xs[c.src]) * c.mul), k);
-      set(e.cG.gain, Math.max(0, c.g[0] + c.g[1] * th + c.g[2] * r + c.g[3] * vr), k);
+      set(e.cG.gain, Math.max(0, c.g[0] + c.g[1] * th + c.g[2] * r + c.g[3] * vr + (jk ? p.jake[1] * jk : 0)), k);
     } else set(e.cG.gain, 0, k);
     // silbidos
     for (let i = 0; i < 3; i++) {
@@ -388,10 +466,10 @@ export class Sound {
       set(e.wO[i].frequency, mix(w.f[0], w.f[1], Math.pow(x, w.pw || 1)), k);
       set(e.wG[i].gain, Math.max(0, w.g[0] + w.g[1] * th + w.g[2] * x), k);
     }
-    set(this.engG.gain, on ? p.vol * (p.lv[0] + p.lv[1] * th + p.lv[2] * r) : 0, k);
+    set(this.engG.gain, on ? p.vol * (p.lv[0] + p.lv[1] * th + p.lv[2] * r + (jk ? p.jake[0] * jk : 0)) : 0, k);
     // petardeo al soltar gas después de acelerar (no en los cortes breves de cada cambio de marcha)
     if (p.pops && on && this._onT > 0.8 && this._offT > 0.17 && r > 0.4 && Math.random() < p.pops * dt * 9) {
-      this._burst(0.04 + 0.05 * Math.random(), 1300 + 1300 * Math.random(), 240, 1.5, 'lowpass', this.engG);
+      this._burst(0.04 + 0.05 * Math.random(), 1300 + 1300 * Math.random(), 240, p.pv, 'lowpass', this.engG);
     }
     // frenos neumáticos: soplido al soltar el pedal
     if (p.air && st.brake !== undefined) {

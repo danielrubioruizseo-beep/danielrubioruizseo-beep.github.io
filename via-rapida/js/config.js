@@ -1,4 +1,5 @@
 // Constantes del juego, catálogo de coches, tráfico y entornos.
+import { t, tn } from './i18n.js';
 
 export const SEG = 4;                 // metros por tramo de carretera
 export const LANES = 3;
@@ -69,7 +70,7 @@ export const PAYMENTS = {
 // Precio de los vehículos: se ordenan de menos a más prestaciones (ver el final del catálogo) y cada puesto
 // cuesta un euro más que el anterior, o su equivalente en estrellas. Las estrellas se ganan en cada misión
 // completada (de 1 a 3 por carrera) y se gastan aquí; las monedas pagan las mejoras.
-export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 2 };
+export const PRICE = { eur0: 0.99, eurStep: 1, stars0: 3, starStep: 2, coinsPerStar: 500 };      // coinsPerStar: monedas que se cambian por una estrella
 
 // Mejoras de cada vehículo: hasta 5 niveles por apartado, pagados con monedas.
 // gain = ganancia por nivel; colores: cada nivel abre un diseño más (el primero viene de serie).
@@ -77,8 +78,9 @@ export const UPG = {
   max: 5,
   parts: [['acc', 'ACELERACIÓN'], ['han', 'MANEJO'], ['brk', 'FRENO'], ['tur', 'TURBO'], ['col', 'COLORES']],
   gain: { acc: 0.06, han: 0.04, brk: 0.06, turV: 0.012, turD: 0.06 },
-  // monedas para pasar del nivel `level` al siguiente: más caro cuanto mejor es el vehículo
-  cost: (def, part, level) => Math.round((part === 'col' ? 60 + 25 * def.rank : 120 + 50 * def.rank) * (level + 1) / 10) * 10,
+  // estrellas para pasar del nivel `level` al siguiente: 1, 1, 2, 2, 3 (colores: 1 por nivel), más 1 por cada 14 puestos
+  // del vehículo en prestaciones (colores: por cada 20)
+  cost: (def, part, level) => (part === 'col' ? 1 + Math.floor(def.rank / 20) : Math.ceil((level + 1) / 2) + Math.floor(def.rank / 14)),
 };
 // Prestaciones del vehículo con sus mejoras: up = { acc, han, brk, tur } (niveles de 0 a 5)
 export function tuned(def, up = {}) {
@@ -365,7 +367,8 @@ const LAND = {
     build: [[5, 24, 50, 15, 24, 14, 74, 2], [7, 78, 188, 22, 36, 40, 140, 1]], tints: [0x9aa4b0, 0x707a88, 0xb0a090, 0x8a8f9c],
     tunnel: 1, bridge: 3, susp: true, steel: 0x8a7868, water: 0x0a1626 },
 };
-const city = (name, sky, land, o) => ({ ...BASE, ...SKY[sky], ...LAND[land], name, ...o });
+// name y sky (el tiempo que hace) salen ya en el idioma del juego; key conserva el nombre original
+const city = (name, sky, land, o) => ({ ...BASE, ...SKY[sky], ...LAND[land], ...o, name: tn(name), key: name, sky: t(o.sky) });
 
 export const MISSIONS = [
   { country: 'ESPAÑA', cities: [
@@ -455,6 +458,7 @@ export const NMIS = MISSIONS.length;
 // Lista plana de etapas: la misión m ocupa los índices m·3 … m·3+2. Detrás van las ciudades alternativas
 // (MISSIONS[m].alt, una por misión como mucho): sustituyen a la ciudad central cuando el jugador toma el
 // ramal izquierdo de la bifurcación. rank = dificultad de la etapa (0 … NMAIN − 1).
+for (const m of MISSIONS) { m.key = m.country; m.country = tn(m.country); }
 const flat = (c, m, mi, ci, alt) => ({ ...c, country: m.country, mission: mi, idx: ci, rank: mi * MIS_STAGES + ci, alt, lmAz: (ci % 2 ? 1 : -1) * c.lmAz });
 export const STAGES = MISSIONS.flatMap((m, mi) => m.cities.map((c, ci) => flat(c, m, mi, ci, false)));
 export const NMAIN = STAGES.length;
@@ -480,6 +484,7 @@ export const ROADS = {
   'SAN FRANCISCO': ['US-101', 'Bayshore Freeway'], 'LAS VEGAS': ['I-15', 'Las Vegas Boulevard'], 'CHICAGO': ['I-90', 'Lake Shore Drive'], 'NUEVA YORK': ['I-495', 'FDR Drive'],
   'OSAKA': ['Hanshin', 'Autopista Hanshin'], 'KIOTO': ['Meishin', 'Autopista Meishin'], 'NAGOYA': ['Tomei', 'Autopista Tomei'], 'TOKIO': ['Shuto C1', 'Autopista Shuto'],
 };
+for (const k of Object.keys(ROADS)) ROADS[tn(k)] = ROADS[k];      // también por el nombre traducido
 export const roadOf = (name) => ROADS[name] || ['', ''];
 // Color de los paneles de cada país: [fondo, texto]
 export const SIGN_COLORS = [['#0b4aa0', '#ffffff'], ['#0b4aa0', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0b4aa0', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff'], ['#0a6e3a', '#ffffff']];

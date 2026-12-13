@@ -7,6 +7,7 @@ import { clamp, lerp, smooth, mulberry32, fbm, vnoise } from './util.js';
 import * as TX from './textures.js';
 import { monument } from './monuments.js';
 import { patchRoad } from './weather.js';
+import { t as tl, dec } from './i18n.js';
 
 const N = WIN_AHEAD + WIN_BACK;
 const LOW_SEGS = 150;      // calidad baja: decorado y niebla hasta 600 m
@@ -752,7 +753,7 @@ export class World {
       for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 0.5), dark); p.position.set(s * (w / 2 - 0.25), 4, 0); gr.add(p); }
       gr.visible = false; scene.add(gr); gr.userData.banner = banner; return gr;
     };
-    this.gStart = mkGantry('SALIDA'); this.gCtrl = mkGantry('CONTROL'); this.gMeta = mkGantry('META');
+    this.gStart = mkGantry(tl('SALIDA')); this.gCtrl = mkGantry(tl('CONTROL')); this.gMeta = mkGantry(tl('META'));
     // señales de carretera: laterales (ciudad, distancias) y pórticos de bifurcación; cada una con su lienzo
     const galv = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.5, metalness: 0.7 }), back = new THREE.MeshStandardMaterial({ color: 0x6f7478, roughness: 0.6, metalness: 0.4 });
     this.signMats = [];
@@ -828,7 +829,7 @@ export class World {
   // siguientes y pórticos antes de la bifurcación. Ninguna dentro de la zona de dos ramales.
   _signs() {
     const tr = this.track, fk = tr.fork, L = [], [bg, fg] = SIGN_COLORS[tr.def(0).mission] || SIGN_COLORS[0];
-    const name = (k) => STAGES[tr.stage(k)].name, km = (n) => (n * SEG / 1000).toFixed(1).replace('.', ',') + ' km';
+    const name = (k) => STAGES[tr.stage(k)].name, km = (n) => dec((n * SEG / 1000).toFixed(1)) + ' km';
     for (let k = 0; k < MIS_STAGES; k++) {
       const S0 = k * STAGE_SEGS, rd = roadOf(name(k));
       L.push({ i: S0 + (k ? 40 : START_SEG + 36), d: { kind: 'city', bg, fg, city: name(k), id: rd[0], name: rd[1] } });
@@ -840,7 +841,7 @@ export class World {
           if (fk && q === fk.k && i < fk.a) rows.push([STAGES[fk.right].name, km(q * STAGE_SEGS - i)], [STAGES[fk.left].name, km(q * STAGE_SEGS - i)]);
           else rows.push([name(q), km(q * STAGE_SEGS - i)]);
         }
-        if (!rows.length) rows.push(['META', km(MIS_SEGS - i)]);
+        if (!rows.length) rows.push([tl('META'), km(MIS_SEGS - i)]);
         L.push({ i, d: { kind: 'dist', bg, fg, rows } });
       }
     }

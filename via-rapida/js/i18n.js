@@ -1,0 +1,146 @@
+// Idioma del juego. Los textos se escriben en español en el código y t() los pasa al idioma elegido:
+// la cadena en español es la clave del diccionario EN. Inglés por defecto; AJUSTES → IDIOMA lo cambia
+// (se guarda en el dispositivo y la página se recarga). ?lang=es | en lo fuerza para pruebas.
+const KEY = 'viaRapida.lang';
+export const LANGS = [['en', 'ENGLISH'], ['es', 'ESPAÑOL']];
+let lang = 'en';
+try {
+  const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang')
+    : typeof process !== 'undefined' && process.env ? process.env.VR_LANG : null;
+  const s = forced || (typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null);
+  if (LANGS.some(([id]) => id === s)) lang = s;
+} catch (e) { /* sin almacenamiento */ }
+export const LANG = lang;
+export const LOCALE = LANG === 'en' ? 'en-US' : 'es-ES';
+export function setLang(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* nada */ } }
+export const MISSING = new Set();      // claves sin traducción (sólo para depurar)
+
+const EN = {
+  // ── marcador y carretera ──
+  'SALIDA': 'START', 'CONTROL': 'CHECKPOINT', 'META': 'FINISH',
+  'TIEMPO': 'TIME', 'FRENO': 'BRAKE', 'Cambiar de vista': 'Change view', 'Pausa': 'Pause',
+  '¡YA!': 'GO!', '¡META!': 'FINISH!', '¡TIEMPO AGOTADO!': 'TIME UP!',
+  'TOQUE · −{n} % TURBO': 'HIT · −{n}% TURBO', 'EMBESTIDA': 'RAMMED',
+  'ADELANTAMIENTO APURADO\n+TURBO': 'CLOSE OVERTAKE\n+TURBO',
+  'RUMBO A {city}': 'HEADING FOR {city}', 'CONTROL · +{n} s\n': 'CHECKPOINT · +{n} s\n',
+  'BIFURCACIÓN A {n} m': 'FORK IN {n} m', 'ELIGE LADO': 'PICK A SIDE',
+  '1 toque': '1 hit', '{n} toques': '{n} hits', 'VISTA: {v}': 'VIEW: {v}',
+  'No se detecta el sensor de movimiento': 'Motion sensor not detected', 'Inclinación recalibrada': 'Tilt recalibrated',
+  'EXTERIOR': 'CHASE', 'VOLANTE': 'COCKPIT',
+  // ── menú: circuito ──
+  'MODO PRUEBAS · TODO ABIERTO': 'TEST MODE · ALL UNLOCKED',
+  'CIRCUITO': 'CIRCUIT', 'VEHÍCULO': 'VEHICLE', 'ELEGIR VEHÍCULO': 'CHOOSE VEHICLE', 'AJUSTES': 'SETTINGS',
+  'BLOQUEADO': 'LOCKED', 'Bloqueado: completa {c}': 'Locked: complete {c}', ' o ': ' or ',
+  '★★ sobran {a} s · ★★★ {b} s, máx. {h} toques': '★★ {a} s to spare · ★★★ {b} s, max {h} hits',
+  'Mejor tiempo: {t}': 'Best time: {t}', 'Sin marca': 'No time yet',
+  // ── menú: vehículo ──
+  'COCHES': 'CARS', 'MOTOS': 'BIKES', 'ESPECIALES': 'SPECIALS',
+  'COCHE': 'CAR', 'MOTO': 'BIKE', 'MONOPLAZA': 'SINGLE-SEATER', 'VOLADOR': 'FLYING CAR', 'PATINETE': 'E-SCOOTER', 'KART': 'KART',
+  'CAMIÓN': 'TRUCK', 'AUTOBÚS': 'BUS', 'MONSTER TRUCK': 'MONSTER TRUCK', 'TANQUE': 'TANK',
+  'VELOCIDAD': 'SPEED', 'ACELERACIÓN': 'ACCELERATION', 'MANEJO': 'HANDLING', 'TURBO': 'TURBO', 'COLORES': 'COLOURS',
+  'MEJORAS {a}/{b}': 'UPGRADES {a}/{b}', 'JUGAR': 'PLAY', 'MEJORAR': 'UPGRADE', '+ MONEDAS': '+ COINS',
+  'COMPRAR · {n} ★': 'BUY · {n} ★', 'COMPRA DIRECTA · {p}': 'BUY NOW · {p}', 'CIRCUITO BLOQUEADO': 'CIRCUIT LOCKED',
+  'Vehículo anterior': 'Previous vehicle', 'Vehículo siguiente': 'Next vehicle', 'Volver a los circuitos': 'Back to circuits',
+  'Diseño {n}': 'Design {n}', ' (bloqueado)': ' (locked)',
+  'Inclina el móvil para girar': 'Tilt your phone to steer', 'Flechas: girar · ↓ freno · espacio turbo · C vista': 'Arrows: steer · ↓ brake · space turbo · C view',
+  // ── mejoras ──
+  '+{n} % de potencia por nivel': '+{n}% power per level', '+{n} % de agarre lateral por nivel': '+{n}% side grip per level',
+  '+{n} % de frenada por nivel': '+{n}% braking per level', '+{n} % de duración y más punta por nivel': '+{n}% duration and more top speed per level',
+  'Cada nivel abre un diseño más': 'Each level unlocks one more design',
+  'A CERO': 'RESET', 'MÁXIMO': 'MAX', 'GRATIS': 'FREE', 'VOLVER': 'BACK',
+  'El diseño {n} se abre con COLORES nivel {l}.': 'Design {n} unlocks with COLOURS level {l}.',
+  'Compra el vehículo para poder mejorarlo.': 'Buy the vehicle to upgrade it.',
+  'Modo pruebas: las mejoras no cuestan estrellas.': 'Test mode: upgrades cost no stars.',
+  'Las mejoras se pagan con estrellas y son para este vehículo.': 'Upgrades are paid with stars and apply to this vehicle only.',
+  'Te faltan {n} ★ para esta mejora.': 'You need {n} more ★ for this upgrade.',
+  // ── tienda ──
+  'Monedas': 'Coins', 'Estrellas': 'Stars', 'Compra directa': 'Buy now', 'CERRAR': 'CLOSE', 'monedas': 'coins',
+  'Las estrellas se ganan completando circuitos (de 1 a 3 por carrera, también al repetirlos) y compran vehículos y mejoras. Las monedas se recogen en la carretera y al terminar cada partida, y se cambian por estrellas.':
+    'Stars are earned by completing circuits (1 to 3 per run, repeats count too) and buy vehicles and upgrades. Coins are picked up on the road and at the end of each run, and can be exchanged for stars.',
+  'CAMBIAR {c} MONEDAS POR 1 ★': 'EXCHANGE {c} COINS FOR 1 ★', 'Te faltan {n} monedas para cambiar por una estrella.': 'You need {n} more coins to exchange for a star.',
+  'Los pagos con dinero real todavía no están disponibles: de momento los vehículos y las mejoras se consiguen con estrellas.':
+    'Real-money payments are not available yet: for now vehicles and upgrades are obtained with stars.',
+  'Te faltan {n} ★ para el {name}. Las estrellas se ganan completando circuitos: de 1 a 3 por carrera, también al repetirlos.':
+    'You need {n} more ★ for the {name}. Stars are earned by completing circuits: 1 to 3 per run, repeats count too.',
+  'Compra directa del {name} por {p}.': 'Buy the {name} now for {p}.',
+  'No se ha completado el pago: no se ha cobrado ni entregado nada.': 'The payment was not completed: nothing was charged or delivered.',
+  // ── ajustes ──
+  'Ajustes': 'Settings', 'GIRO: {v}': 'STEERING: {v}', 'SUAVE': 'SOFT', 'MEDIO': 'MEDIUM', 'RÁPIDO': 'QUICK',
+  'SONIDO: {v}': 'SOUND: {v}', 'SÍ': 'ON', 'NO': 'OFF', 'CALIDAD: {v}': 'QUALITY: {v}', 'ALTA': 'HIGH', 'BAJA': 'LOW', 'AHORRO': 'SAVER',
+  'INVERTIR GIRO: {v}': 'INVERT STEERING: {v}', 'PUBLICIDAD': 'ADVERTISING', 'IDIOMA: {v}': 'LANGUAGE: {v}',
+  'ALTA: sombras reales y efectos de cine. Si el móvil no llega, el juego los va quitando solo.': 'HIGH: real shadows and cinematic effects. If the phone cannot keep up, the game drops them by itself.',
+  'BAJA: sin sombras ni efectos de cine, menos resolución y menos distancia de dibujo. Más fluidez, menos batería y menos calor.':
+    'LOW: no shadows or cinematic effects, lower resolution and shorter draw distance. Smoother, less battery and less heat.',
+  'AHORRO: como BAJA y a 30 imágenes por segundo. El móvil gasta y se calienta lo mínimo.': 'SAVER: like LOW at 30 frames per second. Minimum battery use and heat.',
+  // ── publicidad ──
+  'Publicidad': 'Advertising',
+  '{n} espacios (vallas de {w} × {h} m, una cada {d} m). ': '{n} slots ({w} × {h} m billboards, one every {d} m). ',
+  'Campañas activas en este circuito: {n}.': 'Active campaigns on this circuit: {n}.',
+  'Sin campañas en {f}: se enseñan los carteles de reserva.': 'No campaigns in {f}: placeholder billboards are shown.',
+  ' Recuento guardado en este dispositivo': ' Counts stored on this device', ' desde el {d}': ' since {d}',
+  '{a} impr. · {b} s': '{a} views · {b} s', '{n} partidas': '{n} runs', 'Libre · cartel de reserva': 'Free · placeholder billboard',
+  'TU MARCA AQUÍ': 'YOUR BRAND HERE', 'Espacio publicitario disponible': 'Advertising space available',
+  'ANÚNCIATE': 'ADVERTISE HERE', 'Miles de conductores pasan por aquí': 'Thousands of drivers pass by',
+  'ESPACIO LIBRE': 'SPACE FOR RENT', 'Valla de 22 × 11 m': '22 × 11 m billboard',
+  'VÍA RÁPIDA': 'VÍA RÁPIDA', 'Publicidad en carrera': 'In-race advertising',
+  'TU ANUNCIO': 'YOUR AD', 'Visible en todas las misiones': 'Seen on every circuit',
+  'RESERVA YA': 'BOOK NOW', 'Publicidad por ciudades y países': 'Advertising by city and country', 'PUBLICIDAD · ': 'ADVERTISING · ',
+  // ── pausa, final y permisos ──
+  'PAUSA': 'PAUSED', 'CONTINUAR': 'RESUME', 'RECALIBRAR INCLINACIÓN': 'RECALIBRATE TILT', 'SALIR AL GARAJE': 'QUIT TO GARAGE',
+  'FIN DE LA PARTIDA': 'RUN OVER', 'CIRCUITO COMPLETADO': 'CIRCUIT COMPLETE', 'TIEMPO AGOTADO': 'TIME UP',
+  'Circuito': 'Circuit', 'Ciudades': 'Cities', 'Tiempo de sobra': 'Time to spare', 'Tiempo': 'Time', 'Velocidad máxima': 'Top speed',
+  'Toques': 'Hits', 'Monedas recogidas': 'Coins collected', 'Premio': 'Reward', 'Estrellas ganadas': 'Stars earned',
+  '{a} · {b} de {c}': '{a} · {b} of {c}', '+{n} ★ · tienes {b}': '+{n} ★ · you have {b}',
+  '¡{n} ESTRELLAS! +{c} monedas · ': '{n} STARS! +{c} coins · ', '¡NUEVO MEJOR TIEMPO!': 'NEW BEST TIME!',
+  'Nuevo circuito: {c}': 'New circuit: {c}', 'Te han faltado {n} km para la meta': 'You were {n} km short of the finish',
+  'Para ★★: llega con {n} s de sobra': 'For ★★: finish with {n} s to spare', 'Para ★★★: llega con {n} s de sobra y como mucho {h} toques': 'For ★★★: finish with {n} s to spare and at most {h} hits',
+  'SIGUIENTE CIRCUITO': 'NEXT CIRCUIT', 'OTRA VEZ': 'AGAIN', 'GARAJE': 'GARAGE',
+  'Sensor de movimiento': 'Motion sensor', 'PERMITIR Y JUGAR': 'ALLOW AND PLAY', 'JUGAR IGUALMENTE': 'PLAY ANYWAY',
+  'El coche se dirige inclinando el móvil. Para eso el navegador tiene que dar acceso al sensor de movimiento. Si lo has denegado, vuelve a permitirlo en los ajustes del navegador para esta página.':
+    'You steer by tilting the phone, so the browser must allow access to the motion sensor. If you denied it, allow it again for this page in the browser settings.',
+  'Gira el móvil': 'Rotate your phone', 'El juego es en horizontal.': 'The game is played in landscape.',
+  // ── países y ciudades ──
+  'ESPAÑA': 'SPAIN', 'FRANCIA': 'FRANCE', 'ITALIA': 'ITALY', 'SUIZA': 'SWITZERLAND', 'REINO UNIDO': 'UNITED KINGDOM', 'EGIPTO': 'EGYPT', 'EE. UU.': 'USA', 'JAPÓN': 'JAPAN',
+  'SEVILLA': 'SEVILLE', 'MARSELLA': 'MARSEILLE', 'PARÍS': 'PARIS', 'BURDEOS': 'BORDEAUX', 'MILÁN': 'MILAN', 'FLORENCIA': 'FLORENCE', 'ROMA': 'ROME', 'VENECIA': 'VENICE',
+  'GINEBRA': 'GENEVA', 'BERNA': 'BERN', 'ZÚRICH': 'ZURICH', 'LUCERNA': 'LUCERNE', 'EDIMBURGO': 'EDINBURGH', 'LONDRES': 'LONDON', 'MÁNCHESTER': 'MANCHESTER',
+  'ALEJANDRÍA': 'ALEXANDRIA', 'EL CAIRO': 'CAIRO', 'ASUÁN': 'ASWAN', 'NUEVA YORK': 'NEW YORK', 'KIOTO': 'KYOTO', 'TOKIO': 'TOKYO',
+  // ── tiempo de cada ciudad ──
+  'Atardecer en la costa': 'Sunset on the coast', 'Tarde de calor con calima': 'Hot, hazy afternoon', 'Día despejado': 'Clear day', 'Tormenta de verano': 'Summer storm',
+  'Día despejado en la costa': 'Clear day on the coast', 'Llovizna': 'Drizzle', 'Anochecer': 'Dusk', 'Tarde soleada entre viñedos': 'Sunny afternoon among vineyards',
+  'Niebla': 'Fog', 'Tarde cálida': 'Warm afternoon', 'Atardecer': 'Sunset', 'Llovizna en la laguna': 'Drizzle over the lagoon',
+  'Día despejado junto al lago': 'Clear day by the lake', 'Nevada ligera': 'Light snow', 'Nevada en los Alpes': 'Snowfall in the Alps', 'Atardecer despejado en los Alpes': 'Clear sunset in the Alps',
+  'Cielo cubierto': 'Overcast', 'Niebla y llovizna': 'Fog and drizzle', 'Lluvia': 'Rain', 'Anochecer con el asfalto mojado': 'Dusk on wet tarmac',
+  'Bruma marina': 'Sea mist', 'Sol de mediodía': 'Midday sun', 'Tormenta de arena': 'Sandstorm', 'Atardecer con calima junto al Nilo': 'Hazy sunset by the Nile',
+  'Niebla en la bahía': 'Fog in the bay', 'Anochecer en el desierto': 'Dusk in the desert', 'Noche': 'Night', 'Ventisca': 'Blizzard',
+  'Niebla matinal': 'Morning fog', 'Lluvia nocturna': 'Night rain',
+  // ── vehículos (descripción) ──
+  'Utilitario': 'City car', 'Compacto deportivo': 'Hot hatch', 'Berlina': 'Saloon', 'Todoterreno · agarra con mal tiempo': 'Off-roader · grips in bad weather',
+  'Cupé ligero': 'Lightweight coupé', 'Moto naked · estrecha y ágil': 'Naked bike · narrow and agile', 'Deportivo de circuito': 'Track sports car', 'Muscle car': 'Muscle car',
+  'Gran turismo': 'Grand tourer', 'Eléctrico de altas prestaciones': 'High-performance electric', 'Superbike carenada': 'Faired superbike', 'Escúter urbano': 'City scooter',
+  'Custom de carretera': 'Road cruiser', 'Hiperdeportivo': 'Hypercar', 'Monoplaza de competición': 'Racing single-seater', 'Coche volador · no pisa el asfalto': 'Flying car · never touches the tarmac',
+  'Patinete eléctrico · cabe en cualquier hueco': 'Electric scooter · fits through any gap', 'Kart de competición': 'Racing kart', 'Camión · aparta el tráfico': 'Truck · shoves traffic aside',
+  'Autobús urbano': 'City bus', 'Monster truck · agarra con mal tiempo': 'Monster truck · grips in bad weather', 'Tanque · nada lo frena': 'Tank · nothing slows it down',
+};
+
+// t('Texto en español con {var}', { var }) → texto en el idioma activo
+export function t(es, vars) {
+  let s = es;
+  if (LANG === 'en') { const e = EN[es]; if (e != null) s = e; else if (es && /[a-záéíóúñ]/i.test(es)) MISSING.add(es); }
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)) : s;
+}
+// Nombres propios (países, ciudades): si no hay traducción se quedan igual, sin apuntarlos como pendientes
+export const tn = (es) => (LANG === 'en' && EN[es] != null ? EN[es] : es);
+// Traduce los textos fijos del HTML (nodos de texto y aria-label que estén en el diccionario)
+export function translateDom(root) {
+  if (LANG !== 'en') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const s = n.nodeValue.trim();
+    if (s && EN[s] != null) n.nodeValue = n.nodeValue.replace(s, EN[s]);
+  }
+  for (const el of root.querySelectorAll('[aria-label]')) { const a = el.getAttribute('aria-label'); if (EN[a] != null) el.setAttribute('aria-label', EN[a]); }
+  document.documentElement.lang = 'en';
+}
+// Números: separador decimal y de millares del idioma
+export const dec = (s) => (LANG === 'en' ? String(s) : String(s).replace('.', ','));
+export const ord = (n) => (LANG === 'en' ? n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || (n % 100 > 10 && n % 100 < 14) ? 0 : n % 10]) : n + 'ª');

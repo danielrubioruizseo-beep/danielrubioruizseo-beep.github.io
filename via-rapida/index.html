@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Vía Rápida</title>
-<meta name="description" content="Vía Rápida: juego de conducción en horizontal. Inclina el móvil para girar, frena, carga el turbo y consigue vehículos con estrellas y mejóralos con monedas.">
+<meta name="description" content="Vía Rápida: landscape driving game. Tilt your phone to steer, brake, charge the turbo, and earn stars to buy and upgrade vehicles.">
 <meta name="theme-color" content="#0b0d12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,10 +51,15 @@
   .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b301 55%, #b97a00); vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 0 1px #8a5a00 inset; }
   .hb { width: 42px; height: 40px; padding: 0; font: 900 14px/1 system-ui, sans-serif; font-style: normal; --ac: rgba(255, 255, 255, .55); }
   .hb svg { width: 20px; height: 20px; vertical-align: middle; }
-  #fork { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 70px); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) inset; border-radius: 9px; padding: 7px 14px; font: 800 15px/1.2 system-ui, sans-serif; letter-spacing: .05em; white-space: nowrap; }
-  #fork span { font-size: 10px; letter-spacing: .12em; opacity: .9; }
-  #fork b { opacity: .55; transition: opacity .15s; }
-  #fork[data-side="l"] #fkL, #fork[data-side="r"] #fkR { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+  /* cartel de bifurcación y avisos de adelantamiento: columna a la derecha, entre los botones y el velocímetro */
+  #fork { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); right: calc(var(--sr) + 14px); display: grid; gap: 2px; justify-items: end; text-align: right; background: var(--sign, #0b4aa0); box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) inset, 0 4px 14px rgba(0, 0, 0, .4); border-radius: 8px; padding: 6px 12px 7px; font: 800 14px/1.25 system-ui, sans-serif; font-style: normal; letter-spacing: .04em; white-space: nowrap; }
+  #fork span { order: -1; font-size: 9px; letter-spacing: .14em; opacity: .9; }
+  #fork b { opacity: .5; transition: opacity .15s; }
+  #fork[data-side="l"] #fkL, #fork[data-side="r"] #fkR { opacity: 1; }
+  #fork[data-side="l"] #fkL::after, #fork[data-side="r"] #fkR::after { content: ""; display: block; height: 2px; margin-top: 1px; background: currentColor; }
+  #side { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 142px); right: calc(var(--sr) + 16px); max-width: 300px; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
+  #side.show { animation: side 2.1s ease-out forwards; }
+  #side.good { color: #7CFFB2; } #side.info { color: var(--ac2); }
   #toast { position: absolute; z-index: 2; top: 30%; left: 12px; right: 12px; text-align: center; font: italic 900 20px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; white-space: pre-line; }
   #toast.show { animation: toast 1.9s ease-out forwards; }
   #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--ac2); }
@@ -89,17 +94,6 @@
   #hGear { display: inline-block; position: relative; isolation: isolate; margin-top: 5px; padding: 3px 12px; font: italic 900 16px/1 system-ui, sans-serif; }
   #hGear::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--ac); border-radius: 2px; }
 
-  /* Mariposa que cruza la pantalla de vez en cuando */
-  #bfly { position: absolute; left: 0; top: 0; width: 40px; height: 34px; z-index: 1; pointer-events: none; will-change: transform; --c1: #ff9a1f; --c2: #ffd34d; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
-  #bfly svg { width: 100%; height: 100%; overflow: visible; }
-  #bfly .wg { transform-origin: 0 0; animation: flap .2s ease-in-out infinite alternate; }
-  #bfly .w1 { fill: var(--c1); stroke: #1a1410; stroke-width: 1.3; }
-  #bfly .w2 { fill: var(--c2); stroke: #1a1410; stroke-width: 1.3; }
-  #bfly .sp { fill: #fff; opacity: .85; }
-  #bfly .bd { fill: #1a1410; }
-  #bfly .an { fill: none; stroke: #1a1410; stroke-width: .8; stroke-linecap: round; }
-  @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.18); } }
-
   /* Pantallas */
   .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
   .scrim { background: rgba(5, 7, 10, .72); align-items: center; justify-content: center; padding: 16px 24px; text-align: center; gap: 10px; overflow-y: auto; touch-action: pan-y; }
@@ -107,7 +101,42 @@
   h1 span { color: var(--amber); }
   h2 { margin: 0 0 4px; font: italic 900 30px/1 system-ui, sans-serif; }
   #menu { --pw: min(350px, 46%); }
-  .mtop { padding: calc(env(safe-area-inset-top) + 16px) calc(var(--pw) + var(--sr) + 14px) 0 calc(var(--sl) + 20px); display: flex; justify-content: space-between; align-items: start; }
+  .mtop { padding: calc(env(safe-area-inset-top) + 16px) calc(var(--pw) + var(--sr) + 14px) 0 calc(var(--sl) + 20px); display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  #menu.s1 .mtop { padding-right: calc(var(--sr) + 18px); }
+  /* indicador de pasos: 1 · circuito → 2 · vehículo */
+  .steps { display: flex; align-items: center; gap: 8px; margin: 4px auto 0 18px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; }
+  .steps b { padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .3); color: rgba(255, 255, 255, .6); font-weight: 700; }
+  .steps i { width: 18px; height: 1px; background: rgba(255, 255, 255, .4); }
+  #menu.s1 #st1, #menu.s2 #st2 { background: var(--amber); color: #15120a; }
+  #menu.s2 .steps { display: none; }
+  /* paso 1: los ocho circuitos en una rejilla; el coche se ve por encima */
+  #gMis { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px calc(var(--sr) + 18px) calc(env(safe-area-inset-bottom) + 12px) calc(var(--sl) + 18px); background: linear-gradient(transparent, rgba(5, 7, 10, .78) 30px, rgba(5, 7, 10, .92)); }
+  .mcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .mcard { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 9px; align-items: center; text-align: left; padding: 7px 10px 7px 8px; border-radius: 4px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 3px 0 0 var(--mc, #fff); min-width: 0; touch-action: manipulation; }
+  .mcard > i { grid-row: span 2; font: 200 30px/1 system-ui, sans-serif; font-style: normal; opacity: .55; min-width: 20px; text-align: center; }
+  .mcard b { font: 700 13px/1.15 system-ui, sans-serif; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard small { font: 600 10px/1.2 system-ui, sans-serif; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard small .stars { font-size: 12px; margin-right: 6px; }
+  .mcard.sel { background: rgba(242, 192, 120, .2); box-shadow: inset 0 0 0 2px var(--amber); }
+  .mcard.sel > i { opacity: 1; color: var(--amber); }
+  .mcard.lock { opacity: .5; }
+  .mfoot { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; margin-top: 10px; }
+  .mfoot .btn { width: auto; padding: 12px 18px; white-space: nowrap; }
+  .mfoot .btn.alt { font-size: 11px; letter-spacing: .12em; }
+  .minfo { min-width: 0; }
+  .minfo b { display: block; font: 200 22px/1.05 system-ui, sans-serif; letter-spacing: .08em; color: var(--amber); }
+  .minfo small { display: block; font-size: 11px; font-weight: 500; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* paso 2: vuelta al circuito elegido */
+  .back { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 5px 8px 5px 4px; margin-bottom: 6px; border-radius: 4px; background: rgba(255, 255, 255, .07); touch-action: manipulation; }
+  .back > i { font: 900 22px/1 system-ui, sans-serif; font-style: normal; width: 22px; text-align: center; color: var(--amber); }
+  .back small { display: block; font: 600 9px/1.2 system-ui, sans-serif; letter-spacing: .14em; opacity: .7; }
+  .back b { display: block; font: 700 14px/1.15 system-ui, sans-serif; letter-spacing: .1em; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .back > span { min-width: 0; }
+  .go { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px; }
+  .go .btn { padding: 12px 4px; white-space: nowrap; }
+  .btn.up { background: none; color: #7CFFB2; box-shadow: inset 0 0 0 1.5px #7CFFB2; font-size: 12px; letter-spacing: .12em; }
+  .btn.up .star { color: inherit; }
+  .go.one { grid-template-columns: 1fr; } .go.one #bTune { display: none; }
   .pill { background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 800; }
   .pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
   .pill, #testTag { white-space: nowrap; }
@@ -117,7 +146,6 @@
   .stars i.on { opacity: 1; color: var(--amber); }
   .stars.big { font-size: 28px; line-height: 1; }
   .stars.big i.on { text-shadow: 0 0 18px rgba(242, 192, 120, .7); }
-  #mGoal { opacity: .75; font-size: 10px; margin-top: 2px; white-space: nowrap; letter-spacing: 0; }
   /* garaje: columna a la derecha; el coche se ve a la izquierda */
   .mpanel { position: absolute; top: 0; bottom: 0; right: 0; width: calc(var(--pw) + var(--sr)); padding: 10px calc(var(--sr) + 16px) calc(env(safe-area-inset-bottom) + 10px) 26px; background: linear-gradient(90deg, transparent, rgba(5, 7, 10, .9) 26px); display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
   .mpanel > :first-child { margin-top: auto; }
@@ -125,12 +153,9 @@
   .carrow { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; }
   .arrow { width: 42px; height: 42px; border-radius: 50%; background: var(--panel); font-size: 24px; font-weight: 900; }
   .cname { text-align: center; min-width: 0; }
-  .cname b, .kind, #mGoal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cname b, .kind { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .cname b { display: block; font: italic 900 23px/1 system-ui, sans-serif; }
   .cname small { opacity: .75; font-size: 12px; }
-  .mis { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .16); }
-  .mis b { color: var(--amber); font-size: 22px; margin: 1px 0; }
-  .mis small { display: block; letter-spacing: .04em; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
   .tabs button { padding: 7px 2px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .12em; border-radius: 3px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .75); }
   .tabs button.sel { background: var(--amber); color: #15120a; }
@@ -148,7 +173,7 @@
   .pips i { width: 12px; height: 12px; transform: skewX(-14deg); background: rgba(255, 255, 255, .16); }
   .pips i.on { background: #7CFFB2; }
   .trow .btn { width: 86px; padding: 8px 2px; font-size: 11px; letter-spacing: .04em; white-space: nowrap; }
-  .trow .btn .coin { width: 11px; height: 11px; margin-right: 3px; }
+  .trow .btn .star { margin-right: 3px; color: inherit; }
   #tuneHead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
   #tuneHead b { font-weight: 200; font-size: 20px; letter-spacing: .06em; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -176,6 +201,7 @@
   .row .btn { font-size: 11px; padding: 9px 4px; font-style: normal; font-weight: 800; letter-spacing: .02em; }
   .hint { font-size: 11px; opacity: .8; margin: 7px 0 0; text-align: center; font-weight: 500; }
   .sheet { margin: auto; width: min(94%, 520px); max-height: 94%; overflow-y: auto; touch-action: pan-y; background: #12151c; border-radius: 18px; padding: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); text-align: left; }
+  .sheet > .btn.alt:last-child { position: sticky; bottom: 0; background: #2a2e37; box-shadow: 0 -10px 12px #12151c; }
   .pack { display: grid; grid-template-columns: 1fr auto; align-items: center; background: rgba(255, 255, 255, .07); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
   .pack .btn { width: auto; padding: 10px 14px; font-size: 14px; }
   .res { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; text-align: left; background: var(--panel); border-radius: 14px; padding: 12px 18px; min-width: 270px; }
@@ -188,14 +214,15 @@
   .stack .btn { padding: 11px; font-size: 16px; }
   /* Menús: interfaz ligera en dorado sobre la imagen */
   :is(h1, h2, .cname b) { font-style: normal; font-weight: 200; letter-spacing: .06em; }
-  .mis b { color: var(--amber); }
   h1 { font-size: 36px; letter-spacing: .2em; line-height: 1.15; }
   .btn { border-radius: 3px; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .24em; }
   .row .btn { font-size: 10px; letter-spacing: .08em; }
   /* Pantallas bajas (móviles de ~360 px de alto): garaje y mejoras compactos para que quepan sin desplazar */
   @media (max-height: 400px) {
     .mpanel { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
-    .cname { min-width: 0; } .mis .cname b { font-size: 19px; } #mCities { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .mcard { padding: 5px 8px 5px 6px; } .mcard > i { font-size: 24px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
+    .back { margin-bottom: 4px; padding: 3px 8px 3px 4px; }
+    .sheet { padding: 12px 16px; } .sheet h2 { font-size: 22px; } .pack { padding: 6px 10px; margin-top: 6px; } #packs { gap: 6px; } .sheet .grid2 { gap: 6px; } .sheet .grid2 .btn { padding: 10px 4px; }
     .tabs { margin: 3px 0 4px; } .tabs button { padding: 6px 2px; }
     .kind { margin-bottom: 2px; } #cTag, #gMain .hint { display: none; }
     .arrow { width: 36px; height: 36px; }
@@ -207,8 +234,10 @@
     .bottom { grid-template-columns: 96px 1fr 96px; } .pad { width: 96px; height: 96px; font-size: 13px; }
     .pad svg { width: 22px; height: 22px; } #hSpeed { font-size: 46px; } .speedo { width: 136px; margin-right: 10px; }
     .top { grid-template-columns: auto minmax(0, 1fr) auto; } #hTime { font-size: 28px; }
+    .mcard b { font-size: 11px; letter-spacing: .03em; } .mcard > i { font-size: 20px; min-width: 14px; } .mcard { gap: 0 6px; }
   }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+  @keyframes side { 0% { opacity: 0; transform: translateX(18px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(8px); } }
   @keyframes blink { 50% { opacity: .35; } }
   @keyframes ready { 50% { filter: brightness(1.35); } }
 </style>
@@ -217,16 +246,10 @@
 <div id="app">
   <canvas id="gl"></canvas>
   <canvas id="fx"></canvas>
-  <div id="bfly" hidden><svg viewBox="-24 -20 48 40" aria-hidden="true">
-      <g class="wg l"><path class="w1" d="M-1 -2C-7 -19 -23 -17 -21 -5C-20 1 -10 2 -1 0Z"/><path class="w2" d="M-1 1C-10 2 -17 8 -13 14C-9 19 -3 12 -1 4Z"/><circle class="sp" cx="-14" cy="-8" r="2.4"/><circle class="sp" cx="-9" cy="10" r="1.6"/></g>
-      <g class="wg r"><path class="w1" d="M1 -2C7 -19 23 -17 21 -5C20 1 10 2 1 0Z"/><path class="w2" d="M1 1C10 2 17 8 13 14C9 19 3 12 1 4Z"/><circle class="sp" cx="14" cy="-8" r="2.4"/><circle class="sp" cx="9" cy="10" r="1.6"/></g>
-      <path class="bd" d="M0 -7C1.600 -7 1.600 9 0 11C-1.600 9 -1.600 -7 0 -7Z"/><path class="an" d="M-0.500 -6.500C-2 -11 -4 -12 -5.500 -12.500M0.500 -6.500C2 -11 4 -12 5.500 -12.500"/>
-    </svg></div>
-
   <div id="hud" hidden>
     <div class="top">
       <div class="tm sp"><small>TIEMPO</small><span id="hTime" class="num">75</span></div>
-      <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage">BARCELONA · 1/3</span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num">0,00 km</div></div>
+      <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage"></span></div><div class="prog"><i id="hProg"></i></div><div id="hDist" class="num"></div></div>
       <div class="right">
         <div class="cn sp"><span class="coin"></span><span id="hCoins" class="num">0</span></div>
         <button id="bView" class="hb sp" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M3.7 10.6 9.9 11.6M20.3 10.6 14.1 11.6M12 14.2V20.4"/></svg></button>
@@ -235,31 +258,39 @@
     </div>
     <div id="fork" hidden><b id="fkL"></b><span id="fkD"></span><b id="fkR"></b></div>
     <div id="toast"></div>
+    <div id="side"></div>
     <div id="big"></div>
     <div id="tilt"><i id="tiltDot"></i></div>
     <div class="bottom">
       <button id="bBrake" class="pad brake"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 8.2v4.6M12 15.6v.2M3 6.5A11 11 0 0 0 3 17.5M21 6.5A11 11 0 0 1 21 17.5"/></svg>FRENO</span></button>
-      <div class="speedo"><span id="hSpeed" class="num">0</span><span class="u">KM/H</span><div class="rpm"><i id="hRpm"></i></div><span id="hGear">1ª</span></div>
+      <div class="speedo"><span id="hSpeed" class="num">0</span><span class="u">KM/H</span><div class="rpm"><i id="hRpm"></i></div><span id="hGear"></span></div>
       <button id="bTurbo" class="pad turbo"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 1.5c.6 3.3-.9 5-2.7 6.9C8.600 10.4 6.500 12.300 6.500 15.800a5.500 5.500 0 0 0 11 0c0-2.200-1-3.800-2-5.100-.300 1.500-.900 2.400-2 3 .800-3.900-.100-8.900-.300-12.200z"/></svg>TURBO<small id="hTurbo" class="num">0 %</small></span></button>
     </div>
   </div>
 
-  <div id="menu" class="screen">
+  <div id="menu" class="screen s1">
     <div class="mtop">
       <div><h1>VÍA<br><span>RÁPIDA</span></h1><i class="kind" id="testTag" hidden>MODO PRUEBAS · TODO ABIERTO</i></div>
+      <div class="steps"><b id="st1">1 · <span>CIRCUITO</span></b><i></i><b id="st2">2 · <span>VEHÍCULO</span></b></div>
       <div class="pills"><div class="pill"><span class="star">★</span><span id="mStarsTot" class="num">0</span></div><div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div></div>
     </div>
-    <div class="mpanel">
+    <!-- paso 1: circuito -->
+    <div id="gMis">
+      <div class="mcards" id="mCards"></div>
+      <div class="mfoot">
+        <div class="minfo"><b id="mName"></b><small id="mCities"></small><small id="mGoal"></small></div>
+        <button class="btn alt" id="bOpts1">AJUSTES</button>
+        <button class="btn" id="bToCar"><span>ELEGIR VEHÍCULO</span> ›</button>
+      </div>
+    </div>
+    <!-- paso 2: vehículo -->
+    <div class="mpanel" id="gCar" hidden>
       <div id="gMain">
-        <div class="carrow mis">
-          <button class="arrow" id="mPrev" aria-label="Misión anterior">‹</button>
-          <div class="cname"><small id="mNum">MISIÓN 1 DE 8</small><b id="mName">ESPAÑA</b><small id="mCities"></small><small id="mGoal"></small></div>
-          <button class="arrow" id="mNext" aria-label="Misión siguiente">›</button>
-        </div>
+        <button class="back" id="bToMis" aria-label="Volver a los circuitos"><i>‹</i><span><small id="mNum"></small><b id="mName2"></b></span><span class="stars" id="mStars2"></span></button>
         <div class="tabs" id="tabs"></div>
         <div class="carrow">
           <button class="arrow" id="bPrev" aria-label="Vehículo anterior">‹</button>
-          <div class="cname"><i class="kind" id="cKind">COCHE</i><b id="cName">URBANO 1.0</b><small id="cTag"></small></div>
+          <div class="cname"><i class="kind" id="cKind"></i><b id="cName"></b><small id="cTag"></small></div>
           <button class="arrow" id="bNext" aria-label="Vehículo siguiente">›</button>
         </div>
         <div class="stats">
@@ -268,20 +299,22 @@
           <span>MANEJO</span><div class="bar"><i class="up" id="sGu"></i><i id="sG"></i></div>
           <span>FRENO</span><div class="bar"><i class="up" id="sBu"></i><i id="sB"></i></div>
           <span>TURBO</span><div class="bar"><i class="up" id="sTu"></i><i id="sT"></i></div>
-          <span id="sLv">MEJORAS 0/25</span>
+          <span id="sLv"></span>
         </div>
         <div class="dots" id="dots"></div>
-        <button class="btn" id="bPlay">JUGAR</button>
-        <button class="btn eur" id="bBuyEur" hidden>COMPRA DIRECTA</button>
+        <div class="go">
+          <button class="btn up" id="bTune"><span class="star">★</span><span>MEJORAR</span></button>
+          <button class="btn" id="bPlay">JUGAR</button>
+        </div>
+        <button class="btn eur" id="bBuyEur" hidden></button>
         <div class="row">
-          <button class="btn alt" id="bTune">MEJORAR</button>
           <button class="btn alt" id="bOpts">AJUSTES</button>
           <button class="btn alt" id="bShop">+ MONEDAS</button>
         </div>
-        <p class="hint"><span id="mHow">Inclina el móvil para girar</span> · Mejor tiempo: <span id="mBest">—</span></p>
+        <p class="hint"><span id="mHow">Inclina el móvil para girar</span> · <span id="mBest"></span></p>
       </div>
       <div id="gTune" hidden>
-        <div id="tuneHead"><b id="tuneName"></b><span><span class="coin"></span><span id="tuneCoins" class="num">0</span></span></div>
+        <div id="tuneHead"><b id="tuneName"></b><span><span class="star">★</span><span id="tuneStars" class="num">0</span></span></div>
         <div id="tuneRows"></div>
         <div class="dots" id="dots2" style="margin-top:8px"></div>
         <p class="hint" id="tuneNote" style="margin:0 0 8px"></p>
@@ -293,7 +326,8 @@
   <div id="shop" class="screen scrim" hidden>
     <div class="sheet">
       <h2 id="shopTitle">Monedas</h2>
-      <p class="hint" id="shopIntro" style="text-align:left;margin:0 0 6px">Las monedas se recogen en la carretera y al terminar cada partida. Con ellas se mejoran los vehículos. Los vehículos se compran con estrellas (de 1 a 3 por misión completada) o con dinero.</p>
+      <p class="hint" id="shopIntro" style="text-align:left;margin:0 0 6px">Las estrellas se ganan completando circuitos (de 1 a 3 por carrera, también al repetirlos) y compran vehículos y mejoras. Las monedas se recogen en la carretera y al terminar cada partida, y se cambian por estrellas.</p>
+      <button class="btn buy" id="bSwap" style="margin:0 0 8px;font-size:12px;letter-spacing:.1em"></button>
       <p class="hint note" id="payNote"></p>
       <div id="packs"></div>
       <button class="btn alt" id="bShopClose" style="margin-top:12px">CERRAR</button>
@@ -304,12 +338,13 @@
     <div class="sheet">
       <h2>Ajustes</h2>
       <div class="grid2">
-        <button class="btn alt" id="bSens">GIRO: MEDIO</button>
-        <button class="btn alt" id="bSound">SONIDO: SÍ</button>
-        <button class="btn alt" id="bQual">CALIDAD: ALTA</button>
-        <button class="btn alt" id="bViewM">VISTA: EXTERIOR</button>
-        <button class="btn alt" id="bInvM">INVERTIR GIRO: NO</button>
+        <button class="btn alt" id="bSens"></button>
+        <button class="btn alt" id="bSound"></button>
+        <button class="btn alt" id="bQual"></button>
+        <button class="btn alt" id="bViewM"></button>
+        <button class="btn alt" id="bInvM"></button>
         <button class="btn alt" id="bAds">PUBLICIDAD</button>
+        <button class="btn alt" id="bLang" style="grid-column:span 2"></button>
       </div>
       <p class="hint" id="qualNote" style="text-align:left"></p>
       <button class="btn alt" id="bOptsClose" style="margin-top:10px">CERRAR</button>
@@ -330,9 +365,9 @@
     <div class="stack">
       <button class="btn" id="bResume">CONTINUAR</button>
       <button class="btn alt" id="bCalib">RECALIBRAR INCLINACIÓN</button>
-      <button class="btn alt" id="bViewP">VISTA: EXTERIOR</button>
-      <button class="btn alt" id="bQualP">CALIDAD: ALTA</button>
-      <button class="btn alt" id="bInv">INVERTIR GIRO: NO</button>
+      <button class="btn alt" id="bViewP"></button>
+      <button class="btn alt" id="bQualP"></button>
+      <button class="btn alt" id="bInv"></button>
       <button class="btn alt" id="bQuit">SALIR AL GARAJE</button>
     </div>
   </div>
@@ -341,7 +376,7 @@
     <h2 id="oTitle">FIN DE LA PARTIDA</h2>
     <div id="rStars" class="stars big" hidden></div>
     <div class="res">
-      <span>Misión</span><b id="rMis"></b>
+      <span>Circuito</span><b id="rMis"></b>
       <span id="rStageL">Ciudades</span><b id="rStage"></b>
       <span>Tiempo</span><b id="rTime" class="num"></b>
       <span>Velocidad máxima</span><b id="rTop" class="num"></b>
@@ -352,7 +387,7 @@
     </div>
     <div id="rBest" class="hint" style="font-weight:800;color:var(--amber);white-space:pre-line"></div>
     <div class="stack">
-      <button class="btn" id="bNextM" hidden>SIGUIENTE MISIÓN</button>
+      <button class="btn" id="bNextM" hidden>SIGUIENTE CIRCUITO</button>
       <button class="btn" id="bAgain">OTRA VEZ</button>
       <button class="btn alt" id="bGarage">GARAJE</button>
     </div>
