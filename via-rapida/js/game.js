@@ -85,6 +85,7 @@ ads.load().then(() => ads.assign(mis, MISSIONS[mis]));
 const pc = new THREE.Group(); scene.add(pc);
 const built = {};
 let P = null, pWheels = [], pPaint = null, pAccent = null, pRoof = null, pShadow = null, pGlow = [], flames = [];
+let pBeacons = [];      // balizas del vehículo de servicio: { lens, halo, col, ph, k }
 // Fuego del turbo: por cada escape, tres conos de llama (cola, cuerpo y núcleo) con mezcla aditiva y un destello;
 // además, resplandor sobre el asfalto, chispas y una bocanada de humo al cortar. Eléctricos y volador: chorro de plasma azul.
 const flameTex = flameTexture();
@@ -145,6 +146,14 @@ function setPlayerCar(def, color) {
   // resplandor de los rotores del volador
   hoverMat.color.setHex(color[1]);
   pGlow = b.glow.map(([x, y, z, k]) => { const sp = new THREE.Sprite(hoverMat); sp.position.set(x, y, z); sp.userData.k = k; pc.add(sp); return sp; });
+  // balizas (cars.js: beacons = [[x, y, z, color, fase, tamaño, [ancho, alto, fondo]]…]): una lente y un destello por cada una
+  for (const q of pBeacons) { q.lens.geometry.dispose(); q.lens.material.dispose(); q.halo.material.dispose(); }
+  pBeacons = (b.beacons || []).map(([x, y, z, col, ph, k, d]) => {
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(d[0], d[1], d[2]), new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial(addMat({ map: glowTex, color: col })));
+    lens.position.set(x, y, z); halo.position.set(x, y + d[1] * 0.3, z); pc.add(lens); pc.add(halo);
+    return { lens, halo, col: new THREE.Color(col), ph, k };
+  });
   // prestaciones con las mejoras compradas; la resistencia al aire sale de la potencia de serie, así que más
   // potencia es más aceleración (y algo más de punta) sin cambiar el carácter del vehículo
   const T = tuned(def, upOf(def));
@@ -720,6 +729,14 @@ function draw(dt) {
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;
   if (pPaint) { pPaint.emissiveIntensity = night * 0.1; if (pRoof) pRoof.emissiveIntensity = night * 0.1; }
   for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.85 + Math.random() * 0.15 + G.turboFx * 0.35));
+  // balizas: las de fase 0 y 1 se alternan a 2 Hz (un cuarto de segundo cada una); las de fase 2 son luces fijas
+  const bph = (G.t * 2) % 1 < 0.5 ? 0 : 1;
+  for (const q of pBeacons) {
+    const fixed = q.ph > 1, on = fixed || q.ph === bph;
+    q.lens.material.color.copy(q.col).multiplyScalar(fixed ? 1.2 : on ? 2.6 : 0.14);
+    q.halo.visible = on && !inside;
+    if (on) q.halo.scale.setScalar(q.k * (fixed ? 0.7 : 1) * (1 + night * 0.6));
+  }
   // fuego del turbo (el volador lleva siempre las toberas encendidas al ralentí)
   const fire = Math.max(G.turboFx, P.kind === 'fly' ? 0.2 + 0.12 * clamp(G.v / P.vm, 0, 1) : 0), fireOn = fire > 0.03;
   flameTex.offset.x = Math.random();

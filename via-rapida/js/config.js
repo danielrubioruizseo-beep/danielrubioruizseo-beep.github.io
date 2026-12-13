@@ -375,6 +375,40 @@ export const CARS = [
     colors: [[0x1c3f7a, 0xcfd4d9, 0xe9ebee], [0xc21a1a, 0xf2b705, 0xe9ebee], [0x14181c, 0xd35400, 0x2a2d31], [0xe9ebee, 0x1565c0, 0xcfd4d9], [0x0b3d2e, 0xc9a227, 0xe6dcc3], [0x5b2a86, 0xd9f24a, 0x14181c]],
     shape: { semi: true, L: 13.6, W: 2.55, H: 4.0 },
   },
+  {
+    id: 'patrulla', kind: 'car', label: 'POLICÍA', cat: 'special', name: 'CENTINELA V6', tag: 'Coche patrulla · rápido, con puente de luces', en: 'Patrol car · fast, with a flashing light bar', rim: 0x2a2d31, rimStyle: 'steel', ram: 0.15,
+    vmax: 270, power: 260, lat: 7.0, brake: 11, turboVmax: 330, turboDur: 4.5,
+    colors: [[0xf2f2f2, 0x1565c0, 0xf2f2f2], [0x14181c, 0xf2f2f2, 0xf2f2f2], [0x1c3f7a, 0xf2d21a, 0x1c3f7a], [0xb9bec4, 0x14181c, 0x14181c], [0xf2f2f2, 0x0f7a3a, 0x0f7a3a], [0x23262b, 0xd9f24a, 0x23262b]],
+    shape: { L: 4.82, W: 1.88, H: 1.45, clear: 0.15, nose: 0.6, hood: 0.84, belt: 0.93, deck: 0.98, tail: 0.95,
+      cabF: -0.32, roofF0: -0.08, roofF1: 0.42, cabR: 0.76, roofW: 0.78, wheelR: 0.34, noseW: 0.68,
+      doors: 4, headl: 'quad', grille: 2, lights: 'bar', exhaust: 2, service: 'police' },
+  },
+  {
+    id: 'taxi', kind: 'car', label: 'TAXI', cat: 'special', name: 'TAXI LIBRE', tag: 'Taxi · berlina con rótulo luminoso', en: 'Taxi · saloon with a lit roof sign', rim: 0xcfd3d8, rimStyle: 'steel',
+    vmax: 240, power: 160, lat: 6.0, brake: 10, turboVmax: 292, turboDur: 4.5,
+    colors: [[0xf4c20d, 0x14181c, 0xf4c20d], [0x14181c, 0xf4c20d, 0x14181c], [0xf2f2f2, 0xc21a1a, 0xf2f2f2], [0xe6dcc3, 0x14181c, 0xe6dcc3], [0xf2f2f2, 0x0f7a3a, 0x0f7a3a], [0x12c6b8, 0xf2f2f2, 0xf2f2f2]],
+    shape: { L: 4.6, W: 1.82, H: 1.48, clear: 0.15, nose: 0.6, hood: 0.84, belt: 0.94, deck: 1.0, tail: 0.96,
+      cabF: -0.36, roofF0: -0.12, roofF1: 0.44, cabR: 0.78, roofW: 0.8, wheelR: 0.32, noseW: 0.68,
+      doors: 4, headl: 'slim', grille: 1, lights: 'pair', exhaust: 1, service: 'taxi' },
+  },
+  {
+    id: 'bomberos', kind: 'truck', label: 'BOMBEROS', name: 'BRIGADA 7', tag: 'Autobomba con escalera · pesada, aparta el tráfico', en: 'Fire engine with ladder · heavy, shoves traffic aside', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.75,
+    vmax: 240, power: 200, lat: 5.2, brake: 8.8, turboVmax: 294, turboDur: 5.5,
+    colors: [[0xc21a1a, 0xf2d21a, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0xc21a1a], [0xd9f24a, 0xc21a1a, 0xf2f2f2], [0xf2f2f2, 0xc21a1a, 0xc21a1a], [0x7a1420, 0xc9a227, 0x14181c], [0xf2b705, 0xc21a1a, 0x14181c]],
+    shape: { style: 'bomberos', L: 8.2, W: 2.5, H: 3.1 },
+  },
+  {
+    id: 'ambulancia', kind: 'truck', label: 'AMBULANCIA', name: 'AUXILIO UVI', tag: 'Ambulancia · furgón de caja alta', en: 'Ambulance · high-roof box van', rim: 0xd9dde2, rimStyle: 'steel', ram: 0.35,
+    vmax: 236, power: 180, lat: 5.7, brake: 9.5, turboVmax: 288, turboDur: 5,
+    colors: [[0xf2f2f2, 0x0f8a4a, 0xf2d21a], [0xf2d21a, 0x0f8a4a, 0xf2f2f2], [0xf2f2f2, 0xff6a00, 0xf2f2f2], [0xf2f2f2, 0x1565c0, 0xf2d21a], [0xc21a1a, 0xf2f2f2, 0xf2d21a], [0x14181c, 0xd9f24a, 0x2a2d31]],
+    shape: { style: 'ambulancia', L: 5.9, W: 2.1, H: 2.7 },
+  },
+  {
+    id: 'trenecito', kind: 'bus', label: 'TRENECITO', name: 'TREN PLAYERO', tag: 'Trenecito turístico · lento y muy largo', en: 'Seaside road train · slow and very long', rim: 0xc21a1a, rimStyle: 'steel', ram: 0.4,
+    vmax: 202, power: 100, lat: 5.2, brake: 8.5, turboVmax: 248, turboDur: 5,
+    colors: [[0xc21a1a, 0xf2b705, 0xf2f2f2], [0x1565c0, 0xf2b705, 0xf2f2f2], [0x0f7a3a, 0xc21a1a, 0xf2e6c8], [0xf2f2f2, 0x12c6b8, 0x12c6b8], [0xf2b705, 0x1565c0, 0xf2f2f2], [0xff7eb6, 0x12c6b8, 0xf2f2f2]],
+    shape: { style: 'trenecito', L: 10, W: 1.7, H: 2.3 },
+  },
 ];
 
 // Puesto y precio de cada vehículo: el de salida es gratis y el resto, de menos a más prestaciones
