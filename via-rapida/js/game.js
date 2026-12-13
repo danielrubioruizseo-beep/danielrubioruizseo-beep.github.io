@@ -14,6 +14,7 @@ import { save, persist } from './store.js';
 import { Post } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
+import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -52,16 +53,20 @@ addEventListener('resize', resize);
 const sound = new Sound(), input = new Input();
 input.sens = save.sens; input.invert = save.invert;
 const S = CR.makeShared();
-// misión elegida (país) y cuáles están abiertas: la primera y las que siguen a una ya completada
-let mis = clamp(save.mission | 0, 0, NMIS - 1);
+// país elegido y cuáles están abiertos: el primero de cada continente y los que siguen a uno ya completado
+// La partida guardada identifica cada país por su id (K), no por su posición en la lista
+const K = (m) => MISSIONS[m].id;
+// país anterior y siguiente DENTRO del continente (−1 si no hay): los países se abren en cadena en cada continente
+const prevOf = (m) => (MISSIONS[m].pos ? m - 1 : -1), nextOf = (m) => (m + 1 < NMIS && MISSIONS[m + 1].cont === MISSIONS[m].cont ? m + 1 : -1);
+let mis = Math.max(0, MISSIONS.findIndex((M) => M.id === save.mission));
 // Con TEST_UNLOCK (modo pruebas, ver config.js) todo cuenta como abierto sin tocar el progreso guardado.
-const unlocked = (m) => TEST_UNLOCK || m === 0 || save.won.includes(m - 1);
+const unlocked = (m) => TEST_UNLOCK || prevOf(m) < 0 || save.won.includes(K(m - 1));
 const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 // Modo de juego: 'circuit' (circuitos de tres ciudades) o 'street' (carrera callejera en la ciudad final de cada país).
 // En carrera callejera la primera ciudad está abierta y cada una de las demás se abre al ganar en la anterior, siempre
 // que su país ya esté abierto en el modo circuitos.
 let mode = save.mode;
-const streetOpen = (m) => TEST_UNLOCK || m === 0 || (save.street[m - 1] === 1 && unlocked(m));
+const streetOpen = (m) => TEST_UNLOCK || prevOf(m) < 0 || (save.street[K(m - 1)] === 1 && unlocked(m));
 const openNow = (m) => (mode === 'street' ? streetOpen(m) : unlocked(m));
 if (!openNow(mis)) mis = 0;
 const newTrack = () => (mode === 'street' ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES));
@@ -751,10 +756,10 @@ function finishStreet(crossed) {
   const pos = crossed && !G.out ? G.finPos || N : N;
   const prize = RACE.prize(m, pos), star = pos <= RACE.podium ? RACE.podiumStars : 0;
   const betBack = Math.round(G.bet * (RACE.betPay[pos - 1] || 0));
-  const had = save.street[m] || 0, best = !bust && (!had || pos < had), first = pos === 1 && had !== 1, next = m + 1 < NMIS;
+  const had = save.street[K(m)] || 0, best = !bust && (!had || pos < had), first = pos === 1 && had !== 1, next = nextOf(m) >= 0;
   const total = save.coins + G.coinsRun + prize + betBack + G.copCoins, fine = bust ? Math.min(total, RACE.fine(m)) : 0;
   save.coins = total - fine; save.bank += star;
-  if (best) save.street[m] = pos;
+  if (best) save.street[K(m)] = pos;
   ads.flush({ mission: m, won: pos === 1, seconds: Math.round(G.clock) });
   persist();
   const open = next && streetOpen(m + 1);
@@ -773,7 +778,7 @@ function finishStreet(crossed) {
   $('rBest').textContent = (bust ? tr('La patrulla te ha detenido: último, sin apuesta y con multa') : G.out ? tr('No has cruzado la meta a tiempo')
     : best ? tr('¡NUEVO MEJOR PUESTO!') : tr('Mejor puesto: {p}', { p: posOrd(had) }))
     + (!next ? '' : open ? (first ? '\n' + tr('Nueva ciudad: {c}', { c: MISSIONS[m + 1].cities[MIS_STAGES - 1].name }) : '')
-      : '\n' + (save.street[m] === 1 ? tr('Completa el circuito de {c} para abrir la ciudad siguiente', { c: MISSIONS[m].country }) : tr('Gana para abrir la ciudad siguiente')));
+      : '\n' + (save.street[K(m)] === 1 ? tr('Completa el circuito de {c} para abrir la ciudad siguiente', { c: MISSIONS[m].country }) : tr('Gana para abrir la ciudad siguiente')));
   $('bNextM').hidden = !(pos === 1 && open); $('bNextM').textContent = tr('SIGUIENTE CIUDAD');
   $('bAgain').textContent = tr('REVANCHA'); $('bAgain').className = 'btn' + (pos === 1 && open ? ' alt' : '');
   show('over'); $('hud').hidden = true; $('copFx').hidden = true;
@@ -997,18 +1002,18 @@ function finish(won) {
   for (const id of ['rBetL', 'rBet', 'rCopL', 'rCop']) $(id).hidden = true;
   if (G.street) { finishStreet(won); return; }
   G.state = 'over';
-  const M = MISSIONS[G.mis], first = won && !save.won.includes(G.mis), next = G.mis + 1 < NMIS;
+  const M = MISSIONS[G.mis], first = won && !save.won.includes(K(G.mis)), next = nextOf(G.mis) >= 0;
   // estrellas: segundos que sobran en el reloj al cruzar la meta y toques; cada estrella nueva da monedas una sola vez
-  const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[G.mis] || 0;
+  const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[K(G.mis)] || 0;
   let starCoins = 0; for (let k = had + 1; k <= stars; k++) starCoins += STARS.coins(G.mis, k);
-  if (stars > had) save.stars[G.mis] = stars;
+  if (stars > had) save.stars[K(G.mis)] = stars;
   save.bank += stars;      // las estrellas de cada circuito completado se guardan para comprar vehículos y mejoras
   ads.flush({ mission: G.mis, won, seconds: Math.round(G.clock) });
   const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0) + starCoins;
-  const prev = save.times[G.mis], record = won && (!prev || G.clock < prev);
+  const prev = save.times[K(G.mis)], record = won && (!prev || G.clock < prev);
   save.coins += G.coinsRun + bonus;
-  if (first) save.won.push(G.mis);
-  if (record) save.times[G.mis] = Math.round(G.clock * 10) / 10;
+  if (first) save.won.push(K(G.mis));
+  if (record) save.times[K(G.mis)] = Math.round(G.clock * 10) / 10;
   persist();
   $('oTitle').textContent = won ? tr('CIRCUITO COMPLETADO') : tr('TIEMPO AGOTADO');
   $('rMis').textContent = M.country;
@@ -1047,9 +1052,9 @@ function updateCamera(dt) {
     const rx = Math.min(r, ROAD_HALF + RAIL_OFF - 0.6 - Math.abs(G.x));                 // de lado, sin salir de la calzada: el quitamiedos no tapa el vehículo
     camera.position.set(px + Math.sin(a) * rx, py + 1.75 + Math.sin(G.t * 0.13) * 0.25, pz + Math.cos(a) * r);
     camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15 + big * 0.85, pz);
-    // paso 1 (circuitos): el coche centrado y arriba, sobre la rejilla · paso 2: a la izquierda, fuera del panel del garaje
+    // pasos 1 y 2 (continente y país): el coche centrado y arriba, sobre las tarjetas · paso 3: a la izquierda, fuera del panel del garaje
     camera.fov = Math.min(baseFov, 64) + Math.min(18, (r - rx) * Math.abs(Math.sin(a)) * 4);     // vehículo largo visto de lado: más angular para que quepa
-    if (mstep === 1) camera.setViewOffset(vw, vh, 0, vh * 0.07, vw, vh); else camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
+    if (mstep < 3) camera.setViewOffset(vw, vh, 0, vh * 0.07, vw, vh); else camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
     return;
   }
   if (camera.view) camera.clearViewOffset();
@@ -1345,7 +1350,7 @@ function frame(now) {
 }
 
 // ───────── Pantallas y garaje ─────────
-// El menú va en dos pasos: 1) circuito (rejilla con los ocho) y 2) vehículo (secciones, mejoras y JUGAR).
+// El menú va en tres pasos: 1) continente, 2) país (o ciudad, en carrera callejera) y 3) vehículo (secciones, mejoras y JUGAR).
 const SCREENS = ['menu', 'shop', 'opts', 'adsP', 'pause', 'over', 'perm'];
 function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; }
 let mstep = 1;
@@ -1385,40 +1390,76 @@ for (const [id, label] of CATS) {
   if (!CARS.some((d) => catOf(d) === id)) continue;                 // sección sin vehículos: sin pestaña
   const b = document.createElement('button'); b.textContent = tr(label); b.dataset.cat = id; b.onclick = () => selectCat(id); $('tabs').appendChild(b);
 }
-// ── Paso 1: circuitos ──
-MISSIONS.forEach((M, m) => {
-  const b = document.createElement('button'); b.className = 'mcard'; b.dataset.m = m; b.style.setProperty('--mc', SIGN_COLORS[m][0]);
-  b.innerHTML = `<i>${m + 1}</i><b></b><small></small>`; b.onclick = () => pickMission(m);
-  $('mCards').appendChild(b);
+// ── Pasos 1 y 2: continente y país ──
+// silueta del mapa (maps.js): [ancho, alto, trazado], con un margen para el trazo
+const mapSvg = (m) => (m ? `<svg viewBox="-6 -6 ${m[0] + 12} ${m[1] + 12}" aria-hidden="true"><path d="${m[2]}"/></svg>` : '<svg aria-hidden="true"></svg>');
+let cont = MISSIONS[mis].cont;      // continente a la vista
+CONTINENTS.forEach((C, c) => {
+  if (!C.n) return;      // continente todavía sin países: sin tarjeta
+  const b = document.createElement('button'); b.className = 'ccard'; b.dataset.c = c;
+  b.innerHTML = `${mapSvg(CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
+  $('cCards').appendChild(b);
 });
 // ciudad de la carrera callejera del país m (la última de su circuito) y texto de su mejor puesto
 const cityOf = (m) => MISSIONS[m].cities[MIS_STAGES - 1];
-const bestPos = (m) => (save.street[m] ? tr('Mejor puesto: {p}', { p: posOrd(save.street[m]) + ' ' + tr('de {n}', { n: RACE.rivals + 1 }) }) : tr('Sin puesto aún'));
-function renderMissions() {
+const bestPos = (m) => (save.street[K(m)] ? tr('Mejor puesto: {p}', { p: posOrd(save.street[K(m)]) + ' ' + tr('de {n}', { n: RACE.rivals + 1 }) }) : tr('Sin puesto aún'));
+const contRange = (c) => { const C = CONTINENTS[c], r = []; for (let m = C.from; m < C.from + C.n; m++) r.push(m); return r; };
+// Paso 1: progreso de cada continente (países completados y estrellas, o victorias en carrera callejera)
+function renderContinents() {
   const street = mode === 'street';
+  for (const b of $('cCards').children) {
+    const c = +b.dataset.c, L = contRange(c);
+    let done = 0, stars = 0;
+    for (const m of L) { if (street ? save.street[K(m)] === 1 : save.won.includes(K(m))) done++; stars += save.stars[K(m)] || 0; }
+    b.className = 'ccard' + (c === cont ? ' sel' : '');
+    b.children[2].innerHTML = street ? tr('{a}/{b} victorias', { a: done, b: L.length }) : `${tr('{a}/{b} países', { a: done, b: L.length })}<span class="star">★</span>${stars}/${L.length * 3}`;
+    b.children[3].style.width = (L.length ? done / L.length * 100 : 0) + '%';
+  }
+}
+// Paso 2: tarjetas de los países del continente a la vista (se rehacen al cambiar de continente)
+let cardsOf = -1;
+function buildCards() {
+  if (cardsOf === cont) return;
+  cardsOf = cont; $('mCards').innerHTML = '';
+  for (const m of contRange(cont)) {
+    const b = document.createElement('button'); b.className = 'mcard'; b.dataset.m = m;
+    b.innerHTML = `${mapSvg(COUNTRY_MAPS[MISSIONS[m].id])}<i>${String(MISSIONS[m].pos + 1).padStart(2, '0')}</i><b></b><small></small>`; b.onclick = () => pickMission(m);
+    $('mCards').appendChild(b);
+  }
+}
+// deja a la vista la tarjeta del país elegido
+function showSel(smooth) {
+  const b = $('mCards').querySelector('.sel'), box = $('mScroll');
+  if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+function renderMissions() {
+  const street = mode === 'street', C = CONTINENTS[cont];
   $('bModeC').className = street ? '' : 'sel'; $('bModeS').className = street ? 'sel' : '';
-  $('st1').lastElementChild.textContent = street ? tr('CIUDAD') : tr('CIRCUITO');
+  $('st2').lastElementChild.textContent = street ? tr('CIUDAD') : tr('PAÍS');
+  renderContinents();
+  $('ctName').textContent = C.name; $('ctSub').textContent = street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
+  buildCards();
   if (street) {
     // carrera callejera: cada tarjeta es la ciudad final del país, con el mejor puesto conseguido en ella
     for (const b of $('mCards').children) {
-      const m = +b.dataset.m, open = streetOpen(m), bp = save.street[m];
+      const m = +b.dataset.m, open = streetOpen(m), bp = save.street[K(m)];
       b.className = 'mcard' + (m === mis ? ' sel' : '') + (open ? '' : ' lock');
-      b.children[1].textContent = cityOf(m).name;
-      b.children[2].textContent = !open ? tr('BLOQUEADO') : bp ? tr('Mejor: {p}', { p: posOrd(bp) }) : '—';
+      b.children[2].textContent = cityOf(m).name;
+      b.children[3].textContent = !open ? tr('BLOQUEADO') : bp ? tr('Mejor: {p}', { p: posOrd(bp) }) : MISSIONS[m].country;
     }
     const open = streetOpen(mis);
     $('mName').textContent = cityOf(mis).name;
     $('mCities').textContent = open ? tr('Sprint nocturno · {k} km · {n} rivales · sin límite de tiempo', { k: STAGE_LEN / 1000, n: RACE.rivals })
-      : save.street[mis - 1] === 1 ? tr('Bloqueado: completa el circuito de {c}', { c: MISSIONS[mis - 1].country }) : tr('Bloqueado: gana en {c}', { c: cityOf(mis - 1).name });
+      : save.street[K(mis - 1)] === 1 ? tr('Bloqueado: completa el circuito de {c}', { c: MISSIONS[mis].country }) : tr('Bloqueado: gana en {c}', { c: cityOf(mis - 1).name });
     $('mGoal').textContent = tr('1.º: {a} monedas · podio: +{n} ★', { a: fmt(RACE.prize(mis, 1)), n: RACE.podiumStars });
     $('bToCar').disabled = !open;
     return;
   }
   for (const b of $('mCards').children) {
-    const m = +b.dataset.m, M = MISSIONS[m], open = unlocked(m), bt = save.times[m];
+    const m = +b.dataset.m, M = MISSIONS[m], open = unlocked(m), bt = save.times[K(m)];
     b.className = 'mcard' + (m === mis ? ' sel' : '') + (open ? '' : ' lock');
-    b.children[1].textContent = M.country;
-    b.children[2].innerHTML = open ? `<span class="stars">${starsHtml(save.stars[m] || 0)}</span>${bt ? fmtTime(bt) : ''}` : tr('BLOQUEADO');
+    b.children[2].textContent = M.country;
+    b.children[3].innerHTML = open ? `<span class="stars">${starsHtml(save.stars[K(m)] || 0)}</span>${bt ? fmtTime(bt) : ''}` : tr('BLOQUEADO');
   }
   const M = MISSIONS[mis], open = unlocked(mis);
   $('mName').textContent = M.country;
@@ -1426,15 +1467,26 @@ function renderMissions() {
   $('mGoal').textContent = tr('★★ sobran {a} s · ★★★ {b} s, máx. {h} toques', { a: STARS.spare2(mis), b: STARS.spare3(mis), h: STARS.hits3 });
   $('bToCar').disabled = !open;
 }
+// Elegir continente: se entra en sus países, con el primero que quede por completar (o el último abierto) ya elegido
+function pickContinent(c) {
+  if (c !== cont || MISSIONS[mis].cont !== c) {
+    cont = c;
+    const L = contRange(c), done = (m) => (mode === 'street' ? save.street[K(m)] === 1 : save.won.includes(K(m)));
+    let m = L.find((q) => openNow(q) && !done(q));
+    if (m == null) m = [...L].reverse().find(openNow);
+    mis = m == null ? L[0] : m; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]);
+  }
+  toMenu(2);
+}
 function pickMission(m) {
-  if (m === mis) { if (openNow(m)) goStep(2); return; }      // segundo toque en el circuito elegido: adelante
-  mis = m; save.mission = mis; persist(); ads.assign(mis, MISSIONS[mis]); toMenu(1);
+  if (m === mis) { if (openNow(m)) goStep(3); return; }      // segundo toque en el país elegido: adelante
+  mis = m; cont = MISSIONS[m].cont; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(2);
 }
 // Cambio de modo (circuito o carrera callejera): el fondo del menú pasa a ser el trazado de ese modo
 function setMode(md) {
   md = md === 'street' ? 'street' : 'circuit';
   if (md === mode) return;
-  mode = save.mode = md; persist(); toMenu(1);
+  mode = save.mode = md; if (!openNow(mis)) { mis = CONTINENTS[cont].from; save.mission = K(mis); } persist(); toMenu(mstep === 3 ? 2 : mstep);
 }
 // Apuesta de la carrera callejera: botones de RACE.bets, hasta donde llegue el saldo
 function renderBets(show) {
@@ -1448,10 +1500,12 @@ function renderBets(show) {
 }
 function goStep(n) {
   mstep = n; closeTune();
-  $('menu').className = 'screen s' + n; $('gMis').hidden = n !== 1; $('gCar').hidden = n !== 2;
+  $('menu').className = 'screen s' + n; $('gMis').hidden = n === 3; $('gCar').hidden = n !== 3;
+  $('cCards').hidden = n !== 1; $('mScroll').hidden = $('mFoot').hidden = $('bToCont').hidden = n !== 2;
   renderGarage();
+  if (n === 2) showSel(false);
 }
-// ── Paso 2: vehículo ──
+// ── Paso 3: vehículo ──
 function colorDots(box, def) {
   box.innerHTML = '';
   const sel = Math.min(save.colors[def.id] || 0, colMax(def));
@@ -1482,9 +1536,9 @@ function renderGarage() {
   $('sB').style.width = pct(def.brake, 'brake'); $('sBu').style.width = pct(T.brake, 'brake');
   $('sT').style.width = pct(def.turboVmax, 'turboVmax'); $('sTu').style.width = pct(T.turboVmax, 'turboVmax');
   $('sLv').textContent = tr('MEJORAS {a}/{b}', { a: upTotal(def), b: UPG.max * UPG.parts.length });
-  const street = mode === 'street', M = MISSIONS[mis], open = openNow(mis), bt = save.times[mis];
-  $('mNum').textContent = `${street ? tr('CARRERA CALLEJERA') : tr('CIRCUITO')} ${mis + 1}/${NMIS}`; $('mName2').textContent = street ? cityOf(mis).name : M.country;
-  if (street) $('mStars2').textContent = save.street[mis] ? posOrd(save.street[mis]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[mis] || 0);
+  const street = mode === 'street', M = MISSIONS[mis], open = openNow(mis), bt = save.times[K(mis)];
+  $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = street ? cityOf(mis).name : M.country;
+  if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[K(mis)] || 0);
   $('mBest').textContent = street ? bestPos(mis) : bt ? tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
   renderBets(street && owned && open);
   colorDots($('dots'), def);
@@ -1513,7 +1567,7 @@ function selectCat(c) {
   setPlayerCar(def, carColor(def)); renderGarage();
 }
 function selectMission(d) {
-  mis = (mis + d + NMIS) % NMIS; save.mission = mis; persist();
+  mis = (mis + d + NMIS) % NMIS; save.mission = K(mis); persist();
   ads.assign(mis, MISSIONS[mis]);
   toMenu();
 }
@@ -1637,7 +1691,8 @@ function toMenu(n) {
   for (const c of traffic) { c.on = false; c.g.visible = false; }
   const def = CARS[idx]; setPlayerCar(def, carColor(def));
   cat = catOf(def);
-  $('hud').hidden = true; show('menu'); goStep(n === 1 || n === 2 ? n : mstep);
+  cont = MISSIONS[mis].cont;
+  $('hud').hidden = true; show('menu'); goStep(n === 1 || n === 2 || n === 3 ? n : mstep);
 }
 
 // ───────── Arranque de partida ─────────
@@ -1697,11 +1752,16 @@ function resume() {
 $('testTag').hidden = !TEST_UNLOCK;
 $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
-$('bToCar').onclick = () => { if (openNow(mis)) goStep(2); };
+$('bToCar').onclick = () => { if (openNow(mis)) goStep(3); };
 $('bModeC').onclick = () => setMode('circuit');
 $('bModeS').onclick = () => setMode('street');
-$('bToMis').onclick = () => goStep(1);
-$('bNextM').onclick = () => { if (mis + 1 < NMIS && openNow(mis + 1)) { mis++; save.mission = mis; persist(); } startFlow(true); };
+$('bToMis').onclick = () => goStep(2);
+$('bToCont').onclick = $('st1').onclick = () => goStep(1);
+$('st2').onclick = () => goStep(2);
+$('st3').onclick = () => { if (mstep === 2 && openNow(mis)) goStep(3); };
+// con ratón, la rueda desliza la fila de países
+$('mScroll').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('mScroll').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+$('bNextM').onclick = () => { const n = nextOf(mis); if (n >= 0 && openNow(n)) { mis = n; save.mission = K(mis); persist(); } startFlow(true); };
 $('bPlay').onclick = () => {
   const def = CARS[idx];
   if (owns(def.id)) { if (!openNow(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
@@ -1728,9 +1788,9 @@ $('bResume').onclick = resume;
 $('bCalib').onclick = () => { input.calibrate(300); resume(); toast(tr('Inclinación recalibrada'), 'info'); };
 // por si el sensor del móvil da la inclinación al revés con la pantalla apaisada
 $('bInv').onclick = $('bInvM').onclick = () => { save.invert = !save.invert; input.invert = save.invert; persist(); showOpts(); };
-$('bQuit').onclick = () => { sound.resume(); sound.siren(0); releaseWake(); toMenu(2); };
+$('bQuit').onclick = () => { sound.resume(); sound.siren(0); releaseWake(); toMenu(3); };
 $('bAgain').onclick = () => startFlow(true);
-$('bGarage').onclick = () => toMenu(2);
+$('bGarage').onclick = () => toMenu(3);
 $('bPermRetry').onclick = () => startFlow(false);
 $('bPermSkip').onclick = () => startFlow(true);
 input.bindButton($('bBrake'), 'brake');
@@ -1755,17 +1815,17 @@ window.__vrBack = () => {
   if (!$('adsP').hidden) { $('adsP').hidden = true; $('opts').hidden = false; return true; }
   if (!$('opts').hidden) { $('opts').hidden = true; return true; }
   if (!$('gTune').hidden) { closeTune(); return true; }
-  if (G.state === 'menu' && mstep === 2) { goStep(1); return true; }
+  if (G.state === 'menu' && mstep > 1) { goStep(mstep - 1); return true; }
   if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done') { pause(); return true; }
   if (G.state === 'paused') { resume(); return true; }
-  if (G.state === 'over') { toMenu(2); return true; }
+  if (G.state === 'over') { toMenu(3); return true; }
   return false;
 };
 const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
 toMenu(1);
-if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = m; toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
   RACE, rivals, rOwn, built, setMode, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },

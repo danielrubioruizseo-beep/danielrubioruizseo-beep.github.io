@@ -52,7 +52,7 @@ export class Ads {
   active(mi, M, today = day(new Date())) {
     const cities = M ? [...M.cities, ...(M.alt ? [M.alt] : [])].flatMap((c) => [c.name, c.key]) : [];      // nombre traducido y original
     return this.campaigns.filter((c) => (!c.from || today >= c.from) && (!c.to || today <= c.to)
-      && (!c.missions || c.missions.some((m) => m === mi + 1 || (M && (String(m).toUpperCase() === M.country || String(m).toUpperCase() === M.key))))
+      && (!c.missions || c.missions.some((m) => m === mi + 1 || (M && (String(m).toUpperCase() === M.country || String(m).toUpperCase() === M.key || String(m).toUpperCase() === M.id))))
       && (!c.cities || c.cities.some((n) => cities.includes(n))));
   }
 

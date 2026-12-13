@@ -120,35 +120,61 @@
   h2 { margin: 0 0 4px; font: italic 900 30px/1 system-ui, sans-serif; }
   #menu { --pw: min(350px, 46%); }
   .mtop { padding: calc(env(safe-area-inset-top) + 16px) calc(var(--pw) + var(--sr) + 14px) 0 calc(var(--sl) + 20px); display: flex; justify-content: space-between; align-items: start; gap: 10px; }
-  #menu.s1 .mtop { padding-right: calc(var(--sr) + 18px); }
-  /* indicador de pasos: 1 · circuito → 2 · vehículo */
-  .steps { display: flex; align-items: center; gap: 8px; margin: 4px auto 0 18px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; }
-  .steps b { padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .3); color: rgba(255, 255, 255, .6); font-weight: 700; }
-  .steps i { width: 18px; height: 1px; background: rgba(255, 255, 255, .4); }
-  #menu.s1 #st1, #menu.s2 #st2 { background: var(--amber); color: #15120a; }
-  #menu.s2 .steps { display: none; }
-  /* paso 1: los ocho circuitos en una rejilla; el coche se ve por encima */
+  #menu.s1 .mtop, #menu.s2 .mtop { padding-right: calc(var(--sr) + 18px); }
+  /* indicador de pasos: 1 · continente → 2 · país → 3 · vehículo (se puede tocar para volver atrás) */
+  .steps { display: flex; align-items: center; gap: 7px; margin: 4px auto 0 18px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; }
+  .steps button { padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .3); color: rgba(255, 255, 255, .6); font: inherit; letter-spacing: inherit; touch-action: manipulation; }
+  .steps i { width: 14px; height: 1px; background: rgba(255, 255, 255, .4); }
+  #menu.s1 #st1, #menu.s2 #st2, #menu.s3 #st3 { background: var(--amber); color: #15120a; }
+  #menu.s1 #st2, #menu.s1 #st3, #menu.s2 #st3 { opacity: .55; }
+  #menu.s3 .steps { display: none; }
+  /* pasos 1 y 2: continentes y países, abajo; el vehículo se ve por encima */
   #gMis { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px calc(var(--sr) + 18px) calc(env(safe-area-inset-bottom) + 12px) calc(var(--sl) + 18px); background: linear-gradient(transparent, rgba(5, 7, 10, .78) 30px, rgba(5, 7, 10, .92)); }
+  .mhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-width: 0; }
+  .mhead .btn.alt { width: auto; margin-left: auto; padding: 8px 14px; font-size: 10px; letter-spacing: .14em; white-space: nowrap; }
+  /* vuelta a los continentes, con el continente elegido */
+  .crumb { display: flex; align-items: baseline; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); white-space: nowrap; min-width: 0; touch-action: manipulation; }
+  .crumb i { font: 900 18px/1 system-ui, sans-serif; font-style: normal; color: var(--amber); }
+  .crumb b { font: 700 12px/1 system-ui, sans-serif; letter-spacing: .14em; color: var(--amber); }
+  .crumb small { font: 600 10px/1 system-ui, sans-serif; opacity: .7; }
   /* selector de modo: circuito o carrera callejera */
-  .modes { display: flex; gap: 6px; margin-bottom: 8px; }
+  .modes { display: flex; gap: 6px; }
   .modes button { padding: 7px 14px; border-radius: 999px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .75); touch-action: manipulation; }
   .modes button.sel { background: var(--amber); color: #15120a; }
-  .mcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-  .mcard { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 9px; align-items: center; text-align: left; padding: 7px 10px 7px 8px; border-radius: 4px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 3px 0 0 var(--mc, #fff); min-width: 0; touch-action: manipulation; }
-  .mcard > i { grid-row: span 2; font: 200 30px/1 system-ui, sans-serif; font-style: normal; opacity: .55; min-width: 20px; text-align: center; }
-  .mcard b { font: 700 13px/1.15 system-ui, sans-serif; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* paso 1: una tarjeta por continente, con su silueta y el progreso */
+  .conts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .ccard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; padding: 9px 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); min-width: 0; overflow: hidden; touch-action: manipulation; }
+  .ccard svg { width: 100%; height: 62px; margin-bottom: 3px; }
+  .mcard path { fill: rgba(242, 192, 120, .16); stroke: var(--amber); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  /* continente: silueta lisa (relleno y trazo del mismo color bajo una sola opacidad, para que no se vean fronteras) */
+  .ccard svg { opacity: .5; } .ccard path { fill: var(--amber); stroke: var(--amber); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .ccard b { font: 700 13px/1.1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; }
+  .ccard small { font: 600 10px/1.25 system-ui, sans-serif; opacity: .8; white-space: nowrap; }
+  .ccard small .star { margin: 0 2px 0 7px; }
+  .ccard > i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--amber); }
+  .ccard.sel { background: rgba(242, 192, 120, .16); box-shadow: inset 0 0 0 2px var(--amber); }
+  .ccard.sel svg { opacity: 1; }
+  /* paso 2: los países del continente en una fila que se desliza de lado */
+  .mscroll { margin: 0 calc(-1 * (var(--sr) + 18px)) 0 calc(-1 * (var(--sl) + 18px)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x proximity; }
+  .mscroll::-webkit-scrollbar { display: none; }
+  .mcards { display: flex; gap: 7px; width: max-content; padding: 2px calc(var(--sr) + 18px) 2px calc(var(--sl) + 18px); }
+  .mcard { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 2px 10px; align-items: center; text-align: left; width: 196px; padding: 8px 10px 8px 9px; border-radius: 6px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); scroll-snap-align: center; touch-action: manipulation; }
+  .mcard svg { grid-row: span 3; width: 42px; height: 42px; }
+  .mcard > i { font: 700 9px/1 system-ui, sans-serif; font-style: normal; letter-spacing: .16em; opacity: .55; }
+  .mcard b { font: 700 12px/1.15 system-ui, sans-serif; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mcard small { font: 600 10px/1.2 system-ui, sans-serif; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mcard small .stars { font-size: 12px; margin-right: 6px; }
-  .mcard.sel { background: rgba(242, 192, 120, .2); box-shadow: inset 0 0 0 2px var(--amber); }
+  .mcard.sel { background: rgba(242, 192, 120, .18); box-shadow: inset 0 0 0 2px var(--amber); }
   .mcard.sel > i { opacity: 1; color: var(--amber); }
-  .mcard.lock { opacity: .5; }
-  .mfoot { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; margin-top: 10px; }
+  .mcard.sel path { fill: rgba(242, 192, 120, .42); }
+  .mcard.lock { opacity: .45; }
+  .mcard.lock path { stroke: rgba(255, 255, 255, .6); fill: rgba(255, 255, 255, .08); }
+  .mfoot { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 9px; }
   .mfoot .btn { width: auto; padding: 12px 18px; white-space: nowrap; }
-  .mfoot .btn.alt { font-size: 11px; letter-spacing: .12em; }
   .minfo { min-width: 0; }
-  .minfo b { display: block; font: 200 22px/1.05 system-ui, sans-serif; letter-spacing: .08em; color: var(--amber); }
+  .minfo b { display: block; font: 200 22px/1.05 system-ui, sans-serif; letter-spacing: .08em; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .minfo small { display: block; font-size: 11px; font-weight: 500; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* paso 2: vuelta al circuito elegido */
+  /* paso 3: vuelta al país elegido */
   .back { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 5px 8px 5px 4px; margin-bottom: 6px; border-radius: 4px; background: rgba(255, 255, 255, .07); touch-action: manipulation; }
   .back > i { font: 900 22px/1 system-ui, sans-serif; font-style: normal; width: 22px; text-align: center; color: var(--amber); }
   .back small { display: block; font: 600 9px/1.2 system-ui, sans-serif; letter-spacing: .14em; opacity: .7; }
@@ -249,7 +275,7 @@
   /* Pantallas bajas (móviles de ~360 px de alto): garaje y mejoras compactos para que quepan sin desplazar */
   @media (max-height: 400px) {
     .mpanel { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
-    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .modes { margin-bottom: 6px; } .modes button { padding: 6px 12px; } .bets { margin-bottom: 4px; } #betBtns button { padding: 5px 1px; } .mcard { padding: 5px 8px 5px 6px; } .mcard > i { font-size: 24px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
+    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .mhead { margin-bottom: 6px; } .modes button { padding: 6px 12px; } .bets { margin-bottom: 4px; } #betBtns button { padding: 5px 1px; } .mcard { padding: 6px 9px 6px 8px; } .ccard { padding: 7px 8px 8px; } .ccard svg { height: 54px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
     .back { margin-bottom: 4px; padding: 3px 8px 3px 4px; }
     .sheet { padding: 12px 16px; } .sheet h2 { font-size: 22px; } .pack { padding: 6px 10px; margin-top: 6px; } #packs { gap: 6px; } .sheet .grid2 { gap: 6px; } .sheet .grid2 .btn { padding: 10px 4px; }
     .tabs { margin: 3px 0 4px; } .tabs button { padding: 6px 2px; }
@@ -263,16 +289,18 @@
     .bottom { grid-template-columns: 96px 1fr 96px; } .pad { width: 96px; height: 96px; font-size: 13px; }
     .pad svg { width: 22px; height: 22px; } #hSpeed { font-size: 46px; } .speedo { width: 136px; margin-right: 10px; }
     .top { grid-template-columns: auto minmax(0, 1fr) auto; } #hTime { font-size: 28px; }
-    .mcard b { font-size: 11px; letter-spacing: .03em; } .mcard > i { font-size: 20px; min-width: 14px; } .mcard { gap: 0 6px; }    /* resultados: tabla y botones caben en una fila sin desplazar */
+    /* resultados: tabla y botones caben en una fila sin desplazar */
     #over { padding: 8px 16px; gap: 5px 14px; } #over h2 { font-size: 22px; } #over .stars.big { font-size: 20px; }
     .res { min-width: 0; flex: 0 1 292px; padding: 6px 12px; gap: 1px 12px; font-size: 12px; } #rBest { font-size: 10px; }
     .stack { width: 200px; gap: 6px; } .stack .btn { padding: 9px 4px; font-size: 12px; letter-spacing: .1em; }
   }
+  @media (max-height: 350px) { .ccard svg { height: 40px; } .ccard { padding: 5px 6px 7px; } .mcard { padding-top: 5px; padding-bottom: 5px; } }
   @media (max-width: 600px) {
     .dots { gap: 4px 5px; } .dot { width: 22px; height: 22px; border-width: 2px; }
     .trow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; } .trow span { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; } .trow .btn { width: 62px; font-size: 10px; }
     .steps { display: none; } .pills { flex: none; flex-wrap: nowrap; }
-    .mcard b { font-size: 10px; letter-spacing: 0; } .mcard > i { font-size: 17px; min-width: 11px; } .mcard { gap: 0 4px; padding-left: 6px; padding-right: 5px; }
+    .conts { gap: 5px; } .ccard { padding: 6px 4px 8px; } .ccard svg { height: 44px; } .ccard b { font-size: 10px; letter-spacing: .08em; } .ccard small { font-size: 9px; }
+    .mcard { width: 176px; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 7px; } .mcard svg { width: 34px; height: 34px; } .mcard b { font-size: 11px; letter-spacing: .02em; } .modes button { padding: 7px 9px; letter-spacing: .06em; } .crumb small { display: none; } .mhead .btn.alt { padding: 8px 9px; }
   }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes side { 0% { opacity: 0; transform: translateX(18px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(8px); } }
@@ -312,23 +340,27 @@
   <div id="menu" class="screen s1">
     <div class="mtop">
       <div><h1>VÍA<br><span>RÁPIDA</span></h1><i class="kind" id="testTag" hidden>MODO PRUEBAS · TODO ABIERTO</i></div>
-      <div class="steps"><b id="st1">1 · <span>CIRCUITO</span></b><i></i><b id="st2">2 · <span>VEHÍCULO</span></b></div>
+      <div class="steps"><button id="st1">1 · <span>CONTINENTE</span></button><i></i><button id="st2">2 · <span>PAÍS</span></button><i></i><button id="st3">3 · <span>VEHÍCULO</span></button></div>
       <div class="pills"><div class="pill"><span class="star">★</span><span id="mStarsTot" class="num">0</span></div><div class="pill"><span class="coin"></span><span id="mCoins" class="num">0</span></div></div>
     </div>
-    <!-- paso 1: circuito -->
+    <!-- pasos 1 y 2: continente y país -->
     <div id="gMis">
-      <div class="modes"><button id="bModeC">CIRCUITO</button><button id="bModeS">CARRERA CALLEJERA</button></div>
-      <div class="mcards" id="mCards"></div>
-      <div class="mfoot">
-        <div class="minfo"><b id="mName"></b><small id="mCities"></small><small id="mGoal"></small></div>
+      <div class="mhead">
+        <button class="crumb" id="bToCont" aria-label="Volver a los continentes" hidden><i>‹</i><b id="ctName"></b><small id="ctSub"></small></button>
+        <div class="modes"><button id="bModeC">CIRCUITO</button><button id="bModeS">CARRERA CALLEJERA</button></div>
         <button class="btn alt" id="bOpts1">AJUSTES</button>
+      </div>
+      <div class="conts" id="cCards"></div>
+      <div class="mscroll" id="mScroll" hidden><div class="mcards" id="mCards"></div></div>
+      <div class="mfoot" id="mFoot" hidden>
+        <div class="minfo"><b id="mName"></b><small id="mCities"></small><small id="mGoal"></small></div>
         <button class="btn" id="bToCar"><span>ELEGIR VEHÍCULO</span> ›</button>
       </div>
     </div>
-    <!-- paso 2: vehículo -->
+    <!-- paso 3: vehículo -->
     <div class="mpanel" id="gCar" hidden>
       <div id="gMain">
-        <button class="back" id="bToMis" aria-label="Volver a los circuitos"><i>‹</i><span><small id="mNum"></small><b id="mName2"></b></span><span class="stars" id="mStars2"></span></button>
+        <button class="back" id="bToMis" aria-label="Volver a los países"><i>‹</i><span><small id="mNum"></small><b id="mName2"></b></span><span class="stars" id="mStars2"></span></button>
         <div class="tabs" id="tabs"></div>
         <div class="carrow">
           <button class="arrow" id="bPrev" aria-label="Vehículo anterior">‹</button>

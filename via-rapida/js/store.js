@@ -9,12 +9,22 @@ const KEY = 'viaRapida.v1';
 // quality: 0 alta · 1 baja · 2 ahorro · view: 0 exterior · 1 desde el volante · mission: la elegida
 // mode: 'circuit' | 'street' (carrera callejera) · street: mejor puesto en la carrera callejera de cada país { m: 1…6 }
 // bet: última apuesta elegida para la carrera callejera (monedas)
-const DEF = { coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 0, won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', street: {}, bet: 0 };
+// v: versión del formato. Desde la 2, los países se guardan por su id ('ES', 'FR'…) en mission, won, times, stars y street;
+// antes iban por su posición en la lista de ocho países (OLD_IDS).
+const OLD_IDS = ['ES', 'FR', 'IT', 'CH', 'GB', 'EG', 'US', 'JP'];
+const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', street: {}, bet: 0 };
 
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || '{}');
     const s = { ...DEF, ...o };
+    if (!o.v || o.v < 2) {      // partida anterior a los continentes: de posiciones a ids de país
+      const id = (k) => OLD_IDS[+k], map = (obj) => { const r = {}; if (obj && typeof obj === 'object') for (const k of Object.keys(obj)) if (id(k)) r[id(k)] = obj[k]; return r; };
+      s.won = Array.isArray(o.won) ? o.won.map(id).filter(Boolean) : [];
+      s.times = map(o.times); s.stars = map(o.stars); s.street = map(o.street); s.mission = id(o.mission | 0) || 'ES'; s.v = 2;
+    }
+    if (typeof s.mission !== 'string') s.mission = 'ES';
+    s.won = Array.isArray(s.won) ? s.won.filter((x) => typeof x === 'string') : [];
     s.owned = Array.isArray(s.owned) ? s.owned.filter((id) => typeof id === 'string') : [];
     if (!s.owned.includes(STARTER)) s.owned.unshift(STARTER);
     if (!TEST_UNLOCK && !s.owned.includes(s.car)) s.car = STARTER;
