@@ -72,7 +72,7 @@ const LV3 = [];
 /* ============ MADRID · atardecer, calles y el Congreso ============ */
 LV3.push({
   id: 'madrid', city: 'Madrid', tag: 'cañón', title: 'Operación Caja B', w: 40, h: 32, fill: 'A', sky: 'madrid', song: 0,
-  fog: [.62, .36, .3], fogD: .034, sun: { a: -2.5, tan: .5, c: [.95, .5, .22] },
+  fog: [.62, .36, .3], fogD: .034, wet: .12, weather: 'dust', grade: { tint: [1.04, 1, .95], sat: 1.08, con: 1.05, bloom: 1 }, sun: { a: -2.5, tan: .5, c: [.95, .5, .22] },
   boss: { name: 'EL TESORERO', hp: 210, sp: 1.25, size: 2, r: .5, shot: 'coin', pats: ['fan', 'summon', 'charge', 'fan', 'marks'], minions: ['walker', 'runner'], gap: 2.5, markSnd: 'bonk',
     look: { seed: 21, skin: '#9aa684', jacket: '#3a2a4a', pants: '#2a1c36', tie: '#c9a23a', shirt: '#efe9da', hat: 'top', band: '#c9a23a', bw: 1.45, item: 'bag', pose: 'armed', stache: '#2a2420', pocket: '#c9a23a', hs: 1.05 } },
   tex: {
@@ -144,7 +144,7 @@ LV3.push({
 /* ============ PARÍS · noche, catacumbas y el palacio ============ */
 LV3.push({
   id: 'paris', city: 'París', tag: 'contrarreloj', title: 'Moción de censura', w: 40, h: 30, fill: 'A', sky: 'paris', song: 1,
-  fog: [.1, .12, .22], fogD: .05, sun: { a: -1.9, tan: .8, c: [.2, .26, .42] },
+  fog: [.1, .12, .22], fogD: .05, wet: .6, weather: 'drizzle', grade: { tint: [.97, 1, 1.07], sat: 1.06, con: 1.06, bloom: 1.15 }, sun: { a: -1.9, tan: .8, c: [.2, .26, .42] },
   boss: { name: 'EL MARISCAL', hp: 260, sp: 1.3, size: 2, r: .5, shot: 'bottle', pats: ['burst', 'line', 'summon', 'burst', 'charge'], minions: ['runner', 'walker'], gap: 2.4,
     look: { seed: 31, skin: '#93a08a', torso: 'coat', jacket: '#26365e', pants: '#7a1f24', hat: 'kepi', hatc: '#7a1f24', band: '#c9a23a', stache: '#d8d2c4', sash: ['#22408a', '#f0ece0', '#b3191f'], bw: 1.4, cuff: '#c9a23a', hs: 1.05 } },
   tex: {
@@ -214,7 +214,7 @@ LV3.push({
 /* ============ LONDRES · niebla, el patio y los sótanos del Parlamento ============ */
 LV3.push({
   id: 'londres', city: 'Londres', tag: 'pólvora', title: 'Orden en la cámara', w: 38, h: 30, fill: 'A', sky: 'londres', song: 2,
-  fog: [.46, .49, .48], fogD: .085, sun: { a: -1.2, tan: 1.2, c: [.28, .3, .3] },
+  fog: [.46, .49, .48], fogD: .085, wet: .9, weather: 'rain', grade: { tint: [.96, 1.01, 1.02], sat: .9, con: 1.07, bloom: .9 }, sun: { a: -1.2, tan: 1.2, c: [.28, .3, .3] },
   boss: { name: 'LORD CANCILLER', hp: 300, sp: 1.2, size: 2.05, r: .5, shot: 'paper', pats: ['marks', 'burst', 'summon', 'line', 'charge', 'fan'], minions: ['walker', 'runner'], gap: 2.3, markSnd: 'bell',
     look: { seed: 41, skin: '#9aa790', torso: 'robe', jacket: '#16161c', trim: '#c9a23a', hat: 'wig', hatc: '#e4dfd0', bw: 1.45, item: 'gavel', pose: 'armed', hs: 1.08 } },
   tex: {
@@ -276,7 +276,7 @@ LV3.push({
 /* ============ WASHINGTON · incendio al anochecer, la avenida y la explanada ============ */
 LV3.push({
   id: 'washington', city: 'Washington', tag: 'torreta', title: 'Cierre del Gobierno', w: 40, h: 30, fill: 'A', sky: 'washington', song: 3,
-  fog: [.56, .27, .16], fogD: .03, sun: { a: -.7, tan: .45, c: [1, .42, .16] },
+  fog: [.56, .27, .16], fogD: .03, wet: .1, weather: 'embers', grade: { tint: [1.06, .98, .93], sat: 1.08, con: 1.07, bloom: 1.1 }, sun: { a: -.7, tan: .45, c: [1, .42, .16] },
   boss: { name: 'AIR FARCE ONE', hp: 520, sp: 1.5, size: 2.6, r: .6, fly: true, look: 'heli', shot: 'rocket', bsp: 3.6, pats: ['burst', 'summon', 'fan', 'burst', 'burst'], minions: ['walker', 'torch'], gap: 2.8 },
   tex: {
     fed: ['gov', { c: '#b9b4a6', flag: ['#b3191f', '#f0ece0', '#22408a'] }], fedup: ['facade', { c: '#b9b4a6', arch: true, lit: .35 }], off: ['concrete', { c: '#8a8a86', stripe: '#3a4a6a' }], offup: ['facade', { c: '#8a8a86', lit: .5 }],
@@ -327,7 +327,7 @@ LV3.push({
 /* ============ TOKIO · neón, el dojo, el jardín y la torre del Shogun ============ */
 LV3.push({
   id: 'tokio', city: 'Tokio', tag: 'katana', title: 'Los 47', w: 40, h: 30, fill: 'A', sky: 'tokio', song: 4, katana: true,
-  fog: [.2, .08, .28], fogD: .04, sun: { a: -2.1, tan: .9, c: [.3, .16, .4] },
+  fog: [.2, .08, .28], fogD: .04, wet: .85, weather: 'drizzle', grade: { tint: [1, .98, 1.06], sat: 1.16, con: 1.05, bloom: 1.3 }, sun: { a: -2.1, tan: .9, c: [.3, .16, .4] },
   hint: 'KATANA: tajo (el tercero pega doble) · ESQUIVA: te hace intocable un instante · Devuelve lo que te lancen',
   boss: { name: 'MECHA-SHOGUN', hp: 320, sp: 1.35, size: 2.5, r: .6, look: 'mecha', pats: ['orbs', 'ring', 'charge', 'orbs', 'line', 'summon'], minions: ['ninja', 'ronin'], gap: 2.5, noTouch: true, keep: 1.9 },
   tex: {

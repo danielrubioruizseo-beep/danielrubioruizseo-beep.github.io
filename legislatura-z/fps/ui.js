@@ -53,6 +53,28 @@ function buildScene() {
     const s = SP(q.f, q.x, q.flat ? q.y : q.y - q.s / 2, q.z, q.s, q.s, r, g, b, a); s.add = q.add; s.rot = q.rot; if (q.flat) s.kind = 1;
   }
   if (MIS_ && MIS_.draw) MIS_.draw();
+  weather();
+}
+/* lluvia, ascuas o polvo: partículas que acompañan al jugador y solo caen donde no hay techo */
+const WX = []; let wxT = 0;
+function weather() {
+  const kind = LD.weather; if (!kind || R3.quality < 1) return;
+  const now = performance.now() / 1000, dt = Math.min(.05, Math.max(0, now - wxT)); wxT = now;
+  const n = kind === 'rain' ? 170 : kind === 'drizzle' ? 90 : 46, R = 6.5, cx = CAM.x, cz = CAM.z;
+  while (WX.length < n) WX.push({ x: cx + rnd(-R, R), z: cz + rnd(-R, R), y: rnd(0, 3.2), s: rnd(.7, 1.3), ph: rnd(TAU) });
+  WX.length = n;
+  const rain = kind === 'rain' || kind === 'drizzle', vy = kind === 'rain' ? -7.5 : kind === 'drizzle' ? -5.5 : kind === 'embers' ? .35 : -.06;
+  for (const q of WX) {
+    q.y += vy * q.s * dt; if (!rain) { q.x += Math.sin(now * .7 + q.ph) * .12 * dt + (kind === 'embers' ? .25 * dt : 0); q.z += Math.cos(now * .5 + q.ph) * .12 * dt; }
+    if (q.y < 0 || q.y > 3.4) { q.y = q.y < 0 ? 3.2 : 0; q.x = cx + rnd(-R, R); q.z = cz + rnd(-R, R); }
+    if (q.x < cx - R) q.x += 2 * R; else if (q.x > cx + R) q.x -= 2 * R; if (q.z < cz - R) q.z += 2 * R; else if (q.z > cz + R) q.z -= 2 * R;
+    const ci = cellAt(q.x, q.z); if (ci < 0 || M.solid[ci] || !M.cell[ci] || !M.cell[ci].out) continue;
+    let s;
+    if (rain) { s = SP('glow', q.x, q.y, q.z, .022, .42 * q.s, .62, .7, .82, kind === 'rain' ? .5 : .36); }
+    else if (kind === 'embers') { const f = .5 + .5 * Math.sin(now * 6 + q.ph); s = SP('ember', q.x, q.y, q.z, .05 * q.s, .05 * q.s, 1.2, .6 + f * .3, .2, .5 + f * .4); }
+    else { s = SP('glow', q.x, q.y, q.z, .05 * q.s, .05 * q.s, 1, .78, .5, .22 + .12 * Math.sin(now * 2 + q.ph)); }
+    s.add = true;
+  }
 }
 function lightsNow() { const out = []; for (let i = dls.length - 1; i >= 0 && out.length < 3; i--) out.push(dls[i]); for (const s of shots) if (s.glow && out.length < 4) out.push({ x: s.x, y: s.y, z: s.z, r: 3, c: s.glow }); return out; }
 
@@ -64,6 +86,18 @@ function fit() {
   const c = document.getElementById('c'); c.style.width = w + 'px'; c.style.height = h + 'px';
   hud.width = Math.round(w * DPR); hud.height = Math.round(h * DPR); hud.style.width = w + 'px'; hud.style.height = h + 'px'; VWp = hud.width; VHp = hud.height;
 }
+const ENV = { fog: null, fogD: 0, wet: 0, grade: null }, VSP = [{}, {}, {}], VL = [0, 0, 0];
+/* arma y brazos del jugador: malla con su luz y su fogonazo, ya en espacio de cámara */
+function armsView() {
+  const p = P, wi = p.mount ? 1 : p.wi, l = lightOf(p.x, p.z, .16), lm = (l[0] + l[1] + l[2]) / 3; for (let i = 0; i < 3; i++) VL[i] = Math.min(.95, l[i] * .6 + lm * .4); // la luz del sitio, algo menos teñida
+  const v = ARMS.pose({ wi, bob: p.bob, kick: p.kick, flash: p.flash, swing: p.swing, combo: p.combo, sway: p.sway, low: p.low, firing: p.flash > .05, t: G.t, mount: !!p.mount, cd: p.cd }, VL);
+  v.sprites.length = 0;
+  if (p.flash > .02 && v.fs > 0) {
+    const m = v.mz, k = p.flash, c = v.flashC, put = (i, f, s, a, rot) => { const q = VSP[i]; q.f = ART.F[f]; q.x = m[0]; q.z = m[2] - .012 * i; q.y = m[1] - s / 2; q.w = s; q.h = s; q.r = c[0] * .6; q.g = c[1] * .6; q.b = c[2] * .6; q.a = a; q.kind = 0; q.rot = rot; q.mir = false; q.add = true; if (q.f) v.sprites.push(q); };
+    put(0, 'glow', v.fs * (1.5 + k), k * .55, 0); put(1, v.ff, v.fs * (.55 + k * .6), Math.min(1, k * 1.5), (Math.floor(G.t * 60) * 2.4) % TAU || .01);
+  }
+  return v;
+}
 function render() {
   const p = P, asp = innerWidth / innerHeight, sh = G.shake * G.shake;
   CAM.fov = clamp(2 * Math.atan(Math.tan(.84) / asp), .82, 1.22);
@@ -74,7 +108,8 @@ function render() {
     CAM.p = p.kick * .028 * (p.wi === 1 ? .4 : 1) - (p.dead ? Math.min(.5, p.deadT * .6) : 0);
   }
   buildScene();
-  R3.frame(CAM, { fog: LD.fog, fogD: LD.fogD }, SL, lightsNow());
+  ENV.fog = LD.fog; ENV.fogD = LD.fogD; ENV.wet = LD.wet || 0; ENV.grade = LD.grade;
+  R3.frame(CAM, ENV, SL, lightsNow(), G.state === 'play' && !p.dead ? armsView() : null);
   drawHud();
 }
 
@@ -97,21 +132,51 @@ function navAngle(o) { // dirección a seguir hacia el objetivo, rodeando muros
   const tx = c === s ? o.x : c % w + .5, tz = c === s ? o.z : Math.floor(c / w) + .5;
   return navA = Math.atan2(tz - P.z, tx - P.x);
 }
+/* radar: gira con el jugador (delante = arriba). Muros en tenue, enemigos en rojo (apagado si aún no te han visto),
+   botín en color, puertas cerradas y el objetivo en el borde si queda lejos */
+let radM = null, radC = null;
+const RAD_R = 11;
+function radarMap() {
+  radM = M; const k = 4; radC = document.createElement('canvas'); radC.width = M.w * k; radC.height = M.h * k;
+  const c = radC.getContext('2d');
+  for (let z = 0; z < M.h; z++) for (let x = 0; x < M.w; x++) { const i = z * M.w + x; if (M.solid[i]) continue; c.fillStyle = M.door[i] ? 'rgba(239,230,210,.6)' : M.cell[i] && M.cell[i].out ? 'rgba(239,230,210,.3)' : 'rgba(239,230,210,.42)'; c.fillRect(x * k, z * k, k, k); }
+}
+function radar(g, cx, cy, R, u) {
+  if (radM !== M) radarMap();
+  const p = P, s = R / RAD_R, ca = Math.cos(p.a), sa = Math.sin(p.a);
+  const X = (x, z) => (-(x - p.x) * sa + (z - p.z) * ca) * s, Y = (x, z) => -((x - p.x) * ca + (z - p.z) * sa) * s;
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fillStyle = 'rgba(8,8,10,.62)'; g.fill(); g.clip();
+  g.save(); g.translate(cx, cy); g.transform(-sa * s, -ca * s, ca * s, -sa * s, 0, 0); g.translate(-p.x, -p.z); g.drawImage(radC, 0, 0, M.w, M.h); g.restore();
+  g.translate(cx, cy);
+  // cono de visión
+  const fv = g.createRadialGradient(0, 0, 0, 0, 0, R); fv.addColorStop(0, 'rgba(242,210,27,.2)'); fv.addColorStop(1, 'rgba(242,210,27,0)'); g.fillStyle = fv; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, -Math.PI / 2 - .6, -Math.PI / 2 + .6); g.closePath(); g.fill();
+  for (const d of M.doors) { if (!d.locked) continue; const x = X(d.x + .5, d.z + .5), y = Y(d.x + .5, d.z + .5); if (x * x + y * y > R * R) continue; g.fillStyle = d.kind === '=' ? '#f2d21b' : '#ff7a3a'; g.fillRect(x - 2.4 * u, y - 2.4 * u, 4.8 * u, 4.8 * u); }
+  for (const k of picks) { if (k.dead) continue; const x = X(k.x, k.z), y = Y(k.x, k.z); if (x * x + y * y > R * R) continue; g.fillStyle = k.kind === 'life' ? '#ff6a8a' : k.kind === 'key' ? '#8affa0' : k.kind === 'ammo' ? '#f2d21b' : '#6ad8ff'; g.fillRect(x - 1.8 * u, y - 1.8 * u, 3.6 * u, 3.6 * u); }
+  let far = 0;
+  for (const e of foes) {
+    if (e.dead) continue; let x = X(e.x, e.z), y = Y(e.x, e.z); const d = Math.hypot(x, y), out = d > R - 3 * u;
+    if (out) { if (!e.awake && !e.boss) continue; x *= (R - 3 * u) / d; y *= (R - 3 * u) / d; far++; }
+    const r = (e.boss ? 5 : 3) * u * (out ? .7 : 1);
+    g.fillStyle = e.boss ? '#ff3a2a' : e.awake ? (Math.sin(G.t * 9 + e.id) > -.4 ? '#ff3a2a' : '#ff8a6a') : 'rgba(200,70,60,.6)';
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    if (e.boss) { g.strokeStyle = '#f2d21b'; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(x, y, r + 2.5 * u, 0, TAU); g.stroke(); }
+  }
+  const o = G.clearT <= 0 ? objective() : null;
+  if (o) { let x = X(o.x, o.z), y = Y(o.x, o.z); const d = Math.hypot(x, y), a = Math.atan2(y, x); if (d > R - 5 * u) { x *= (R - 5 * u) / d; y *= (R - 5 * u) / d; } g.save(); g.translate(x, y); g.rotate(d > R - 5 * u ? a + Math.PI / 2 : 0); g.fillStyle = '#8affa0'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 1.5 * u; g.beginPath(); g.moveTo(0, -5 * u); g.lineTo(4.2 * u, 0); g.lineTo(0, 5 * u); g.lineTo(-4.2 * u, 0); g.closePath(); g.stroke(); g.fill(); g.restore(); }
+  // el jugador
+  g.fillStyle = '#efe6d2'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 1.5 * u; g.beginPath(); g.moveTo(0, -6 * u); g.lineTo(4.4 * u, 4.6 * u); g.lineTo(0, 2.2 * u); g.lineTo(-4.4 * u, 4.6 * u); g.closePath(); g.stroke(); g.fill();
+  g.restore();
+  g.strokeStyle = 'rgba(239,230,210,.55)'; g.lineWidth = 2 * u; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
+  g.strokeStyle = 'rgba(239,230,210,.14)'; g.lineWidth = 1 * u; g.beginPath(); g.arc(cx, cy, R * .5, 0, TAU); g.stroke();
+}
 function drawHud() {
   const g = hg, W = VWp, H = VHp, u = H / 540, p = P; g.clearRect(0, 0, W, H);
   if (G.state === 'title' || G.state === 'load') return;
   if (G.state !== 'play') { g.fillStyle = 'rgba(8,4,4,.5)'; g.fillRect(0, 0, W, H); return; } // con un menú encima, ni rótulos ni marcador
-  // arma
-  if (!p.dead) {
-    const l = R3.lightAt(p.x, p.z), wi = p.mount ? 1 : p.wi;
-    VIEW.draw(g, W, H, { wi, bob: p.bob, kick: p.kick, flash: p.flash, swing: p.swing, light: l, sway: p.sway, low: p.low });
-    const dark = clamp(.72 - (l[0] + l[1] + l[2]) * .36, 0, .6) * (1 - Math.min(1, p.flash * 2));
-    if (dark > .03) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(4,3,6,${dark})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
-  }
   // sangre en la pantalla
   for (const d of G.drops) { const a = Math.min(1, d.t); g.fillStyle = `rgba(120,6,10,${a * .8})`; g.beginPath(); g.ellipse(d.x * W, d.y * H, d.s * H, d.s * H * 1.3, 0, 0, TAU); g.fill(); g.fillRect(d.x * W - d.s * H * .2, d.y * H, d.s * H * .4, d.s * H * 3); }
   // viñeta, daño y destellos
-  const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (!R3.post || R3.quality < 1) { const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
   const low = p.lives === 1 && !p.dead ? .25 + Math.sin(G.t * 6) * .12 : 0, red = Math.max(G.red * .7, low);
   if (red > .01) { const rg = g.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .95); rg.addColorStop(0, 'rgba(160,0,0,0)'); rg.addColorStop(1, `rgba(190,0,0,${red})`); g.fillStyle = rg; g.fillRect(0, 0, W, H); }
   if (G.white > .01) { g.fillStyle = `rgba(255,250,235,${G.white * .6})`; g.fillRect(0, 0, W, H); }
@@ -127,6 +192,7 @@ function drawHud() {
   if (p.keys > 0) txt(g, 'ACTA ×' + p.keys, mx, 110 * u, 16 * u, '#8affa0');
   // puntos (a la derecha, bajo la pausa)
   txt(g, String(G.score).padStart(6, '0'), W - 16 * u - (window.SAFE_R || 0), 74 * u, 20 * u, '#efe6d2', 'right'); txt(g, G.kills + ' BAJAS', W - 16 * u - (window.SAFE_R || 0), 96 * u, 13 * u, '#b5aa96', 'right');
+  if (!p.dead) radar(g, W - 14 * u - (window.SAFE_R || 0) - 62 * u, 174 * u, 62 * u, u);
   // objetivo o barra del jefe
   if (G.bossOn && G.boss) {
     const bw = Math.min(W * .44, 520 * u), x = W / 2 - bw / 2, y = 22 * u, k = clamp(G.boss.hp / G.boss.mhp, 0, 1);
@@ -188,6 +254,7 @@ function boot() {
   if (!R3.init($('c'))) { $('s-title').querySelector('.sub').textContent = 'Este dispositivo no admite gráficos 3D (WebGL 2). Puedes jugar a la versión 2D.'; $('go').hidden = true; return; }
   G.diff = clamp(load('lz3_diff', 1), 0, 2); G.best = load('lz3_best', 0);
   $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); if (G.state === 'play') pause(true); }); $('c').addEventListener('webglcontextrestored', () => location.reload());
+  R3.loadView(ARMS.build());
   bindTouch($('pad')); addEventListener('resize', fit); fit();
   $('go').addEventListener('click', () => begin(0));
   $('resume').addEventListener('click', () => pause(false)); $('b-pause').addEventListener('click', () => pause(true));
