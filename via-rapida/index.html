@@ -236,6 +236,11 @@
     .top { grid-template-columns: auto minmax(0, 1fr) auto; } #hTime { font-size: 28px; }
     .mcard b { font-size: 11px; letter-spacing: .03em; } .mcard > i { font-size: 20px; min-width: 14px; } .mcard { gap: 0 6px; }
   }
+  @media (max-width: 600px) {
+    .dots { gap: 4px 5px; } .dot { width: 22px; height: 22px; border-width: 2px; }
+    .trow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; } .trow span { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; } .trow .btn { width: 62px; font-size: 10px; }
+    .mcard b { font-size: 10px; letter-spacing: 0; } .mcard > i { font-size: 17px; min-width: 11px; } .mcard { gap: 0 4px; padding-left: 6px; padding-right: 5px; }
+  }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes side { 0% { opacity: 0; transform: translateX(18px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(8px); } }
   @keyframes blink { 50% { opacity: .35; } }

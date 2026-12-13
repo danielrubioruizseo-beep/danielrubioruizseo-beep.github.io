@@ -912,6 +912,12 @@ const kindOf = (def) => {
   const sh = def.shape || {};
   return tr((sh.semi && 'TRÁILER') || STYLE[sh.style] || KIND[def.kind] || (catOf(def) === 'bike' ? 'MOTO' : 'COCHE'));
 };
+// encoge la letra hasta que el texto cabe en su caja (nombres largos en pantallas estrechas)
+function fitText(el, min = 11) {
+  el.style.fontSize = '';
+  let f = parseFloat(getComputedStyle(el).fontSize);
+  while (f > min && el.scrollWidth > el.clientWidth + 1) el.style.fontSize = (f -= 1) + 'px';
+}
 const tagOf = (def) => (LANG === 'en' && def.en) || tr(def.tag);
 // barras del garaje: recorrido entre el vehículo más modesto y el mejor del catálogo con todas las mejoras
 const TOP = tuned({ power: 1, lat: 1, brake: 1, turboVmax: 1, turboDur: 1 }, { acc: UPG.max, han: UPG.max, brk: UPG.max, tur: UPG.max });
@@ -974,7 +980,7 @@ function renderGarage() {
   const def = CARS[idx], owned = owns(def.id), L = catList(cat), T = tuned(def, upOf(def));
   $('mCoins').textContent = fmt(save.coins); $('mStarsTot').textContent = fmt(save.bank);      // estrellas por gastar
   renderMissions();
-  $('cName').textContent = def.name; $('cName').style.fontSize = def.name.length > 12 ? '18px' : ''; $('cTag').textContent = tagOf(def);
+  $('cName').textContent = def.name; fitText($('cName')); $('cTag').textContent = tagOf(def);
   $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind;
   for (const b of $('tabs').children) b.className = b.dataset.cat === cat ? 'sel' : '';
   // barras: en ámbar lo de serie; en verde, lo que añaden las mejoras
