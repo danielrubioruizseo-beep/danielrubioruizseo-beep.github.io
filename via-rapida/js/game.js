@@ -125,7 +125,7 @@ function setPlayerCar(def, color) {
   const body = new THREE.Mesh(b.geo, mats); body.castShadow = body.receiveShadow = true; pc.add(body);
   if (b.wheels.length) b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW, b.wheelStyle);
   pWheels = b.wheels.map(([x, y, z], i) => {
-    const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.castShadow = m.receiveShadow = true;
+    const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.userData.y0 = y; m.rotation.order = 'YXZ'; m.castShadow = m.receiveShadow = true;
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
     pc.add(m); return m;
   });
@@ -715,6 +715,8 @@ function draw(dt) {
   place(pc, G.s, G.x - piv, G.yaw, G.roll, G.pitch);
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
   for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < P.front ? -G.steer * P.steerK : 0; }
+  // tres ruedas basculante: las dos delanteras suben y bajan para seguir en el suelo cuando el vehículo tumba
+  if (P.kind === 'bike' && P.front > 1) for (let i = 0; i < P.front; i++) pWheels[i].position.y = pWheels[i].userData.y0 + pWheels[i].position.x * Math.tan(G.roll);
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;
   if (pPaint) { pPaint.emissiveIntensity = night * 0.1; if (pRoof) pRoof.emissiveIntensity = night * 0.1; }
   for (const sp of pGlow) sp.scale.setScalar(sp.userData.k * (0.85 + Math.random() * 0.15 + G.turboFx * 0.35));
@@ -901,8 +903,15 @@ const catList = (c) => CARS.filter((d) => catOf(d) === c).sort((p, q) => p.rank 
 const eur = (v) => (LANG === 'en' ? '€' + v.toFixed(2) : v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // etiqueta del tipo de vehículo; los tipos sin etiqueta propia usan la del propio vehículo (def.label) o la de su sección
-const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'MONOPLAZA', fly: 'VOLADOR', kick: 'PATINETE', kart: 'KART', truck: 'CAMIÓN', bus: 'AUTOBÚS', monster: 'MONSTER TRUCK', tank: 'TANQUE' };
-const kindOf = (def) => (LANG === 'en' && def.labelEn) || (def.label ? tr(def.label) : tr(KIND[def.kind] || (catOf(def) === 'bike' ? 'MOTO' : 'COCHE')));
+const KIND = { car: 'COCHE', bike: 'MOTO', f1: 'MONOPLAZA', fly: 'VOLADOR', kick: 'PATINETE', kart: 'KART', truck: 'CAMIÓN', bus: 'AUTOBÚS', monster: 'MONSTER TRUCK', tank: 'TANQUE', tuktuk: 'MOTOCARRO',
+  proto: 'PROTOTIPO', rally: 'RALLY', stock: 'STOCK CAR', indy: 'MONOPLAZA', raid: 'RAID', cabrio: 'CABRIO', coupe: 'COUPÉ', hearse: 'FÚNEBRE' };
+// variantes dentro de un mismo tipo (shape.style de las motos, tráiler)
+const STYLE = { sidecar: 'SIDECAR', moped: 'CICLOMOTOR', scooter: 'ESCÚTER', classic: 'ESCÚTER', roofed: 'ESCÚTER', mx: 'MOTOCROSS', trike: 'TRIKE', tilt3: 'TRES RUEDAS', chopper: 'CHOPPER', cruiser: 'CUSTOM' };
+const kindOf = (def) => {
+  if (def.label) return (LANG === 'en' && def.labelEn) || tr(def.label);
+  const sh = def.shape || {};
+  return tr((sh.semi && 'TRÁILER') || STYLE[sh.style] || KIND[def.kind] || (catOf(def) === 'bike' ? 'MOTO' : 'COCHE'));
+};
 const tagOf = (def) => (LANG === 'en' && def.en) || tr(def.tag);
 // barras del garaje: recorrido entre el vehículo más modesto y el mejor del catálogo con todas las mejoras
 const TOP = tuned({ power: 1, lat: 1, brake: 1, turboVmax: 1, turboDur: 1 }, { acc: UPG.max, han: UPG.max, brk: UPG.max, tur: UPG.max });
@@ -965,7 +974,7 @@ function renderGarage() {
   const def = CARS[idx], owned = owns(def.id), L = catList(cat), T = tuned(def, upOf(def));
   $('mCoins').textContent = fmt(save.coins); $('mStarsTot').textContent = fmt(save.bank);      // estrellas por gastar
   renderMissions();
-  $('cName').textContent = def.name; $('cTag').textContent = tagOf(def);
+  $('cName').textContent = def.name; $('cName').style.fontSize = def.name.length > 12 ? '18px' : ''; $('cTag').textContent = tagOf(def);
   $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind;
   for (const b of $('tabs').children) b.className = b.dataset.cat === cat ? 'sel' : '';
   // barras: en ámbar lo de serie; en verde, lo que añaden las mejoras

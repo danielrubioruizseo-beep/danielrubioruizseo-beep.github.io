@@ -221,6 +221,30 @@ export const CARS = [
     shape: { style: 'roofed' },
   },
   {
+    id: 'salto', kind: 'bike', name: 'SALTO 450 MX', tag: 'Motocross · agarra con mal tiempo', en: 'Motocross bike · grips in bad weather', rim: 0x2a2d31, rimStyle: 'multi', awd: 0.7,
+    vmax: 240, power: 230, lat: 7.6, brake: 10.5, turboVmax: 296, turboDur: 4,
+    colors: [[0xd35400, 0x14181c, 0xd35400], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0xc21a1a], [0x0f7a3a, 0xd9f24a, 0x14181c], [0xf2b705, 0x14181c, 0xf2b705], [0xe9ebee, 0xff3d7f, 0x14181c]],
+    shape: { style: 'mx' },
+  },
+  {
+    id: 'trio', kind: 'bike', name: 'TRÍO 1800', tag: 'Trike de turismo · no tumba', en: 'Touring trike · stays flat', rim: 0xcfd3d8, rimStyle: 'multi',
+    vmax: 262, power: 260, lat: 6.4, brake: 10.5, turboVmax: 322, turboDur: 5.5,
+    colors: [[0x7a1420, 0xc9a227, 0x14181c], [0x15171a, 0xcfd4d9, 0x15171a], [0x23306a, 0xe9ebee, 0xe9ebee], [0xcfd4d9, 0x1565c0, 0xcfd4d9], [0x0b3d2e, 0xc9a227, 0x0b3d2e], [0xe9ebee, 0xc21a1a, 0x14181c]],
+    shape: { style: 'trike' },
+  },
+  {
+    id: 'arpon', kind: 'bike', name: 'ARPÓN 900', tag: 'Tres ruedas basculante · dos delante', en: 'Leaning three-wheeler · two up front', rim: 0x2a2d31, rimStyle: 'bike', awd: 0.35,
+    vmax: 284, power: 330, lat: 7.6, brake: 11.5, turboVmax: 350, turboDur: 5,
+    colors: [[0x2a2f36, 0x2fd0ff, 0x14181c], [0xc21a1a, 0x14181c, 0xc21a1a], [0xe9ebee, 0x1565c0, 0xe9ebee], [0xf2b705, 0x14181c, 0x14181c], [0x14181c, 0xd9f24a, 0xd9f24a], [0x1a2a6c, 0xff3d7f, 0xe9ebee]],
+    shape: { style: 'tilt3' },
+  },
+  {
+    id: 'forajido', kind: 'bike', name: 'FORAJIDO 1600', tag: 'Chopper de horquilla larga', en: 'Long-fork chopper', rim: 0xdfe3e8, rimStyle: 'multi',
+    vmax: 276, power: 300, lat: 6.2, brake: 10, turboVmax: 340, turboDur: 5.5,
+    colors: [[0x14181c, 0xd35400, 0x14181c], [0x7a1420, 0xf2b705, 0x14181c], [0x1a2a6c, 0xe9ebee, 0x1a2a6c], [0x5b2a86, 0x18e0d0, 0x14181c], [0xc9a227, 0x14181c, 0xc9a227], [0x0b3d2e, 0xe9ebee, 0xe9ebee]],
+    shape: { style: 'chopper' },
+  },
+  {
     id: 'titan', kind: 'car', name: 'TITÁN X', tag: 'Hiperdeportivo', rim: 0xd9b65a, rimStyle: 'race',
     vmax: 328, power: 440, lat: 8.0, brake: 12.5, turboVmax: 402, turboDur: 5.5,
     colors: [[0x8a0f2e, 0x101317], [0x101317, 0xc9a227], [0xc9a227, 0x101317], [0x3b4a6b, 0xf2f2f2], [0xe9ebee, 0xc21a1a], [0x0f5a4a, 0xf2b705], [0x4a1a6b, 0x18e0d0]],
@@ -277,6 +301,18 @@ export const CARS = [
     vmax: 232, power: 300, lat: 5.0, brake: 12, turboVmax: 286, turboDur: 6,
     colors: [[0x4b5a32, 0xe9ebee, 0x3f4c2a], [0xc2a878, 0x14181c, 0xa98f62], [0xe4e7ea, 0xc21a1a, 0xcfd4d9], [0x6a7079, 0xf2b705, 0x4a4f57], [0x15171a, 0xd35400], [0xff7eb6, 0xf2f2f2, 0xff4f9a]],
     shape: {},
+  },
+  {
+    id: 'tuktuk', kind: 'tuktuk', name: 'TUK-TUK 200', tag: 'Motocarro de tres ruedas', en: 'Three-wheeled auto rickshaw', rim: 0xd9dde2, rimStyle: 'steel',
+    vmax: 208, power: 110, lat: 5.6, brake: 8.5, turboVmax: 254, turboDur: 4.5,
+    colors: [[0x0f7a3a, 0xf2b705, 0xf2b705], [0x14181c, 0xf2b705, 0xf2b705], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xe6dcc3, 0xe6dcc3], [0xf2b705, 0x14181c, 0x2a2d31], [0xff7eb6, 0x12c6b8, 0x12c6b8]],
+    shape: {},
+  },
+  {
+    id: 'mastodonte', kind: 'truck', name: 'MASTODONTE 750', tag: 'Tráiler de tres ejes · arrolla el tráfico', en: 'Three-axle semi truck · ploughs through traffic', rim: 0xd9dde2, rimStyle: 'truck', ram: 0.85,
+    vmax: 246, power: 190, lat: 5.0, brake: 8.5, turboVmax: 302, turboDur: 6,
+    colors: [[0x1c3f7a, 0xcfd4d9, 0xe9ebee], [0xc21a1a, 0xf2b705, 0xe9ebee], [0x14181c, 0xd35400, 0x2a2d31], [0xe9ebee, 0x1565c0, 0xcfd4d9], [0x0b3d2e, 0xc9a227, 0xe6dcc3], [0x5b2a86, 0xd9f24a, 0x14181c]],
+    shape: { semi: true, L: 13.6, W: 2.55, H: 4.0 },
   },
 ];
 

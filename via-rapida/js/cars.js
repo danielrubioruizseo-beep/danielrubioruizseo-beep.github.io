@@ -266,7 +266,8 @@ function lathe(pts, seg) {
 }
 
 // Rueda. Sin estilo: versión ligera para el tráfico. 'car', 'bike' (perfil redondo), 'scoot' (escúter y patinete: llanta pequeña),
-// 'f1' (ancha, con banda de color), 'kart' (slick pequeño), 'truck' (llanta hundida y buje), 'monster' (tacos) o 'tank' (rueda de rodaje).
+// 'f1' (ancha, con banda de color), 'kart' (slick pequeño), 'truck' (llanta hundida y buje), 'monster' (tacos), 'tank' (rueda de rodaje)
+// o 'knobby' (cross: perfil de moto con tacos).
 export function wheelGeometry(r, ww, style) {
   const b = new Builder();
   if (!style) {
@@ -275,6 +276,21 @@ export function wheelGeometry(r, ww, style) {
     return b.build();
   }
   const h = ww / 2;
+  if (style === 'knobby') {
+    // cross: perfil redondo, tres filas de tacos y llanta estrecha con buje
+    const ri = r * 0.8, rc = r - 0.018, n = 22;
+    b.add(lathe([[ri, -h * 0.7], [rc * 0.9, -h], [rc * 0.975, -h * 0.55], [rc, 0], [rc * 0.975, h * 0.55], [rc * 0.9, h], [ri, h * 0.7]], 22), M.tire);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      b.add(new THREE.BoxGeometry(h * 0.62, 0.03, 0.036).translate(0, rc + 0.004, 0).rotateX(a), M.tire);
+      for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(h * 0.5, 0.03, 0.036).rotateZ(-s * 0.5).translate(s * h * 0.62, rc * 0.975, 0).rotateX(a + Math.PI / n), M.tire);
+    }
+    for (const s of [-1, 1]) {
+      b.add(new THREE.CircleGeometry(ri + 0.006, 22).rotateY(s * Math.PI / 2).translate(s * (h * 0.7 - 0.004), 0, 0), M.rim);
+      b.add(new THREE.RingGeometry(r * 0.2, r * 0.42, 16).rotateY(s * Math.PI / 2).translate(s * (h * 0.7 + 0.008), 0, 0), M.chrome);
+    }
+    return b.build();
+  }
   if (style === 'truck') {
     // neumático con surco central (en el eje trasero, ensanchado, pasa por rueda gemela), llanta hundida y buje
     const ri = r * 0.56, xd = h - 0.012, g = 0.02;
@@ -341,6 +357,7 @@ export function buildCar(sh, separateWheels) {
   if (sh.kind === 'fly') return buildFlyer(sh);
   const special = { kick: buildKick, kart: buildKart, truck: buildRig, bus: buildBus, monster: buildMonster, tank: buildTank }[sh.kind];
   if (special) return special(sh);
+  if (sh.kind === 'tuktuk') return buildTuktuk(sh);
   if (!sh.nose) return buildTruck(sh);
   const { L, W, H, clear: cl, nose, hood, belt, deck, tail } = sh, hi = !!separateWheels;
   const hw = W / 2, hl = L / 2, e = sh.boxy || 0.45, b = new Builder();
@@ -572,7 +589,7 @@ export function buildCar(sh, separateWheels) {
 function buildBike(sh) {
   if (sh.style === 'scooter') return buildScooter(sh);
   if (sh.style === 'cruiser') return buildCruiser(sh);
-  const moto = { sidecar: buildSidecar, moped: buildMoped, classic: buildClassic, roofed: buildRoofed }[sh.style];
+  const moto = { sidecar: buildSidecar, moped: buildMoped, classic: buildClassic, roofed: buildRoofed, mx: buildMX, trike: buildTrike, tilt3: buildTilt3, chopper: buildChopper }[sh.style];
   if (moto) return moto(sh);
   const b = new Builder(), sport = sh.style === 'sport', r = sh.wheelR || 0.31, zf = -0.72, zr = 0.7, ww = 0.115;
   // motor, chasis y basculante
@@ -1072,6 +1089,7 @@ function buildKart(sh) {
 
 // ───────── Camión rígido de tres ejes: cabina avanzada con todo su detalle y caja de carga ─────────
 function buildRig(sh) {
+  if (sh.semi) return buildSemi(sh);
   const L = sh.L || 8, W = sh.W || 2.5, H = sh.H || 3.4, hl = L / 2, hw = W / 2, b = new Builder();
   const r = 0.52, ww = 0.32, rs = 1.85, z0 = -hl, z1 = -hl + 2.1, e = 0.2, tw = 0.955, cw = hw * 0.98;
   // cabina
@@ -1417,8 +1435,8 @@ function buildTank(sh) {
 }
 
 // ═════════ Motos y especiales de la versión 0.8 (sidecar, ciclomotor, escúteres, cross, trikes, chopper, motocarro y tráiler) ═════════
-// Construye una parte centrada en x = 0 y la añade desplazada (piloto, guardabarros o moto fuera del eje)
-const shifted = (b, x, fn) => { const s = new Builder(); fn(s); return b.merge(s.build(), x, 0, 0); };
+// Construye una parte centrada en x = 0 y la añade desplazada en x (y en z): piloto, guardabarros o moto fuera del eje
+const shifted = (b, x, fn, z = 0) => { const s = new Builder(); fn(s); return b.merge(s.build(), x, 0, z); };
 
 // ───────── Moto clásica con sidecar: bóxer de cilindros opuestos, sillín de muelles y barquilla con pasajero ─────────
 function buildSidecar(sh) {
@@ -1432,8 +1450,8 @@ function buildSidecar(sh) {
       m.limb([s * 0.09, r, zf], [s * 0.09, 1.0, -0.47], 0.02, 0.02, M.chrome, 8);
       m.limb([s * 0.09, 0.52, -0.663], [s * 0.09, 0.84, -0.535], 0.034, 0.034, M.black, 8);
     }
-    m.box(0.25, 0.03, 0.07, 0, 0.99, -0.474, M.black, -0.38);
-    m.box(0.25, 0.03, 0.07, 0, 0.86, -0.527, M.black, -0.38);
+    m.box(0.25, 0.03, 0.07, 0, 0.99, -0.474, M.black, 0.38);
+    m.box(0.25, 0.03, 0.07, 0, 0.86, -0.527, M.black, 0.38);
     m.cyl(0.1, 0.06, 0.15, 0, 0.9, -0.61, M.black, 'z', 16);
     m.cyl(0.106, 0.106, 0.02, 0, 0.9, -0.68, M.chrome, 'z', 16);
     m.disc(0.094, 0, 0.9, -0.691, M.head, 'z-');
@@ -1723,6 +1741,473 @@ function buildRoofed(sh) {
   return { geo: b.build(), kind: 'bike', wheels: [[0, r, zf], [0, r, zr]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'scoot', rearScale: 1.2,
     dims: { L: 2.3, W: 0.86, H: 1.93 }, exhaust: [[0.185, 0.34, 1.09]], flame: 0.8, hover: 0, glow: [],
     pov: { eye: [0, 1.34, 0.26], type: 'bars', wheel: null, wheelR: 0, pitch: 0.05 } };
+}
+
+// ───────── Moto de cross: suspensiones largas, guardabarros alto, tacos y piloto con equipación ─────────
+function buildMX(sh) {
+  const b = new Builder(), r = 0.34, ww = 0.085, zf = -0.8, zr = 0.72;
+  // cuadro perimetral, subchasis, basculante y horquilla invertida de largo recorrido
+  for (const s of [-1, 1]) {
+    b.tube([[s * 0.05, 1.06, -0.4], [s * 0.1, 0.82, 0.08], [s * 0.1, 0.5, 0.2]], 0.024, M.chrome, 6);
+    b.tube([[s * 0.04, 0.98, -0.42], [s * 0.07, 0.42, -0.2], [s * 0.08, 0.36, 0.14]], 0.018, M.black, 6);
+    b.limb([s * 0.09, 0.84, 0.1], [s * 0.08, 0.98, 0.86], 0.014, 0.014, M.chrome, 5);
+    b.limb([s * 0.09, 0.56, 0.2], [s * 0.08, 0.94, 0.8], 0.012, 0.012, M.chrome, 5);
+    b.limb([s * 0.1, 0.5, 0.2], [s * 0.11, r, zr], 0.03, 0.024, M.chrome, 6);
+    b.limb([s * 0.1, r, zf], [s * 0.1, 0.72, -0.607], 0.02, 0.02, M.chrome, 8);
+    b.limb([s * 0.1, 0.66, -0.637], [s * 0.1, 1.12, -0.405], 0.03, 0.03, M.accent, 8);
+    b.box(0.03, 0.26, 0.05, s * 0.118, 0.5, -0.728, M.paint, 0.47);                                  // protectores de las barras
+    b.box(0.09, 0.025, 0.06, s * 0.17, 0.42, 0.2, M.chrome);                                         // estriberas
+    b.box(0.05, 0.2, 0.1, s * 0.135, 0.8, -0.32, M.black, 0.3);                                      // radiadores
+  }
+  b.box(0.27, 0.035, 0.08, 0, 1.1, -0.415, M.black, 0.47);
+  b.box(0.27, 0.035, 0.08, 0, 0.9, -0.516, M.black, 0.47);
+  // careta con faro y guardabarros delantero alto
+  b.box(0.21, 0.25, 0.02, 0, 1.0, -0.535, M.accent, 0.47);
+  b.box(0.11, 0.08, 0.02, 0, 1.01, -0.542, M.head, 0.47);
+  b.add(loft(sect([[-1.14, 0.03, 0.8, 0.815], [-1.0, 0.075, 0.83, 0.855], [-0.75, 0.085, 0.86, 0.89], [-0.55, 0.08, 0.85, 0.885], [-0.42, 0.05, 0.8, 0.83]]), 10, 0.7, 0.7)[0], M.paint);
+  // motor monocilíndrico, cubrecárter y amortiguador
+  b.box(0.2, 0.24, 0.3, 0, 0.44, -0.02, M.black);
+  b.limb([0, 0.52, -0.08], [0, 0.76, -0.16], 0.075, 0.075, M.black, 10);
+  b.limb([0, 0.72, -0.147], [0, 0.8, -0.173], 0.085, 0.085, M.chrome, 10);
+  b.cyl(0.085, 0.085, 0.03, 0.11, 0.42, 0.02, M.chrome, 'x', 14);
+  b.cyl(0.07, 0.07, 0.03, -0.11, 0.42, -0.02, M.chrome, 'x', 12);
+  b.box(0.2, 0.02, 0.42, 0, 0.3, -0.05, M.chrome);
+  b.limb([0, 0.86, 0.14], [0, 0.46, 0.3], 0.036, 0.036, M.accent, 8);
+  b.cyl(0.1, 0.1, 0.008, -0.075, r, zr, M.chrome, 'x', 14);
+  b.cyl(0.12, 0.12, 0.006, -0.062, r, zf, M.chrome, 'x', 14);
+  // depósito con aletas, asiento plano, placas laterales y guardabarros trasero
+  const tank = sect([[-0.4, 0.07, 0.9, 1.02], [-0.28, 0.13, 0.86, 1.08], [-0.05, 0.14, 0.84, 1.05], [0.12, 0.1, 0.86, 0.98]]);
+  b.add(loft(tank, 14, 0.6, 0.7)[0], M.paint);
+  b.cyl(0.035, 0.035, 0.03, 0, surface(tank, 0.6, 0.7)(-0.24, 0) + 0.012, -0.24, M.black, 'y', 10);
+  for (const s of [-1, 1]) {
+    b.obox(0.025, 0.2, 0.44, s * 0.17, 0.86, -0.3, M.paint, -0.35, -s * 0.25, 0);
+    b.obox(0.01, 0.07, 0.3, s * 0.187, 0.88, -0.3, M.accent, -0.35, -s * 0.25, 0);
+    b.obox(0.02, 0.2, 0.34, s * 0.115, 0.82, 0.48, M.paint, -0.2, 0, 0);
+    b.obox(0.008, 0.11, 0.2, s * 0.128, 0.83, 0.5, M.accent, -0.2, 0, 0);
+  }
+  b.add(loft(sect([[-0.02, 0.09, 0.9, 0.99], [0.2, 0.11, 0.9, 0.98], [0.5, 0.1, 0.93, 1.0], [0.72, 0.08, 0.96, 1.02]]), 12, 0.5, 0.8)[0], M.black);
+  b.add(loft(sect([[0.6, 0.09, 0.95, 0.985], [0.85, 0.1, 0.99, 1.02], [1.08, 0.08, 1.04, 1.065], [1.2, 0.04, 1.07, 1.085]]), 10, 0.7, 0.7)[0], M.paint);
+  b.box(0.06, 0.025, 0.03, 0, 1.045, 1.17, M.tail);
+  b.box(0.2, 0.13, 0.012, 0, 0.94, 1.1, M.black, -0.5);
+  b.add(new THREE.PlaneGeometry(0.19, 0.12).rotateX(-0.5).translate(0, 0.944, 1.107), M.plate);
+  // escape alto por la derecha
+  b.tube([[0.02, 0.7, -0.22], [0.1, 0.56, -0.28], [0.14, 0.5, 0.0], [0.15, 0.7, 0.4]], 0.022, M.chrome, 6);
+  b.limb([0.15, 0.68, 0.36], [0.17, 0.86, 0.92], 0.045, 0.055, M.chrome, 10);
+  b.disc(0.04, 0.1703, 0.862, 0.923, M.black, 'z+', 10);
+  // manillar ancho con protector y paramanos
+  b.tube([[-0.4, 1.24, -0.3], [-0.2, 1.25, -0.38], [-0.07, 1.18, -0.4], [0.07, 1.18, -0.4], [0.2, 1.25, -0.38], [0.4, 1.24, -0.3]], 0.013, M.chrome, 6);
+  b.cyl(0.03, 0.03, 0.2, 0, 1.25, -0.385, M.accent, 'x', 8);
+  for (const s of [-1, 1]) {
+    b.limb([s * 0.06, 1.11, -0.41], [s * 0.065, 1.18, -0.4], 0.016, 0.016, M.black, 6);
+    b.limb([s * 0.33, 1.243, -0.327], [s * 0.41, 1.24, -0.296], 0.019, 0.019, M.tire, 8);
+    b.box(0.11, 0.07, 0.02, s * 0.36, 1.245, -0.375, M.paint);
+  }
+  // piloto en posición de ataque, con casco de cross (visera y mentonera)
+  rider(b, { hip: [1.07, 0.16], sho: [1.53, -0.05], head: [1.745, -0.11],
+    hands: (s) => [s * 0.37, 1.27, -0.3], elbow: (s) => [s, 0.3, 0.3],
+    feet: (s) => [s * 0.19, 0.505, 0.22], knee: (s) => [s * 0.3, 0.6, -1] });
+  b.obox(0.2, 0.012, 0.14, 0, 1.855, -0.28, M.roof, 0.25);
+  b.box(0.13, 0.07, 0.08, 0, 1.675, -0.25, M.roof);
+  return { geo: b.build(), kind: 'bike', wheels: [[0, r, zf], [0, r, zr]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'knobby', rearScale: 1.3,
+    dims: { L: 2.34, W: 0.84, H: 1.9 }, exhaust: [[0.17, 0.87, 0.96]], flame: 0.8, hover: 0, glow: [],
+    pov: { eye: [0, 1.45, 0.0], type: 'bars', wheel: null, wheelR: 0, pitch: 0.12 } };
+}
+
+// ───────── Trike de turismo: carenado con pantalla, sillón con respaldo, baúl y eje trasero de dos ruedas ─────────
+function buildTrike(sh) {
+  const b = new Builder(), r = 0.33, ww = 0.13, zf = -1.1, zr = 0.82, xr = 0.6, rs = 1.9;
+  // horquilla, guardabarros envolvente y carenado con faro central y dos auxiliares
+  for (const s of [-1, 1]) {
+    b.limb([s * 0.11, r, zf], [s * 0.1, 1.0, -0.72], 0.026, 0.026, M.chrome, 8);
+    b.cyl(0.05, 0.045, 0.06, s * 0.23, 0.95, -0.925, M.chrome, 'z', 12);
+    b.disc(0.042, s * 0.23, 0.95, -0.956, M.head, 'z-', 12);
+    b.limb([s * 0.33, 1.08, -0.74], [s * 0.42, 1.12, -0.72], 0.012, 0.012, M.black, 5);              // retrovisores
+    b.box(0.15, 0.09, 0.03, s * 0.47, 1.13, -0.72, M.paint);
+    b.add(new THREE.PlaneGeometry(0.13, 0.07).translate(s * 0.47, 1.13, -0.704), M.chrome);
+  }
+  b.fender(zf, r, r + 0.035, 0.18, -0.95, 0.85, M.paint, 0.04);
+  const fair = sect([[-0.98, 0.1, 0.86, 1.02], [-0.9, 0.3, 0.8, 1.14], [-0.8, 0.4, 0.8, 1.2], [-0.72, 0.42, 0.84, 1.2], [-0.66, 0.36, 0.9, 1.16]]);
+  const fg = loft(fair, 18, 0.6, 0.8, (k) => (k === fair.length ? 1 : 0));
+  b.add(fg[0], M.paint); if (fg[1]) b.add(fg[1], M.black);
+  b.cyl(0.1, 0.09, 0.05, 0, 0.98, -0.975, M.chrome, 'z', 16);
+  b.disc(0.088, 0, 0.98, -1.001, M.head, 'z-');
+  const ws = (u, v) => { const x = (2 * u - 1) * lerp(0.33, 0.24, v); return [x, lerp(1.17, 1.54, v), lerp(-0.8, -0.6, v) + 0.6 * x * x]; };
+  b.patch(ws, 8, 4, M.glass, [0, 0.3, -1]);
+  b.tube([ws(0, 0), ...Array.from({ length: 7 }, (_, k) => ws(k / 6, 1)), ws(1, 0)], 0.008, M.chrome, 5);
+  // motor ancho, defensas cromadas y plataformas
+  b.box(0.42, 0.26, 0.5, 0, 0.42, -0.2, M.black);
+  for (const s of [-1, 1]) {
+    b.box(0.03, 0.16, 0.42, s * 0.225, 0.42, -0.2, M.chrome);
+    b.tube([[s * 0.2, 0.62, -0.5], [s * 0.36, 0.46, -0.44], [s * 0.3, 0.3, -0.22]], 0.016, M.chrome, 6);
+    b.box(0.13, 0.02, 0.32, s * 0.33, 0.3, 0.0, M.black);
+    b.limb([s * 0.05, 0.94, -0.7], [s * 0.2, 0.3, -0.4], 0.022, 0.022, M.black, 6);
+  }
+  // depósito, sillón del piloto, asiento del pasajero con respaldo y baúl
+  const tank = sect([[-0.66, 0.16, 0.78, 0.98], [-0.5, 0.21, 0.74, 1.04], [-0.2, 0.22, 0.72, 1.02], [0.06, 0.18, 0.72, 0.92], [0.2, 0.1, 0.74, 0.84]]);
+  b.add(loft(tank, 16, 0.6, 0.75)[0], M.paint);
+  const tY = surface(tank, 0.6, 0.75), tX = flank(tank, 0.6, 0.75);
+  b.ribbon(-0.035, 0.035, -0.6, 0.12, tY, M.chrome, 0.006);
+  for (const s of [-1, 1]) b.side(s, -0.56, 0.1, 0.84, 0.9, tX, M.accent, 0.006);
+  b.add(loft(sect([[0.1, 0.17, 0.66, 0.78], [0.3, 0.23, 0.64, 0.76], [0.52, 0.23, 0.66, 0.8], [0.62, 0.2, 0.7, 0.92]]), 14, 0.55, 0.85)[0], M.black);
+  b.add(loft(sect([[0.6, 0.2, 0.76, 0.92], [0.8, 0.22, 0.78, 0.94], [0.98, 0.2, 0.8, 0.96]]), 14, 0.55, 0.85)[0], M.black);
+  b.box(0.4, 0.34, 0.08, 0, 1.12, 1.05, M.black, 0.1);
+  const trunk = sect([[1.1, 0.3, 0.88, 1.2], [1.16, 0.33, 0.86, 1.26], [1.44, 0.33, 0.86, 1.26], [1.52, 0.3, 0.9, 1.2]]);
+  b.add(loft(trunk, 14, 0.35, 0.9)[0], M.paint);
+  b.box(0.42, 0.05, 0.02, 0, 1.02, 1.527, M.tail);
+  b.tube([[-0.22, 1.27, 1.2], [-0.22, 1.3, 1.42], [0.22, 1.3, 1.42], [0.22, 1.27, 1.2]], 0.01, M.chrome, 5);
+  // carrocería trasera, aletas, pilotos, paragolpes y matrícula
+  const rear = sect([[0.2, 0.3, 0.4, 0.7], [0.5, 0.42, 0.36, 0.8], [1.0, 0.44, 0.36, 0.86], [1.4, 0.44, 0.4, 0.86], [1.52, 0.38, 0.5, 0.82]]);
+  b.add(loft(rear, 16, 0.4, 0.9)[0], M.paint);
+  const rX = flank(rear, 0.4, 0.9);
+  for (const s of [-1, 1]) {
+    shifted(b, s * xr, (f) => f.fender(zr, r, r + 0.04, 0.3, -1.1, 1.3, M.paint, 0.05));
+    b.side(s, 0.3, 1.45, 0.62, 0.68, rX, M.accent, 0.006);
+    b.box(0.14, 0.07, 0.03, s * xr, 0.5, zr + 0.365, M.tail);
+    b.box(0.07, 0.04, 0.03, s * xr, 0.42, zr + 0.385, M.head);
+    // escapes
+    b.limb([s * 0.3, 0.3, 0.3], [s * 0.33, 0.3, 1.5], 0.045, 0.055, M.chrome, 10);
+    b.disc(0.045, s * 0.33, 0.3, 1.502, M.black, 'z+', 10);
+  }
+  b.cyl(0.05, 0.05, 1.0, 0, r, zr, M.black, 'x', 8);
+  b.sph(0.13, 0, r, zr, M.black, 1, 1, 1.1);
+  b.box(1.3, 0.05, 0.05, 0, 0.4, 1.53, M.chrome);
+  b.box(0.2, 0.13, 0.012, 0, 0.64, 1.527, M.black);
+  b.add(new THREE.PlaneGeometry(0.19, 0.12).translate(0, 0.64, 1.534), M.plate);
+  // manillar echado hacia atrás
+  b.tube([[-0.38, 1.1, -0.12], [-0.3, 1.14, -0.5], [-0.1, 1.1, -0.66], [0.1, 1.1, -0.66], [0.3, 1.14, -0.5], [0.38, 1.1, -0.12]], 0.015, M.chrome, 6);
+  for (const s of [-1, 1]) b.limb([s * 0.372, 1.105, -0.2], [s * 0.385, 1.095, -0.08], 0.021, 0.021, M.tire, 8);
+  rider(b, { hip: [0.86, 0.34], sho: [1.35, 0.4], head: [1.565, 0.38],
+    hands: (s) => [s * 0.385, 1.125, -0.13], elbow: (s) => [s * 0.6, -1, 0.2],
+    feet: (s) => [s * 0.33, 0.395, -0.02], knee: (s) => [s * 0.5, 1, -0.5], boot: () => [0.1, 0] });
+  return { geo: b.build(), kind: 'car', wheels: [[0, r, zf], [-xr, r, zr], [xr, r, zr]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: rs,
+    dims: { L: 3.0, W: 1.54, H: 1.72 }, exhaust: [[-0.33, 0.3, 1.55], [0.33, 0.3, 1.55]], flame: 1, hover: 0, glow: [],
+    pov: { eye: [0, 1.3, 0.3], type: 'bars', wheel: null, wheelR: 0, pitch: 0.05 } };
+}
+
+// ───────── Tres ruedas basculante: dos delanteras bajo un frontal ancho, carenado deportivo y una trasera ─────────
+function buildTilt3(sh) {
+  const b = new Builder(), r = 0.29, ww = 0.11, zf = -0.8, zr = 0.74, xf = 0.23;
+  // tren delantero: una horquilla por rueda, brazos del paralelogramo y guardabarros
+  for (const s of [-1, 1]) {
+    for (const dz of [-0.035, 0.035]) b.limb([s * (xf + 0.085), r, zf + dz], [s * (xf + 0.07), 0.78, -0.63 + dz], 0.018, 0.022, M.chrome, 8);
+    b.box(0.03, 0.05, 0.12, s * (xf + 0.07), 0.78, -0.63, M.black);
+    shifted(b, s * xf, (f) => f.fender(zf, r, r + 0.028, 0.14, -0.9, 0.9, M.paint, 0.03));
+    b.cyl(0.11, 0.11, 0.006, s * (xf + 0.058), r, zf, M.chrome, 'x', 14);                             // discos
+  }
+  for (const y of [0.64, 0.78]) b.limb([-xf - 0.07, y, -0.63], [xf + 0.07, y, -0.63], 0.022, 0.022, M.black, 6);
+  b.limb([0, 0.7, -0.63], [0, 1.02, -0.46], 0.03, 0.03, M.black, 8);
+  // frontal ancho con doble óptica, cúpula y franjas
+  const nose = sect([[-1.0, 0.12, 0.72, 0.86], [-0.9, 0.3, 0.68, 0.98], [-0.72, 0.36, 0.68, 1.06], [-0.5, 0.33, 0.66, 1.08], [-0.3, 0.27, 0.5, 1.02], [-0.1, 0.24, 0.3, 0.9], [0.2, 0.2, 0.24, 0.7]]);
+  b.add(loft(nose, 18, 0.55, 0.7)[0], M.paint);
+  const nX = flank(nose, 0.55, 0.7);
+  for (const s of [-1, 1]) {
+    b.side(s, -0.985, -0.84, 0.8, 0.87, nX, M.head, 0.008);
+    b.side(s, -0.7, 0.1, 0.71, 0.79, nX, M.accent, 0.006);
+    b.side(s, -0.3, -0.06, 0.52, 0.66, nX, M.black, 0.006);
+  }
+  b.box(0.16, 0.05, 0.02, 0, 0.77, -1.0, M.black);
+  b.add(loft(sect([[-0.86, 0.14, 0.97, 1.02], [-0.66, 0.21, 1.04, 1.22], [-0.5, 0.2, 1.07, 1.3]]), 12, 0.6, 0.7)[0], M.glass);
+  // depósito, asiento en dos alturas y colín
+  const tank = sect([[-0.5, 0.12, 0.86, 1.02], [-0.3, 0.17, 0.82, 1.08], [-0.05, 0.18, 0.8, 1.06], [0.16, 0.13, 0.8, 0.94]]);
+  b.add(loft(tank, 14, 0.6, 0.8)[0], M.paint);
+  b.ribbon(-0.035, 0.035, -0.44, 0.12, surface(tank, 0.6, 0.8), M.accent, 0.006);
+  b.add(loft(sect([[0.1, 0.14, 0.78, 0.9], [0.36, 0.16, 0.78, 0.9], [0.52, 0.14, 0.82, 0.98]]), 12, 0.5, 0.85)[0], M.black);
+  const tail = sect([[0.46, 0.14, 0.8, 0.96], [0.8, 0.12, 0.86, 1.02], [1.04, 0.05, 0.94, 1.03]]);
+  b.add(loft(tail, 12, 0.6, 0.8)[0], M.paint);
+  b.box(0.12, 0.035, 0.02, 0, 0.985, 1.05, M.tail);
+  b.limb([0, 0.9, 0.98], [0, 0.74, 1.1], 0.02, 0.02, M.black, 5);
+  b.box(0.2, 0.13, 0.012, 0, 0.7, 1.11, M.black);
+  b.add(new THREE.PlaneGeometry(0.19, 0.12).translate(0, 0.7, 1.117), M.plate);
+  // motor, bastidor a la vista, basculante, guardabarros trasero y escape corto
+  b.box(0.3, 0.3, 0.44, 0, 0.44, 0.02, M.black);
+  b.box(0.3, 0.05, 0.5, 0, 0.26, 0.0, M.black);
+  for (const s of [-1, 1]) {
+    b.limb([s * 0.13, 0.94, -0.4], [s * 0.15, 0.46, 0.3], 0.03, 0.03, M.accent, 6);
+    b.limb([s * 0.12, 0.44, 0.28], [s * 0.11, r, zr], 0.034, 0.028, M.chrome, 6);
+    b.limb([s * 0.12, 0.8, 0.3], [s * 0.1, 0.88, 0.86], 0.02, 0.02, M.black, 5);
+    b.box(0.07, 0.03, 0.09, s * 0.2, 0.42, 0.36, M.chrome);
+  }
+  b.fender(zr, r, r + 0.03, 0.18, -0.3, 0.9, M.black, 0.03);
+  b.limb([0.14, 0.3, 0.1], [0.2, 0.4, 0.7], 0.05, 0.065, M.chrome, 10);
+  b.disc(0.05, 0.2003, 0.4005, 0.703, M.black, 'z+', 10);
+  // manillar plano, cuadro y retrovisores
+  b.box(0.66, 0.03, 0.03, 0, 1.1, -0.44, M.black);
+  b.box(0.18, 0.08, 0.05, 0, 1.11, -0.55, M.black, 0.5);
+  for (const s of [-1, 1]) {
+    b.limb([s * 0.08, 1.02, -0.47], [s * 0.08, 1.1, -0.44], 0.016, 0.016, M.black, 6);
+    b.limb([s * 0.25, 1.1, -0.44], [s * 0.34, 1.1, -0.44], 0.02, 0.02, M.tire, 8);
+    b.limb([s * 0.27, 1.1, -0.44], [s * 0.36, 1.3, -0.48], 0.008, 0.008, M.black, 4);
+    b.box(0.11, 0.06, 0.02, s * 0.38, 1.32, -0.48, M.black);
+    b.add(new THREE.PlaneGeometry(0.095, 0.045).translate(s * 0.38, 1.32, -0.469), M.chrome);
+  }
+  rider(b, { hip: [0.97, 0.3], sho: [1.43, 0.06], head: [1.64, 0.0],
+    hands: (s) => [s * 0.3, 1.13, -0.41], elbow: (s) => [s * 0.8, -0.6, 0.4],
+    feet: (s) => [s * 0.2, 0.5, 0.36], knee: (s) => [s * 0.3, 0.5, -1] });
+  return { geo: b.build(), kind: 'bike', wheels: [[-xf, r, zf], [xf, r, zf], [0, r, zr]], frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: 1.55,
+    dims: { L: 2.25, W: 0.88, H: 1.79 }, exhaust: [[0.2, 0.4, 0.76]], flame: 0.95, hover: 0, glow: [],
+    pov: { eye: [0, 1.32, 0.0], type: 'bars', wheel: null, wheelR: 0, pitch: 0.12 } };
+}
+
+// ───────── Chopper: horquilla muy larga y lanzada, manillar alto, asiento bajo, respaldo y rueda trasera ancha ─────────
+function buildChopper(sh) {
+  const b = new Builder(), r = 0.33, ww = 0.085, zf = -1.5, zr = 0.86, rs = 2.7, dz = 0.28;      // dz centra el conjunto
+  let eye;
+  shifted(b, 0, (m) => {
+    // horquilla, tijas, faro pequeño y guardabarros mínimo
+    for (const s of [-1, 1]) {
+      m.limb([s * 0.08, r, zf], [s * 0.08, 1.1, -0.55], 0.02, 0.02, M.chrome, 8);
+      m.limb([s * 0.08, r, zf], [s * 0.08, 0.5, -1.29], 0.028, 0.028, M.chrome, 8);
+    }
+    m.box(0.22, 0.03, 0.07, 0, 1.08, -0.575, M.chrome, 0.89);
+    m.box(0.22, 0.03, 0.07, 0, 0.9, -0.797, M.chrome, 0.89);
+    m.cyl(0.07, 0.045, 0.11, 0, 1.0, -0.84, M.chrome, 'z', 14);
+    m.disc(0.062, 0, 1.0, -0.896, M.head, 'z-', 14);
+    m.fender(zf, r, r + 0.02, 0.1, -0.3, 0.7, M.paint, 0.02);
+    // cuadro rígido
+    m.limb([0, 1.02, -0.6], [0, 0.64, 0.16], 0.03, 0.03, M.black, 6);
+    for (const s of [-1, 1]) {
+      m.tube([[s * 0.04, 0.96, -0.62], [s * 0.1, 0.26, -0.26], [s * 0.12, 0.24, 0.34], [s * 0.16, r, zr]], 0.022, M.black, 6);
+      m.limb([s * 0.1, 0.62, 0.2], [s * 0.16, r, zr], 0.02, 0.02, M.black, 6);
+      m.limb([s * 0.1, 0.28, -0.24], [s * 0.26, 0.34, -0.38], 0.014, 0.014, M.chrome, 5);            // mandos adelantados
+      m.box(0.1, 0.03, 0.06, s * 0.29, 0.34, -0.38, M.chrome);
+    }
+    // bicilíndrico en V
+    m.cyl(0.17, 0.17, 0.28, 0, 0.4, 0.04, M.black, 'x', 16);
+    m.cyl(0.13, 0.13, 0.34, 0, 0.4, 0.04, M.chrome, 'x', 16);
+    m.box(0.24, 0.22, 0.26, 0, 0.4, 0.26, M.black);
+    for (const [z0, z1] of [[-0.03, -0.21], [0.12, 0.27]]) {
+      const A = [0, 0.48, z0], B = [0, 0.78, z1], at = (t) => [0, lerp(A[1], B[1], t), lerp(A[2], B[2], t)];
+      m.limb(A, B, 0.085, 0.085, M.black, 12);
+      for (let k = 0; k < 5; k++) m.limb(at(0.22 + k * 0.13), at(0.25 + k * 0.13), 0.108, 0.108, M.chrome, 12);
+      m.limb(at(0.9), at(1.06), 0.095, 0.08, M.chrome, 12);
+    }
+    m.cyl(0.085, 0.07, 0.09, -0.19, 0.6, 0.03, M.chrome, 'x', 14);                                   // filtro de aire
+    // depósito pequeño con llamas, asiento bajo, respaldo alto y guardabarros trasero
+    const tank = sect([[-0.5, 0.06, 0.9, 0.98], [-0.4, 0.13, 0.84, 1.04], [-0.22, 0.15, 0.78, 1.0], [-0.04, 0.11, 0.74, 0.9], [0.06, 0.05, 0.74, 0.84]]);
+    m.add(loft(tank, 14, 0.65, 0.8)[0], M.paint);
+    const tY = surface(tank, 0.65, 0.8), tX = flank(tank, 0.65, 0.8);
+    m.ribbon(-0.025, 0.025, -0.44, 0.0, tY, M.accent, 0.006);
+    for (const s of [-1, 1]) { m.side(s, -0.44, -0.2, 0.9, 0.96, tX, M.accent, 0.006); m.side(s, -0.3, -0.06, 0.84, 0.89, tX, M.accent, 0.006); }
+    m.cyl(0.035, 0.035, 0.02, 0, tY(-0.3, 0) + 0.012, -0.3, M.chrome, 'y', 10);
+    m.add(loft(sect([[0.08, 0.12, 0.6, 0.7], [0.26, 0.18, 0.58, 0.68], [0.48, 0.18, 0.59, 0.72], [0.6, 0.14, 0.64, 0.84]]), 14, 0.55, 0.85)[0], M.black);
+    m.fender(zr, r, r + 0.04, 0.27, -0.9, 1.2, M.paint, 0.05);
+    m.tube([[-0.15, 0.5, 0.96], [-0.13, 1.3, 1.16], [0.13, 1.3, 1.16], [0.15, 0.5, 0.96]], 0.012, M.chrome, 6);
+    m.box(0.2, 0.22, 0.05, 0, 1.06, 1.075, M.black, -0.24);
+    m.box(0.09, 0.05, 0.04, 0, 0.52, 1.215, M.tail);
+    m.box(0.13, 0.2, 0.012, -0.3, 0.44, 0.96, M.black);
+    m.add(new THREE.PlaneGeometry(0.19, 0.12).rotateZ(Math.PI / 2).translate(-0.3, 0.44, 0.967), M.plate);
+    m.limb([-0.17, r, zr], [-0.3, 0.4, 0.955], 0.012, 0.012, M.chrome, 5);
+    // dos escapes largos y levantados por la derecha
+    m.tube([[0.1, 0.62, -0.16], [0.2, 0.42, -0.26], [0.22, 0.3, 0.0], [0.23, 0.34, 0.5]], 0.028, M.chrome, 8);
+    m.limb([0.23, 0.34, 0.46], [0.25, 0.56, 1.18], 0.035, 0.045, M.chrome, 10);
+    m.tube([[0.1, 0.64, 0.2], [0.2, 0.5, 0.14], [0.23, 0.46, 0.5]], 0.028, M.chrome, 8);
+    m.limb([0.23, 0.46, 0.46], [0.25, 0.72, 1.14], 0.035, 0.045, M.chrome, 10);
+    // manillar alto y retrovisores
+    m.tube([[-0.36, 1.48, 0.02], [-0.34, 1.5, -0.3], [-0.3, 1.14, -0.52], [-0.08, 1.1, -0.56], [0.08, 1.1, -0.56], [0.3, 1.14, -0.52], [0.34, 1.5, -0.3], [0.36, 1.48, 0.02]], 0.015, M.chrome, 6);
+    for (const s of [-1, 1]) {
+      m.limb([s * 0.352, 1.488, -0.1], [s * 0.36, 1.48, 0.03], 0.021, 0.021, M.tire, 8);
+      m.limb([s * 0.345, 1.5, -0.24], [s * 0.42, 1.62, -0.26], 0.006, 0.006, M.chrome, 4);
+      m.cyl(0.05, 0.05, 0.016, s * 0.43, 1.65, -0.26, M.chrome, 'z', 12);
+    }
+    // piloto recostado, brazos estirados y pies adelantados
+    eye = rider(m, { hip: [0.78, 0.4], sho: [1.27, 0.48], head: [1.485, 0.47],
+      hands: (s) => [s * 0.357, 1.51, -0.04], elbow: (s) => [s * 0.5, -1, 0.3],
+      feet: (s) => [s * 0.28, 0.43, -0.34], knee: (s) => [s * 0.5, 1, -0.3], boot: () => [0.35, 0] });
+  }, dz);
+  return { geo: b.build(), kind: 'bike', wheels: [[0, r, zf + dz], [0, r, zr + dz]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: rs,
+    dims: { L: 3.1, W: 0.9, H: 1.7 }, exhaust: [[0.25, 0.57, 1.22 + dz], [0.25, 0.73, 1.18 + dz]], flame: 1, hover: 0, glow: [],
+    pov: { eye: [0, eye[1], eye[2] + dz], type: 'bars', wheel: null, wheelR: 0, pitch: 0.05 } };
+}
+
+// ───────── Motocarro: morro redondeado con una rueda, manillar, toldo sobre pilares y banco trasero ─────────
+function buildTuktuk(sh) {
+  const b = new Builder(), r = 0.2, ww = 0.1, zf = -1.02, zr = 0.78, xr = 0.56, hw = 0.66;
+  // morro con faro, salpicadero (la tapa trasera, que se ve desde dentro) y rueda delantera
+  const cowl = sect([[-1.32, 0.16, 0.5, 0.8], [-1.24, 0.34, 0.46, 0.92], [-1.0, 0.46, 0.46, 1.0], [-0.78, 0.52, 0.44, 1.02], [-0.62, 0.52, 0.3, 1.0]]);
+  const cg = loft(cowl, 18, 0.45, 0.8, (k) => (k === cowl.length ? 1 : 0));
+  b.add(cg[0], M.paint); if (cg[1]) b.add(cg[1], M.black);
+  const cX = flank(cowl, 0.45, 0.8);
+  b.cyl(0.085, 0.07, 0.06, 0, 0.74, -1.315, M.chrome, 'z', 16);
+  b.disc(0.074, 0, 0.74, -1.347, M.head, 'z-');
+  for (const s of [-1, 1]) {
+    b.side(s, -1.2, -0.64, 0.6, 0.67, cX, M.accent, 0.006);
+    b.box(0.07, 0.05, 0.04, s * 0.3, 0.8, -1.25, M.head, 0.2);                                       // intermitentes
+    b.limb([s * 0.075, r, zf], [s * 0.065, 0.5, -0.97], 0.02, 0.024, M.chrome, 8);
+  }
+  b.fender(zf, r, r + 0.03, 0.16, -1.2, 1.0, M.black, 0.03);
+  b.box(0.5, 0.05, 0.06, 0, 0.47, -1.33, M.chrome);                                                  // defensa
+  // parabrisas con marco, limpiaparabrisas y retrovisores
+  const wA = [0.5, 1.0, -0.74], wB = [0.48, 1.6, -0.62];
+  b.quad([-wA[0], wA[1], wA[2]], [wA[0], wA[1], wA[2]], wB, [-wB[0], wB[1], wB[2]], M.glass, [0, 0.2, -1]);
+  for (const s of [-1, 1]) {
+    b.limb([s * wA[0], wA[1], wA[2]], [s * wB[0], wB[1], wB[2]], 0.02, 0.02, M.black, 6);
+    b.limb([s * 0.5, 1.3, -0.68], [s * 0.6, 1.3, -0.7], 0.008, 0.008, M.black, 4);
+    b.box(0.1, 0.14, 0.02, s * 0.63, 1.3, -0.7, M.black);
+    b.add(new THREE.PlaneGeometry(0.085, 0.12).translate(s * 0.63, 1.3, -0.689), M.chrome);
+  }
+  b.limb([-wA[0], wA[1], wA[2]], wA, 0.02, 0.02, M.black, 6);
+  b.limb([-wB[0], wB[1], wB[2]], wB, 0.02, 0.02, M.black, 6);
+  b.limb([0.05, 1.03, -0.745], [-0.25, 1.36, -0.68], 0.006, 0.006, M.black, 4);
+  // suelo, estribos y asiento del conductor
+  b.box(hw * 2 - 0.1, 0.05, 1.2, 0, 0.3, -0.1, M.black);
+  for (const s of [-1, 1]) b.box(0.04, 0.14, 1.06, s * (hw - 0.04), 0.36, -0.12, M.paint);
+  b.box(0.52, 0.1, 0.36, 0, 0.6, -0.12, M.black);
+  b.box(0.3, 0.3, 0.3, 0, 0.44, -0.12, M.black);
+  b.box(0.58, 0.4, 0.06, 0, 0.88, 0.09, M.black, -0.08);
+  b.limb([-hw + 0.04, 0.9, 0.2], [hw - 0.04, 0.9, 0.2], 0.018, 0.018, M.paint, 6);
+  // manillar y cuadro
+  b.limb([0, 0.62, -0.84], [0, 1.03, -0.61], 0.028, 0.028, M.black, 8);
+  b.tube([[-0.3, 1.06, -0.5], [-0.14, 1.04, -0.6], [0.14, 1.04, -0.6], [0.3, 1.06, -0.5]], 0.014, M.chrome, 6);
+  for (const s of [-1, 1]) b.limb([s * 0.2, 1.048, -0.565], [s * 0.31, 1.062, -0.495], 0.02, 0.02, M.tire, 8);
+  b.cyl(0.05, 0.05, 0.03, 0, 1.03, -0.68, M.chrome, 'y', 12);
+  // caja trasera con banco, respaldo y tapa del motor
+  const tub = sect([[0.38, 0.94, 0.34, 0.7], [0.46, 1, 0.3, 0.72], [1.24, 1, 0.3, 0.72], [1.34, 0.97, 0.34, 0.72], [1.38, 0.92, 0.42, 0.7]], 1, hw);
+  b.add(loft(tub, 18, 0.3, 0.94)[0], M.paint);
+  const tX = flank(tub, 0.3, 0.94);
+  const top = sect([[0.98, 0.95, 0.7, 1.08], [1.04, 0.97, 0.7, 1.12], [1.3, 0.97, 0.7, 1.12], [1.38, 0.92, 0.7, 1.06]], 1, hw);
+  b.add(loft(top, 16, 0.3, 0.92)[0], M.paint);
+  b.box(hw * 2 - 0.16, 0.1, 0.5, 0, 0.77, 0.7, M.black);
+  b.box(hw * 2 - 0.16, 0.4, 0.08, 0, 1.0, 0.95, M.black, -0.1);
+  for (const s of [-1, 1]) {
+    b.side(s, 0.44, 1.34, 0.54, 0.62, tX, M.accent, 0.006);
+    b.add(new THREE.CylinderGeometry(r + 0.07, r + 0.07, 0.03, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(s * (hw - 0.005), r - 0.01, zr), M.black);
+    b.box(0.14, 0.1, 0.03, s * 0.5, 0.58, 1.385, M.tail);
+    b.box(0.07, 0.05, 0.03, s * 0.5, 0.47, 1.385, M.head);
+    // pilares centrales y volante del toldo
+    b.limb([s * (hw - 0.03), 0.34, 0.26], [s * (hw - 0.04), 1.66, 0.26], 0.02, 0.02, M.black, 6);
+    b.limb([s * (hw - 0.03), 0.72, 1.34], [s * (hw - 0.04), 1.64, 1.38], 0.02, 0.02, M.black, 6);
+    b.box(0.02, 0.1, 2.0, s * (hw - 0.012), 1.6, 0.38, M.roof);
+    b.box(0.022, 0.03, 2.0, s * (hw - 0.011), 1.54, 0.38, M.accent);
+  }
+  for (let k = 0; k < 5; k++) b.box(0.56, 0.016, 0.01, 0, 0.84 + k * 0.05, 1.384, M.black);          // rejilla del motor
+  b.box(hw * 2 + 0.04, 0.06, 0.06, 0, 0.36, 1.4, M.chrome);
+  b.box(0.2, 0.13, 0.012, 0, 0.56, 1.384, M.black);
+  b.add(new THREE.PlaneGeometry(0.19, 0.12).translate(0, 0.56, 1.391), M.plate);
+  b.cyl(0.04, 0.04, 1.0, 0, r, zr, M.black, 'x', 8);
+  b.limb([0.3, 0.24, 1.0], [0.32, 0.24, 1.43], 0.03, 0.036, M.chrome, 10);
+  b.disc(0.03, 0.32, 0.24, 1.432, M.black, 'z+', 10);
+  // toldo abombado y lona trasera con ventanilla
+  const roof = sect([[-0.7, 0.56, 1.6, 1.64], [-0.5, 0.62, 1.64, 1.72], [0.4, 0.66, 1.66, 1.76], [1.3, 0.66, 1.64, 1.74], [1.42, 0.62, 1.58, 1.66]]);
+  b.add(loft(roof, 16, 0.5, 0.8)[0], M.roof);
+  b.box(hw * 2 - 0.06, 0.52, 0.02, 0, 1.37, 1.4, M.roof);
+  b.add(new THREE.PlaneGeometry(0.6, 0.2).translate(0, 1.42, 1.412), M.glass);
+  b.box(hw * 2 - 0.06, 0.03, 0.024, 0, 1.13, 1.4, M.accent);
+  // conductor
+  rider(b, { hip: [0.74, -0.1], sho: [1.23, -0.02], head: [1.445, -0.04],
+    hands: (s) => [s * 0.265, 1.085, -0.52], elbow: (s) => [s * 0.8, -0.7, 0.3],
+    feet: (s) => [s * 0.15, 0.415, -0.52], knee: (s) => [s * 0.3, 0.6, -1] });
+  return { geo: b.build(), kind: 'car', wheels: [[0, r, zf], [-xr, r, zr], [xr, r, zr]], frontWheels: 1, wheelR: r, wheelW: ww, wheelStyle: 'scoot', rearScale: 1.25,
+    dims: { L: 2.78, W: 1.36, H: 1.78 }, exhaust: [[0.32, 0.24, 1.47]], flame: 0.8, hover: 0, glow: [],
+    pov: { eye: [0, 1.22, -0.06], type: 'bars', wheel: null, wheelR: 0, pitch: 0.08 } };
+}
+
+// ───────── Tráiler: tractora de morro largo y tres ejes con cabina litera, y semirremolque de caja (modelo rígido) ─────────
+function buildSemi(sh) {
+  const L = sh.L || 13.6, W = sh.W || 2.55, H = sh.H || 4.0, hl = L / 2, hw = W / 2, b = new Builder();
+  const r = 0.52, ww = 0.32, rs = 1.85, z0 = -hl, cw = hw * 0.955, e = 0.2, tw = 0.94;
+  const zA = z0 + 1.05, zH = z0 + 1.92, zC = z0 + 3.3, zS = z0 + 4.3;      // eje delantero, final del capó, final de la cabina y de la litera
+  // capó largo con calandra cromada
+  const hood = sect([[z0 + 0.08, 0.62, 0.9, 1.9], [z0 + 0.14, 0.7, 0.86, 2.0], [z0 + 1.2, 0.78, 0.86, 2.14], [zH - 0.06, 0.84, 0.86, 2.2], [zH, 0.84, 0.9, 2.2]]);
+  b.add(loft(hood, 20, 0.3, 0.8)[0], M.paint);
+  const hY = surface(hood, 0.3, 0.8), hX = flank(hood, 0.3, 0.8);
+  for (const x of [-0.16, 0.16]) b.ribbon(x - 0.05, x + 0.05, z0 + 0.2, zH - 0.08, hY, M.accent, 0.008);
+  b.box(1.04, 0.92, 0.05, 0, 1.42, z0 + 0.07, M.chrome);
+  b.box(0.92, 0.8, 0.03, 0, 1.42, z0 + 0.045, M.black);
+  for (let k = -3; k <= 3; k++) b.box(0.03, 0.8, 0.03, k * 0.13, 1.42, z0 + 0.035, M.chrome);
+  b.box(0.05, 0.05, 0.12, 0, hY(z0 + 0.2, 0) + 0.03, z0 + 0.2, M.chrome);                            // mascarón
+  // paragolpes, faros y aletas delanteras
+  b.box(W * 0.99, 0.3, 0.16, 0, 0.66, z0 + 0.08, M.chrome);
+  b.add(new THREE.PlaneGeometry(0.5, 0.115).rotateY(Math.PI).translate(0, 0.66, z0 - 0.002), M.plate);
+  const xF = hw - 0.03 - ww / 2;
+  for (const s of [-1, 1]) {
+    shifted(b, s * (hw - 0.24), (f) => f.fender(zA, r, r + 0.08, 0.46, -1.25, 1.2, M.paint, 0.06));
+    b.box(0.3, 0.2, 0.08, s * 0.86, 1.22, z0 + 0.12, M.chrome);
+    b.box(0.25, 0.15, 0.02, s * 0.86, 1.22, z0 + 0.075, M.head);
+    b.box(0.14, 0.07, 0.02, s * 0.8, 0.66, z0 - 0.003, M.head);                                      // antiniebla
+    b.side(s, z0 + 0.3, zH - 0.02, 1.62, 1.8, hX, M.accent, 0.007);
+    b.box(0.3, 0.5, 0.025, s * (hw - 0.22), 0.7, zA + r + 0.2, M.black);                             // faldilla
+  }
+  // cabina y litera con carenado de techo, en una sola pieza
+  const cab = sect([[zH - 0.02, 0.9, 0.9, 2.22], [zH + 0.04, 0.99, 0.86, 2.3], [zH + 0.38, 1, 0.86, 3.04], [zH + 0.5, 1, 0.86, 3.08], [zC - 0.1, 1, 0.86, 3.1], [zC + 0.3, 1, 0.86, 3.6], [zC + 0.66, 1, 0.86, H - 0.1], [zS - 0.06, 1, 0.86, H - 0.06], [zS, 0.97, 0.9, H - 0.12]], 1, cw);
+  b.add(loft(cab, 24, e, tw)[0], M.paint);
+  const cX = flank(cab, e, tw), cY = surface(cab, e, tw);
+  b.patch((u, v) => { const x = lerp(-0.86, 0.86, u) * cw * tw, z = lerp(zH + 0.07, zH + 0.36, v); return [x, cY(z, x) + 0.004, z - 0.012]; }, 10, 3, M.glass, [0, 0.3, -1]);
+  b.box(0.03, 0.74, 0.03, 0, 2.68, zH + 0.2, M.black, 0.4);
+  for (const s of [-1, 1]) b.limb([s * 0.6, 2.4, zH + 0.07], [s * 0.2, 2.72, zH + 0.2], 0.009, 0.009, M.black, 4);
+  b.box(W * 0.93, 0.035, 0.42, 0, 3.08, zH + 0.26, M.chrome, -0.2);                                  // visera
+  for (let k = -2; k <= 2; k++) b.box(0.08, 0.04, 0.03, k * 0.48, 3.16, zH + 0.52, M.head);          // luces de gálibo
+  b.ribbon(-0.5, 0.5, zC + 0.1, zS - 0.1, cY, M.accent, 0.008);
+  for (const s of [-1, 1]) {
+    b.side(s, zH + 0.5, zC - 0.2, 2.12, 2.86, cX, M.glass, 0.008);
+    b.side(s, zC + 0.24, zC + 0.62, 2.2, 2.7, cX, M.glass, 0.008);
+    for (const z of [zH + 0.44, zC - 0.1]) b.side(s, z - 0.008, z + 0.008, 1.0, 2.94, cX, M.black, 0.006);
+    b.side(s, zH + 0.44, zC - 0.1, 1.0, 1.016, cX, M.black, 0.006);
+    b.side(s, zC - 0.34, zC - 0.22, 1.92, 1.96, cX, M.chrome, 0.02);
+    b.side(s, zH + 0.06, zS - 0.03, 1.62, 1.8, cX, M.accent, 0.007);
+    // retrovisores, bocinas, depósitos con estribos y escapes verticales
+    b.limb([s * (cw - 0.03), 2.9, zH + 0.46], [s * (hw + 0.24), 2.82, zH + 0.4], 0.014, 0.014, M.chrome, 5);
+    b.limb([s * (cw - 0.03), 2.16, zH + 0.46], [s * (hw + 0.24), 2.24, zH + 0.4], 0.014, 0.014, M.chrome, 5);
+    b.box(0.2, 0.56, 0.07, s * (hw + 0.27), 2.53, zH + 0.4, M.chrome);
+    b.add(new THREE.PlaneGeometry(0.17, 0.5).translate(s * (hw + 0.27), 2.53, zH + 0.437), M.glass);
+    b.limb([s * 0.5, 3.17, zH + 0.6], [s * 0.5, 3.17, zH + 1.1], 0.05, 0.018, M.chrome, 10);
+    b.cyl(0.32, 0.32, 1.7, s * (hw - 0.36), 0.86, zH + 1.4, M.chrome, 'z', 18);
+    for (const z of [zH + 0.75, zH + 2.05]) b.cyl(0.326, 0.326, 0.05, s * (hw - 0.36), 0.86, z, M.black, 'z', 18);
+    for (const [y, x] of [[0.72, hw - 0.02], [1.2, hw - 0.12]]) b.box(0.14, 0.02, 0.7, s * x, y, zH + 0.95, M.black);      // estribos
+    const xs = s * (hw - 0.14), zs = zS + 0.16;
+    b.limb([xs, 0.95, zs], [xs, H + 0.12, zs], 0.07, 0.07, M.chrome, 12);
+    b.cyl(0.092, 0.092, 1.2, xs, 2.1, zs, M.black, 'y', 12);
+    b.limb([xs, H + 0.1, zs], [xs, H + 0.22, zs + 0.08], 0.07, 0.07, M.chrome, 12);
+  }
+  // bastidor de la tractora, quinta rueda, guardabarros traseros y transmisión
+  const zD = [z0 + 5.2, z0 + 6.5], zb = zS + 0.5, yb = 1.32;
+  for (const s of [-1, 1]) {
+    b.box(0.1, 0.28, 7.0, s * 0.43, 0.92, z0 + 3.9, M.black);
+    b.box(0.66, 0.04, 2.5, s * 0.93, 1.13, z0 + 5.85, M.black);
+    b.box(0.62, 0.5, 0.03, s * 0.93, 0.76, z0 + 7.18, M.black);
+    b.box(0.3, 0.1, 0.04, s * 0.93, 0.9, z0 + 7.2, M.tail);
+  }
+  b.cyl(0.5, 0.5, 0.1, 0, 1.2, z0 + 5.85, M.black, 'y', 18);
+  for (const z of zD) { b.cyl(0.075, 0.075, 1.9, 0, r, z, M.black, 'x', 8); b.sph(0.2, 0, r, z, M.black, 1, 1, 1.15); }
+  b.cyl(0.05, 0.05, 2.1, 0, r, zA, M.black, 'x', 8);
+  b.limb([0, 0.7, z0 + 3.2], [0, r, zD[0]], 0.04, 0.04, M.chrome, 6);
+  // semirremolque: caja del color del techo con franja, cantoneras, puertas, patas y bogie de dos ejes
+  const zm = (zb + hl) / 2, Lb = hl - zb, zT = [hl - 2.1, hl - 0.8];
+  b.box(W, H - yb, Lb, 0, (H + yb) / 2, zm, M.roof);
+  b.box(W + 0.02, 0.1, Lb + 0.02, 0, yb, zm, M.black);
+  for (const s of [-1, 1]) {
+    b.flat(s, zb + 0.07, hl - 0.07, 2.0, 2.62, hw + 0.006, M.paint);
+    for (const y of [1.9, 2.67]) b.flat(s, zb + 0.07, hl - 0.07, y, y + 0.05, hw + 0.006, M.accent);
+    for (const z of [zb + 0.03, hl - 0.03]) b.box(0.07, H - yb, 0.07, s * (hw - 0.02), (H + yb) / 2, z, M.chrome);
+    b.box(0.06, 0.06, Lb, s * (hw - 0.015), H - 0.015, zm, M.chrome);
+    for (let k = 1; k < 6; k++) b.box(0.012, H - yb - 0.1, 0.05, s * (hw + 0.004), (H + yb) / 2, zb + k * Lb / 6, M.chrome);     // costillas
+    b.box(0.13, 0.045, 0.03, s * (hw - 0.2), H - 0.07, hl + 0.012, M.tail);
+    for (const y of [1.6, 2.6, 3.6]) b.box(0.05, 0.12, 0.03, s * (hw - 0.07), y, hl + 0.014, M.chrome);
+    for (const x of [0.28, 0.8]) b.limb([s * x, yb + 0.08, hl + 0.03], [s * x, H - 0.1, hl + 0.03], 0.017, 0.017, M.chrome, 6);
+    b.box(0.2, 0.05, 0.03, s * 0.28, 1.9, hl + 0.05, M.black);
+    b.box(0.1, 1.0, 0.1, s * 0.72, 0.8, zb + 2.6, M.black);                                          // patas de apoyo
+    b.box(0.22, 0.03, 0.22, s * 0.72, 0.3, zb + 2.6, M.black);
+    b.box(0.09, 0.3, 3.3, s * 0.5, 1.12, hl - 1.75, M.black);
+    b.box(0.64, 0.035, 2.62, s * 0.93, 1.12, hl - 1.45, M.black);
+    b.box(0.62, 0.44, 0.025, s * 0.93, 0.8, hl - 0.13, M.black);
+    b.box(0.34, 0.13, 0.04, s * (hw - 0.3), 0.92, hl - 0.005, M.tail);
+    b.box(0.13, 0.03, 0.03, s * (hw - 0.62), 0.92, hl - 0.005, M.head);
+    b.cyl(0.06, 0.06, 0.3, s * 0.5, 0.72, hl - 0.13, M.chrome, 'z', 12);                              // salidas de escape
+    b.disc(0.05, s * 0.5, 0.72, hl + 0.021, M.black, 'z+', 12);
+  }
+  for (const z of [zb + 0.03, hl - 0.03]) b.box(W - 0.06, 0.06, 0.06, 0, H - 0.015, z, M.chrome);
+  b.face(1, -hw + 0.07, hw - 0.07, 2.0, 2.62, hl + 0.006, M.paint);
+  for (const y of [1.9, 2.67]) b.face(1, -hw + 0.07, hw - 0.07, y, y + 0.05, hl + 0.006, M.accent);
+  b.box(0.022, H - yb - 0.12, 0.014, 0, (H + yb) / 2, hl + 0.006, M.black);
+  b.limb([-0.72, 0.9, zb + 2.6], [0.72, 0.9, zb + 2.6], 0.03, 0.03, M.black, 6);
+  for (const z of zT) b.cyl(0.075, 0.075, 1.9, 0, r, z, M.black, 'x', 8);
+  b.box(W * 0.98, 0.17, 0.06, 0, 0.92, hl - 0.04, M.black);
+  b.box(W * 0.96, 0.11, 0.09, 0, 0.56, hl - 0.06, M.black);
+  b.add(new THREE.PlaneGeometry(0.5, 0.115).translate(0, 0.92, hl - 0.004), M.plate);
+  const xR = hw - 0.03 - ww * rs / 2, wheels = [[-xF, r, zA], [xF, r, zA]];
+  for (const z of [...zD, ...zT]) wheels.push([-xR, r, z], [xR, r, z]);
+  return { geo: b.build(), kind: 'car', wheels, frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'truck', rearScale: rs,
+    dims: { L, W, H }, exhaust: [[-0.5, 0.72, hl + 0.06], [0.5, 0.72, hl + 0.06]], flame: 1.6, hover: 0, glow: [],
+    pov: { eye: [-0.55, 2.72, zH + 0.84], type: 'wheel', wheel: [-0.55, 2.2, zH + 0.44], wheelR: 0.25, pitch: 0.08 } };
 }
 
 // ═════════ Fin de las motos y especiales de la versión 0.8 ═════════
