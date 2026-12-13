@@ -149,6 +149,7 @@ function setPlayerCar(def, color) {
   pWheels = b.wheels.map(([x, y, z], i) => {
     const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.userData.y0 = y; m.rotation.order = 'YXZ'; m.castShadow = m.receiveShadow = true;
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
+    if (i >= b.frontWheels && b.rearR) m.scale.y = m.scale.z = b.rearR;      // ruedas traseras de otro diámetro (hot rod, dragster)
     pc.add(m); return m;
   });
   spinParts(b, pc, mats);
@@ -299,8 +300,19 @@ function exhaustSmoke() {
     const m = smoke[smokeN++ % SMK], e = exhaustPos(k), sp = G.v * (0.8 + Math.random() * 0.12);
     m.p[0] = e.x + world.ox; m.p[1] = e.y + world.oy + 0.1; m.p[2] = e.z + world.oz;
     m.v[0] = _f.x * sp + (Math.random() - 0.5) * 1.5; m.v[1] = 0.6 + Math.random() * 1.2; m.v[2] = _f.z * sp + (Math.random() - 0.5) * 1.5;
+    m.sp.material.color.setHex(0x3a3836);
     m.max = m.life = 0.55 + Math.random() * 0.4;
   }
+}
+// Humo de neumáticos del coche de derrape: sale de las ruedas traseras, claro, y se queda atrás (comparte las motas del escape).
+function tyreSmoke() {
+  _f.set(0, 0, -1).applyQuaternion(pc.quaternion);
+  const w = pWheels[P.front + ((Math.random() * (pWheels.length - P.front)) | 0)]; if (!w) return;
+  const m = smoke[smokeN++ % SMK], e = _e.set(w.position.x, 0.12, w.position.z + 0.2).applyQuaternion(pc.quaternion).add(pc.position), sp = G.v * (0.5 + Math.random() * 0.2);
+  m.sp.material.color.setHex(0xd4d6d8);
+  m.p[0] = e.x + world.ox; m.p[1] = e.y + world.oy; m.p[2] = e.z + world.oz;
+  m.v[0] = _f.x * sp + (Math.random() - 0.5) * 1.2; m.v[1] = 0.5 + Math.random() * 1.1; m.v[2] = _f.z * sp + (Math.random() - 0.5) * 1.2;
+  m.max = m.life = 0.45 + Math.random() * 0.3;
 }
 const NL = 70, lineGeo = new THREE.BufferGeometry(), lineSeed = [];
 lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NL * 6), 3).setUsage(THREE.DynamicDrawUsage));
@@ -471,6 +483,7 @@ function addRival(def, color, cop) {
   const wheels = b.wheels.map(([x, y, z], i) => {
     const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.userData.y0 = y; m.rotation.order = 'YXZ';
     if (i >= b.frontWheels) m.scale.x = b.rearScale;
+    if (i >= b.frontWheels && b.rearR) m.scale.y = m.scale.z = b.rearR;      // ruedas traseras de otro diámetro (hot rod, dragster)
     g.add(m); return m;
   });
   spinParts(b, g, mats);
@@ -860,6 +873,7 @@ function step(h) {
     const latMax = Math.min(G.v * 0.22, car.lat) * grip, cf = curveF(c, G.v);
     G.steer = steer;
     G.vx = damp(G.vx, steer * latMax, 9 * grip * grip, h);
+    if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
     G.kick = damp(G.kick, 0, 5, h);
     G.x += (G.vx - cf + G.kick) * h;
     const lim = ROAD_HALF + RAIL_OFF - car.W / 2 - 0.1;
@@ -875,6 +889,11 @@ function step(h) {
     G.s += G.v * h; G.spin += G.v / car.r * h;
     // guiñada: el morro apunta hacia donde va el coche (positivo = derecha) y, al límite en curva, la zaga se abre un poco
     G.yaw = damp(G.yaw, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
+    if (def.drift) {      // derrape: la zaga se abre mucho más al girar; G.slide es ese ángulo de más (el contravolante se dibuja con él)
+      const s0 = G.v > 2 ? G.slide || 0 : 0; G.yaw -= s0 * Math.exp(-9 * h);
+      G.slide = damp(s0, def.drift * clamp(steer * 0.75 + Math.sign(c) * slip * 0.22, -0.48, 0.48) * smooth(8, 26, G.v), 3.6, h); G.yaw += G.slide;
+      if (G.v > 20) G.squeal = Math.max(G.squeal, Math.min(1, Math.abs(G.slide) * 3));
+    }
     G.roll = damp(G.roll, clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6), 8, h);
     G.pitch = damp(G.pitch, (G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01) * car.pitchK, 7, h);
     G.topV = Math.max(G.topV, G.v); G.dist = G.s - S0;
@@ -1124,7 +1143,18 @@ function draw(dt) {
   place(pShadow, G.s, G.x - piv, G.yaw, 0, 0); pShadow.position.y += 0.05;
   place(pc, G.s, G.x - piv, G.yaw, G.roll, G.pitch);
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
+  if (P.def.hop && pWheels.length > P.front) {      // suspensión que bota: el morro y la zaga suben y caen a contratiempo; las ruedas siguen en el suelo
+    const k = P.def.hop * (1 - 0.8 * smooth(3, 45, G.v)), u = (running ? G.t : performance.now() / 1000) * 2.1, f0 = u - Math.floor(u), f1 = u + 0.5 - Math.floor(u + 0.5);
+    const yF = k * 0.2 * 4 * f0 * (1 - f0), yR = k * 0.075 * 4 * f1 * (1 - f1), zf = pWheels[0].position.z, th = (yF - yR) / (pWheels[P.front].position.z - zf);
+    pc.rotateX(th); pc.position.y += yF + zf * th;
+    for (let i = 0; i < pWheels.length; i++) pWheels[i].position.y = pWheels[i].userData.y0 - (i < P.front ? yF : yR);
+  }
   for (let i = 0; i < pWheels.length; i++) { pWheels[i].rotation.x = -G.spin; pWheels[i].rotation.y = i < P.front ? -G.steer * P.steerK : 0; }
+  if (P.def.drift) {      // coche de derrape: caída de ruedas, contravolante y humo de las traseras cuando va cruzado
+    const sl = running ? G.slide || 0 : 0;
+    for (let i = 0; i < pWheels.length; i++) { const w = pWheels[i]; w.rotation.order = 'YZX'; w.rotation.z = Math.sign(w.position.x) * 0.12; if (i < P.front) w.rotation.y += sl * 0.85; }
+    if (running && dt > 0 && G.v > 12 && Math.abs(sl) > 0.13 && Math.random() < dt * 28) tyreSmoke();
+  }
   // tres ruedas basculante: las dos delanteras suben y bajan para seguir en el suelo cuando el vehículo tumba
   if (P.kind === 'bike' && P.front > 1) for (let i = 0; i < P.front; i++) pWheels[i].position.y = pWheels[i].userData.y0 + pWheels[i].position.x * Math.tan(G.roll);
   S.tailPlayer.emissiveIntensity = G.braking ? 2.6 : 0.5 + night * 0.7;

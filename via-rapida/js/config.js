@@ -356,6 +356,61 @@ export const CARS = [
       cabF: -0.06, roofF0: 0.2, roofF1: 0.46, cabR: 0.92, roofW: 0.72, wheelR: 0.35, noseW: 0.62, waist: 0.96, hip: 1.03,
       doors: 2, headl: 'round', grille: 2, lights: 'triple', exhaust: 2, trim: 1 },
   },
+  // ── coches de calle. drift = cuánto derrapa (0–1: ángulo de la carrocería al girar e inercia lateral) · hop = bote de la suspensión (0–1) ──
+  {
+    id: 'tuner', kind: 'car', label: 'TUNER', name: 'TIFÓN BITURBO', tag: 'Cupé japonés preparado · alerón grande y neón bajo el coche', en: 'Tuned Japanese coupé · big wing and underglow neon', rim: 0xe9ebee, rimStyle: 'multi', glow: true,
+    vmax: 300, power: 400, lat: 7.4, brake: 11.5, turboVmax: 372, turboDur: 5,
+    colors: [[0xe9ebee, 0x2f6bff, 0x14181c], [0x14181c, 0x9dff3a, 0x2a2d31], [0xf47a1f, 0xb26bff, 0x14181c], [0x1565c0, 0xff3d7f, 0xe9ebee], [0xc21a1a, 0x18e0d0, 0x14181c], [0x6a1b9a, 0xffd23f, 0xe9ebee]],
+    shape: { style: 'tuner', L: 4.52, W: 1.8, H: 1.25, clear: 0.11, nose: 0.5, hood: 0.7, belt: 0.82, deck: 0.87, tail: 0.85,
+      cabF: -0.2, roofF0: 0.05, roofF1: 0.36, cabR: 0.8, roofW: 0.72, wheelR: 0.335, noseW: 0.6, waist: 0.96, hip: 1.03, flare: 0.04,
+      doors: 2, headl: 'slim', lights: 'bar', exhaust: 1, aero: { splitter: 2, skirts: 1, diffuser: 4, vents: 1 } },
+  },
+  {
+    id: 'derrape', kind: 'car', label: 'DRIFT', name: 'CONTRAVOLANTE', tag: 'Cupé de drift · cruza la zaga en cada curva', en: 'Drift coupé · hangs the tail out in every corner', rim: 0xd9b65a, rimStyle: 'star', drift: 1,
+    vmax: 285, power: 360, lat: 7.0, brake: 11, turboVmax: 352, turboDur: 4.5,
+    colors: [[0xe9ebee, 0xc21a1a, 0x14181c], [0x12c6b8, 0xff3d7f, 0xe9ebee], [0x14181c, 0xd9f24a, 0xe9ebee], [0xf2b705, 0x14181c, 0xe9ebee], [0x1a2a6c, 0xf47a1f, 0xe9ebee], [0xff7eb6, 0x14181c, 0xf2f2f2]],
+    shape: { style: 'derrape', L: 4.42, W: 1.76, H: 1.19, clear: 0.09, nose: 0.5, hood: 0.69, belt: 0.8, deck: 0.83, tail: 0.84,
+      cabF: -0.16, roofF0: 0.08, roofF1: 0.38, cabR: 0.84, roofW: 0.72, wheelR: 0.32, wheelW: 0.3, noseW: 0.64, waist: 0.97, hip: 1.03, flare: 0.1, boxy: 0.4,
+      doors: 2, headl: 'quad', lights: 'triple', exhaust: 2, aero: { splitter: 1, skirts: 1, duck: 2, diffuser: 3, vents: 1 } },
+  },
+  {
+    id: 'lowrider', kind: 'car', label: 'LOWRIDER', name: 'BULEVAR HIDRO', tag: 'Berlina de los 60 a ras de suelo · la suspensión bota', en: "Slammed '60s saloon · hopping suspension", rim: 0xd9b65a, rimStyle: 'wire', hop: 1,
+    vmax: 235, power: 170, lat: 5.8, brake: 9.5, turboVmax: 288, turboDur: 5,
+    colors: [[0x7a1420, 0xc9a227, 0xf2ead8], [0x5b2a86, 0xd9b65a, 0xf2f2f2], [0x0f5a4a, 0xe4d9c4, 0xf2ead8], [0x1a2a6c, 0x7ec8e3, 0xf2f2f2], [0x15171a, 0xc21a1a, 0xe9ebee], [0xd35400, 0xf2d21a, 0xf2ead8]],
+    shape: { style: 'lowrider', L: 5.45, W: 1.98, H: 1.36, clear: 0.1, nose: 0.66, hood: 0.8, belt: 0.86, deck: 0.84, tail: 0.8,
+      cabF: -0.2, roofF0: -0.02, roofF1: 0.34, cabR: 0.54, roofW: 0.8, wheelR: 0.3, wheelW: 0.2, noseW: 0.92, boxy: 0.32,
+      doors: 2, headl: 'quad', grille: 2, lights: 'triple', exhaust: 2, trim: 1 },
+  },
+  {
+    id: 'hotrod', kind: 'car', label: 'HOT ROD', name: 'CALDERA V8', tag: 'Cupé de los años 30 rebajado · motor al aire y escapes laterales', en: "Chopped '30s coupé · engine in the open and side pipes", rim: 0xcfd3d8, rimStyle: 'steel',
+    vmax: 290, power: 390, lat: 6.4, brake: 10, turboVmax: 360, turboDur: 5,
+    colors: [[0x15171a, 0xd35400], [0xc21a1a, 0xf2b705], [0x0f5a4a, 0xe4d9c4], [0xf2b705, 0xc21a1a], [0x5b2a86, 0xd9f24a], [0x8d99a6, 0xc21a1a]],
+    shape: { style: 'hotrod' },
+  },
+  {
+    id: 'dragster', kind: 'f1', label: 'DRAGSTER', name: 'LUZ VERDE', tag: 'Dragster · nada acelera más y casi nada gira menos', en: 'Dragster · nothing launches harder, almost nothing turns worse', rim: 0xd9dde2, rimStyle: 'beadlock',
+    vmax: 380, power: 800, lat: 5.8, brake: 11, turboVmax: 470, turboDur: 6,
+    colors: [[0xc21a1a, 0xf2f2f2, 0x14181c], [0x1565c0, 0xf2b705, 0xf2f2f2], [0x14181c, 0xd9f24a, 0xe9ebee], [0xf2b705, 0x14181c, 0xc21a1a], [0xe9ebee, 0xf47a1f, 0x1a2a6c], [0x6a1b9a, 0x18e0d0, 0xe9ebee]],
+    shape: { style: 'dragster' },
+  },
+  {
+    id: 'pickup', kind: 'car', label: 'PICK-UP', name: 'MESETA 4×4', tag: 'Camioneta elevada de doble cabina · agarra y aguanta los golpes', en: 'Lifted crew-cab pick-up · grips and shrugs off knocks', rim: 0x2a2d31, rimStyle: 'beadlock', awd: 0.5, ram: 0.3,
+    vmax: 250, power: 230, lat: 6.0, brake: 10, turboVmax: 305, turboDur: 5,
+    colors: [[0x15171a, 0xc21a1a], [0xc21a1a, 0x14181c], [0xe9ebee, 0x1565c0], [0x1c3f7a, 0xcfd4d9], [0x3d4a2f, 0xd35400], [0xb5a58a, 0x2a2d31]],
+    shape: { style: 'pickup', L: 5.7, W: 2.02 },
+  },
+  {
+    id: 'limusina', kind: 'car', label: 'LIMUSINA', name: 'ALFOMBRA ROJA', tag: 'Limusina larguísima · torpe en las curvas', en: 'Stretch limousine · clumsy in the corners', rim: 0xdfe3e8, rimStyle: 'turbine', ram: 0.25,
+    vmax: 240, power: 200, lat: 5.3, brake: 9.2, turboVmax: 295, turboDur: 5.5,
+    colors: [[0x0d0e10, 0xcfd3d8, 0x0d0e10], [0xf2f2f2, 0xc9a227, 0xf2f2f2], [0xe9ebee, 0x14181c, 0x15171a], [0x1a2238, 0xc9a227, 0x15171a], [0xff7eb6, 0xf2f2f2, 0xf2f2f2], [0xc9a227, 0x14181c, 0x15171a]],
+    shape: { style: 'limusina', L: 8.5, W: 1.96 },
+  },
+  {
+    id: 'reparto', kind: 'car', label: 'REPARTO', name: 'ÚLTIMA MILLA', tag: 'Furgoneta de reparto de techo alto · lenta y dura', en: 'High-roof delivery van · slow and sturdy', rim: 0xe8eaed, rimStyle: 'steel', ram: 0.4,
+    vmax: 225, power: 150, lat: 5.5, brake: 9, turboVmax: 275, turboDur: 5,
+    colors: [[0xe9ebee, 0x0f7a3a, 0xcfd4d9], [0x1c3f7a, 0xe9ebee, 0xcfd4d9], [0xc21a1a, 0xf2f2f2, 0xe9ebee], [0xb9bec4, 0x12c6b8, 0xe9ebee], [0x2f3a24, 0xe6dcc3, 0xcfd4d9], [0x12c6b8, 0xf2f2f2, 0xe9ebee]],
+    shape: { style: 'reparto', L: 6.3, W: 2.2 },
+  },
   // ── leyendas: arquetipos históricos genéricos (cat: 'legend') ──
   {
     id: 'pionero', kind: 'car', cat: 'legend', label: 'ÉPOCA', name: 'PIONERO 1912', tag: 'Automóvil de los años 10 · latón, lona y mucha calma', en: 'Brass-era motor car · brass, canvas and no hurry at all', rim: 0xb08a55, rimStyle: 'wire',
