@@ -355,6 +355,7 @@ export function wheelGeometry(r, ww, style) {
 // separateWheels = true: vehículo del jugador (ruedas aparte y todo el detalle); false: tráfico
 export function buildCar(sh, separateWheels) {
   if (LEGENDS[sh.style]) return LEGENDS[sh.style](sh);      // leyendas (bloque propio, más abajo)
+  if (LEGEND[sh.style]) return LEGEND[sh.style](sh);      // leyendas con constructor propio (tras buildOval)
   if (sh.kind === 'bike') return buildBike(sh);
   if (sh.kind === 'f1') return buildF1(sh);
   if (sh.kind === 'fly') return buildFlyer(sh);
@@ -649,6 +650,7 @@ function carKit(b, sh, c) {
   const { hl, hw, r, ww, wheels, wz, bodyY, sideX, cabY, cabX, rearW, zR, zr0, zr1 } = c;
   const { W, H, belt, deck, tail, nose, clear: cl } = sh, A = sh.aero || {}, out = {};
   const cabMat = sh.roofBlack ? M.black : M.roof, y0c = belt - 0.12;      // y0c: base de las secciones del habitáculo
+  if (sh.legend) legendKit(b, sh, c);      // leyendas que salen de buildCar: cortes de puerta, lamas, alerón… (tras buildOval)
   // franja a lo largo del costado, entre dos fracciones de la altura del casco (sigue la línea de cintura)
   const strip = (s, f0, f1, t0, t1, mi, lift) => b.patch((u, v) => {
     const z = lerp(f0, f1, u) * hl, st = stAt(c.body, z), y = lerp(st.y0, st.y1, lerp(t0, t1, v));
@@ -945,6 +947,444 @@ function buildOval(sh) {
     dims: { L: 5.06, W: 1.9, H: 1.0 }, exhaust: ex.map((x) => [x, 0.4, 2.4]), flame: 1.4, hover: 0, glow: [],
     // ojos dentro del casco, bajo el aro de la pantalla (el vidrio no se ve desde dentro)
     pov: { eye: [0, 0.78, -0.08], type: 'wheel', wheel: [0, 0.59, -0.4], wheelR: 0.13, pitch: 0 } };
+}
+
+// ───────── LEYENDAS: seis arquetipos históricos genéricos (silueta y época; sin marcas, emblemas ni decoraciones reales) ─────────
+// pionero (turismo de los años 10), plata (monoplaza de gran premio de los 50), recluta (todoterreno militar de los 40) y
+// burbuja (microcoche de los 50) tienen constructor propio; gaviota (cupé de acero de los 80) y grupob (rally de los 80)
+// salen de buildCar con un equipamiento aparte (legendKit, opción legend de la forma).
+
+// Rueda de época hecha aparte: el juego usa wheelGeo si el modelo la trae. o.tyre = altura del flanco · o.round: neumático
+// de perfil redondo · o.spokes: n radios en relieve con aro y buje (van sin uv: toman el color liso de la llanta, que en la
+// textura 'wire' es la esquina clara) · o.wire: disco con la textura de la llanta y tuerca central de aletas ·
+// por defecto, disco de chapa del color de la carrocería con sus tuercas.
+function legendWheel(r, ww, o) {
+  const b = new Builder(), h = ww / 2, ri = r - o.tyre, bare = (g) => { g.deleteAttribute('uv'); return g; };
+  b.add(lathe(o.round
+    ? [[ri, -h * 0.72], [r * 0.94, -h], [r * 0.985, -h * 0.55], [r, 0], [r * 0.985, h * 0.55], [r * 0.94, h], [ri, h * 0.72]]
+    : [[ri, -h + 0.02], [ri + 0.014, -h], [r - 0.04, -h], [r, -h + 0.04], [r, h - 0.04], [r - 0.04, h], [ri + 0.014, h], [ri, h - 0.02]], 24), M.tire);
+  if (o.spokes) {
+    const w = h * 0.7;
+    b.add(bare(lathe([[ri - 0.035, -w * 0.8], [ri + 0.004, -w], [ri + 0.004, w], [ri - 0.035, w * 0.8], [ri - 0.035, -w * 0.8]], 24)), M.rim);
+    for (let k = 0; k < o.spokes; k++) b.add(bare(new THREE.CylinderGeometry(0.013, 0.02, ri - 0.08, 5, 1, true).translate(0, (ri + 0.02) / 2, 0).rotateX((k / o.spokes) * Math.PI * 2)), M.rim);
+    b.add(bare(new THREE.CylinderGeometry(0.06, 0.06, ww + 0.04, 10).rotateZ(Math.PI / 2)), M.rim);
+    for (const s of [-1, 1]) b.cyl(0.032, 0.032, 0.03, s * (h + 0.035), 0, 0, M.accent, 'x', 8);
+  } else if (o.wire) {
+    const off = h * 0.72 - 0.006;
+    for (const s of [-1, 1]) {
+      b.add(new THREE.CircleGeometry(ri + 0.006, 24).rotateY(s * Math.PI / 2).translate(s * off, 0, 0), M.rim);
+      b.cyl(s > 0 ? 0.045 : 0.024, s > 0 ? 0.024 : 0.045, 0.05, s * (off + 0.025), 0, 0, M.chrome, 'x', 10);
+      b.box(0.014, 0.16, 0.03, s * (off + 0.04), 0, 0, M.chrome);
+    }
+  } else {
+    const off = h - 0.035;
+    for (const s of [-1, 1]) {
+      b.add(bare(new THREE.CircleGeometry(ri + 0.006, 24).rotateY(s * Math.PI / 2).translate(s * off, 0, 0)), M.paint);
+      b.add(bare(new THREE.RingGeometry(ri * 0.52, ri * 0.6, 20).rotateY(s * Math.PI / 2).translate(s * (off + 0.003), 0, 0)), M.black);
+      b.add(bare(new THREE.CylinderGeometry(0.05, 0.065, 0.05, 10).rotateZ(-s * Math.PI / 2).translate(s * (off + 0.025), 0, 0)), M.paint);
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; b.box(0.02, 0.026, 0.026, s * (off + 0.008), Math.cos(a) * ri * 0.36, Math.sin(a) * ri * 0.36, M.black, a); }
+    }
+  }
+  return b.build();
+}
+
+// Interior de un hueco abierto con openPit en un casco de 28 puntos por anillo: paredes, suelo (a la altura fy0) y testeros
+function pitInside(b, body, pit, e, tw, fy0) {
+  const rings = body.slice(pit.i0, pit.i1 + 1), last = rings.length - 1, N = 28, E = rings.map((s) => ringPt(s, 11, N, e, tw));
+  for (let k = 0; k < last; k++) {
+    const z0 = rings[k].z, z1 = rings[k + 1].z, [x0, y0] = E[k], [x1, y1] = E[k + 1];
+    for (const s of [-1, 1]) b.quad([s * x0, y0, z0], [s * x1, y1, z1], [s * x1, fy0, z1], [s * x0, fy0, z0], M.black, [-s, 0, 0]);
+    b.quad([-x0, fy0, z0], [x0, fy0, z0], [x1, fy0, z1], [-x1, fy0, z1], M.black, [0, 1, 0]);
+  }
+  for (const [ring, dir] of [[rings[0], 1], [rings[last], -1]]) for (let j = 11; j < 17; j++) {
+    const p = ringPt(ring, j, N, e, tw), q = ringPt(ring, j + 1, N, e, tw);
+    b.quad([p[0], p[1], ring.z], [q[0], q[1], ring.z], [q[0], fy0, ring.z], [p[0], fy0, ring.z], M.black, [0, 0, dir]);
+  }
+}
+
+// Conductor de época de un coche abierto: como driver(), pero con la cabeza a elegir. hat: 'cap' (gorra de visera, del color
+// de la capota), 'bowl' (casco de media bola de los 50, tercer color) o 'steel' (casco de acero, del color de la carrocería);
+// gafas en los tres. Devuelve los ojos, dentro de la cabeza (sus caras no se ven desde dentro).
+function chauffeur(b, x, [py, pz], [sy, sz], [hy, hz], hands, zk, hat) {
+  const d = new THREE.Vector3(0, sy - py, sz - pz), len = d.length();
+  const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).setPosition(x, (py + sy) / 2, (pz + sz) / 2);
+  b.add(new THREE.CylinderGeometry(0.135, 0.125, len + 0.06, 12).scale(1.5, 1, 1), M.black, m);
+  b.limb([x, sy, sz], [x, hy - 0.08, hz + 0.02], 0.06, 0.06, M.black, 8);
+  b.sph(0.118, x, hy, hz, M.black, 0.95, 1, 1.08);
+  b.add(new THREE.SphereGeometry(0.122, 12, 3, Math.PI * 1.5 - 0.85, 1.7, 1.2, 0.36).scale(0.95, 1, 1.08).translate(x, hy, hz), M.glass);      // gafas
+  const dome = (rad, th, mi, kx, ky, kz) => b.add(new THREE.SphereGeometry(rad, 14, 6, 0, Math.PI * 2, 0, th).scale(kx, ky, kz).translate(x, hy + 0.008, hz), mi);
+  if (hat === 'cap') { dome(0.127, 1.12, M.roof, 0.97, 0.88, 1.12); b.box(0.15, 0.012, 0.06, x, hy + 0.062, hz - 0.155, M.roof, -0.2); }
+  else if (hat === 'bowl') dome(0.13, 1.18, M.roof, 0.96, 1, 1.1);
+  else dome(0.145, 1.3, M.paint, 1.02, 0.94, 1.14);
+  const ball = (r, p) => b.add(new THREE.SphereGeometry(r, 8, 6).translate(p[0], p[1], p[2]), M.black);
+  for (const s of [-1, 1]) {
+    const sh0 = [x + s * 0.21, sy - 0.03, sz], hand = hands(s), el = joint(sh0, hand, 0.31, 0.3, [s * 0.8, -0.6, 0.2]);
+    ball(0.085, sh0); ball(0.056, el); ball(0.05, hand);
+    b.limb(sh0, el, 0.068, 0.055, M.black, 8); b.limb(el, hand, 0.055, 0.042, M.black, 8);
+    b.limb([x + s * 0.1, py, pz - 0.02], [x + s * 0.13, py - 0.03, zk], 0.095, 0.075, M.black, 8);
+  }
+  return [x, hy + 0.02, hz - 0.07];
+}
+
+// Guardabarros curvo sobre una rueda en x: arco de a0 a a1 (0 = arriba, positivo hacia la zaga), con las dos caras
+function mudguard(b, x, zc, yc, R, w, a0, a1, mi) {
+  const n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / 0.2)), am = (a0 + a1) / 2;
+  const f = (off) => (u, v) => { const a = lerp(a0, a1, u), k = 2 * v - 1, rr = R + off - 0.025 * k * k; return [x + k * w / 2, yc + Math.cos(a) * rr, zc + Math.sin(a) * rr]; };
+  b.patch(f(0.014), n, 4, mi, [0, Math.cos(am), Math.sin(am)]);
+  b.patch(f(0), n, 4, mi, [0, -Math.cos(am), -Math.sin(am)]);
+}
+
+// ───────── Pionero: turismo de los años 10. Alto y estrecho, radiador de latón, aletas separadas, estribos y capota de lona ─────────
+function buildPionero(sh) {
+  const b = new Builder(), r = 0.38, ww = 0.085, zf = -1.2, zr = 1.26, wx = 0.7, e = 0.3, tw = 0.96, dx = -0.28;
+  // bastidor, ejes, ballestas transversales, transmisión y manivela de arranque
+  for (const s of [-1, 1]) {
+    b.box(0.055, 0.09, 3.0, s * 0.33, 0.55, 0.05, M.black);
+    for (const z of [zf, zr]) b.limb([s * 0.56, r + 0.05, z], [0, 0.56, z], 0.02, 0.02, M.black, 5);
+  }
+  b.limb([-wx, r, zf], [wx, r, zf], 0.026, 0.026, M.black, 6);
+  b.limb([-wx, r, zr], [wx, r, zr], 0.034, 0.034, M.black, 6);
+  b.sph(0.12, 0, r, zr, M.black);
+  b.limb([0, r, zr], [0, 0.5, 0.2], 0.03, 0.03, M.black, 6);
+  b.tube([[0, 0.5, -1.4], [0, 0.5, -1.53], [0.09, 0.42, -1.53]], 0.012, M.chrome, 5);
+  // radiador de latón con su tapón y capó de dos aguas con rejillas
+  const rad = loft(sect([[-1.45, 0.25, 0.62, 1.16], [-1.33, 0.25, 0.62, 1.16]]), 16, 0.28, 0.92, (k) => (k < 0 ? 1 : 0));
+  b.add(rad[0], M.accent); b.add(rad[1], M.black);                                    // el frente es el panal; el marco va encima
+  for (const y of [0.65, 1.13]) b.box(0.5, 0.06, 0.02, 0, y, -1.452, M.accent);
+  for (const s of [-1, 1]) b.box(0.05, 0.5, 0.02, s * 0.222, 0.89, -1.452, M.accent);
+  b.cyl(0.035, 0.028, 0.05, 0, 1.185, -1.39, M.accent, 'y', 8);
+  const hood = sect([[-1.33, 0.245, 0.63, 1.15], [-0.6, 0.37, 0.61, 1.2]]), hY = surface(hood, 0.3, 0.9), hX = flank(hood, 0.3, 0.9);
+  b.add(loft(hood, 16, 0.3, 0.9)[0], M.paint);
+  b.ribbon(-0.01, 0.01, -1.32, -0.61, hY, M.accent, 0.004, 1);
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) b.side(s, -1.2 + k * 0.09, -1.18 + k * 0.09, 0.76, 1.0, hX, M.black, 0.004);
+  // carrocería abierta de dos filas de asientos
+  const body = sect([[-0.6, 0.4, 0.6, 1.2], [-0.32, 0.56, 0.6, 1.13], [0.3, 0.62, 0.6, 1.1], [0.9, 0.64, 0.6, 1.12], [1.42, 0.62, 0.62, 1.2], [1.52, 0.55, 0.7, 1.18]]);
+  const pit = openPit(body, -0.36, 1.36), sX = flank(body, e, tw);
+  b.add(loft(body, 28, e, tw, pit.slot)[0], M.paint);
+  pitInside(b, body, pit, e, tw, 0.66);
+  for (const s of [-1, 1]) {
+    for (const z of [-0.22, 0.34, 0.56, 1.0]) b.side(s, z - 0.006, z + 0.006, 0.66, 1.07, sX, M.black, 0.004);      // juntas de las puertas
+    b.side(s, -0.52, 1.46, 0.985, 1.0, sX, M.accent, 0.005);
+  }
+  for (const [z, w] of [[0.1, 0.94], [0.98, 1.0]]) {      // bancos corridos
+    b.box(w, 0.16, 0.44, 0, 0.9, z, M.black);
+    b.box(w + 0.04, 0.5, 0.1, 0, 1.18, z + 0.27, M.black, 0.14);
+  }
+  // volante casi horizontal al final de una columna larga
+  const wc = [dx, 1.26, -0.1], swm = new THREE.Matrix4().makeRotationX(-1.0).setPosition(wc[0], wc[1], wc[2]);
+  b.add(new THREE.TorusGeometry(0.2, 0.014, 6, 22), M.black, swm);
+  for (let k = 0; k < 4; k++) b.add(new THREE.BoxGeometry(0.014, 0.19, 0.008).translate(0, 0.1, 0).rotateZ(k * Math.PI / 2 + Math.PI / 4), M.accent, swm);
+  b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8).rotateX(Math.PI / 2), M.accent, swm);
+  b.limb([dx, wc[1] - 0.5, wc[2] - 0.32], wc, 0.016, 0.016, M.black, 6);
+  // parabrisas vertical de dos hojas con marco y tirantes de latón
+  const wA = [0.47, 1.17, -0.5], wB = [0.47, 1.8, -0.44], wM = wA.map((v, i) => lerp(v, wB[i], 0.3));
+  for (const [p, q] of [[wA, wM], [wM, wB]]) b.quad([-p[0], p[1] + 0.02, p[2]], [p[0], p[1] + 0.02, p[2]], [q[0], q[1] - 0.02, q[2]], [-q[0], q[1] - 0.02, q[2]], M.glass, [0, 0.1, -1]);
+  for (const p of [wA, wM, wB]) b.limb([-p[0], p[1], p[2]], p, 0.014, 0.014, M.accent, 5);
+  for (const s of [-1, 1]) {
+    b.limb([s * wA[0], 1.1, wA[2]], [s * wB[0], wB[1], wB[2]], 0.016, 0.016, M.accent, 5);
+    b.limb([s * 0.47, 1.48, -0.47], [s * 0.3, 1.17, -1.25], 0.007, 0.007, M.accent, 4);
+  }
+  // capota de lona: techo, trasera con ventanilla, costados traseros y varillas
+  b.add(loft(sect([[-0.58, 0.58, 1.86, 1.9], [-0.3, 0.66, 1.87, 1.95], [0.6, 0.68, 1.88, 1.96], [1.4, 0.67, 1.86, 1.95], [1.6, 0.62, 1.8, 1.88]]), 16, 0.35, 0.9)[0], M.roof);
+  b.quad([-0.6, 1.2, 1.5], [0.6, 1.2, 1.5], [0.62, 1.83, 1.6], [-0.62, 1.83, 1.6], M.roof, [0, 0, 1]);
+  b.quad([-0.2, 1.48, 1.555], [0.2, 1.48, 1.555], [0.2, 1.64, 1.58], [-0.2, 1.64, 1.58], M.glass, [0, 0, 1]);
+  for (const s of [-1, 1]) {
+    b.quad([s * 0.66, 1.89, 0.85], [s * 0.62, 1.83, 1.6], [s * 0.6, 1.2, 1.5], [s * 0.63, 1.14, 1.25], M.roof, [s, 0, 0]);
+    b.limb([s * 0.6, 1.1, 0.42], [s * 0.66, 1.9, 0.3], 0.012, 0.012, M.black, 4);
+    b.limb([s * 0.47, 1.8, -0.44], [s * 0.57, 1.88, -0.56], 0.012, 0.012, M.black, 4);
+    // aletas separadas, estribo, faldones que bajan de las aletas al estribo y delantal bajo la carrocería
+    mudguard(b, s * wx, zf, r, 0.45, 0.22, -1.25, 1.0, M.black);
+    mudguard(b, s * wx, zr, r, 0.45, 0.22, -1.05, 1.25, M.black);
+    b.box(0.24, 0.03, 1.36, s * 0.7, 0.45, 0.05, M.black);
+    const fa = [r + Math.cos(1.0) * 0.457, zf + Math.sin(1.0) * 0.457], ra = [r + Math.cos(1.05) * 0.457, zr - Math.sin(1.05) * 0.457];
+    for (const [[y, z], zb] of [[fa, -0.63], [ra, 0.73]]) for (const up of [1, -1])
+      b.quad([s * (wx - 0.11), y, z], [s * (wx + 0.11), y, z], [s * (wx + 0.11), 0.465, zb], [s * (wx - 0.11), 0.465, zb], M.black, [0, up, 0]);
+    b.flat(s, -0.63, 0.73, 0.45, 0.63, 0.58, M.black);
+    // faros y faroles de latón; pilotos traseros
+    b.cyl(0.105, 0.07, 0.15, s * 0.42, 0.9, -1.42, M.accent, 'z', 14);
+    b.disc(0.092, s * 0.42, 0.9, -1.496, M.head, 'z-', 14);
+    b.limb([s * 0.42, 0.8, -1.4], [s * 0.33, 0.6, -1.4], 0.012, 0.012, M.accent, 4);
+    b.box(0.07, 0.1, 0.07, s * 0.5, 1.2, -0.58, M.accent);
+    b.face(-1, s * 0.5 - 0.024, s * 0.5 + 0.024, 1.165, 1.235, -0.616, M.head);
+    b.cyl(0.02, 0.012, 0.03, s * 0.5, 1.265, -0.58, M.accent, 'y', 6);
+    b.add(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12, 1, true).rotateX(Math.PI / 2).translate(s * 0.44, 0.84, 1.55), M.accent);   // aro de latón sin tapas: una tapa de acento taparía el piloto
+    b.disc(0.08, s * 0.44, 0.84, 1.53, M.black, 'z+', 12);
+    b.disc(0.072, s * 0.44, 0.84, 1.572, M.tail, 'z+', 12);
+  }
+  b.add(new THREE.PlaneGeometry(0.36, 0.115).translate(0, 0.79, 1.526), M.plate);
+  b.cyl(0.055, 0.02, 0.2, dx - 0.26, 1.15, -0.44, M.accent, 'z', 8);      // bocina de pera
+  b.sph(0.04, dx - 0.26, 1.15, -0.32, M.black);
+  b.limb([-0.25, 0.44, 0.7], [-0.25, 0.42, 1.52], 0.024, 0.024, M.black, 6);
+  const eye = chauffeur(b, dx, [1.06, 0.22], [1.5, 0.31], [1.72, 0.29], (s) => [dx + s * 0.19, wc[1] + 0.012, wc[2] + 0.01], -0.2, 'cap');
+  return { geo: b.build(), kind: 'car', wheels: [[-wx, r, zf], [wx, r, zf], [-wx, r, zr], [wx, r, zr]], frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: 1,
+    wheelGeo: legendWheel(r, ww, { tyre: 0.06, round: 1, spokes: 12 }),
+    dims: { L: 3.34, W: 1.64, H: 1.96 }, exhaust: [[-0.25, 0.42, 1.58]], flame: 0.8, hover: 0, glow: [],
+    pov: { eye, type: 'own', wheel: null, wheelR: 0, pitch: 0.08 } };
+}
+
+// ───────── Plata: monoplaza de gran premio de los 50. Puro con el motor delante, boca ovalada, ruedas finas de radios y escapes laterales ─────────
+function buildPlata(sh) {
+  const b = new Builder(), r = 0.34, ww = 0.15, rs = 1.25, zf = -1.28, zr = 1.12, xf = 0.65, xr = 0.635, e = 0.78, tw = 0.86;
+  const body = sect([[-2.0, 0.17, 0.37, 0.62], [-1.93, 0.225, 0.32, 0.68], [-1.5, 0.31, 0.25, 0.78], [-0.9, 0.365, 0.21, 0.84], [-0.2, 0.4, 0.2, 0.88], [0.5, 0.41, 0.2, 0.87],
+    [1.05, 0.37, 0.21, 0.83], [1.55, 0.27, 0.27, 0.75], [1.86, 0.15, 0.36, 0.64], [1.95, 0.06, 0.45, 0.56]]);
+  const pit = openPit(body, 0.04, 0.86), g = loft(body, 28, e, tw, (k, j) => (k < 0 ? 2 : pit.slot(k, j)));
+  b.add(g[0], M.paint); b.add(g[2], M.black);
+  const my = surface(body, e, tw), sX = flank(body, e, tw), topW = (z) => stAt(body, z).w * tw * 0.98;
+  pitInside(b, body, pit, e, tw, 0.27);
+  // boca ovalada con aro y rejilla
+  b.add(new THREE.TorusGeometry(1, 0.09, 6, 20).scale(0.17, 0.125, 0.2).translate(0, 0.495, -2.0), M.chrome);
+  for (let k = -2; k <= 2; k++) b.box(0.012, Math.sqrt(1 - (k * 0.3) ** 2) * 0.23, 0.012, k * 0.052, 0.495, -2.006, M.chrome);
+  for (const k of [-1, 0, 1]) b.box(Math.sqrt(1 - (k * 0.45) ** 2) * 0.31, 0.012, 0.012, 0, 0.495 + k * 0.058, -2.008, M.chrome);
+  // correas del capó, rejillas, dorsal del morro, carenado tras la cabeza y tapón de llenado
+  for (const z of [-1.72, -0.42]) b.ribbon(-topW(z), topW(z), z - 0.022, z + 0.022, my, M.black, 0.006, 10);
+  for (const [xa, xb] of [[-0.21, -0.09], [0.09, 0.21]]) for (let k = 0; k < 7; k++) b.ribbon(xa, xb, -1.2 + k * 0.1, -1.178 + k * 0.1, my, M.black, 0.005, 2);
+  b.patch((u, v) => { const a = u * Math.PI * 2, x = Math.sin(a) * 0.15 * v, z = -1.47 + Math.cos(a) * 0.15 * v; return [x, my(z, x) + 0.007, z]; }, 20, 1, M.accent, [0, 1, 0]);
+  digits(b, '8', (u, v) => { const x = (0.5 - u) * 0.13, z = -1.47 + (v - 0.5) * 0.2; return [x, my(z, x) + 0.013, z]; }, M.black, [0, 1, 0]);
+  b.add(loft(sect([[0.84, 0.14, 0.78, 1.04], [1.05, 0.13, 0.78, 1.0], [1.5, 0.07, 0.72, 0.82], [1.75, 0.03, 0.64, 0.68]]), 12, 0.7, 0.8)[0], M.paint);
+  b.cyl(0.04, 0.04, 0.03, 0.15, my(1.4, 0.15) + 0.01, 1.4, M.chrome, 'y', 10);
+  // parabrisas bajo envolvente
+  const scr = (a, v) => { const x = Math.sin(a) * lerp(0.31, 0.28, v), z = lerp(-0.02, 0.07, v) - Math.cos(a) * lerp(0.2, 0.17, v); return [x, v ? 1.03 - 0.03 * (1 - Math.cos(a)) : my(z, x) - 0.01, z]; };
+  b.patch((u, v) => { const a = lerp(-1.25, 1.25, u), p = scr(a, 0), q = scr(a, 1); return p.map((w, i) => lerp(w, q[i], v)); }, 14, 2, M.glass, [0, 0.3, -1]);
+  // volante grande de tres radios, respaldo y piloto con casco de media bola y gafas
+  const wc = [0, 0.82, 0.22], swm = new THREE.Matrix4().makeRotationX(-0.35).setPosition(wc[0], wc[1], wc[2]);
+  b.add(new THREE.TorusGeometry(0.18, 0.014, 6, 24), M.black, swm);
+  for (const a of [0, 2.2, -2.2]) b.add(new THREE.BoxGeometry(0.02, 0.17, 0.006).translate(0, 0.09, 0).rotateZ(a + Math.PI), M.chrome, swm);
+  b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8).rotateX(Math.PI / 2), M.chrome, swm);
+  b.limb([0, 0.75, -0.06], wc, 0.016, 0.016, M.black, 6);
+  b.box(0.46, 0.5, 0.05, 0, 0.6, 0.83, M.black, 0.1);
+  const eye = chauffeur(b, 0, [0.44, 0.66], [0.92, 0.76], [1.14, 0.73], (s) => [s * 0.17, wc[1] + 0.02, wc[2] + 0.02], 0.12, 'bowl');
+  // escapes por el costado izquierdo: cuatro colectores y dos tubos largos con bocina
+  const px = (z, y) => -(sX(z, y) + 0.04), ex = [];
+  for (const [y, z1] of [[0.5, 1.0], [0.42, 1.08]]) {
+    const pts = [-1.05, -0.4, 0.3, z1 - 0.2].map((z) => [px(z, y), y, z]), end = [pts[3][0], y, z1];
+    b.tube(pts, 0.03, M.chrome, 6);
+    b.limb(pts[3], end, 0.03, 0.042, M.chrome, 8);
+    b.disc(0.036, end[0], y, z1 + 0.001, M.black, 'z+', 8);
+    ex.push([end[0], y, z1 + 0.05]);
+  }
+  for (let k = 0; k < 4; k++) { const z = -1.22 + k * 0.16; b.limb([-(sX(z, 0.6) - 0.02), 0.6, z], [px(z + 0.2, 0.46), 0.46, z + 0.2], 0.018, 0.018, M.chrome, 5); }
+  for (const s of [-1, 1]) {
+    // dorsal en un círculo junto al puesto de conducción
+    b.patch((u, v) => { const a = u * Math.PI * 2, z = 0.42 + Math.cos(a) * 0.14 * v, y = 0.66 + Math.sin(a) * 0.14 * v; return [s * (sX(z, y) + 0.006), y, z]; }, 20, 1, M.accent, [s, 0, 0]);
+    digits(b, '8', (u, v) => { const z = 0.42 - s * (u - 0.5) * 0.12, y = 0.565 + v * 0.19; return [s * (sX(z, y) + 0.012), y, z]; }, M.black, [s, 0, 0]);
+    // tambores de freno, trapecios delanteros, palieres y tirantes traseros
+    for (const [z, x] of [[zf, xf], [zr, xr]]) b.cyl(0.19, 0.19, 0.07, s * (x - 0.13), r, z, M.black, 'x', 16);
+    for (const dz of [-0.13, 0.13]) {
+      b.limb([s * 0.27, 0.66, zf + dz], [s * (xf - 0.15), 0.5, zf], 0.013, 0.013, M.black, 4);
+      b.limb([s * 0.25, 0.27, zf + dz], [s * (xf - 0.15), 0.2, zf], 0.013, 0.013, M.black, 4);
+    }
+    b.limb([s * (xf - 0.15), 0.18, zf], [s * (xf - 0.15), 0.52, zf], 0.018, 0.018, M.black, 5);
+    b.limb([s * 0.2, 0.36, zf - 0.2], [s * (xf - 0.16), 0.34, zf - 0.12], 0.009, 0.009, M.chrome, 4);
+    b.limb([s * 0.1, r, zr], [s * (xr - 0.15), r, zr], 0.02, 0.02, M.black, 5);
+    b.limb([s * (xr - 0.16), r + 0.08, zr], [s * 0.36, 0.5, zr - 0.62], 0.012, 0.012, M.black, 4);
+    b.limb([s * (xr - 0.16), r - 0.1, zr], [s * 0.34, 0.26, zr - 0.62], 0.012, 0.012, M.black, 4);
+    // retrovisores redondos y pilotos en la punta de la cola
+    b.limb([s * 0.33, 0.83, -0.02], [s * 0.44, 0.9, 0.0], 0.008, 0.008, M.chrome, 4);
+    b.cyl(0.045, 0.045, 0.02, s * 0.46, 0.92, 0.0, M.chrome, 'z', 10);
+    b.cyl(0.056, 0.056, 0.05, s * 0.12, 0.5, 1.9, M.chrome, 'z', 10);
+    b.disc(0.048, s * 0.12, 0.5, 1.928, M.tail, 'z+', 10);
+  }
+  b.limb([-(xr - 0.16), r - 0.02, zr + 0.14], [xr - 0.16, r - 0.02, zr + 0.14], 0.022, 0.022, M.black, 5);      // tubo del eje trasero
+  return { geo: b.build(), kind: 'f1', wheels: [[-xf, r, zf], [xf, r, zf], [-xr, r, zr], [xr, r, zr]], frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'bike', rearScale: rs,
+    wheelGeo: legendWheel(r, ww, { tyre: 0.09, round: 1, wire: 1 }),
+    dims: { L: 3.98, W: 2 * xr + ww * rs, H: 1.28 }, exhaust: ex, flame: 1.1, hover: 0, glow: [],
+    pov: { eye, type: 'own', wheel: null, wheelR: 0, pitch: 0.07 } };
+}
+
+// ───────── Recluta: todoterreno militar abierto de los 40. Capó y aletas planos, parrilla de ranuras, parabrisas abatible, sin puertas ─────────
+function buildRecluta(sh) {
+  const b = new Builder(), r = 0.36, ww = 0.19, zf = -0.98, zr = 1.02, wx = 0.665, hw = 0.74, dx = -0.36;
+  const wheel = legendWheel(r, ww, { tyre: 0.13 });
+  // bastidor, ballestas, ejes con su diferencial y parachoques con las puntas pintadas
+  for (const s of [-1, 1]) {
+    b.box(0.07, 0.1, 3.06, s * 0.36, 0.5, -0.05, M.black);
+    for (const z of [zf, zr]) b.box(0.06, 0.04, 0.86, s * 0.43, r + 0.1, z, M.black);
+    b.box(0.2, 0.1, 0.064, s * 0.63, 0.55, -1.61, M.accent);
+    b.box(0.3, 0.1, 0.06, s * 0.5, 0.5, 1.56, M.paint);
+  }
+  b.box(1.06, 0.1, 0.06, 0, 0.55, -1.61, M.paint);
+  for (const z of [zf, zr]) { b.limb([-wx + 0.08, r, z], [wx - 0.08, r, z], 0.04, 0.04, M.black, 6); b.sph(0.12, z === zf ? 0.16 : 0, r, z, M.black, 1.1, 1, 1); }
+  // frontal plano con ranuras verticales y faros redondos; capó plano
+  b.box(1.04, 0.5, 0.04, 0, 0.83, -1.38, M.paint);
+  for (let k = 0; k < 8; k++) b.box(0.032, 0.3, 0.02, (k - 3.5) * 0.064, 0.84, -1.395, M.black);
+  const hood = sect([[-1.36, 0.5, 0.62, 1.07], [-0.44, 0.6, 0.62, 1.13]]), hY = surface(hood, 0.2, 0.97), hX = flank(hood, 0.2, 0.97);
+  b.add(loft(hood, 16, 0.2, 0.97)[0], M.paint);
+  b.ribbon(-0.008, 0.008, -1.34, -0.46, hY, M.black, 0.004, 1);
+  for (const s of [-1, 1]) {
+    b.cyl(0.095, 0.095, 0.03, s * 0.39, 0.88, -1.4, M.black, 'z', 14);
+    b.disc(0.078, s * 0.39, 0.88, -1.416, M.head, 'z-', 14);
+    b.box(0.02, 0.06, 0.05, s * (hX(-0.9, 0.86) + 0.008), 0.86, -0.9, M.black);
+    // aletas planas: tabla horizontal, faldón delantero y bajada hacia el estribo
+    b.box(0.31, 0.035, 0.8, s * 0.635, 0.83, -1.02, M.paint);
+    b.box(0.31, 0.035, 0.25, s * 0.635, 0.765, -1.52, M.paint, -0.55);
+    b.box(0.31, 0.035, 0.34, s * 0.635, 0.7, -0.5, M.paint, 0.75);
+    // costados de la caja: zócalo, panel trasero más alto (el hueco hace de puerta), paso de rueda y su cajón interior
+    b.plate([[-0.44, 0.8], [1.5, 0.8], [1.5, 0.48], [-0.44, 0.48]], 0.03, s * (hw - 0.015), M.paint);
+    b.plate([[0.52, 1.04], [1.5, 1.04], [1.5, 0.8], [0.34, 0.8]], 0.03, s * (hw - 0.015), M.paint);
+    b.box(0.3, 0.3, 0.86, s * 0.59, 0.66, zr, M.paint);
+    b.add(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 0.3, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(s * (hw + 0.006 - 0.15), r - 0.03, zr), M.black);
+    b.box(0.12, 0.09, 0.03, s * 0.64, 0.58, 1.525, M.tail);
+  }
+  // torpedo con salpicadero, trasera y suelo
+  b.box(2 * hw, 0.52, 0.24, 0, 0.87, -0.32, M.paint);
+  b.face(1, -0.66, 0.66, 0.84, 1.11, -0.198, M.black);
+  b.box(2 * hw, 0.56, 0.03, 0, 0.76, 1.5, M.paint);
+  b.box(2 * hw - 0.04, 0.03, 1.94, 0, 0.5, 0.53, M.black);
+  // asientos de lona, banco trasero entre los pasos de rueda y capota enrollada
+  for (const x of [dx, -dx]) {
+    b.box(0.44, 0.2, 0.4, x, 0.61, 0.16, M.black);
+    b.box(0.46, 0.09, 0.44, x, 0.75, 0.16, M.roof);
+    b.box(0.46, 0.36, 0.06, x, 0.99, 0.42, M.roof, 0.14);
+  }
+  b.box(0.84, 0.3, 0.36, 0, 0.66, 1.12, M.black);
+  b.box(0.84, 0.09, 0.4, 0, 0.84, 1.12, M.roof);
+  b.box(0.84, 0.3, 0.06, 0, 1.03, 1.36, M.roof, 0.1);
+  b.cyl(0.085, 0.085, 1.36, 0, 1.11, 1.46, M.roof, 'x', 10);
+  // volante y parabrisas abatible de dos hojas
+  const wc = [dx, 1.13, -0.02], swm = new THREE.Matrix4().makeRotationX(-0.7).setPosition(wc[0], wc[1], wc[2]);
+  b.add(new THREE.TorusGeometry(0.19, 0.016, 6, 22), M.black, swm);
+  for (const a of [0, 2.1, -2.1]) b.add(new THREE.BoxGeometry(0.018, 0.18, 0.008).translate(0, 0.095, 0).rotateZ(a + Math.PI), M.black, swm);
+  b.limb([dx, 0.86, -0.34], wc, 0.018, 0.018, M.black, 6);
+  const wA = [0.68, 1.14, -0.3], wB = [0.68, 1.72, -0.2];
+  for (const s of [-1, 1]) {
+    b.quad([s * 0.03, wA[1] + 0.03, wA[2]], [s * 0.65, wA[1] + 0.03, wA[2]], [s * 0.65, wB[1] - 0.03, wB[2]], [s * 0.03, wB[1] - 0.03, wB[2]], M.glass, [0, 0.1, -1]);
+    b.limb([s * wA[0], wA[1], wA[2]], [s * wB[0], wB[1], wB[2]], 0.022, 0.022, M.paint, 6);
+  }
+  b.limb([-wA[0], wA[1], wA[2]], wA, 0.022, 0.022, M.paint, 6);
+  b.limb([-wB[0], wB[1], wB[2]], wB, 0.022, 0.022, M.paint, 6);
+  b.limb([0, wA[1], wA[2]], [0, wB[1], wB[2]], 0.014, 0.014, M.paint, 5);
+  // zaga: rueda de repuesto, bidón con su cincha, pala en el costado y escape
+  b.box(0.2, 0.2, 0.05, 0.2, 0.86, 1.53, M.black);
+  b.merge(wheel.clone().rotateY(Math.PI / 2), 0.2, 0.86, 1.545 + ww / 2);
+  b.box(0.34, 0.46, 0.15, -0.46, 0.86, 1.6, M.paint);
+  b.box(0.36, 0.035, 0.16, -0.46, 0.86, 1.6, M.black);
+  b.box(0.2, 0.025, 0.03, -0.46, 1.125, 1.6, M.black);
+  b.cyl(0.03, 0.03, 0.05, -0.34, 1.11, 1.6, M.black, 'y', 8);
+  b.limb([-hw - 0.02, 0.62, -0.36], [-hw - 0.02, 0.62, 0.3], 0.014, 0.014, M.roof, 5);
+  b.box(0.02, 0.13, 0.2, -hw - 0.02, 0.62, 0.38, M.black);
+  b.limb([0.5, 0.42, 0.9], [0.52, 0.4, 1.54], 0.025, 0.025, M.black, 6);
+  const eye = chauffeur(b, dx, [0.85, 0.26], [1.29, 0.36], [1.51, 0.34], (s) => [dx + s * 0.18, wc[1] + 0.01, wc[2] + 0.012], -0.12, 'steel');
+  return { geo: b.build(), kind: 'car', wheels: [[-wx, r, zf], [wx, r, zf], [-wx, r, zr], [wx, r, zr]], frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'car', rearScale: 1,
+    wheelGeo: wheel, dims: { L: 3.38, W: 1.58, H: 1.74 }, exhaust: [[0.52, 0.4, 1.6]], flame: 0.9, hover: 0, glow: [],
+    pov: { eye, type: 'own', wheel: null, wheelR: 0, pitch: 0.08 } };
+}
+
+// ───────── Burbuja: microcoche de los 50. Huevo acristalado con la puerta en el frente y la vía trasera muy estrecha ─────────
+function buildBurbuja(sh) {
+  const b = new Builder(), r = 0.24, ww = 0.12, zf = -0.6, zr = 0.74, xf = 0.6, xr = 0.26, e = 0.5, tw = 0.9;
+  const body = sect([[-1.12, 0.4, 0.34, 0.74], [-1.06, 0.56, 0.24, 0.84], [-0.8, 0.655, 0.18, 0.88], [-0.3, 0.67, 0.17, 0.9], [0.3, 0.6, 0.18, 0.9], [0.75, 0.46, 0.22, 0.86], [1.02, 0.33, 0.3, 0.78], [1.12, 0.2, 0.4, 0.68]]);
+  const pit = openPit(body, -0.92, 0.74);                                             // hueco bajo la burbuja: desde dentro no se ve el lomo del casco
+  b.add(loft(body, 28, e, tw, pit.slot)[0], M.paint);
+  pitInside(b, body, pit, e, tw, 0.3);
+  const bY = surface(body, e, tw), sX = flank(body, e, tw);
+  // burbuja acristalada hundida hasta la cintura: parabrisas, ventanillas corridas y luneta; techo de otro color con su lona enrollable
+  const cab = sect([[-1.04, 0.42, 0.62, 0.86], [-0.74, 0.55, 0.46, 1.24], [-0.3, 0.575, 0.46, 1.345], [0.2, 0.545, 0.46, 1.33], [0.62, 0.44, 0.5, 1.2], [0.92, 0.3, 0.6, 0.9]]);
+  const NC = 28, off = (j) => Math.abs(((j + 0.5) / NC) * Math.PI * 2 - Math.PI), cY = surface(cab, 0.55, 0.74), cX = flank(cab, 0.55, 0.74);
+  const cg = loft(cab, NC, 0.55, 0.74, (k, j) => { const o = off(j);      // 0 techo y montantes · 1 vidrio · 2 bajo la cintura, del color de la carrocería
+    return k < 0 || k >= cab.length - 1 ? 2 : o >= 1.5 ? 2 : k === 0 ? +(o < 1.3) : k === 4 ? +(o < 1.2) : +(o >= 0.45); });
+  b.add(cg[0], M.roof); b.add(cg[1], M.glass); b.add(cg[2], M.paint);
+  b.ribbon(-0.3, 0.3, -0.5, 0.3, cY, M.black, 0.006, 6);
+  b.limb([0.06, 0.9, -1.01], [-0.26, 0.95, -0.975], 0.006, 0.006, M.black, 4);      // limpiaparabrisas
+  for (const s of [-1, 1]) {
+    // pasos de rueda delanteros, junta de la puerta frontal y filete de color
+    b.add(new THREE.CylinderGeometry(r + 0.045, r + 0.045, 0.3, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(s * (xf + ww / 2 - 0.158), r - 0.02, zf), M.black);
+    b.side(s, -0.9, -0.888, 0.27, 0.84, sX, M.black, 0.004);
+    for (const z of [-0.74, -0.3]) b.side(s, z - 0.018, z + 0.018, 0.92, z < -0.5 ? 1.2 : 1.3, cX, M.roof, 0.004);      // montantes
+    b.side(s, -0.86, 0.8, 0.585, 0.63, sX, M.accent, 0.006);
+    b.box(0.012, 0.36, 0.012, s * 0.36, 0.54, -1.119, M.black);
+    // faros en dos pequeñas góndolas, pilotos y soportes de los parachoques
+    b.sph(0.1, s * 0.6, 0.72, -0.88, M.paint, 0.9, 0.9, 1.5);
+    b.cyl(0.085, 0.085, 0.03, s * 0.6, 0.72, -1.02, M.chrome, 'z', 14);
+    b.disc(0.07, s * 0.6, 0.72, -1.036, M.head, 'z-', 14);
+    b.cyl(0.062, 0.062, 0.06, s * 0.2, 0.62, 1.09, M.chrome, 'z', 12);
+    b.disc(0.054, s * 0.2, 0.62, 1.121, M.tail, 'z+', 12);
+    b.limb([s * 0.5, 0.36, -1.165], [s * 0.6, 0.36, -1.0], 0.022, 0.022, M.chrome, 6);
+    b.box(0.03, 0.11, 0.03, s * 0.24, 0.37, -1.178, M.chrome);
+    b.limb([s * 0.3, 0.38, 1.16], [s * 0.34, 0.38, 1.0], 0.02, 0.02, M.chrome, 6);
+  }
+  b.limb([-0.5, 0.36, -1.165], [0.5, 0.36, -1.165], 0.022, 0.022, M.chrome, 6);
+  b.limb([-0.3, 0.38, 1.16], [0.3, 0.38, 1.16], 0.02, 0.02, M.chrome, 6);
+  b.box(0.1, 0.022, 0.03, 0.25, 0.62, -1.13, M.chrome);      // manilla de la puerta frontal
+  for (let k = 0; k < 5; k++) b.side(1, 0.42 + k * 0.06, 0.435 + k * 0.06, 0.4, 0.56, sX, M.black, 0.004);      // rejilla del motor
+  b.add(new THREE.PlaneGeometry(0.3, 0.1).translate(0, 0.53, 1.124), M.plate);
+  b.limb([0.12, 0.27, 0.95], [0.13, 0.26, 1.15], 0.02, 0.02, M.chrome, 6);
+  // portaequipajes con una maleta sobre la tapa del motor
+  const ry = bY(0.92, 0) + 0.05;
+  b.tube([[-0.25, ry, 0.78], [0.25, ry, 0.78], [0.25, ry - 0.03, 1.06], [-0.25, ry - 0.03, 1.06], [-0.25, ry, 0.78]], 0.01, M.chrome, 5);
+  for (const s of [-1, 1]) for (const z of [0.8, 1.04]) b.limb([s * 0.22, ry - 0.01, z], [s * 0.22, bY(z, 0.22) - 0.01, z], 0.008, 0.008, M.chrome, 4);
+  b.box(0.42, 0.15, 0.24, 0, ry + 0.08, 0.92, M.accent, 0.1);
+  for (const s of [-1, 1]) b.box(0.03, 0.156, 0.246, s * 0.12, ry + 0.08, 0.92, M.black, 0.1);
+  return { geo: b.build(), kind: 'car', wheels: [[-xf, r, zf], [xf, r, zf], [-xr, r, zr], [xr, r, zr]], frontWheels: 2, wheelR: r, wheelW: ww, wheelStyle: 'car', rearScale: 1,
+    dims: { L: 2.36, W: 1.36, H: 1.35 }, exhaust: [[0.13, 0.26, 1.2]], flame: 0.7, hover: 0, glow: [],
+    pov: { eye: [-0.2, 1.1, -0.18], type: 'wheel', wheel: [-0.2, 0.85, -0.58], wheelR: 0.15, pitch: 0 } };
+}
+
+const LEGEND = { pionero: buildPionero, plata: buildPlata, recluta: buildRecluta, burbuja: buildBurbuja };
+
+// Equipamiento de las dos leyendas que salen de buildCar (lo llama carKit con las medidas y superficies del coche, c)
+function legendKit(b, sh, c) {
+  const { hl, hw, r, ww, wheels, wz, sideX, cabY, cabX, rearW, zR, zr0, zr1, fw } = c, { H, belt, deck, tail, clear: cl } = sh;
+  const strip = (s, f0, f1, t0, t1, mi, lift) => b.patch((u, v) => {      // franja a lo largo del costado, entre dos fracciones de su altura
+    const z = lerp(f0, f1, u) * hl, st = stAt(c.body, z), y = lerp(st.y0, st.y1, lerp(t0, t1, v));
+    return [s * (sideX(z, y) + lift), y, z];
+  }, 36, 1, mi, [s, 0, 0]);
+  const roofW = (z) => stAt(c.cab, z).w * 0.8 * 0.985;      // semianchura del techo hasta donde dobla hacia el costado
+  if (sh.legend === 'gaviota') {
+    // puertas de ala de gaviota (cerradas): el corte sube por el costado, cruza el techo y deja un nervio central
+    const zS = Math.min(wz[1] - r - 0.16, wz[0] + r + 1.42), zH = zr0 + 0.05, xs = 0.2;
+    for (const s of [-1, 1]) {
+      b.ribbon(s * xs - 0.007, s * xs + 0.007, zH, zS, cabY, M.black, 0.005, 1);
+      for (const z of [zH, zS]) b.ribbon(Math.min(s * xs, s * roofW(z)), Math.max(s * xs, s * roofW(z)), z - 0.007, z + 0.007, cabY, M.black, 0.005, 8);
+      b.side(s, zS - 0.007, zS + 0.007, belt - 0.03, (belt - 0.12 + H) / 2 + 0.01, cabX, M.black, 0.005);
+      strip(s, -0.94, 0.95, 0.42, 0.52, M.black, 0.006);      // moldura de protección
+      strip(s, -0.94, 0.95, 0.455, 0.485, M.accent, 0.009);
+    }
+    // lamas sobre la luneta y zaga negra con los pilotos cuadriculados
+    for (let k = 0; k < 7; k++) { const z = lerp(zr1 + 0.1, zR - 0.08, k / 6); b.box(roofW(z) * 1.9, 0.016, 0.11, 0, cabY(z, 0) + 0.035, z, M.black, 0.1); }
+    b.box(fw * 1.98, 0.17, 0.02, 0, tail - 0.19, hl + 0.003, M.black);
+    for (const s of [-1, 1]) {
+      b.box(0.42, 0.008, 0.006, s * (fw - 0.3), tail - 0.19, hl + 0.028, M.black);
+      for (const k of [-1, 0, 1]) b.box(0.008, 0.122, 0.006, s * (fw - 0.3) + k * 0.105, tail - 0.19, hl + 0.028, M.black);
+    }
+  }
+  if (sh.legend === 'grupob') {
+    const y2 = 2 * r;
+    for (const [x, , z] of wheels) {      // pasos de rueda ensanchados y cuadrados: tabla, dos chaflanes y el canto exterior
+      const s = Math.sign(x), xo = Math.abs(x) + ww / 2 + 0.02, xi = hw - 0.1, xc = s * (xi + xo) / 2, wf = xo - xi, zA = z - r * 0.8, zB = z + r * 0.8, xp = s * (xo - 0.01);
+      b.box(wf, 0.045, zB - zA, xc, y2 + 0.06, z, M.paint);
+      b.box(wf, 0.045, 0.34, xc, y2 - 0.056, zA - 0.124, M.paint, -0.75);
+      b.box(wf, 0.045, 0.34, xc, y2 - 0.056, zB + 0.124, M.paint, 0.75);
+      b.plate([[zA, y2 + 0.082], [zB, y2 + 0.082], [zB - 0.04, y2], [zA + 0.04, y2]], 0.02, xp, M.paint);
+      b.plate([[zA - 0.25, y2 - 0.17], [zA, y2 + 0.082], [zA + 0.04, y2], [zA - 0.17, y2 - 0.17]], 0.02, xp, M.paint);
+      b.plate([[zB + 0.17, y2 - 0.17], [zB - 0.04, y2], [zB, y2 + 0.082], [zB + 0.25, y2 - 0.17]], 0.02, xp, M.paint);
+    }
+    // alerón enorme: plano ancho con labio, segundo plano bajo y dos derivas que arrancan del portón
+    const zw = hl - 0.16, yw = deck + 0.3;
+    b.box(rearW, 0.035, 0.42, 0, yw, zw, M.paint, -0.16);
+    b.box(rearW, 0.05, 0.016, 0, yw + 0.055, zw + 0.205, M.black);
+    b.box(rearW * 0.9, 0.028, 0.24, 0, yw - 0.17, zw + 0.04, M.black, -0.1);
+    for (const s of [-1, 1]) {
+      b.plate([[zw - 0.44, deck - 0.3], [zw - 0.2, yw + 0.04], [zw + 0.24, yw + 0.1], [zw + 0.24, tail - 0.3]], 0.022, s * rearW * 0.47, M.paint);
+      b.plate([[zw - 0.2, yw + 0.04], [zw + 0.24, yw + 0.1], [zw + 0.24, yw + 0.03], [zw - 0.23, yw - 0.02]], 0.028, s * rearW * 0.47, M.accent);
+    }
+    // batería de cuatro faros ante la calandra
+    const yl = cl + 0.3;
+    b.box(0.86, 0.03, 0.05, 0, yl - 0.1, -hl - 0.02, M.black);
+    for (let k = 0; k < 4; k++) {
+      const x = (k - 1.5) * 0.215;
+      b.cyl(0.096, 0.08, 0.09, x, yl, -hl - 0.03, M.black, 'z', 14);
+      b.disc(0.084, x, yl, -hl - 0.076, M.head, 'z-', 14);
+    }
+    // franjas a lo largo del costado y dorsal en la puerta
+    const zc = wz[0] + r + 0.72, yb = belt - 0.4;
+    for (const s of [-1, 1]) {
+      strip(s, -0.93, 0.95, 0.3, 0.5, M.accent, 0.003);
+      strip(s, -0.93, 0.95, 0.2, 0.26, M.black, 0.005);
+      b.side(s, zc - 0.2, zc + 0.2, yb, yb + 0.34, sideX, M.roof, 0.009);
+      digits(b, '5', (u, v) => { const z = zc - s * (u - 0.5) * 0.17, y = yb + 0.05 + v * 0.24; return [s * (sideX(z, y) + 0.013), y, z]; }, M.black, [s, 0, 0]);
+    }
+    b.limb([0.3, cabY(zr0 + 0.3, 0.3), zr0 + 0.3], [0.32, H + 0.4, zr0 + 0.5], 0.006, 0.004, M.black, 4);      // antena
+  }
 }
 
 // ───────── Moto con piloto. style: 'naked' (erguido) o 'sport' (carenada, piloto acoplado) ─────────

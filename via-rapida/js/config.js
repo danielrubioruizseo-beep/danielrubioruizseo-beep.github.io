@@ -311,6 +311,48 @@ export const CARS = [
       cabF: -0.06, roofF0: 0.2, roofF1: 0.46, cabR: 0.92, roofW: 0.72, wheelR: 0.35, noseW: 0.62, waist: 0.96, hip: 1.03,
       doors: 2, headl: 'round', grille: 2, lights: 'triple', exhaust: 2, trim: 1 },
   },
+  // ── leyendas: arquetipos históricos genéricos (cat: 'legend') ──
+  {
+    id: 'pionero', kind: 'car', cat: 'legend', label: 'ÉPOCA', name: 'PIONERO 1912', tag: 'Automóvil de los años 10 · latón, lona y mucha calma', en: 'Brass-era motor car · brass, canvas and no hurry at all', rim: 0xb08a55, rimStyle: 'wire',
+    vmax: 208, power: 106, lat: 5.4, brake: 8.5, turboVmax: 254, turboDur: 5,
+    colors: [[0x15171a, 0xc9a227, 0x8a7a5c], [0x7a1420, 0xc9a227, 0xe4d9c4], [0x0b3d2e, 0xc9a227, 0x14181c], [0x1a2a6c, 0xcfd3d8, 0xc2a878], [0xe4d9c4, 0xc9a227, 0x7a1420], [0xf2b705, 0x14181c, 0x14181c]],
+    shape: { style: 'pionero' },
+  },
+  {
+    id: 'gaviota', kind: 'car', cat: 'legend', label: 'CUPÉ', name: 'GAVIOTA INOX', tag: 'Cupé de acero inoxidable · puertas de ala de gaviota', en: 'Stainless-steel coupé · gullwing doors', rim: 0xb9bdc2, rimStyle: 'turbine',
+    vmax: 262, power: 215, lat: 6.8, brake: 10.5, turboVmax: 322, turboDur: 4.5,
+    colors: [[0x8d949b, 0x3a3e44], [0x15171a, 0xc21a1a], [0xc9a227, 0x14181c], [0x7a1420, 0xcfd3d8], [0x23306a, 0x2fd0ff], [0xe9ebee, 0xff3d7f]],
+    shape: { L: 4.22, W: 1.86, H: 1.14, clear: 0.14, nose: 0.55, hood: 0.69, belt: 0.79, deck: 0.86, tail: 0.82,
+      cabF: -0.34, roofF0: -0.02, roofF1: 0.3, cabR: 0.82, roofW: 0.72, wheelR: 0.31, noseW: 0.9, boxy: 0.3,
+      doors: 2, headl: 'quad', grille: 1, lights: 'pair', exhaust: 2, legend: 'gaviota' },
+  },
+  {
+    id: 'grupob', kind: 'car', cat: 'legend', label: 'RALLY B', name: 'FURIA GRUPO B', tag: 'Rally de los 80 · tracción total, agarra con mal tiempo', en: '1980s rally monster · all-wheel drive, grips in bad weather', rim: 0xf2f2f2, rimStyle: 'star', awd: 0.8,
+    vmax: 272, power: 300, lat: 7.4, brake: 11.5, turboVmax: 334, turboDur: 4.5,
+    colors: [[0xe9ebee, 0x12c6b8, 0xe9ebee], [0xc21a1a, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0xf2b705, 0x14181c], [0x1565c0, 0xf47a1f, 0xf2f2f2], [0xf2b705, 0x5b2a86, 0xf2f2f2], [0x0f7a3a, 0xff3d7f, 0xf2f2f2]],
+    shape: { L: 3.98, W: 1.66, H: 1.34, clear: 0.17, nose: 0.62, hood: 0.8, belt: 0.88, deck: 0.92, tail: 0.9,
+      cabF: -0.3, roofF0: -0.06, roofF1: 0.5, cabR: 0.8, roofW: 0.8, wheelR: 0.33, wheelW: 0.3, noseW: 0.9, boxy: 0.3,
+      doors: 2, headl: 'quad', grille: 1, lights: 'pair', exhaust: 1, flare: 0.08, flaps: 1, legend: 'grupob',
+      aero: { splitter: 1, intakes: 1, vents: 1, stripes: 'center' } },
+  },
+  {
+    id: 'plata', kind: 'f1', cat: 'legend', label: 'GRAN PREMIO', name: 'BALA DE PLATA', tag: 'Gran premio de los años 50 · motor delantero y ruedas finas', en: '1950s grand prix racer · front engine and skinny tyres', rim: 0xd9dde2, rimStyle: 'wire',
+    vmax: 300, power: 360, lat: 7.4, brake: 10.5, turboVmax: 366, turboDur: 5,
+    colors: [[0xc3c8ce, 0xf2f2f2, 0x8f1d1d], [0x8f1d1d, 0xf2f2f2, 0xf2f2f2], [0x0b3d2e, 0xf2d21a, 0xe9ebee], [0x1c3f7a, 0xf2f2f2, 0x14181c], [0xf2d21a, 0xf2f2f2, 0x14181c], [0x15171a, 0xc9a227, 0xc9a227]],
+    shape: { style: 'plata' },
+  },
+  {
+    id: 'recluta', kind: 'car', cat: 'legend', label: 'MILITAR', name: 'RECLUTA 4×4', tag: 'Todoterreno militar de los 40 · agarra y aguanta', en: '1940s army 4×4 · grips and shrugs off knocks', rim: 0x4b5a32, rimStyle: 'steel', awd: 0.9, ram: 0.2,
+    vmax: 226, power: 150, lat: 5.8, brake: 9.5, turboVmax: 278, turboDur: 5,
+    colors: [[0x4b5a32, 0xe9ebee, 0x6b6444], [0xc2a878, 0x14181c, 0x8a7a5c], [0x5a6570, 0xf2b705, 0x2a2d31], [0x2e4a36, 0xf2f2f2, 0xc2a878], [0xe4e7ea, 0x1565c0, 0x5a6570], [0xc21a1a, 0xf2f2f2, 0x14181c]],
+    shape: { style: 'recluta' },
+  },
+  {
+    id: 'burbuja', kind: 'car', cat: 'legend', label: 'MICROCOCHE', name: 'BURBUJA 250', tag: 'Microcoche burbuja de los 50 · se entra por delante', en: '1950s bubble car · you climb in through the front', rim: 0xe8eaed, rimStyle: 'steel',
+    vmax: 206, power: 104, lat: 6.4, brake: 9, turboVmax: 252, turboDur: 4,
+    colors: [[0xd8322a, 0xf2f2f2, 0xf2ead8], [0x7ec8e3, 0xf2f2f2, 0xf2f2f2], [0xf4c20d, 0x14181c, 0xf2f2f2], [0x9bd3ae, 0xf2f2f2, 0xf2ead8], [0xff7eb6, 0xf2f2f2, 0xf2f2f2], [0x14181c, 0xc21a1a, 0xc9a227]],
+    shape: { style: 'burbuja' },
+  },
   {
     id: 'aero', kind: 'fly', name: 'AERO X', tag: 'Coche volador · no pisa el asfalto', ev: true, glow: true, awd: 1,
     vmax: 370, power: 620, lat: 9.0, brake: 13, turboVmax: 455, turboDur: 6,

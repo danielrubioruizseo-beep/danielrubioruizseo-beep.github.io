@@ -687,6 +687,11 @@ export function rimStyleTexture(style) {
     disc(17, '#d9dce0'); disc(9, '#8d9197');
   } else if (style === 'multi') {
     ring(57, 9, '#cdd1d6'); disc(38, '#2b2e33'); spokes(14, 5, 8, 54, '#d8dce1'); disc(11, '#9aa0a6');
+  } else if (style === 'wire') {       // radios de alambre cruzados y tuerca central; el fondo claro da el color liso de la llanta a las piezas sin uv
+    g.fillStyle = '#f0f0f0'; g.fillRect(-64, -64, 128, 128); disc(63, '#0b0c0e');
+    ring(57, 8, '#dfe2e6'); disc(52, '#1a1c20');
+    spokes(22, 1.5, 9, 53, '#b9bdc2', 0.26); spokes(22, 1.5, 9, 53, '#d5d9de', -0.26); ring(52, 2, '#8d9197');
+    disc(12, '#cfd3d8'); disc(6, '#70757c');
   } else if (style === 'star') {
     ring(57, 9, '#c4c8cd'); disc(36, '#33363b'); spokes(5, 17, 6, 52, '#d5d9de'); spokes(5, 4, 20, 52, '#7c8187'); disc(13, '#aeb3b9'); disc(5, '#2b2e33');
   } else if (style === 'turbine') {
