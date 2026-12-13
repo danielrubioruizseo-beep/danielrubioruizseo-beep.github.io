@@ -453,7 +453,7 @@ export const CARS = [
   },
   {
     id: 'reactor', kind: 'car', cat: 'legend', label: 'REACTOR', name: 'ESTAMPIDO JET', tag: 'Coche de récord a reacción · el más rápido; gira y frena poco', en: 'Jet-powered record car · the fastest; slow to turn and stop', rim: 0xcfd3d8, rimStyle: 'turbine',
-    vmax: 395, power: 700, lat: 6.4, brake: 8.5, turboVmax: 485, turboDur: 6,
+    vmax: 395, power: 700, lat: 7.1, brake: 9.6, turboVmax: 485, turboDur: 6,
     colors: [[0xd9dde2, 0xd35400, 0x14181c], [0x14181c, 0xf2b705, 0x2a2d31], [0x1565c0, 0xf2f2f2, 0xf2f2f2], [0xc21a1a, 0xf2f2f2, 0x14181c], [0xf2b705, 0x14181c, 0x14181c], [0x0f7a3a, 0xd9f24a, 0xe9ebee]],
     shape: { style: 'reactor', L: 9.6 },
   },

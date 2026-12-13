@@ -270,8 +270,8 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
 | 51 | VECTOR P1 · prototipo de resistencia | Coches | 53 ★ | 50,99 € | 338 / 412 | V6 biturbo híbrido |
 | 52 | SAETA OVAL · monoplaza de óvalo | Coches | 54 ★ | 51,99 € | 352 / 428 | V6 biturbo de competición |
 | 53 | FLECHA F1 · monoplaza de competición | Coches | 55 ★ | 52,99 € | 345 / 420 | V8 plano de competición |
-| 54 | ESTAMPIDO JET · coche de récord a reacción | Leyendas | 56 ★ | 53,99 € | 395 / 485 | dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera |
-| 55 | AERO X · coche volador | Especiales | 57 ★ | 54,99 € | 370 / 455 | eléctrico de rotores carenados |
+| 54 | AERO X · coche volador | Especiales | 56 ★ | 53,99 € | 370 / 455 | eléctrico de rotores carenados |
+| 55 | ESTAMPIDO JET · coche de récord a reacción | Leyendas | 57 ★ | 54,99 € | 395 / 485 | dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera |
 
 - **Sonido:** cada vehículo tiene su perfil de motor en `ENGINES` de `js/audio.js` (cilindros y orden de
   encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo, freno motor en el
@@ -306,7 +306,7 @@ Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** ca
 
 - Coste en estrellas (`UPG.cost`): prestaciones 1, 1, 2, 2 y 3 ★ por nivel, más 1 ★ por cada 14 puestos del
   vehículo; colores 1 ★ por nivel, más 1 ★ por cada 20 puestos. Llevar todo al máximo cuesta 41 ★ en el
-  URBANO 1.0 y 111 ★ en el AERO X.
+  URBANO 1.0 y 111 ★ en el ESTAMPIDO JET.
 - **Canje:** en la TIENDA, 500 monedas se cambian por 1 ★ (`PRICE.coinsPerStar`). Las monedas salen de
   `RULES.reward` (primera vez 200 + 60 por circuito; repetición 60 + 20 por circuito) y media moneda por cada
   100 m. Completar los ocho circuitos una vez da unas 4.500 monedas (9 ★).
