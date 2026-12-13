@@ -204,7 +204,8 @@ servidor que reciba `ADS.report`.
 
 ## Vehículos
 
-45 vehículos en tres secciones del garaje (pestañas): **COCHES** (18), **MOTOS** (12) y **ESPECIALES** (15).
+56 vehículos en cuatro secciones del garaje (pestañas): **COCHES** (18), **MOTOS** (12), **ESPECIALES** (15)
+y **LEYENDAS** (11: arquetipos de vehículos históricos y de ficción, sin reproducir ningún modelo concreto).
 Se definen en `CARS` de `js/config.js` (prestaciones, forma y diseños); la sección sale de `CATS`/`catOf`
 (campo `cat` para forzarla). Nombres y formas son propios: no usan marcas, logotipos ni patrocinadores reales.
 
@@ -217,49 +218,60 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
 |---|---|---|---|---|---|---|
 | — | URBANO 1.0 · utilitario | Coches | de salida | — | 215 / 262 | L3 1.0 |
 | 1 | TREN PLAYERO · trenecito turístico | Especiales | 3 ★ | 0,99 € | 202 / 248 | tricilíndrico diésel pequeño y lento |
-| 2 | PETARDO 49 · ciclomotor de pedales | Motos | 4 ★ | 1,99 € | 200 / 246 | monocilíndrico 49 de 2 tiempos con variador |
-| 3 | TUK-TUK 200 · motocarro de tres ruedas | Especiales | 5 ★ | 2,99 € | 208 / 254 | monocilíndrico 200 |
-| 4 | CICLÓN 125 · escúter urbano | Motos | 6 ★ | 3,99 € | 205 / 252 | monocilíndrico 125 con variador |
-| 5 | DOLCE 150 · escúter clásico de chapa | Motos | 7 ★ | 4,99 € | 210 / 258 | monocilíndrico 150 de 2 tiempos |
-| 6 | ÚLTIMO VIAJE · coche fúnebre | Especiales | 8 ★ | 5,99 € | 222 / 272 | V8 grande de bajo régimen |
-| 7 | CÚPULA 200 · escúter con techo y parabrisas | Motos | 9 ★ | 6,99 € | 218 / 268 | monocilíndrico 200 de 4 tiempos con variador |
-| 8 | CHISPA E · patinete eléctrico | Especiales | 10 ★ | 7,99 € | 212 / 262 | eléctrico de buje |
-| 9 | TÁNDEM SIDECAR · moto clásica con sidecar | Motos | 11 ★ | 8,99 € | 226 / 278 | bóxer bicilíndrico refrigerado por aire |
-| 10 | LÍNEA 27 · autobús urbano | Especiales | 12 ★ | 9,99 € | 228 / 280 | L4 diésel con cambio automático |
-| 11 | LINCE 16V · compacto deportivo | Coches | 13 ★ | 10,99 € | 232 / 282 | L4 16V |
-| 12 | TAXI LIBRE · taxi | Especiales | 14 ★ | 11,99 € | 240 / 292 | L4 2.0 turbodiésel con muchos kilómetros |
-| 13 | COLOSO 480 · camión | Especiales | 15 ★ | 12,99 € | 238 / 292 | L6 diésel de 13 litros |
-| 14 | AUXILIO UVI · ambulancia | Especiales | 16 ★ | 13,99 € | 236 / 288 | L4 2.3 turbodiésel de furgón |
-| 15 | CUMBRE 4×4 · todoterreno | Coches | 17 ★ | 14,99 € | 238 / 290 | L5 turbodiésel |
-| 16 | MISTRAL 2.0 · berlina | Coches | 18 ★ | 15,99 € | 245 / 298 | L4 2.0 |
-| 17 | BRIGADA 7 · autobomba con escalera | Especiales | 19 ★ | 16,99 € | 240 / 294 | L6 diésel de 9 litros |
-| 18 | MASTODONTE 750 · tráiler de tres ejes | Especiales | 20 ★ | 17,99 € | 246 / 302 | V8 diésel de 16 litros |
-| 19 | DUNA RAID · todoterreno de rally raid | Coches | 21 ★ | 18,99 € | 244 / 300 | V8 turbodiésel de competición |
-| 20 | MOSQUITO 125 · kart de competición | Especiales | 22 ★ | 19,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
-| 21 | SALTO 450 MX · motocross | Motos | 23 ★ | 20,99 € | 240 / 296 | monocilíndrico 450 de 4 tiempos |
-| 22 | ALISIO CABRIO · descapotable biplaza | Coches | 24 ★ | 21,99 € | 258 / 316 | V6 atmosférico |
-| 23 | ACORAZADO · tanque | Especiales | 25 ★ | 22,99 € | 232 / 286 | V12 diésel, turbina y orugas |
-| 24 | BRISA GT · cupé ligero | Coches | 26 ★ | 23,99 € | 262 / 322 | bóxer 4 |
-| 25 | GRAVA 4×4 RALLY · coche de rally | Coches | 27 ★ | 24,99 € | 250 / 306 | L4 turbo con antilag |
-| 26 | TRÍO 1800 · trike de turismo | Motos | 28 ★ | 25,99 € | 262 / 322 | bóxer 6 |
-| 27 | AVISPA 650 · moto naked | Motos | 29 ★ | 26,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
-| 28 | TRUENO 1200 · custom de carretera | Motos | 30 ★ | 27,99 € | 268 / 330 | bicilíndrico en V a 45° |
-| 29 | GOLIAT · monster truck | Especiales | 31 ★ | 28,99 € | 256 / 316 | V8 en cruz con compresor |
-| 30 | FORAJIDO 1600 · chopper de horquilla larga | Motos | 32 ★ | 29,99 € | 276 / 340 | bicilíndrico en V 1600 |
-| 31 | CENTINELA V6 · coche patrulla | Especiales | 33 ★ | 30,99 € | 270 / 330 | V6 3.5 de persecución |
-| 32 | HALCÓN RS · deportivo de circuito | Coches | 34 ★ | 31,99 € | 278 / 340 | bóxer 6 |
-| 33 | SILUETA COUPÉ · cupé 2+2 de capó largo | Coches | 35 ★ | 32,99 € | 284 / 348 | L6 |
-| 34 | TORMENTA V8 · muscle car | Coches | 36 ★ | 33,99 € | 290 / 360 | V8 en cruz |
-| 35 | ARPÓN 900 · tres ruedas basculante | Motos | 37 ★ | 34,99 € | 284 / 350 | tricilíndrico en línea 900 |
-| 36 | ÁGUILA GT · gran turismo | Coches | 38 ★ | 35,99 € | 300 / 366 | V12 |
-| 37 | TRONADOR STOCK · stock car de óvalo | Coches | 39 ★ | 36,99 € | 318 / 388 | V8 atmosférico de varillas |
-| 38 | RAYO E · eléctrico de altas prestaciones | Coches | 40 ★ | 37,99 € | 302 / 372 | eléctrico |
-| 39 | CENTELLA 1000 RR · superbike carenada | Motos | 41 ★ | 38,99 € | 318 / 392 | L4 1000 |
-| 40 | TITÁN X · hiperdeportivo | Coches | 42 ★ | 39,99 € | 328 / 402 | V10 |
-| 41 | VECTOR P1 · prototipo de resistencia | Coches | 43 ★ | 40,99 € | 338 / 412 | V6 biturbo híbrido |
-| 42 | SAETA OVAL · monoplaza de óvalo | Coches | 44 ★ | 41,99 € | 352 / 428 | V6 biturbo de competición |
-| 43 | FLECHA F1 · monoplaza de competición | Coches | 45 ★ | 42,99 € | 345 / 420 | V8 plano de competición |
-| 44 | AERO X · coche volador | Especiales | 46 ★ | 43,99 € | 370 / 455 | eléctrico de rotores carenados |
+| 2 | PIONERO 1912 · automóvil de los años 10 | Leyendas | 4 ★ | 1,99 € | 208 / 254 | L4 de 2,9 litros y válvulas laterales, lento y petardeante |
+| 3 | PETARDO 49 · ciclomotor de pedales | Motos | 5 ★ | 2,99 € | 200 / 246 | monocilíndrico 49 de 2 tiempos con variador |
+| 4 | TUK-TUK 200 · motocarro de tres ruedas | Especiales | 6 ★ | 3,99 € | 208 / 254 | monocilíndrico 200 |
+| 5 | BURBUJA 250 · microcoche burbuja de los 50 | Leyendas | 7 ★ | 4,99 € | 206 / 252 | monocilíndrico 250 de 4 tiempos refrigerado por aire |
+| 6 | CICLÓN 125 · escúter urbano | Motos | 8 ★ | 5,99 € | 205 / 252 | monocilíndrico 125 con variador |
+| 7 | DOLCE 150 · escúter clásico de chapa | Motos | 9 ★ | 6,99 € | 210 / 258 | monocilíndrico 150 de 2 tiempos |
+| 8 | SELENE ROVER · vehículo lunar | Leyendas | 10 ★ | 7,99 € | 208 / 256 | eléctrico lento con un motor en cada rueda |
+| 9 | ÚLTIMO VIAJE · coche fúnebre | Especiales | 11 ★ | 8,99 € | 222 / 272 | V8 grande de bajo régimen |
+| 10 | CÚPULA 200 · escúter con techo y parabrisas | Motos | 12 ★ | 9,99 € | 218 / 268 | monocilíndrico 200 de 4 tiempos con variador |
+| 11 | CHISPA E · patinete eléctrico | Especiales | 13 ★ | 10,99 € | 212 / 262 | eléctrico de buje |
+| 12 | TÁNDEM SIDECAR · moto clásica con sidecar | Motos | 14 ★ | 11,99 € | 226 / 278 | bóxer bicilíndrico refrigerado por aire |
+| 13 | LÍNEA 27 · autobús urbano | Especiales | 15 ★ | 12,99 € | 228 / 280 | L4 diésel con cambio automático |
+| 14 | LINCE 16V · compacto deportivo | Coches | 16 ★ | 13,99 € | 232 / 282 | L4 16V |
+| 15 | RECLUTA 4×4 · todoterreno militar de los 40 | Leyendas | 17 ★ | 14,99 € | 226 / 278 | L4 de 2,2 litros y válvulas laterales, con reductora |
+| 16 | TAXI LIBRE · taxi | Especiales | 18 ★ | 15,99 € | 240 / 292 | L4 2.0 turbodiésel con muchos kilómetros |
+| 17 | COLOSO 480 · camión | Especiales | 19 ★ | 16,99 € | 238 / 292 | L6 diésel de 13 litros |
+| 18 | SIRENA 59 · ambulancia familiar de los 50 | Leyendas | 20 ★ | 17,99 € | 238 / 292 | V8 6.4 grande y tranquilo de los años 50 |
+| 19 | AUXILIO UVI · ambulancia | Especiales | 21 ★ | 18,99 € | 236 / 288 | L4 2.3 turbodiésel de furgón |
+| 20 | CUMBRE 4×4 · todoterreno | Coches | 22 ★ | 19,99 € | 238 / 290 | L5 turbodiésel |
+| 21 | MISTRAL 2.0 · berlina | Coches | 23 ★ | 20,99 € | 245 / 298 | L4 2.0 |
+| 22 | BRIGADA 7 · autobomba con escalera | Especiales | 24 ★ | 21,99 € | 240 / 294 | L6 diésel de 9 litros |
+| 23 | COMANDO V8 · furgoneta de los 80 | Leyendas | 25 ★ | 22,99 € | 244 / 298 | V8 5.7 en cruz de furgoneta americana |
+| 24 | MASTODONTE 750 · tráiler de tres ejes | Especiales | 26 ★ | 23,99 € | 246 / 302 | V8 diésel de 16 litros |
+| 25 | DUNA RAID · todoterreno de rally raid | Coches | 27 ★ | 24,99 € | 244 / 300 | V8 turbodiésel de competición |
+| 26 | MOSQUITO 125 · kart de competición | Especiales | 28 ★ | 25,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
+| 27 | SALTO 450 MX · motocross | Motos | 29 ★ | 26,99 € | 240 / 296 | monocilíndrico 450 de 4 tiempos |
+| 28 | ALISIO CABRIO · descapotable biplaza | Coches | 30 ★ | 27,99 € | 258 / 316 | V6 atmosférico |
+| 29 | ACORAZADO · tanque | Especiales | 31 ★ | 28,99 € | 232 / 286 | V12 diésel, turbina y orugas |
+| 30 | BRISA GT · cupé ligero | Coches | 32 ★ | 29,99 € | 262 / 322 | bóxer 4 |
+| 31 | GRAVA 4×4 RALLY · coche de rally | Coches | 33 ★ | 30,99 € | 250 / 306 | L4 turbo con antilag |
+| 32 | GAVIOTA INOX · cupé de acero inoxidable | Leyendas | 34 ★ | 31,99 € | 262 / 322 | V6 a 90° de encendido irregular |
+| 33 | TRÍO 1800 · trike de turismo | Motos | 35 ★ | 32,99 € | 262 / 322 | bóxer 6 |
+| 34 | AVISPA 650 · moto naked | Motos | 36 ★ | 33,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
+| 35 | TRUENO 1200 · custom de carretera | Motos | 37 ★ | 34,99 € | 268 / 330 | bicilíndrico en V a 45° |
+| 36 | GOLIAT · monster truck | Especiales | 38 ★ | 35,99 € | 256 / 316 | V8 en cruz con compresor |
+| 37 | FORAJIDO 1600 · chopper de horquilla larga | Motos | 39 ★ | 36,99 € | 276 / 340 | bicilíndrico en V 1600 |
+| 38 | CENTINELA V6 · coche patrulla | Especiales | 40 ★ | 37,99 € | 270 / 330 | V6 3.5 de persecución |
+| 39 | HALCÓN RS · deportivo de circuito | Coches | 41 ★ | 38,99 € | 278 / 340 | bóxer 6 |
+| 40 | SILUETA COUPÉ · cupé 2+2 de capó largo | Coches | 42 ★ | 39,99 € | 284 / 348 | L6 |
+| 41 | FURIA GRUPO B · rally de los 80 | Leyendas | 43 ★ | 40,99 € | 272 / 334 | L5 turbo de rally, con silbido y petardeo |
+| 42 | TORMENTA V8 · muscle car | Coches | 44 ★ | 41,99 € | 290 / 360 | V8 en cruz |
+| 43 | ARPÓN 900 · tres ruedas basculante | Motos | 45 ★ | 42,99 € | 284 / 350 | tricilíndrico en línea 900 |
+| 44 | ÁGUILA GT · gran turismo | Coches | 46 ★ | 43,99 € | 300 / 366 | V12 |
+| 45 | BALA DE PLATA · gran premio de los años 50 | Leyendas | 47 ★ | 44,99 € | 300 / 366 | L8 de competición de 2,5 litros |
+| 46 | TRONADOR STOCK · stock car de óvalo | Coches | 48 ★ | 45,99 € | 318 / 388 | V8 atmosférico de varillas |
+| 47 | RAYO E · eléctrico de altas prestaciones | Coches | 49 ★ | 46,99 € | 302 / 372 | eléctrico |
+| 48 | CENTELLA 1000 RR · superbike carenada | Motos | 50 ★ | 47,99 € | 318 / 392 | L4 1000 |
+| 49 | FULGOR NEÓN · moto futurista de neón | Leyendas | 51 ★ | 48,99 € | 325 / 400 | eléctrico de alto régimen |
+| 50 | TITÁN X · hiperdeportivo | Coches | 52 ★ | 49,99 € | 328 / 402 | V10 |
+| 51 | VECTOR P1 · prototipo de resistencia | Coches | 53 ★ | 50,99 € | 338 / 412 | V6 biturbo híbrido |
+| 52 | SAETA OVAL · monoplaza de óvalo | Coches | 54 ★ | 51,99 € | 352 / 428 | V6 biturbo de competición |
+| 53 | FLECHA F1 · monoplaza de competición | Coches | 55 ★ | 52,99 € | 345 / 420 | V8 plano de competición |
+| 54 | ESTAMPIDO JET · coche de récord a reacción | Leyendas | 56 ★ | 53,99 € | 395 / 485 | dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera |
+| 55 | AERO X · coche volador | Especiales | 57 ★ | 54,99 € | 370 / 455 | eléctrico de rotores carenados |
 
 - **Sonido:** cada vehículo tiene su perfil de motor en `ENGINES` de `js/audio.js` (cilindros y orden de
   encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo, freno motor en el
@@ -271,11 +283,11 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
 - Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el sidecar y el trike no
   tumban, y el tres ruedas basculante tumba con las dos ruedas delanteras pegadas al suelo. El volador flota
   sobre el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
-- **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · DUNA RAID 0,25 · ÚLTIMO VIAJE 0,3 · AUXILIO UVI 0,35 · TREN PLAYERO 0,4 · GOLIAT 0,5 · COLOSO 480 0,6 · LÍNEA 27 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
+- **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · RECLUTA 4×4 0,2 · DUNA RAID 0,25 · ÚLTIMO VIAJE 0,3 · SIRENA 59 0,3 · AUXILIO UVI 0,35 · COMANDO V8 0,35 · TREN PLAYERO 0,4 · GOLIAT 0,5 · COLOSO 480 0,6 · LÍNEA 27 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
   al otro coche al carril de al lado. Con `ram` 1 no se pierde nada («EMBESTIDA»). El toque sigue contando
   para las estrellas.
 - Con el turbo salen llamas por los escapes (chorro azul en los eléctricos y en el volador).
-- **Balizas:** el coche de policía, la ambulancia y el camión de bomberos llevan luces de emergencia que alternan
+- **Balizas:** el coche de policía, las dos ambulancias y el camión de bomberos llevan luces de emergencia que alternan
   dos veces por segundo (campo `beacons` que devuelve el constructor); el taxi lleva el rótulo encendido fijo.
   Solo se enciende la lente y su destello: no iluminan la escena ni hay sirena.
 
@@ -302,7 +314,7 @@ Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** ca
 
 ## Modo pruebas (temporal)
 
-`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 45 vehículos y los 8 circuitos se pueden elegir sin
+`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 56 vehículos y los 8 circuitos se pueden elegir sin
 comprar ni completar nada, las mejoras son gratis (al llegar al nivel 5, el botón las pone a cero) y el menú
 muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica las compras ni los circuitos ganados, así que al
 ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` antes de publicar el juego.**
