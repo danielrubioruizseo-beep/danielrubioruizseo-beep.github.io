@@ -6,7 +6,27 @@
 // EN: nombres en inglés de países y ciudades y textos del tiempo que hace (los que no estén ya en i18n.js).
 import { C } from './kit.js';
 
-export const EN = {};
+export const EN = {
+  'PAÍSES BAJOS': 'NETHERLANDS', 'GRECIA': 'GREECE', 'ALEMANIA': 'GERMANY', 'SUECIA': 'SWEDEN', 'RUSIA': 'RUSSIA',
+  'OPORTO': 'PORTO', 'COÍMBRA': 'COIMBRA', 'LISBOA': 'LISBON', 'RÓTERDAM': 'ROTTERDAM', 'ÁMSTERDAM': 'AMSTERDAM',
+  'SALÓNICA': 'THESSALONIKI', 'ATENAS': 'ATHENS', 'HERACLIÓN': 'HERAKLION', 'SALZBURGO': 'SALZBURG', 'VIENA': 'VIENNA',
+  'MÚNICH': 'MUNICH', 'FRÁNCFORT': 'FRANKFURT', 'BERLÍN': 'BERLIN', 'COLONIA': 'COLOGNE', 'GOTEMBURGO': 'GOTHENBURG', 'ESTOCOLMO': 'STOCKHOLM',
+  'SAN PETERSBURGO': 'SAINT PETERSBURG', 'KAZÁN': 'KAZAN', 'MOSCÚ': 'MOSCOW', 'VOLGOGRADO': 'VOLGOGRAD',
+  'Cielo cubierto junto al Duero': 'Overcast by the Douro', 'Día despejado en el valle del Mondego': 'Clear day in the Mondego valley',
+  'Tarde dorada junto al Tajo': 'Golden afternoon by the Tagus', 'Sol de mediodía en el Alentejo': 'Midday sun in the Alentejo',
+  'Cielo cubierto en el puerto': 'Overcast over the harbour', 'Lluvia fina': 'Light rain', 'Anochecer en los canales': 'Dusk on the canals',
+  'Día despejado entre pólderes': 'Clear day among the polders',
+  'Atardecer en el golfo Termaico': 'Sunset over the Thermaic Gulf', 'Día despejado entre olivos': 'Clear day among olive groves',
+  'Sol de mediodía sobre la Acrópolis': 'Midday sun over the Acropolis', 'Tarde de viento en la isla': 'Windy afternoon on the island',
+  'Nevada en el Tirol': 'Snowfall in Tyrol', 'Llovizna entre lagos y abetos': 'Drizzle among lakes and firs', 'Anochecer junto al Danubio': 'Dusk by the Danube',
+  'Día despejado en Estiria': 'Clear day in Styria',
+  'Día despejado con los Alpes al fondo': 'Clear day with the Alps in the distance', 'Cielo cubierto entre rascacielos': 'Overcast among skyscrapers',
+  'Noche tras la lluvia': 'Night after the rain', 'Lluvia junto al Rin': 'Rain by the Rhine',
+  'Día de viento en el estrecho': 'Windy day on the strait', 'Niebla entre lagos y bosques': 'Fog among lakes and forests',
+  'Atardecer en el archipiélago': 'Sunset over the archipelago', 'Noche polar en Laponia': 'Polar night in Lapland',
+  'Lluvia sobre el Nevá': 'Rain over the Neva', 'Nevada ligera junto al Volga': 'Light snow by the Volga', 'Nevada sobre el Kremlin': 'Snowfall over the Kremlin',
+  'Atardecer en la estepa': 'Sunset on the steppe',
+};
 
 export default [
   { id: 'ES', lvl: 0, sign: ['#0b4aa0', '#ffffff'], country: 'ESPAÑA', cities: [
@@ -58,4 +78,102 @@ export default [
   ],
   alt: C('MÁNCHESTER', 'dusk', 'gris', { sky: 'Anochecer con el asfalto mojado', wet: 0.6, grip: 0.95, tints: [0x8a4a3a, 0x9a5a44, 0x7a7a7e, 0x6e4a3a],
     build: [[5, 20, 34, 15, 22, 12, 30, 1], [8, 70, 180, 22, 36, 30, 90, 2]], mon: ['townhall', 'beetham'] })  },
+  // ───────── Portugal ─────────
+  { id: 'PT', lvl: 0, sign: ['#0b4aa0', '#ffffff'], country: 'PORTUGAL', cities: [
+    C('OPORTO', 'overcast', 'ciudad', { sky: 'Cielo cubierto junto al Duero', road: ['VCI', 'Via de Cintura Interna'], mtn: 0.5, city: 0.6, amp: 13, ridge: 8, ta: 0x5f8a44, tb: 0x4f7a3e,
+      build: [[7, 18, 26, 16, 22, 12, 20, 1], [11, 60, 150, 18, 28, 12, 24, 1]], tints: [0xd9d2c4, 0xa39a8c, 0x7fa4c4, 0xe2c074, 0xc9735a],
+      tunnel: 0.5, bridge: 2.6, steel: 0x5a6068, water: 0x4a6a5c, mon: ['pt_clerigos', 'pt_musica'] }),
+    C('COÍMBRA', 'day', 'campo', { sky: 'Día despejado en el valle del Mondego', road: ['A1', 'Autoestrada do Norte'], amp: 16, ridge: 12, ta: 0x6f9a44, tb: 0x5f8a3c,
+      row: ['leafy', 6, 3.5, 0.75, 1.0], scatter: [['upine', 0.5, 8, 150, 2, 0.8, 1.4, 'b'], ['leafy', 0.2, 10, 120, 1, 0.8, 1.3, 'b'], ['bush', 0.3, 5, 60, 1, 0.6, 1.4, 'b']],
+      build: [[15, 24, 70, 12, 18, 7, 12, 1]], tints: [0xf4efe2, 0xf0e6d0, 0xe8c36a], tunnel: 0.4, bridge: 1.8, water: 0x4a6a5a, mon: ['pt_universidad', 'pt_sevelha'] }),
+    C('LISBOA', 'warm', 'costa', { sky: 'Tarde dorada junto al Tajo', road: ['A2', 'Ponte 25 de Abril'], susp: true, steel: 0xc0392b, bridge: 2.2, tunnel: 0.5, city: 0.4,
+      build: [[9, 22, 60, 12, 20, 9, 18, 1], [31, 60, 150, 16, 26, 10, 18, 1]], tints: [0xf2e6c8, 0xf0d890, 0xe8b8a0, 0xf6f0e2, 0xa8c4d9], water: 0x2a6a8a,
+      mon: ['pt_descubrimientos', 'pt_belem', 'pt_cristo'] }),
+  ],
+  alt: C('ÉVORA', 'noon', 'sabana', { sky: 'Sol de mediodía en el Alentejo', road: ['A6', 'Autoestrada do Alentejo'], amp: 6, ridge: 5, ta: 0xc9b060, tb: 0xb09a4c, verge: 0xb0a070,
+    scatter: [['upine', 0.16, 10, 170, 1, 0.7, 1.1, 'b'], ['bush', 0.3, 5, 90, 1, 0.6, 1.3, 'b'], ['leafy', 0.05, 20, 150, 1, 0.8, 1.2, 'b'], ['rock', 0.04, 6, 120, 1, 0.5, 2, 'b']],
+    build: [[19, 24, 80, 10, 16, 5, 9, 1]], tints: [0xf6f2e8, 0xf8f6f0, 0xe8c36a], mon: ['pt_evora', 'pt_sevora'] }) },
+  // ───────── Países Bajos ─────────
+  { id: 'NL', lvl: 1, sign: ['#0b4aa0', '#ffffff'], country: 'PAÍSES BAJOS', cities: [
+    C('RÓTERDAM', 'overcast', 'gris', { sky: 'Cielo cubierto en el puerto', road: ['A20', 'Ring Rotterdam'], ta: 0x5a8a44, tb: 0x4a7a3e,
+      build: [[6, 22, 40, 15, 22, 12, 40, 2], [9, 70, 180, 22, 36, 30, 120, 2]], tints: [0xb8c4cc, 0x8a98a4, 0xd9d9d4, 0x9a6a54, 0x6f8090],
+      steel: 0xe8eaec, water: 0x4a5e62, bridge: 2.6, tunnel: 0.8, mon: ['nl_euromast', 'nl_cubos'] }),
+    C('UTRECHT', 'rain', 'ciudad', { sky: 'Lluvia fina', road: ['A2', 'Ring Utrecht'], rain: 0.5, grip: 0.9, night: 0.15, mtn: 0, amp: 2, ta: 0x4f8a3e, tb: 0x5f9a44,
+      build: [[6, 17, 22, 14, 20, 10, 16, 1], [11, 60, 160, 18, 28, 10, 18, 1]], tints: [0x9a5a44, 0xa86a50, 0x8a4a3a, 0xd9cdb8],
+      bridge: 2.6, tunnel: 0.3, water: 0x4a5e52, steel: 0x6a7a70, mon: ['nl_dom', 'nl_haar'] }),
+    C('ÁMSTERDAM', 'dusk', 'ciudad', { sky: 'Anochecer en los canales', road: ['A10', 'Ring Amsterdam'], mtn: 0, city: 0.9, amp: 1.5,
+      build: [[4, 17, 21, 9, 13, 14, 20, 1], [9, 60, 160, 20, 30, 16, 28, 1]], tints: [0x7a4a3a, 0x9a5a44, 0x5a3a30, 0xb08a6a, 0x4a403c],
+      bridge: 3.2, tunnel: 0.3, water: 0x2a3a44, steel: 0x3a4a44, mon: ['nl_rijks', 'nl_gooyer', 'nl_wester'] }),
+  ],
+  alt: C('HAARLEM', 'day', 'campo', { sky: 'Día despejado entre pólderes', road: ['N200', 'Amsterdamsevaart'], mtn: 0, amp: 1.5, ridge: 0, ta: 0x5f9a3e, tb: 0x6fa844, verge: 0x7a8a5a,
+    row: ['cypress', 8, 3.6, 0.7, 1.0], scatter: [['cherry', 0.7, 16, 110, 1, 0.3, 0.42, 'b'], ['bush', 0.3, 6, 80, 1, 0.6, 1.2, 'b'], ['leafy', 0.1, 14, 150, 1, 0.8, 1.3, 'b']],
+    build: [[17, 26, 80, 12, 18, 6, 10, 1]], tints: [0x9a5a44, 0xd9cdb8, 0x7a4a3a], tunnel: 0.15, bridge: 2.4, water: 0x4a6a6a, steel: 0xe8e8e2, mon: ['nl_adriaan', 'nl_bavo'] }) },
+  // ───────── Grecia ─────────
+  { id: 'GR', lvl: 2, sign: ['#0a6e3a', '#ffffff'], country: 'GRECIA', cities: [
+    C('SALÓNICA', 'sunset', 'costa', { sky: 'Atardecer en el golfo Termaico', road: ['A2', 'Egnatia Odos'], amp: 16, ridge: 14, city: 0.5, lamps: true, row: ['palm', 7, 3.4, 0.8, 1.15],
+      build: [[8, 22, 60, 14, 22, 12, 24, 1], [23, 60, 150, 18, 28, 12, 22, 1]], tints: [0xf2ece0, 0xe6dccc, 0xd9cdb8, 0xe8d4b4], water: 0x2a5a8a, mon: ['gr_blanca', 'gr_rotonda'] }),
+    C('PATRAS', 'day', 'campo', { sky: 'Día despejado entre olivos', road: ['A8', 'Olympia Odos'], amp: 20, ridge: 18, mtn: 1, ta: 0xa8a05a, tb: 0x8a9048, susp: true, steel: 0xf0f0ee, bridge: 2.4, tunnel: 0.6,
+      row: ['cypress', 7, 3.5, 0.8, 1.2], scatter: [['bush', 1.0, 6, 110, 1, 0.9, 1.5, 'b'], ['cypress', 0.08, 10, 90, 1, 0.8, 1.3, 'b'], ['upine', 0.15, 20, 150, 1, 0.8, 1.3, 'b'], ['rock', 0.06, 8, 90, 1, 0.5, 1.8, 'b']],
+      build: [[19, 24, 70, 10, 16, 5, 9, 1]], tints: [0xf6f4ee, 0xf0ead8, 0xe8dcc0], water: 0x2a6a9a, mon: ['gr_andres', 'gr_faro'] }),
+    C('ATENAS', 'noon', 'ciudad', { sky: 'Sol de mediodía sobre la Acrópolis', road: ['A6', 'Attiki Odos'], mtn: 0.7, city: 0.8, amp: 9, ridge: 10, ta: 0xb8a868, tb: 0x9a9a58, verge: 0xa89a78,
+      row: ['upine', 6, 4.4, 0.7, 0.95], scatter: [['upine', 0.15, 20, 160, 1, 0.8, 1.3, 'b'], ['cypress', 0.06, 12, 120, 1, 0.8, 1.3, 'b'], ['bush', 0.3, 5, 40, 1, 0.6, 1.2, 'b']],
+      build: [[5, 18, 24, 18, 24, 12, 20, 1], [8, 60, 160, 20, 32, 12, 22, 1]], tints: [0xf4f2ec, 0xeee8dc, 0xe6dccc, 0xf8f6f0], tunnel: 0.8, bridge: 1, steel: 0xd9d4c8,
+      mon: ['gr_acropolis', 'gr_zeus', 'gr_licabeto'] }),
+  ],
+  alt: C('HERACLIÓN', 'warm', 'costa', { sky: 'Tarde de viento en la isla', road: ['A90', 'VOAK'], dust: 0.12, grip: 0.97, amp: 24, ridge: 20, ta: 0xb0a060, tb: 0x8a8a48, sand: 0xe2d2a8, scrub: 0xa89a62,
+    row: null, scatter: [['bush', 0.9, 6, 110, 2, 0.8, 1.8, 'l'], ['cypress', 0.1, 10, 100, 1, 0.8, 1.2, 'l'], ['palm', 0.08, 9, 35, 1, 0.8, 1.2, 'r'], ['rock', 0.12, 6, 80, 1, 0.6, 2.6, 'b']],
+    build: [[11, 24, 90, 9, 14, 5, 9, 1]], tints: [0xfafaf6, 0xf6f6f0, 0xfafaf6, 0x9fc0e0], water: 0x1f78a8, tunnel: 0.9, mon: ['gr_cnosos', 'gr_koules'] }) },
+  // ───────── Austria ─────────
+  { id: 'AT', lvl: 3, sign: ['#0b4aa0', '#ffffff'], country: 'AUSTRIA', cities: [
+    C('INNSBRUCK', 'snow', 'alpes', { sky: 'Nevada en el Tirol', road: ['A12', 'Inntal Autobahn'], snow: 0.6, grip: 0.87, snowRoad: 0.4, night: 0.05, amp: 30, ridge: 30,
+      build: [[15, 26, 80, 11, 16, 8, 13, 1]], tints: [0xf0e6d0, 0xe8c890, 0xd9a8a0, 0xc8d4c0], tunnel: 2.2, bridge: 1.2, mon: ['at_bergisel', 'at_dachl'] }),
+    C('SALZBURGO', 'overcast', 'boreal', { sky: 'Llovizna entre lagos y abetos', road: ['A1', 'West Autobahn'], rain: 0.4, wet: 0.8, grip: 0.9, mtn: 1, amp: 22, ridge: 20, ta: 0x4f8a3a, tb: 0x5f9a44,
+      row: ['leafy', 7, 3.5, 0.75, 1.0], scatter: [['fir', 0.8, 8, 175, 2, 0.75, 1.5, 'b'], ['leafy', 0.2, 10, 120, 1, 0.8, 1.3, 'b'], ['bush', 0.3, 5, 40, 1, 0.6, 1.2, 'b'], ['rock', 0.05, 5, 90, 1, 0.6, 2, 'b']],
+      build: [[15, 26, 80, 11, 16, 7, 11, 1]], tints: [0xf0ece0, 0xe8dcc0, 0xd9c8a8, 0x9a6a48], tunnel: 1.4, bridge: 2, water: 0x3a6a7a, mon: ['at_hohensalzburg', 'at_domsalz'] }),
+    C('VIENA', 'dusk', 'ciudad', { sky: 'Anochecer junto al Danubio', road: ['A23', 'Südosttangente'], mtn: 0.15, city: 1,
+      build: [[5, 17, 22, 21, 26, 20, 26, 1], [9, 60, 160, 22, 34, 20, 34, 1]], tints: [0xf0e6c8, 0xe8d490, 0xf4eee0, 0xd9cdb8], bridge: 1.6, tunnel: 0.6, water: 0x2a3a4a,
+      mon: ['at_stephansdom', 'at_riesenrad', 'at_karlskirche'] }),
+  ],
+  alt: C('GRAZ', 'day', 'campo', { sky: 'Día despejado en Estiria', road: ['A9', 'Pyhrn Autobahn'], amp: 18, ridge: 14, mtn: 0.7, ta: 0x5f9a3e, tb: 0x6fa044,
+    row: ['leafy', 6, 3.5, 0.75, 1.0], scatter: [['bush', 0.9, 8, 90, 1, 0.7, 1.1, 'b'], ['leafy', 0.25, 10, 130, 1, 0.8, 1.3, 'b'], ['fir', 0.2, 30, 170, 1, 0.8, 1.4, 'b']],
+    build: [[15, 24, 80, 12, 18, 7, 12, 1]], tints: [0xf0e6d0, 0xe8c36a, 0xd98a6a, 0xf6f0e2], tunnel: 1.2, bridge: 1.2, mon: ['at_uhrturm', 'at_kunsthaus'] }) },
+  // ───────── Alemania ─────────
+  { id: 'DE', lvl: 4, sign: ['#0b4aa0', '#ffffff'], country: 'ALEMANIA', cities: [
+    C('MÚNICH', 'day', 'campo', { sky: 'Día despejado con los Alpes al fondo', road: ['A99', 'Autobahnring München'], mtn: 1, mtnFar: 0xe6ecf2, mtnNear: 0x8a96a6, city: 0.3, amp: 8, ridge: 6, ta: 0x5f9a3e, tb: 0x6fa044,
+      row: ['leafy', 6, 3.5, 0.75, 1.0], scatter: [['fir', 0.35, 12, 170, 2, 0.8, 1.4, 'b'], ['leafy', 0.2, 10, 120, 1, 0.8, 1.3, 'b'], ['bush', 0.2, 5, 40, 1, 0.6, 1.2, 'b']],
+      build: [[9, 22, 70, 14, 22, 9, 16, 1]], tints: [0xf4f0e4, 0xf0e2b8, 0xe8d0b0, 0xd9d2c4], tunnel: 0.8, bridge: 1.2, mon: ['de_frauenkirche', 'de_olympiaturm'] }),
+    C('FRÁNCFORT', 'overcast', 'metro', { sky: 'Cielo cubierto entre rascacielos', road: ['A5', 'Frankfurter Kreuz'], ta: 0x4f6a3e, tb: 0x40583a, susp: false, bridge: 2, tunnel: 0.8, steel: 0x9a9fa6, water: 0x4a5a5c,
+      build: [[5, 24, 50, 15, 24, 14, 60, 2], [7, 78, 188, 22, 36, 40, 150, 1]], tints: [0x9fb0c0, 0x7a8898, 0xc8ccd0, 0x8a94a4], mon: ['de_commerzbank', 'de_messeturm'] }),
+    C('BERLÍN', 'night', 'gris', { sky: 'Noche tras la lluvia', road: ['A100', 'Berliner Stadtring'], wet: 0.55, grip: 0.93, susp: false, bridge: 1.6, tunnel: 1.2, steel: 0x6a7a70,
+      build: [[5, 20, 34, 16, 24, 16, 26, 1], [8, 70, 180, 22, 36, 24, 60, 2]], tints: [0xc9c2b0, 0x9a9a98, 0xb0a898, 0x8a8f9c], mon: ['de_brandenburgo', 'de_fernsehturm', 'de_reichstag'] }),
+  ],
+  alt: C('COLONIA', 'rain', 'ciudad', { sky: 'Lluvia junto al Rin', road: ['A1', 'Kölner Ring'], rain: 0.8, grip: 0.87, mtn: 0, amp: 3,
+    tints: [0xd9cdb8, 0xb8b0a2, 0x9a6a54, 0xc9c2b4], bridge: 2.6, tunnel: 0.5, steel: 0x4f7a5a, water: 0x4a5a58, mon: ['de_dom', 'de_kranhaus'] }) },
+  // ───────── Suecia ─────────
+  { id: 'SE', lvl: 5, sign: ['#0a6e3a', '#ffffff'], country: 'SUECIA', cities: [
+    C('MALMÖ', 'day', 'costa', { sky: 'Día de viento en el estrecho', road: ['E20', 'Öresundsbron'], cloudiness: 0.78, mtn: 0, amp: 5, ridge: 3, ta: 0x6f9a44, tb: 0xc4c048, sand: 0xd9d2b0, scrub: 0x7f9a58,
+      row: null, lamps: true, scatter: [['bush', 0.4, 6, 80, 1, 0.6, 1.3, 'l'], ['leafy', 0.12, 12, 130, 1, 0.8, 1.2, 'l'], ['rock', 0.05, 6, 40, 1, 0.5, 1.6, 'r']],
+      build: [[11, 24, 70, 14, 22, 8, 16, 1]], tints: [0x9a4a3a, 0xd9cdb8, 0xc9b070, 0xe8e4da], susp: true, steel: 0xdfe2e4, bridge: 2.6, tunnel: 0.4, water: 0x2f5a78, mon: ['se_torso', 'se_malmohus'] }),
+    C('GOTEMBURGO', 'fog', 'boreal', { sky: 'Niebla entre lagos y bosques', road: ['E6', 'Kungsbackaleden'], fogNear: 30, fogFar: 480, bridge: 2.2, tunnel: 1.4, mon: ['se_lapiz', 'se_masthugg'] }),
+    C('ESTOCOLMO', 'sunset', 'boreal', { sky: 'Atardecer en el archipiélago', road: ['E4', 'Essingeleden'], kind: 'coast', sand: 0x8a8478, scrub: 0x5a7044, city: 0.6, lamps: true, amp: 18,
+      build: [[7, 22, 60, 14, 22, 12, 22, 1], [19, 60, 150, 16, 26, 12, 20, 1]], tints: [0xd9a05a, 0xe8c890, 0xc9735a, 0xe6dcc8, 0x9a3a30], bridge: 3, tunnel: 1.6, water: 0x2a4a6a,
+      mon: ['se_stadshuset', 'se_globen', 'se_riddarholm'] }),
+  ],
+  alt: C('KIRUNA', 'night', 'alpes', { sky: 'Noche polar en Laponia', road: ['E10', 'Europaväg 10'], snow: 0.35, wet: 0.2, grip: 0.84, snowRoad: 0.5, amp: 18, ridge: 16, mtn: 0.7,
+    build: [[23, 28, 90, 10, 15, 5, 8, 1]], tints: [0x8a2f26, 0xc9b070, 0x6a4a38], tunnel: 0.6, bridge: 0.8, mon: ['se_kiruna', 'se_kristallen'] }) },
+  // ───────── Rusia ─────────
+  { id: 'RU', lvl: 6, sign: ['#0a6e3a', '#ffffff'], country: 'RUSIA', cities: [
+    C('SAN PETERSBURGO', 'rain', 'ciudad', { sky: 'Lluvia sobre el Nevá', road: ['KAD', 'Koltsevaya Avtodoroga'], rain: 0.7, grip: 0.9, night: 0.2, mtn: 0, amp: 2,
+      build: [[5, 17, 22, 21, 26, 16, 22, 1], [9, 60, 160, 22, 34, 16, 26, 1]], tints: [0xe8d490, 0xa8c8c0, 0xe2b8a8, 0xf0e6d0, 0x9fb8d0], bridge: 3, tunnel: 0.3, water: 0x3a4a54, steel: 0x4a5a54,
+      mon: ['ru_isaac', 'ru_pedropablo'] }),
+    C('KAZÁN', 'snow', 'alpes', { sky: 'Nevada ligera junto al Volga', road: ['M7', 'Volga'], snow: 0.45, grip: 0.89, snowRoad: 0.35, night: 0, cloudiness: 0.72, sunI: 2.0, fogNear: 140, fogFar: 760, amp: 10, ridge: 8, mtn: 0.2,
+      scatter: [['spine', 0.9, 6, 175, 2, 0.75, 1.5, 'b'], ['rock', 0.04, 5, 80, 1, 0.6, 2, 'b']], build: [[13, 26, 80, 12, 18, 8, 16, 1]], tints: [0xf0ece0, 0xd9c8a8, 0x9fb0c0, 0xc98a6a],
+      tunnel: 0.5, bridge: 2, water: 0x4a5a6a, mon: ['ru_kulsharif', 'ru_suyumbike'] }),
+    C('MOSCÚ', 'snow', 'gris', { sky: 'Nevada sobre el Kremlin', road: ['MKAD', 'Moskovskaya Koltsevaya'], ta: 0xe6eaf0, tb: 0xd2d9e2, verge: 0xdde2e8, snow: 0.8, grip: 0.86, snowRoad: 0.5, night: 0.25,
+      row: ['spine', 9, 3.6, 0.6, 0.85], build: [[5, 20, 34, 16, 24, 14, 34, 1], [7, 70, 180, 22, 36, 30, 110, 2]], tints: [0xc9b9a0, 0x9a9a98, 0xb08a78, 0xa8a49a, 0x8a94a4],
+      susp: false, bridge: 1.6, tunnel: 1, steel: 0x8a9096, water: 0x3a4a5a, mon: ['ru_basilio', 'ru_spasskaya', 'ru_mgu'] }),
+  ],
+  alt: C('VOLGOGRADO', 'sunset', 'sabana', { sky: 'Atardecer en la estepa', road: ['R22', 'Kaspi'], amp: 6, ridge: 6, mtn: 0.1, ta: 0xa8a05a, tb: 0x8f9048, verge: 0x9a946a,
+    scatter: [['bush', 0.35, 5, 90, 1, 0.6, 1.3, 'b'], ['leafy', 0.08, 12, 150, 1, 0.8, 1.2, 'b'], ['rock', 0.04, 6, 120, 1, 0.5, 2, 'b']],
+    build: [[15, 26, 90, 14, 22, 8, 18, 1]], tints: [0xd9cdb8, 0xc9b9a0, 0xb0a898], tunnel: 0.3, bridge: 1.8, water: 0x4a6a7a, mon: ['ru_madrepatria', 'ru_panorama'] }) },
 ];
