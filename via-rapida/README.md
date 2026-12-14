@@ -280,6 +280,10 @@ siempre disponibles y cada uno guarda **sus propias estrellas, tiempos y puestos
 - **Límites:** en los míticos las gradas y boxes pasan al lado contrario y el mar de Mónaco sigue a la derecha;
   los tiempos objetivo y los rivales son los mismos que en sentido normal.
 
+Comprobado con piloto automático (Chromium sin pantalla): los 39 países invertidos por los dos ramales (78 de 78
+completados, margen mínimo 12 s) y los 12 míticos invertidos (12 de 12 terminan, sin tocar el guardarraíl); el
+trazado invertido de los 12 es el espejo exacto del normal. Sin comprobar: con jugadores reales.
+
 ## Físicas
 
 Modelo de coche en coordenadas de carretera (avance y posición lateral), a 120 pasos por segundo (`step()` en
@@ -313,6 +317,15 @@ Modelo de coche en coordenadas de carretera (avance y posición lateral), a 120 
   mucho más de lo real) para conservar los tiempos de los circuitos; no hay trompos ni vuelcos; el gas es
   automático, así que el sobreviraje de potencia no se dosifica con el pie. Es un modelo más creíble, no un
   simulador.
+
+Comprobado con piloto automático: los 39 países por los dos ramales (78 de 78), los 12 míticos (12 de 12) y las 39
+carreras callejeras terminan; sin tráfico, un circuito sale entre 1,5 y 2 s más lento que con el modelo anterior
+(≈ 1 %) con 8 vehículos de todos los tipos; con tráfico y el utilitario de salida, el margen medio en los cinco
+países de nivel 0 es de 24 s (22 s con el modelo anterior, 30 recorridos cada uno). Deslizamiento máximo medido:
+7° con tracción trasera, 4° con delantera, 5,5° con total. Regla de toques: seis situaciones forzadas (alcanzar,
+ser alcanzado, que se echen encima, echarse encima, que se crucen delante, alcanzar a uno que se aparta) con un
+deportivo y un vehículo pesado, todas atribuidas como se describe. Sin comprobar: el tacto con el sensor de inclinación
+en un móvil real y con jugadores reales.
 
 ## Archivos
 
