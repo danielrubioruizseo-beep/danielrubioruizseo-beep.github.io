@@ -8,6 +8,7 @@ import monAsia from './atlas/mon-asia.js';
 import monAsia2 from './atlas/mon-asia2.js';
 import monAfrica from './atlas/mon-africa.js';
 import monOceania from './atlas/mon-oceania.js';
+import monMiticos from './atlas/mon-miticos.js';
 
 // ───────── Catálogo ─────────
 // id: [función que añade las piezas, opciones]. sea: va sobre el agua, en el lado del mar.
@@ -457,13 +458,14 @@ const MON = {
   }],
 };
 
-Object.assign(MON, monEuropa, monAmerica, monAmerica2, monAsia, monAsia2, monAfrica, monOceania);
+Object.assign(MON, monEuropa, monAmerica, monAmerica2, monAsia, monAsia2, monAfrica, monOceania, monMiticos);
 
 const built = new Map();
 // Devuelve { geo, R (radio en planta), H (altura), sea } del monumento id
 export function monument(id) {
   let m = built.get(id);
   if (m) return m;
+  if (!MON[id]) return null;
   const [fn, o = {}] = MON[id], b = new Builder();
   fn(b);
   // se centra en planta y se le añade la plaza sobre la que se apoya
@@ -471,11 +473,12 @@ export function monument(id) {
   const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2;
   for (let i = 0; i < b.P.length; i += 3) { b.P[i] -= cx; b.P[i + 2] -= cz; }
   // los más bajos se agrandan para que destaquen entre los edificios y el arbolado
-  const k = Math.min(1.8, Math.max(1, 58 / q.H));
+  const k = o.raw ? 1 : Math.min(1.8, Math.max(1, 58 / q.H));      // raw: a su tamaño real (gradas, boxes…)
   if (k > 1) for (let i = 0; i < b.P.length; i++) b.P[i] *= k;
   q = b.bounds();
   if (!o.sea && o.plaza !== 0) b.box(o.plaza || 0xb4ad9c, 0, -7, 0, q.x1 - q.x0 + 10, 7.14, q.z1 - q.z0 + 10);
-  m = { id, geo: b.geometry(), R: q.R, H: q.H, hw: (q.x1 - q.x0) / 2, sea: !!o.sea };
+  // side: pieza de borde de pista (grada, boxes): se coloca paralela a la calzada, a `gap` metros del arcén, con su frente (+Z) hacia ella
+  m = { id, geo: b.geometry(), R: q.R, H: q.H, hw: (q.x1 - q.x0) / 2, sea: !!o.sea, side: !!o.side, hd: (q.z1 - q.z0) / 2, gap: o.gap == null ? 5 : o.gap };
   built.set(id, m);
   return m;
 }

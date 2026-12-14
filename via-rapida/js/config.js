@@ -8,9 +8,11 @@ import asia, { EN as enAsia } from './atlas/asia.js';
 import asia2, { EN as enAsia2 } from './atlas/asia2.js';
 import africa, { EN as enAfrica } from './atlas/africa.js';
 import oceania, { EN as enOceania } from './atlas/oceania.js';
+import miticos, { EN as enMiticos } from './atlas/miticos.js';
 
 // Continentes en el orden del menú: [id, nombre, traducciones, países]
-const ATLAS = [['eu', 'EUROPA', enEuropa, europa], ['am', 'AMÉRICA', { ...enAmerica, ...enAmerica2 }, [...america, ...america2]], ['as', 'ASIA', { ...enAsia, ...enAsia2 }, [...asia, ...asia2]], ['af', 'ÁFRICA', enAfrica, africa], ['oc', 'OCEANÍA', enOceania, oceania]];
+const ATLAS = [['eu', 'EUROPA', enEuropa, europa], ['am', 'AMÉRICA', { ...enAmerica, ...enAmerica2 }, [...america, ...america2]], ['as', 'ASIA', { ...enAsia, ...enAsia2 }, [...asia, ...asia2]], ['af', 'ÁFRICA', enAfrica, africa], ['oc', 'OCEANÍA', enOceania, oceania],
+  ['mi', 'MÍTICOS', enMiticos, miticos]];      // circuitos y carreras legendarias: trazado de autor y carrera contra rivales (race)
 
 export const SEG = 4;                 // metros por tramo de carretera
 export const LANES = 3;
@@ -25,6 +27,7 @@ export const MIS_SEGS = MIS_STAGES * STAGE_SEGS;
 export const BLEND_SEGS = 110;        // transición entre entornos al final de cada etapa
 export const WIN_AHEAD = 224;         // tramos dibujados por delante (~900 m)
 export const WIN_BACK = 6;
+export const START_SEG = 22;         // tramo de la línea de salida
 
 export const laneX = (l) => (l - (LANES - 1) / 2) * LANE_W;
 
@@ -76,6 +79,8 @@ export const RACE = {
   cityK: 0.15,                                        // …× (1 + cityK × m)
   prize: (m, pos) => Math.round((RACE.coins[pos - 1] || 0) * (1 + RACE.cityK * lv(m))),
   podium: 3, podiumStars: 1, // estrellas al monedero por acabar entre los `podium` primeros, en cada carrera
+  // Circuitos míticos: estrellas por puesto (1.º ★★★, podio ★★, cruzar la meta ★), premio ×mythK y más margen tras el primero
+  mythStars: [3, 2, 2, 1, 1, 1], mythK: 2, mythGrace: 60,
   // Apuestas (monedas del juego): se descuentan al salir y se pagan según el puesto (multiplicador sobre lo apostado)
   bets: [0, 100, 250, 500],
   betPay: [2, 1, 0, 0, 0, 0],
@@ -742,9 +747,9 @@ export const LANE_SPEED = [[124, 148], [102, 124], [82, 102]];
 // name y sky (el tiempo que hace) salen ya en el idioma del juego; key conserva el nombre original
 for (const [, , en] of ATLAS) addEN(en);
 const city = (c) => ({ ...BASE, ...SKY[c.sky], ...LAND[c.land], ...c.o, name: tn(c.name), key: c.name, sky: t(c.o.sky || SKY[c.sky].sky) });
-export const CONTINENTS = ATLAS.map(([id, name]) => ({ id, key: name, name: tn(name), from: 0, n: 0 }));
+export const CONTINENTS = ATLAS.map(([id, name, , list]) => ({ id, key: name, name: tn(name), from: 0, n: 0, myth: list.some((d) => d.race) }));
 export const MISSIONS = ATLAS.flatMap(([, , , list], ci) => [...list].sort((a, b) => a.lvl - b.lvl).map((d) => (
-  { id: d.id, key: d.country, country: tn(d.country), cont: ci, lvl: d.lvl, sign: d.sign || ['#0b4aa0', '#ffffff'], cities: d.cities.map(city), alt: d.alt ? city(d.alt) : null })));
+  { id: d.id, key: d.country, country: tn(d.country), cont: ci, lvl: d.lvl, sign: d.sign || ['#0b4aa0', '#ffffff'], cities: d.cities.map(city), alt: d.alt ? city(d.alt) : null, race: d.race || null, place: d.place ? t(d.place) : '' })));
 MISSIONS.forEach((m, i) => { const c = CONTINENTS[m.cont]; if (!c.n) c.from = i; c.n++; m.pos = i - c.from; });
 export const NMIS = MISSIONS.length;
 // Lista plana de etapas: la misión m ocupa los índices m·3 … m·3+2. Detrás van las ciudades alternativas

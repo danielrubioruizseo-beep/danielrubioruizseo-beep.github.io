@@ -20,7 +20,8 @@ function tex(canvas, o = {}) {
 
 export const ROAD_TEX_LEN = 24; // metros de calzada que cubre la textura
 
-export function roadTexture(aniso) {
+// race: calzada de circuito, sin líneas de carril y con pianos rojos y blancos en los arcenes
+export function roadTexture(aniso, race = false) {
   const S = 1024, [c, g] = mk(S, S);
   const W = ROAD_HALF * 2, pxm = S / W, pym = S / ROAD_TEX_LEN;
   const img = g.createImageData(S, S), d = img.data, rng = mulberry32(11);
@@ -59,12 +60,18 @@ export function roadTexture(aniso) {
   g.fillRect(SHOULDER * pxm - lw / 2, 0, lw, S);
   g.fillRect((W - SHOULDER) * pxm - lw / 2, 0, lw, S);
   const dw = 0.15 * pxm;
-  for (let l = 1; l < LANES; l++) {
+  if (race) {
+    // pianos: bloques de 3 m, alternos a cada lado; por dentro, la línea blanca del borde de pista
+    const kw = (SHOULDER - 0.45) * pxm, bl = 3 * pym;
+    for (let k = 0; k * bl < S; k++) for (const [x, odd] of [[0.2 * pxm, 0], [(W - SHOULDER + 0.25) * pxm, 1]]) {
+      g.fillStyle = (k + odd) % 2 ? 'rgba(232,232,226,0.95)' : 'rgba(200,36,34,0.95)'; g.fillRect(x, k * bl, kw, bl + 1);
+    }
+  } else for (let l = 1; l < LANES; l++) {
     const x = (SHOULDER + l * LANE_W) * pxm - dw / 2;
     g.fillRect(x, 0, dw, 5 * pym); g.fillRect(x, 12 * pym, dw, 5 * pym);
   }
   // bandas sonoras del arcén
-  for (let y = 0; y < S; y += 0.5 * pym) {
+  if (!race) for (let y = 0; y < S; y += 0.5 * pym) {
     for (const x of [(SHOULDER - 0.75) * pxm, (W - SHOULDER + 0.4) * pxm]) {
       g.fillStyle = 'rgba(15,15,16,0.45)'; g.fillRect(x, y, 0.35 * pxm, 0.16 * pym);
       g.fillStyle = 'rgba(150,150,150,0.25)'; g.fillRect(x, y + 0.16 * pym, 0.35 * pxm, 0.06 * pym);

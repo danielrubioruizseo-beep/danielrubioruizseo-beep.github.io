@@ -2,7 +2,7 @@
 // decorado instanciado, túneles, puentes, cielo, telón de fondo, monumentos, mar e
 // iluminación de cada etapa.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, BLEND_SEGS, WIN_AHEAD, WIN_BACK, STAGES, ADS, SIGN_COLORS, roadOf } from './config.js';
+import { SEG, ROAD_HALF, RAIL_OFF, STAGE_SEGS, MIS_STAGES, BLEND_SEGS, WIN_AHEAD, WIN_BACK, START_SEG, STAGES, ADS, SIGN_COLORS, roadOf } from './config.js';
 import { clamp, lerp, smooth, mulberry32, fbm, vnoise } from './util.js';
 import * as TX from './textures.js';
 import { monument } from './monuments.js';
@@ -15,7 +15,6 @@ const E = [-1.0, 0, 1.4, 4, 9, 20, 42, 80, 140, 235];   // desplazamientos del t
 const TS = E.length * 2;
 const QL = E.length - 1 - 3, QR = E.length + 3;         // vértices del terreno a 4 m del borde (izq. y dcha.)
 const SEA_Y = -3.2;
-const START_SEG = 22;
 const RAMP_B = 14, RAMP_T = 12;       // tramos de transición en puentes y túneles
 const TUN_H = 9.6;                    // altura del terreno sobre la boca del túnel
 const BR_DEPTH = 19, WATER_UP = 3;    // fondo bajo el puente y altura de la lámina de agua
@@ -31,10 +30,7 @@ const SH_R = 140, SH_D = 112;                           // sombras: media anchur
 const FAR_D = 820;                                    // distancia a la que se dibuja la silueta lejana de la ciudad
 
 // Mezcla de entornos en el tramo i de una misión cuya primera etapa es base
-export function stageMix(i, tr) {
-  const st = Math.min(Math.max(Math.floor(i / STAGE_SEGS), 0), MIS_STAGES - 1), r = i - st * STAGE_SEGS, last = st === MIS_STAGES - 1;
-  return { a: tr.stage(st), b: tr.stage(last ? st : st + 1), t: last ? 0 : smooth(STAGE_SEGS - BLEND_SEGS, STAGE_SEGS, r) };
-}
+export function stageMix(i, tr) { return tr.mixAt(i); }
 // Copia simétrica de una fila de vértices (posiciones, direcciones, colores o uv) respecto de un plano vertical
 // que pasa por (ax, az) con normal (nx, nz). Los vértices van en bloques de blk; se invierte el orden de los
 // bloques para que las caras sigan mirando hacia fuera. kind: 0 posición · 1 dirección · 2 copia · 3 uv con u invertida
@@ -248,7 +244,8 @@ export class World {
     const ridx = [];
     for (let n = 0; n < N; n++) { const a = n * 2; ridx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     this.roadGeo.setIndex(ridx);
-    this.roadMat = new THREE.MeshStandardMaterial({ map: TX.roadTexture(aniso), roughness: 0.8, metalness: 0, envMapIntensity: 0.55, vertexColors: true, emissive: 0xc4d0e6, emissiveIntensity: 0 });
+    this.roadTex = [TX.roadTexture(aniso), null]; this.aniso = aniso;
+    this.roadMat = new THREE.MeshStandardMaterial({ map: this.roadTex[0], roughness: 0.8, metalness: 0, envMapIntensity: 0.55, vertexColors: true, emissive: 0xc4d0e6, emissiveIntensity: 0 });
     // de noche, cada farola deja su charco de luz cálida sobre el asfalto (hay una cada 10 tramos)
     this.lampU = { uLamp: { value: 0 }, uLampV: { value: 0 } };
     this.roadMat.onBeforeCompile = (sh) => {
@@ -794,6 +791,7 @@ export class World {
   _prepare() {
     const ids = [...this.track.route]; if (this.track.fork) ids.push(this.track.fork.alt);
     for (const id of ids) { this.envMap(id); STAGES[id].mon.forEach(monument); }
+    if (this.track.plan) for (const m of this.track.plan.mons) monument(m.id);
   }
 
   // Monumentos de la etapa st: dónde van, a qué lado y hacia dónde miran
@@ -801,8 +799,10 @@ export class World {
     let L = this.slots.get(st);
     if (L) return L;
     L = []; this.slots.set(st, L);
+    const tr = this.track;
+    if (tr.plan) return this._lapSlots(st, L);
     if (st < 0 || st >= MIS_STAGES) return L;
-    const tr = this.track, D = STAGES[tr.stage(st)], coast = D.kind === 'coast', fk = tr.fork;
+    const D = STAGES[tr.stage(st)], coast = D.kind === 'coast', fk = tr.fork;
     tr.ensure((st + 1) * STAGE_SEGS + 80);
     const all = D.mon.map(monument), sea = coast ? all.filter((m) => m.sea) : [], land = sea.length ? all.filter((m) => !m.sea) : all;
     let nl = 0, ns = 0;
@@ -824,7 +824,36 @@ export class World {
     return L;
   }
 
-  reset(track) { this.track = track; this.env.track = track; this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare(); this._signs(); }
+  // Trazado de autor: los monumentos van donde dice el trazado (los mismos en cada vuelta), al lado indicado o, si
+  // no se indica, al que tenga más sitio; ninguno donde no quepa
+  _lapSlots(st, L) {
+    const tr = this.track, P = tr.plan, a = st * STAGE_SEGS, b = a + STAGE_SEGS;
+    if (st < 0 || !P.mons.length) return L;
+    tr.ensure(b + 80);
+    for (let lap = Math.floor((a - START_SEG) / P.n); lap <= Math.floor((b - START_SEG) / P.n); lap++) {
+      if (lap < 0 || (!P.loop && lap > 0)) continue;
+      for (const m of P.mons) {
+        const seg = START_SEG + lap * P.n + m.i;
+        if (seg < a || seg >= b || seg < 30) continue;
+        const M = monument(m.id); if (!M) continue;
+        const cl = tr.clearance(seg), e = M.side ? M.gap + M.hd : (M.sea ? 56 : 14) + M.R, need = ROAD_HALF + e + (M.side ? M.hd : M.R) + 6;
+        const side = m.side || (M.sea ? 1 : cl[0] >= cl[1] ? -1 : 1);
+        if (cl[side < 0 ? 0 : 1] < need) continue;
+        const d = side * (ROAD_HALF + e), h = tr.hd[seg], x = tr.px[seg] + Math.cos(h) * d, z = tr.pz[seg] + Math.sin(h) * d, q = Math.max(0, seg - 45);
+        // las piezas de borde de pista (gradas, boxes) van paralelas a la calzada y mirando hacia ella
+        L.push({ M, seg, side, e, x, z, y: M.sea ? SEA_Y : tr.py[seg] - 0.5, R: M.R, sea: M.sea, rot: M.side ? Math.atan2(-side * Math.cos(h), -side * Math.sin(h)) : Math.atan2(tr.px[q] - x, tr.pz[q] - z) });
+      }
+    }
+    L.sort((p, q) => p.seg - q.seg);
+    return L;
+  }
+
+  // calzada de carretera o de circuito (pianos, sin líneas de carril); la de circuito se pinta la primera vez que hace falta
+  _surface(race) {
+    const k = race ? 1 : 0; if (!this.roadTex[k]) this.roadTex[k] = TX.roadTexture(this.aniso, true);
+    if (this.roadMat.map !== this.roadTex[k]) { this.roadMat.map = this.roadTex[k]; this.roadMat.needsUpdate = true; }
+  }
+  reset(track) { this.track = track; this.env.track = track; this._surface(!!track.plan && track.kerbs); this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare(); this._signs(); }
   // Tras elegir ramal en una bifurcación: lo ya construido no cambia (los dos ramales son simétricos), pero hay
   // que rehacer la ventana para que la malla principal siga al ramal elegido
   forkChosen() { this.i0 = -1; this._signs(); }
@@ -834,7 +863,7 @@ export class World {
   _signs() {
     const tr = this.track, fk = tr.fork, L = [], [bg, fg] = SIGN_COLORS[tr.def(0).mission] || SIGN_COLORS[0];
     const name = (k) => STAGES[tr.stage(k)].name, km = (n) => dec((n * SEG / 1000).toFixed(1)) + ' km';
-    for (let k = 0; k < tr.goal; k++) {
+    for (let k = 0; k < (tr.plan ? 0 : tr.goal); k++) {      // en un trazado de autor no hay paneles de carretera
       const S0 = k * STAGE_SEGS, rd = roadOf(name(k));
       L.push({ i: S0 + (k ? 40 : START_SEG + 36), d: { kind: 'city', bg, fg, city: name(k), id: rd[0], name: rd[1] } });
       for (const o of [250, 500, 750]) {
@@ -870,7 +899,10 @@ export class World {
     const tr = this.track; tr.ensure(i + RAMP_B + 4);
     // en una bifurcación el tramo se construye siempre sobre el ramal derecho (su simétrico se dibuja aparte):
     // cl = distancia al eje de simetría, que el lado izquierdo no puede cruzar
-    const fk = tr.fork, cl = tr.clearAt(i), inF = cl < Infinity;
+    // En un trazado de autor, cada lado llega hasta donde empieza el terreno de otro tramo (interior de una curva
+    // cerrada, la otra pata de una horquilla): clr = [izquierda, derecha, altura al otro lado izq., der.]
+    const fk = tr.fork, cl = tr.clearAt(i), inF = cl < Infinity, clr = tr.plan ? tr.clearance(i) : null;
+    const CL = clr ? (side) => clr[side < 0 ? 0 : 1] : (side) => (side < 0 ? cl : Infinity);
     const cx = tr.wx[i], cy = tr.py[i], cz = tr.wz[i], h = tr.wh[i], rx = Math.cos(h), rz = Math.sin(h), bank = tr.bk[i] * (inF && fk.side < 0 ? -1 : 1);
     // pasada la bifurcación por el ramal izquierdo, el relieve enlaza con el simétrico del derecho
     const mb = fk && fk.side < 0 && i > fk.b ? 1 - smooth(fk.b, fk.b + 24, i) : 0;
@@ -898,7 +930,12 @@ export class World {
     for (let q = 0; q < TS; q++) {
       const side = q < E.length ? -1 : 1, k = side < 0 ? E.length - 1 - q : q - E.length, e = E[k];
       let d = side * (ROAD_HALF + e), y;
-      if (side < 0 && ROAD_HALF + e > cl) { d = -cl; y = cl - ROAD_HALF < 1.4 ? cy - 0.12 : H(side, k, cl - ROAD_HALF); }      // hasta el eje de simetría y no más
+      if (clr) {
+        // el relieve se allana hacia la línea de encuentro, a media altura entre las dos calzadas
+        const c = clr[side < 0 ? 0 : 1], ys = (cy + clr[side < 0 ? 2 : 3]) / 2 - 0.25;
+        if (ROAD_HALF + e >= c) { d = side * c; y = ys; }
+        else { y = H(side, k, e); if (c < Infinity && k >= 2) y = lerp(y, ys, smooth(c * 0.45, c, ROAD_HALF + e)); }
+      } else if (side < 0 && ROAD_HALF + e > cl) { d = -cl; y = cl - ROAD_HALF < 1.4 ? cy - 0.12 : H(side, k, cl - ROAD_HALF); }      // hasta el eje de simetría y no más
       else y = H(side, k, e);
       const wx = cx + rx * d, wz = cz + rz * d;
       tp[q * 3] = rx * d; tp[q * 3 + 1] = y - cy; tp[q * 3 + 2] = rz * d;
@@ -912,9 +949,9 @@ export class World {
     let ad = null;
     const raw = (type, d, y, sx, sy, sz, rot, tint) => items.push(type, rx * d, y, rz * d, sx, sy, sz, rot, tint ? tint[0] : 1, tint ? tint[1] : 1, tint ? tint[2] : 1);
     const sc = this.signClear.get(i);     // junto a una señal no se planta nada que la tape
-    const put = (type, side, e, sx, sy, sz, rot, sink = 0.25, tint) => (side < 0 && ROAD_HALF + e > cl - 1.5) || (sc && e > 1.5 && e < sc[side < 0 ? 0 : 1]) || raw(type, side * (ROAD_HALF + e), H(side, e < 1.5 ? 2 : 9, e) - cy - sink, sx, sy, sz, rot, tint);
+    const put = (type, side, e, sx, sy, sz, rot, sink = 0.25, tint) => (ROAD_HALF + e > CL(side) - 1.5) || (sc && e > 1.5 && e < sc[side < 0 ? 0 : 1]) || raw(type, side * (ROAD_HALF + e), H(side, e < 1.5 ? 2 : 9, e) - cy - sink, sx, sy, sz, rot, tint);
     const lamp = (s, e, y) => {
-      if (s < 0 && ROAD_HALF + e > cl - 1.5) return;
+      if (ROAD_HALF + e > CL(s) - 1.5) return;
       raw(ID.lamp, s * (ROAD_HALF + e), y - bank * s * (ROAD_HALF + e), 1, 1, 1, s > 0 ? -h + Math.PI : -h);
       const d = s * (ROAD_HALF + e - 2.4); lamps.push(rx * d, 8.8 - bank * d, rz * d);
     };
@@ -958,7 +995,7 @@ export class World {
         if ((i + (s > 0 ? 0 : (bd[0] >> 1))) % bd[0] !== 0) continue;
         const e = lerp(bd[1], bd[2], rng()), w = lerp(bd[3], bd[4], rng()), hh = lerp(bd[5], bd[6], Math.pow(rng(), bd[7])), dp = 14 + rng() * 8;
         const tint = PAL[bi].tints[(rng() * PAL[bi].tints.length) | 0];
-        if ((D.kind === 'coast' && s > 0) || (near && e < 30) || (mons.length && clear(s, e, 22, true)) || (s < 0 && ROAD_HALF + e + 18 > cl)) continue;
+        if ((D.kind === 'coast' && s > 0) || (near && e < 30) || (mons.length && clear(s, e, 22, true)) || ROAD_HALF + e + 18 > CL(s)) continue;
         put(ID.build, s, e, dp, hh, w, -h + (e > 55 ? rng() - 0.5 : 0), 2, tint);
       }
     }
@@ -1182,8 +1219,9 @@ export class World {
       if (vis) { g.position.set(tr.px[si] - ox, tr.py[si] - oy, tr.pz[si] - oz); g.rotation.y = -tr.hd[si]; }
     };
     place(this.gStart, START_SEG);
-    const nc = Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
-    const goal = tr.goal * STAGE_SEGS;      // la meta: al final de la misión (o de la única etapa de una carrera callejera)
+    // control de paso: el siguiente fin de etapa o, en un circuito, la línea de meta de la vuelta en curso
+    const nc = tr.plan ? START_SEG + Math.ceil((i0 + WIN_BACK + 1 - START_SEG) / tr.lapSegs) * tr.lapSegs : Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
+    const goal = Math.round(tr.goal * STAGE_SEGS);      // la meta: al final de la misión (o de la única etapa de una carrera callejera)
     place(this.gCtrl, nc < goal ? nc : -1); place(this.gMeta, goal);
     // señales: fuera de túneles, puentes y sus rampas
     for (const g of this.signs) g.visible = false;
@@ -1196,7 +1234,7 @@ export class World {
       g.visible = true;
     }
     // mar visible sólo cerca de la costa
-    this.sea.visible = tr.def(Math.floor(i0 / STAGE_SEGS)).kind === 'coast' || tr.def(Math.floor((i0 + N) / STAGE_SEGS)).kind === 'coast';
+    this.sea.visible = tr.defAt(i0).kind === 'coast' || tr.defAt(i0 + N).kind === 'coast';
   }
 
   // Sombras reales del sol sobre la calzada y el terreno (además de la mancha bajo cada coche).
