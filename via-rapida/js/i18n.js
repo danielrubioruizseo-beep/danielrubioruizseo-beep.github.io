@@ -125,6 +125,7 @@ const EN = {
   'Nueva ciudad: {c}': 'New city: {c}', 'Completa el circuito de {c} para abrir la ciudad siguiente': 'Complete the {c} circuit to unlock the next city',
   'Gana para abrir la ciudad siguiente': 'Win to unlock the next city', 'SIGUIENTE CIUDAD': 'NEXT CITY', 'REVANCHA': 'REMATCH',
   // circuitos míticos
+  'REBUFO\nEl aire frena menos': 'SLIPSTREAM\nLess air drag',
   'INVERTIDO': 'REVERSE', 'TE HAN GOLPEADO\nNo cuenta como toque': 'YOU WERE HIT\nDoes not count as a hit',
   'ÚLTIMA VUELTA': 'FINAL LAP', 'VUELTA {a}/{b}': 'LAP {a}/{b}', '{n} vueltas': '{n} laps', '1 vuelta': '1 lap', 'de punta a punta': 'point to point', '{n} rivales': '{n} rivals',
   '{a}/{b} circuitos': '{a}/{b} circuits', '{n} circuitos': '{n} circuits', 'Bloqueado: acaba en el podio en {c}': 'Locked: finish on the podium at {c}',

@@ -193,12 +193,23 @@ function setPlayerCar(def, color) {
   const vm = def.vmax / 3.6, vt = T.turboVmax / 3.6, kd = def.power / (vm * vm * vm), roll = ROLL[b.kind] || ROLL.car;
   P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, H: b.dims.H, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
     power: T.power, lat: T.lat, brake: T.brake, turboDur: T.turboDur, ram: def.ram || 0,
-    rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
+    rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1, ...dynOf(def, b) };
   if (!b.flame) { P.plasma = true; fireGlow.material.color.setScalar(0); }      // sin motor (bicicleta): el turbo no echa fuego, chispas ni humo
   // vista desde el volante: punto de los ojos y puesto de conducción
   P.pov = cockpit.fit(pc, b, def, mats);
   sound.setVehicle(def);
 }
+// Carácter dinámico de un vehículo. drive: eje motriz ('f' delantero, 'r' trasero, '4' total) · driveK: tracción al
+// acelerar (el peso se va atrás: el tracción delantera pierde y el total gana) · overK: cuánto se abre la zaga al dar
+// gas en curva · resp: rapidez con que obedece al volante (los pesados y largos, menos) · mass: masa relativa
+// (superficie en planta, más lo que pese de más un vehículo de embestida), para repartir los golpes
+const FWD = new Set(['urbano', 'lince', 'mistral', 'alisio', 'taxi', 'reparto', 'helados', 'autocaravana', 'ambulancia', 'tuktuk']);
+function dynOf(def, b) {
+  const bike = b.kind === 'bike', drive = def.drive || ((def.awd || 0) >= 0.5 ? '4' : FWD.has(def.id) ? 'f' : 'r'), ram = def.ram || 0;
+  return { drive, driveK: drive === '4' ? 1.08 : drive === 'f' ? 0.92 : 1, overK: def.drift || b.kind === 'fly' ? 0 : (drive === 'r' ? 0.19 : drive === '4' ? 0.07 : 0) * (bike ? 0.5 : 1),
+    resp: 9 * clamp(1.08 - 0.3 * ram - Math.max(0, b.dims.L - 4.6) * 0.035, 0.62, 1.1), mass: b.dims.L * b.dims.W * (1 + 2.5 * ram) };
+}
+const massOf = (t) => t.L * t.W * (t.truck ? 2.5 : 1) * (1 + 2.5 * ((t.def && t.def.ram) || 0));
 // Diseño elegido: [pintura, acento, techo]. El primero viene de serie; los demás se abren con la mejora COLORES.
 const colMax = (def) => Math.min(def.colors.length - 1, upOf(def).col | 0);
 const carColor = (def) => def.colors[Math.min(save.colors[def.id] || 0, colMax(def))] || def.colors[0];
@@ -344,12 +355,27 @@ const curveV = (c, lat) => { const k = lat / (Math.max(c, 1e-5) * KCF); return k
 // Trazados de autor (curvas de verdad cerradas). cornerV: velocidad de paso por una curva, contando con que a poca
 // velocidad el volante da menos de sí. brakeV: velocidad a la que hay que ir ya para llegar frenando a cada curva
 // de los próximos metros (lat y brake, los del vehículo; grip, el agarre del firme)
+// Carga sobre las ruedas a la distancia s y velocidad v (1 = el peso; en un cambio de rasante el coche se aligera y
+// en una vaguada se aplasta): 1 + v²·κ/g, con κ la curvatura vertical del perfil. De ella sale el agarre de verdad.
+const _l = {};
+const LOAD_MIN = 0.35, LOAD_MAX = 1.6;
+function loadAt(s, v) {
+  const kv = (track.sample(s + 6, _l).sl - track.sample(Math.max(0, s - 6), _l).sl) / 12;
+  return clamp(1 + kv * v * v / 9.81, LOAD_MIN, LOAD_MAX);
+}
+// Curva de par: el motor empuja poco a bajo régimen, da lo mejor cerca del 75 % y afloja al llegar al corte
+// (los eléctricos, par constante). Media ≈ 1 en las marchas largas: no cambia la punta, sólo cómo llega.
+const torque = (def, r) => (def.ev ? 1 : 0.7 + 0.33 * smooth(0.12, 0.74, r) - 0.06 * smooth(0.88, 1.02, r));
+// Círculo de adherencia: lo que el neumático gasta en girar (u = 0…1) no lo tiene para acelerar o frenar, y al revés
+const K_DRIVE = 0.5, K_BRAKE = 0.36, K_TURN = 0.3;
+const REST = 0.3;      // parte de la velocidad relativa que se devuelve en un choque
 const cornerV = (c, lat, grip) => Math.min(curveV(c, lat * grip * 0.93), 0.2 * grip / (Math.max(c, 1e-5) * KCF));
 function brakeV(s, v, lat, brake, grip) {
   let lim = 1e9; const bd = brake * grip * 0.78, span = Math.min(460, 40 + v * v / (2 * bd));
   for (let d = 0; d <= span; d += 8) {
     const c = Math.abs(track.sample(s + d, _q).c); if (c < 0.0015) continue;
-    const vc = cornerV(c, lat, grip), vm = Math.sqrt(vc * vc + 2 * bd * Math.max(0, d - 8));
+    let vc = cornerV(c, lat, grip); const ld = loadAt(s + d, vc); if (ld < 1) vc = cornerV(c, lat, grip * Math.pow(ld, 0.9));      // curva en cambio de rasante: menos agarre
+    const vm = Math.sqrt(vc * vc + 2 * bd * Math.max(0, d - 8));
     if (vm < lim) lim = vm;
   }
   return lim;
@@ -372,7 +398,7 @@ function resetRun() {
   // bet = monedas apostadas · heat = alerta policial (toques) · cop = patrulla que persigue · bust = segundos de detención acumulados
   Object.assign(G, { street: mode === 'street' || isMyth(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
   Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (mode === 'street' && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
-    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0, hitsIn: 0, lx: 0,
+    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0, hitsIn: 0, lx: 0, load: 1, brk: 0, draft: 0, draftT: 0, draftCD: 0, rollV: 0, pitchV: 0, slide: 0, latMax: 1, wspin: 0,
     shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
     tod: Q.has('tod') ? +Q.get('tod') : Math.random() < 0.8 ? Math.random() * DAYNIGHT.day : Math.random() * DAYNIGHT.cycle, adQ: [], adI: 0 });
   coins = []; weather.clearLens(); camFix.k = 0;
@@ -476,7 +502,7 @@ function autoSteer(c) {
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
   // ante una bifurcación se coloca en el carril de su ramal (?fork=l: el izquierdo)
   const fk = track.fork; if (fk && !fk.side && G.s > (fk.a - 90) * SEG) G.autoLane = AUTO_LEFT ? 0 : LANES - 1;
-  const lat = Math.max(1, Math.min(G.v * 0.22, P.lat) * G.grip);
+  const lat = Math.max(1, G.latMax);
   let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
   G.autoBrake = G.v > (track.plan ? brakeV(G.s, G.v, P.lat, P.brake, G.grip) : curveV(cm, P.lat * G.grip * 0.95)) || dist(G.autoLane) < 10 + G.v * 0.45;
   // carrera callejera: con rivales al lado no siempre hay carril libre; frena a tiempo ante lo que tiene justo delante
@@ -533,7 +559,7 @@ function addRival(def, color, cop) {
   const r = { on: true, rival: true, cop: !!cop, def, g, sh, wheels, beacons, flash, mats: [paint, accent, roof],
     s: 0, x: 0, v: 0, vx: 0, kick: 0, lat: 0, lane: 1, tl: 1, hitCD: 0, passed: false, truck: false, ghost: 0, blink: 0,
     L: b.dims.L, W: b.dims.W, wr: b.wheelR, front: b.frontWheels, kind: b.kind, hover: b.hover || 0, steerK: b.kind === 'bike' ? 0.09 : 0.22,
-    vm, vt, kd, power: T.power, Pt: kd * vt * vt * vt, latG: T.lat, brake: T.brake, turboDur: T.turboDur, awd: def.awd || 0, rollS: roll[0], rollC: roll[1],
+    vm, vt, kd, power: T.power, Pt: kd * vt * vt * vt, latG: T.lat, brake: T.brake, turboDur: T.turboDur, awd: def.awd || 0, rollS: roll[0], rollC: roll[1], driveK: dynOf(def, b).driveK,
     tailY: def.shape && def.shape.tail ? def.shape.tail - 0.17 : clamp(b.dims.H * 0.45, 0.5, 0.95), tailX: narrow ? 0.05 : b.dims.W / 2 - 0.3,
     yaw: 0, roll: 0, spin: 0, steer: 0, cm: 0, turbo: 0, turboOn: false, turboFx: 0, braking: false, skill: 1, ck: 1, off: 0, gx: 0, hold: 0, react: 0, think: 0,
     fin: 0, ahead: true, aimX: null, vT: 0, cool: 0, stun: 0, plan: 0, act: 0, actX: 0, actV: 0, gone: false };
@@ -669,6 +695,7 @@ function driveRival(r, h, racing) {
   if (racing && r.hold > 0) r.hold -= h;
   if ((r.think -= h) <= 0) { r.think = 0.1; rivalThink(r, wp); if (track.plan) r.vlim = brakeV(r.s, r.v, r.latG, r.brake, grip); if (chase) copThink(r); }
   rivalAhead(r, wp);
+  const gN = grip * Math.pow(r.kind === 'fly' ? 1 : loadAt(r.s, r.v), 0.9), latCap = Math.min(r.v * 0.22, r.latG) * gN, uLat = clamp(Math.abs(r.vx) / Math.max(latCap, 1), 0, 1);
   const dv = r.v - _n.v, go = racing && (r.react -= h) <= 0;
   let brake = !go || (dv > 0 && _n.gap < 3 + dv * 0.2 + dv * dv / (1.5 * r.brake * grip));
   if (r.cop) {
@@ -692,14 +719,18 @@ function driveRival(r, h, racing) {
       r.turbo = Math.min(1, r.turbo + h / (RULES.chargeTime * r.ck) * smooth(8, 30, r.v));
       if (r.turbo >= 1 && !brake && !lift && r.cm < 0.0022 && (!track.plan || r.vlim > r.v + 12)) r.turboOn = true;
     }
+    // mismas reglas de agarre que el jugador: carga en los rasantes y círculo de adherencia
     let a = 0;
-    if (!brake && !lift) a = Math.min((r.turboOn ? 12.5 : 9.6) * grip, (r.turboOn ? r.Pt : r.power) * pace / Math.max(r.v, 4));
-    if (brake) a -= r.brake * grip;
-    a -= r.kd / (pace * pace) * r.v * r.v + (r.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (r.v > 0.3 || go ? 1 : 0);
+    if (!brake && !lift) {
+      const cap = (r.turboOn ? 12.5 : 9.6) * gN * r.driveK * Math.sqrt(1 - K_DRIVE * uLat * uLat), push = (r.turboOn ? r.Pt : r.power) * pace / Math.max(r.v, 4);
+      a = Math.min(cap, push) * (1 - 0.2 * clamp(push / cap - 1, 0, 1) * uLat);      // si patina en pleno giro, pierde empuje (como el jugador)
+    }
+    if (brake) a -= r.brake * gN * Math.sqrt(1 - K_BRAKE * uLat * uLat);
+    a -= r.kd / (pace * pace) * r.v * r.v + (r.v > 0.3 ? 0.22 : 0) + 9.81 * sl * (r.v > 0.3 || go ? 1 : 0);
     r.v = Math.max(0, r.v + a * h);
   }
   // lateral: como el jugador con el piloto automático
-  const latMax = Math.min(r.v * 0.22, r.latG) * grip, lm = Math.max(latMax, 1), cf = curveF(c, r.v);
+  const latMax = latCap * (brake && !r.cop ? Math.sqrt(1 - K_TURN) : 1), lm = Math.max(latMax, 1), cf = curveF(c, r.v);
   const tx = r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
   const steer = (r.steer = clamp((tx - r.x) * 0.9 / lm * 3 + cf / lm, -1, 1));
   r.vx = damp(r.vx, steer * latMax, 9 * grip * grip, h); r.kick = damp(r.kick, 0, 5, h);
@@ -933,17 +964,31 @@ function step(h) {
       }
     }
     G.sinceHit += h;
-    // longitudinal
-    let a = 0; G.throttle = 0;
+    // Agarre disponible. Carga sobre las ruedas (rasantes), firme (arcén) y presión de freno, que tarda una décima en subir
+    const fly = car.kind === 'fly';
+    G.load = fly ? 1 : damp(G.load, loadAt(G.s, G.v), 14, h);
+    const edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;
+    const out = !fly && Math.abs(G.x) > edge;
+    G.rumble = out && G.v > 6 ? 1 : 0;
+    const gripN = grip * Math.pow(G.load, 0.9) * (out ? 0.82 : 1);
+    G.brk = damp(G.brk, braking ? 1 : 0, braking ? 16 : 24, h);
+    const latCap = Math.min(G.v * 0.22, car.lat) * gripN;
+    const uLat = fly ? 0 : clamp(Math.abs(G.vx) / Math.max(latCap, 1), 0, 1);      // parte del agarre que se gasta en girar
+    // longitudinal: empuje del motor (curva de par) limitado por la tracción; el freno, por el agarre que quede
+    let a = 0, spin = 0; G.throttle = 0;
     if (playing && !braking) {
       if (G.shiftT > 0) G.shiftT -= h;
-      else { a = Math.min((G.turboOn ? 12.5 : 9.6) * grip, (G.turboOn ? car.Pt : car.power) / Math.max(G.v, 4)); G.throttle = 1; }
+      else {
+        const cap = (G.turboOn ? 12.5 : 9.6) * gripN * car.driveK * Math.sqrt(1 - K_DRIVE * uLat * uLat);
+        const push = (G.turboOn ? car.Pt : car.power) * torque(def, G.rpm) / Math.max(G.v, 4);
+        spin = fly ? 0 : clamp(push / cap - 1, 0, 1);      // el motor pide más de lo que el neumático agarra: patina
+        a = Math.min(cap, push) * (1 - 0.6 * (def.drift ? 0 : Math.abs(G.slide))); G.throttle = 1;
+      }
     }
-    if (braking) a -= playing ? car.brake * grip : done ? 7 : G.out ? 9 : 3.4;
-    const edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;
-    const out = car.kind !== 'fly' && Math.abs(G.x) > edge;
-    G.rumble = out && G.v > 6 ? 1 : 0;
-    a -= car.kd * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * 0.7 * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
+    G.wspin = damp(G.wspin, spin * uLat, 8, h);
+    if (braking) a -= playing ? car.brake * gripN * G.brk * Math.sqrt(1 - K_BRAKE * uLat * uLat) : done ? 7 : G.out ? 9 : 3.4;
+    const aT = a;      // lo que hacen los neumáticos: es lo que cabecea la carrocería
+    a -= car.kd * (1 - 0.28 * G.draft) * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
     G.v = Math.max(0, G.v + a * h);
     G.braking = braking && G.v > 0.2;
     // cambio de marchas
@@ -954,10 +999,12 @@ function step(h) {
       else if (G.gear > 1 && G.v < GEARS[G.gear - 2] * car.vm * 0.86) { G.gear--; hi = GEARS[G.gear - 1] * car.vm; }
       G.rpm = clamp(0.12 + 0.88 * G.v / hi, 0, 1) + (G.v > hi ? Math.sin(G.t * 90) * 0.012 : 0);
     }
-    // lateral
-    const latMax = Math.min(G.v * 0.22, car.lat) * grip, cf = curveF(c, G.v);
+    // lateral: frenando queda menos agarre para girar, pero el morro, cargado, obedece antes; acelerando a fondo
+    // con poca velocidad, el tracción delantera se va de morro y al trasera se le abre la zaga
+    const kT = fly ? 1 : 1 - (car.drive === 'f' ? 0.28 : car.drive === '4' ? 0.14 : 0.08) * spin;
+    const latMax = (G.latMax = latCap * Math.sqrt(1 - K_TURN * G.brk * G.brk) * kT), cf = curveF(c, G.v);
     G.steer = steer;
-    G.vx = damp(G.vx, steer * latMax, 9 * grip * grip, h);
+    G.vx = damp(G.vx, steer * latMax, car.resp * grip * grip * (1 + 0.25 * G.brk) * (1 - 0.15 * spin), h);
     if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
     G.kick = damp(G.kick, 0, 5, h);
     G.lx = G.vx - cf + G.kick; G.x += G.lx * h;
@@ -966,44 +1013,63 @@ function step(h) {
     if (Math.abs(G.x) > lim) {
       const sg = Math.sign(G.x); G.x = sg * lim;
       if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
+      // el guardarraíl devuelve parte del golpe: el coche rebota hacia dentro
+      if (G.lx * sg > 1.2) G.kick = -sg * Math.min(2.6, 0.5 + G.lx * sg * 0.35);
       if (G.vx * sg > 0) G.vx *= 0.5;
     }
     const slip = clamp((Math.abs(cf) / Math.max(latMax, 1) - 0.72) / 0.3, 0, 1);
-    G.squeal = G.v > 20 && car.kind !== 'fly' ? Math.max(slip, Math.abs(steer) > 0.92 ? 0.45 : 0, G.braking && G.v > 30 ? 0.25 : 0) : 0;
+    G.squeal = G.v > 20 && !fly ? Math.max(slip, Math.abs(steer) > 0.92 ? 0.45 : 0, G.braking && G.v > 30 ? 0.25 : 0) : 0;
+    if (!fly && G.v > 8) G.squeal = Math.max(G.squeal, Math.min(1, G.wspin * 1.2));
     G.v = Math.max(0, G.v - slip * 3.4 * h);
     G.s += G.v * h; G.spin += G.v / car.r * h;
     // guiñada: el morro apunta hacia donde va el coche (positivo = derecha) y, al límite en curva, la zaga se abre un poco
-    G.yaw = damp(G.yaw, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
-    if (def.drift) {      // derrape: la zaga se abre mucho más al girar; G.slide es ese ángulo de más (el contravolante se dibuja con él)
-      const s0 = G.v > 2 ? G.slide || 0 : 0; G.yaw -= s0 * Math.exp(-9 * h);
-      G.slide = damp(s0, def.drift * clamp(steer * 0.75 + Math.sign(c) * slip * 0.22, -0.48, 0.48) * smooth(8, 26, G.v), 3.6, h); G.yaw += G.slide;
-      if (G.v > 20) G.squeal = Math.max(G.squeal, Math.min(1, Math.abs(G.slide) * 3));
+    G.yaw = damp(G.yaw - G.slide, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
+    // G.slide: ángulo de más con que se abre la zaga (el contravolante se dibuja con él). En el coche de derrape,
+    // al girar; en los demás, cuando el eje trasero pierde agarre: gas a fondo en curva lenta (tracción trasera),
+    // frenada en apoyo (el peso se va al morro) o un cambio de rasante en pleno giro
+    {
+      const s0 = G.v > 2 ? G.slide : 0;
+      const tgt = def.drift ? def.drift * clamp(steer * 0.75 + Math.sign(c) * slip * 0.22, -0.48, 0.48) * smooth(8, 26, G.v)
+        : fly ? 0 : clamp(Math.sign(G.vx) * uLat * smooth(9, 22, G.v) * (car.overK * spin + 0.1 * G.brk * smooth(18, 40, G.v) + 0.16 * clamp(1 - G.load, 0, 0.65)), -0.26, 0.26);
+      G.slide = damp(s0, tgt, def.drift ? 3.6 : Math.abs(tgt) > Math.abs(s0) ? 7 : 4.5, h); G.yaw += G.slide;
+      if (G.v > 20) G.squeal = Math.max(G.squeal, Math.min(1, Math.abs(G.slide) * (def.drift ? 3 : 4.5)));
+      if (!def.drift) G.v = Math.max(0, G.v - Math.abs(G.slide) * 3 * h);      // un derrapaje no buscado frena
     }
-    G.roll = damp(G.roll, clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6), 8, h);
-    G.pitch = damp(G.pitch, (G.braking ? -0.024 : G.throttle * 0.009 * (a > 0 ? 1 : 0.3) + G.turboFx * 0.01) * car.pitchK, 7, h);
+    // carrocería: balanceo y cabeceo sobre muelles (se pasa un poco y vuelve); las motos tumban sin rebote
+    const rollT = clamp(steer * car.rollS * smooth(5, 40, G.v) + clamp(c * G.v * G.v / 9.81, -1.5, 1.5) * car.rollC, -0.6, 0.6);
+    if (car.kind === 'bike' || fly) G.roll = damp(G.roll, rollT, 8, h);
+    else { G.rollV += ((rollT - G.roll) * 120 - G.rollV * 13) * h; G.roll += G.rollV * h; }
+    const pitchT = (clamp(aT, -13, 10) * 0.0021 + G.turboFx * 0.006 + (1 - G.load) * 0.012) * car.pitchK;
+    G.pitchV += ((pitchT - G.pitch) * 150 - G.pitchV * 14) * h; G.pitch += G.pitchV * h;
     G.topV = Math.max(G.topV, G.v); G.dist = G.s - S0;
     if (track.fork && !track.fork.side && G.s >= track.fork.pick * SEG) forkCommit();
 
     // colisiones y adelantamientos (en carrera callejera, también con los rivales y la patrulla)
+    let draft = 0;
     for (const t of cars) {
       if (!t.on) continue;
       // un coche del otro ramal sólo estorba mientras los dos ramales comparten asfalto
       const gs = t.ghost === 2 ? -1 : 1, gx = t.ghost ? ghostX(t) : t.x;
       if (t.ghost && Math.abs(gx - G.x) > 8) continue;
       const ds = t.s - G.s, dx = gx - G.x, hl = (t.L + car.L) / 2, hw = (t.W + car.W) / 2 - 0.07;
+      // rebufo: pegado a la zaga de otro vehículo el aire frena menos (más cuanto más cerca y más alineado; un camión abre más hueco)
+      if (ds > hl && ds < hl + 45 && Math.abs(dx) < 1.9) draft = Math.max(draft, (1 - (ds - hl) / 45) * (1 - Math.abs(dx) / 1.9) * (t.truck ? 1.25 : 1));
       if (Math.abs(ds) < hl && Math.abs(dx) < hw) {
-        const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx); let mine = true;
+        const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx), mT = massOf(t); let mine = true;
         if (pX / hw < pS / hl) {
-          // ram: los vehículos pesados apenas se desvían ni pierden velocidad; es el otro el que sale despedido
-          const dir = Math.sign(dx) || 1, rm = car.ram;
-          G.x -= dir * pX * 0.55 * (1 - rm * 0.8); t.x += gs * dir * pX * (0.45 + rm * 0.5);
-          G.kick = -dir * 3.2 * (1 - rm * 0.8); t.kick = gs * dir * (2.2 + rm * 3); G.vx *= 0.3 + 0.7 * rm;
+          // el golpe se reparte según las masas: el pesado apenas se desvía ni pierde velocidad; es el otro el que sale despedido
+          const dir = Math.sign(dx) || 1, rm = car.ram, wP = 2 * mT / (car.mass + mT), wT = 2 - wP;      // 1 y 1 a igual masa
+          G.x -= dir * pX * 0.55 * Math.min(wP, 1.6); t.x += gs * dir * pX * 0.45 * Math.min(wT, 1.9);
+          G.kick = -dir * 3.2 * Math.min(wP, 1.5); t.kick = gs * dir * 2.2 * Math.min(wT, 2.4); G.vx *= clamp(1 - 0.7 * wP, 0.2, 1);
           // roce lateral: golpea quien se estaba echando encima del otro (el que más deprisa cerraba el hueco)
           if (t.hitCD <= 0) { mine = G.lx * dir >= -t.lat * gs * dir; G.v *= 1 - (mine ? 0.1 : 0.04) * (1 - rm); onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2, mine); }
         } else if (ds > 0) {
           const dv = G.v - t.v, rm = car.ram;
           if (dv > 0) {
-            G.v = Math.max(0, lerp(t.v - 1.2, G.v - dv * 0.12, rm)); t.v = Math.max(t.v + dv * 0.4, G.v + 4 * rm);
+            // choque por alcance: se conserva la cantidad de movimiento y rebota una parte (REST); un vehículo ligero
+            // contra uno pesado se queda casi a su velocidad, y uno pesado apenas nota al que se lleva por delante
+            const pm = car.mass * G.v + mT * t.v, M = car.mass + mT;
+            G.v = Math.max(0, (pm - mT * REST * dv) / M); t.v = (pm + car.mass * REST * dv) / M + 0.6;
             // el embestido se aparta al carril de al lado
             if (rm > 0.2 && !t.ghost) { const sd = dx >= 0 ? 1 : -1, nl = t.lane + sd >= 0 && t.lane + sd < LANES ? t.lane + sd : t.lane - sd; t.tl = nl; t.blink = 0; t.kick = (nl > t.lane ? 1 : -1) * 4 * rm; }
           }
@@ -1013,7 +1079,9 @@ function step(h) {
           if (t.hitCD <= 0) onHit('rear', dv / 35, G.s + car.L / 2, G.x + dx * 0.5, mine);
         } else {
           // le alcanzan a él por detrás: nunca es un toque suyo
-          t.v = Math.min(t.v, Math.max(0, G.v - 1)); G.v += 1.2; t.s = G.s - hl - 0.02; mine = false;
+          const dv = t.v - G.v;
+          if (dv > 0) { const pm = car.mass * G.v + mT * t.v, M = car.mass + mT; G.v = (pm + mT * REST * dv) / M + 0.4; t.v = Math.max(0, (pm - car.mass * REST * dv) / M); }
+          t.s = G.s - hl - 0.02; mine = false;
           if (t.hitCD <= 0) onHit('rear', 0.35, G.s - car.L / 2, G.x + dx * 0.5, false);
         }
         // furgón blindado (ficha: loot): cada golpe que da a un coche del tráfico —no a un rival ni a la patrulla— le hace soltar monedas
@@ -1030,6 +1098,9 @@ function step(h) {
         if (t.truck && Math.abs(dx) < 4.6 && world.env.wet * (1 - G.tun) > 0.4) weather.splash('w', 18, Math.sign(dx));
       } else if (t.passed && ds > hl + 3) t.passed = false;
     }
+    G.draft = damp(G.draft, clamp(draft, 0, 1) * smooth(22, 42, G.v), 2.5, h);
+    G.draftCD -= h; G.draftT = G.draft > 0.4 ? G.draftT + h : 0;
+    if (playing && G.draftT > 0.8 && G.draftCD <= 0 && G.noteT <= 0) { G.draftCD = 14; side(tr('REBUFO\nEl aire frena menos'), 'good'); }
     // monedas
     for (let i = coins.length - 1; i >= 0; i--) {
       const cn = coins[i];

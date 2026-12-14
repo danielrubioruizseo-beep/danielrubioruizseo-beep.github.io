@@ -5,8 +5,9 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 ## Cómo se juega
 
-- **Dos modos:** en el paso 1 del menú se elige **CIRCUITO** o **CARRERA CALLEJERA** (ver más abajo). El
-  modo se guarda en el dispositivo.
+- **Modos:** en los pasos 1 y 2 del menú se elige **CIRCUITO** (sentido normal), **INVERTIDO** (el mismo
+  circuito en sentido contrario; ver «Sentido invertido») o **CARRERA CALLEJERA** (ver más abajo). La elección
+  se guarda en el dispositivo.
 - **Menú en tres pasos:** 1) **continente** (rejilla de 3 × 2: una tarjeta por continente con su silueta, los
   países completados y las estrellas, y una sexta, **MÍTICOS**, con los circuitos legendarios), 2) **país** (los del continente en una fila que se desliza de lado, con silueta, estrellas y
   mejor tiempo; tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y 3) **vehículo** (secciones,
@@ -25,6 +26,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   Si en algún móvil el giro sale al revés: PAUSA → INVERTIR GIRO.
 - **FRENO** y **TURBO:** botones en pantalla. El coche acelera solo.
 - **Turbo:** se carga mientras no haya toques con otros coches (más rápido cuanto más dura la racha limpia).
+  **Sólo cuentan los toques que da el jugador** (ver «Físicas»): si es otro quien le golpea, ni cuenta ni quita turbo.
   Un roce lateral quita el 30 %, un alcance el 60 %, y la carga se detiene 3 s.
 - **Circuitos:** cada circuito es un país y se compone de tres etapas de 4 km, una por ciudad. Al final de cada
   etapa hay un control que suma segundos; al cruzar la meta de la tercera ciudad el circuito queda completado,
@@ -43,7 +45,7 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   siguientes ciudades cada kilómetro. Azules o verdes según el país (`SIGN_COLORS`). No se colocan dentro de
   túneles ni puentes, así que alguno puede faltar.
 - **Estrellas:** cada circuito se puntúa de 1 a 3 estrellas (117 en total). ★ = llegar a la meta. ★★ = llegar con
-  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (2 s menos por nivel del país, hasta 51 s) y como mucho 5 toques.
+  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (2 s menos por nivel del país, hasta 51 s) y como mucho 5 toques (los que da el jugador; los que recibe no cuentan).
   Se guarda la mejor marca de cada circuito y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
   nivel del país; ★★★: 300 + 100 por nivel). Además, las estrellas de **cada** circuito completado (también al
   repetirlo) van a un monedero de estrellas con el que se compran los vehículos y sus mejoras (ver «Vehículos»).
@@ -228,7 +230,7 @@ cada uno se corre contra **5 rivales**, sin tráfico, sin patrulla, sin apuestas
   `turn: 0` = trazado en ocho, `road: true` = carretera abierta).
 - **Límites conocidos:** los trazados son **aproximaciones escritas de memoria** (orden, sentido y carácter de
   las curvas; longitudes y desniveles orientativos), no levantamientos topográficos. En Mónaco el mar queda a la
-  derecha (el motor sólo pone mar a ese lado). Los nombres son topónimos; no se usan logotipos ni marcas de los
+  derecha (el motor sólo pone mar a ese lado), también en sentido invertido. Los nombres son topónimos; no se usan logotipos ni marcas de los
   campeonatos.
 
 ## Carrera callejera
@@ -248,7 +250,7 @@ Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están 
 - **Apuestas** (paso 3 del menú, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
   salir; el 1.º cobra el doble, el 2.º la recupera y del 3.º al 6.º se pierde. Si se abandona la carrera
   también se pierde. No interviene dinero real y las monedas no se pueden canjear por dinero.
-- **Persecución policial:** al tercer golpe sale una patrulla (el vehículo `patrulla`, con rotativos y sirena;
+- **Persecución policial:** al tercer golpe dado por el jugador sale una patrulla (el vehículo `patrulla`, con rotativos y sirena;
   una como mucho a la vez). Corre al 108 % de la punta del vehículo del jugador. Si queda a menos de 12 m con
   el jugador por debajo del 55 % de su punta durante 3 s acumulados: **DETENIDO** (último, apuesta perdida y
   multa de 150 monedas × (1 + 0,15 × nivel del país), sin bajar de 0). Se la despista con 250 m de ventaja
@@ -260,6 +262,57 @@ Comprobado con piloto automático (Chromium sin pantalla): 640 carreras con 5 ve
 última ciudad, todas terminan; victorias entre el 10 % y el 45 % sin mejoras y entre el 17 % y el 50 % con
 mejoras al máximo; detenciones en torno al 3 %. Sin comprobar: equilibrio con jugadores reales y la sirena
 de oído.
+
+## Sentido invertido
+
+Botón **INVERTIDO** en los pasos 1 y 2 del menú, junto a CIRCUITO y CARRERA CALLEJERA. Los dos sentidos están
+siempre disponibles y cada uno guarda **sus propias estrellas, tiempos y puestos** (clave `id~r` en el guardado).
+
+- **Circuitos de países (39):** se recorre de la última ciudad a la primera (p. ej. España: Madrid → Sevilla o
+  Granada → Barcelona), con la bifurcación en la primera etapa como siempre. La carretera se genera de nuevo para
+  ese orden: mismas ciudades, paisajes, monumentos y reglas, pero no es el calco curva a curva del sentido normal.
+- **Circuitos míticos (12):** el trazado de autor se recorre **exactamente al revés** (`reverseRace()` en
+  `js/layout.js`): mismas curvas en orden inverso y con el giro cambiado, subidas convertidas en bajadas (Pikes
+  Peak se baja desde la cumbre), mismos nombres de curva, túneles, puentes, entornos y monumentos (al otro lado).
+- **Progreso:** un circuito se da por superado en cualquiera de los dos sentidos: completar el invertido también
+  abre el siguiente. Las estrellas de cada sentido se cobran por separado (hasta 3 + 3 por circuito).
+- **Carrera callejera:** no tiene sentido invertido (son sprints de una sola ciudad).
+- **Límites:** en los míticos las gradas y boxes pasan al lado contrario y el mar de Mónaco sigue a la derecha;
+  los tiempos objetivo y los rivales son los mismos que en sentido normal.
+
+## Físicas
+
+Modelo de coche en coordenadas de carretera (avance y posición lateral), a 120 pasos por segundo (`step()` en
+`js/game.js`). El gas sigue siendo automático: se conduce con giro, FRENO y TURBO.
+
+- **Círculo de adherencia:** el neumático reparte un único agarre entre girar, frenar y traccionar. Frenando a
+  fondo el coche gira menos (`K_TURN`), y cargado en curva frena y acelera menos (`K_BRAKE`, `K_DRIVE`): hay que
+  frenar en recta y soltar al entrar.
+- **Transferencia de carga vertical:** en un cambio de rasante el coche se aligera y pierde agarre; en una
+  vaguada o al pie de una subida se aplasta y gana (`loadAt()`, de 0,35 a 1,6 veces el peso). El piloto
+  automático y los rivales lo tienen en cuenta al calcular la velocidad de paso.
+- **Tracción según el eje motriz** (`dynOf()`): **trasera** (por defecto) — si sobra par en plena curva la zaga
+  desliza; **delantera** (`FWD`: utilitarios, furgonetas, taxi…) — tracciona algo peor y, si patinan las ruedas,
+  el coche se abre de morro; **total** (`awd` ≥ 0,5) — tracciona mejor y casi no desliza.
+- **Motor:** curva de par por marcha (flojo abajo, lleno a medio régimen, cae al corte); los eléctricos dan el
+  par entero desde parado. El freno entra con una rampa corta, no de golpe.
+- **Pendiente y aire:** la gravedad actúa entera (antes al 70 %): se nota más subir y bajar. **Rebufo:** a menos
+  de 45 m detrás de otro vehículo la resistencia del aire baja hasta un 28 % (más tras un camión) y sale el aviso
+  «REBUFO».
+- **Peso:** cada vehículo responde al volante según su tamaño y masa (`resp`): un camión tarda más en cambiar de
+  carril que un kart. En los golpes se reparte la velocidad por masas (cantidad de movimiento con rebote): contra
+  un camión se pierde mucho, y un vehículo pesado apenas nota a uno ligero.
+- **Carrocería:** balanceo y cabeceo sobre muelles (se hunde el morro al frenar, se levanta al acelerar, y
+  oscila un instante al cambiar de apoyo). Las motos y el volador conservan su animación propia.
+- **Toques:** sólo cuentan los que **da el jugador** (alcanzar a otro por detrás o echarse encima de lado). Si
+  es el otro quien alcanza, se cruza o cierra el hueco, sale «TE HAN GOLPEADO · No cuenta como toque»: el golpe
+  se nota (frenazo, desvío) pero no suma toques, no quita turbo, no corta la racha limpia y no llama a la
+  patrulla. En un roce lateral se atribuye a quien se acercaba más deprisa al otro. Alcanzar a la patrulla que
+  bloquea tampoco cuenta.
+- **Lo que no cambia (a propósito):** el nivel de agarre sigue siendo de arcade (un coche de serie gira y frena
+  mucho más de lo real) para conservar los tiempos de los circuitos; no hay trompos ni vuelcos; el gas es
+  automático, así que el sobreviraje de potencia no se dosifica con el pie. Es un modelo más creíble, no un
+  simulador.
 
 ## Archivos
 
@@ -482,7 +535,7 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
   sobre el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
 - **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · RECLUTA 4×4 0,2 · DUNA RAID 0,25 · ALFOMBRA ROJA 0,25 · MESETA 4×4 0,3 · ÚLTIMO VIAJE 0,3 · SIRENA 59 0,3 · SURCO 110 0,35 · AUXILIO UVI 0,35 · COMANDO V8 0,35 · NÓMADA 7 0,4 · ÚLTIMA MILLA 0,4 · TREN PLAYERO 0,4 · REMOLQUE 24H 0,45 · GOLIAT 0,5 · GRAN CABALGATA 0,5 · CAUDALES B7 0,55 · RUTA ESCOLAR 0,6 · COLOSO 480 0,6 · COMPACTA 26 0,6 · CUBA 9 M3 0,65 · LÍNEA 27 0,7 · VENTISCA 4×4 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
   al otro coche al carril de al lado. Con `ram` 1 no se pierde nada («EMBESTIDA»). El toque sigue contando
-  para las estrellas.
+  para las estrellas si lo da el jugador.
 - Con el turbo salen llamas por los escapes (chorro azul en los eléctricos y en el volador).
   La bicicleta no echa fuego.
 - **Comportamientos propios** (campos de `CARS`, animados en `js/game.js`): el coche de **drift** (`drift`)

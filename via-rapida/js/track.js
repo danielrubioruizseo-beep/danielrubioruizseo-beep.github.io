@@ -24,7 +24,7 @@ export class Track {
     this.clr = [];
     // ciudades por las que pasa la misión; la bifurcación puede cambiar la central
     this.rev = !!(race ? race.rev : rev && !street);
-    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(street ? base : base + (this.rev ? MIS_STAGES - 1 - k : k));
+    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(street ? base : base + (this.rev && !race ? MIS_STAGES - 1 - k : k));      // en un trazado de autor los entornos van por sección (z), no por orden
     this.px = [0]; this.py = [6]; this.pz = [0];
     this.hd = [0]; this.cv = [0]; this.sl = [0]; this.bk = [0];
     // copia «de obra»: igual que el eje real salvo en la bifurcación, donde guarda siempre el ramal derecho
