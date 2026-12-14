@@ -431,7 +431,7 @@ function resetRun() {
   // fuel: km de autonomía · tyre: compuesto (PRO.tyres) · wear: desgaste (1 = gastados) · pit: 0 en pista, 1 entrando,
   // 2 parado eligiendo, 3 en plena parada, 4 saliendo · cue: hay que frenar ya para la curva que viene
   const strat = isMyth(mis) && stratFor(mis), raceKm = isMyth(mis) ? track.laps * track.plan.len / 1000 : 0;
-  Object.assign(G, { gm, tt: gm === 'tt', easy, strat, raceKm, fuel: strat ? PRO.fuel[save.fuel] * raceKm * PRO.fuelMargin : 0, tyre: save.tyre, wear: 0, tyreK: 1, fuelK: 1, fuelG: 1, uLat: 0,
+  Object.assign(G, { gm, tt: gm === 'tt', easy, strat, raceKm, fuel: strat ? PRO.fuel[save.fuel] * raceKm * PRO.fuelMargin : 0, tyre: save.tyre, wear: 0, fuelUsed: 0, fuelKm: 0, tyreK: 1, fuelK: 1, fuelG: 1, uLat: 0,
     pit: 0, pitReq: false, pitT: 0, pitT0: 1, pitLine: 0, pitN: 0, pitSel: null, warnF: 0, warnT: 0, cue: false, cueT: 0, vlim: 1e9, bestLap: 0 });
   Object.assign(G, { street: isStreet() || isMyth(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
   Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (isStreet() && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
@@ -654,7 +654,7 @@ function setupRace(def) {
       r.pits = (two ? [0.3 + rng() * 0.08, 0.63 + rng() * 0.08] : [0.44 + rng() * 0.16]).map((f) => clamp(Math.round(L * f), 1, L - 1));
       r.boxN = i; r.stintLen = track.laps * track.plan.len / (r.pits.length + 1) * 1.1;
     }
-    r.skill = skills[i] * tune; r.ck = lerp(RACE.turbo[0], RACE.turbo[1], rng()); r.turbo = rng() * 0.4; r.off = r.W > 2.3 ? 0 : (rng() - 0.5) * 0.5;
+    r.skill = skills[i] * tune * (easy ? PRO.easyPace : 1);      // en conducción fácil los rivales aflojan un poco r.ck = lerp(RACE.turbo[0], RACE.turbo[1], rng()); r.turbo = rng() * 0.4; r.off = r.W > 2.3 ? 0 : (rng() - 0.5) * 0.5;
     r.hold = 1.2 + rng() * 1.4; r.react = (i >> 1) * 0.07 + rng() * 0.1;      // los de delante salen antes: nadie se echa encima del que tiene delante
   });
   // parrilla de 2 columnas × 3 filas: el jugador, en la última fila; la separación entre filas depende de lo largos que sean
@@ -877,6 +877,8 @@ const pitX = (W) => track.pitSide * (ROAD_HALF - W / 2 - 0.25);      // la calle
 // lado de los boxes: el del edificio de boxes del circuito, si lo tiene; si no, el derecho
 function pitSideOf(tk) { const m = tk.plan && tk.plan.mons.find((q) => /box/.test(q.id) && q.side); return m ? m.side : 1; }
 const fuelCap = () => G.raceKm * PRO.fuelMargin;                    // depósito lleno, en km
+// gasto real por km recorrido (el turbo gasta más): con él se calculan las vueltas que quedan y el repostaje
+const fuelRate = () => (G.fuelKm > 2 ? clamp(G.fuelUsed / G.fuelKm, 0.8, 1.5) : PRO.fuelRate0);
 const wetness = () => clamp((1 - world.env.grip) / 0.25, 0, 1) * (1 - G.tun);
 // Consumo, desgaste y lo que suponen: el peso de la gasolina quita aceleración y algo de agarre; el neumático pierde
 // agarre poco a poco y, pasado el 70 % de desgaste, deprisa. Avisa cuando queda gasolina para poco más de una vuelta.
@@ -884,11 +886,12 @@ function stratStep(h, playing) {
   const T = PRO.tyres[G.tyre], wt = wetness(), lapKm = track.plan.len / 1000;
   if (playing && !G.pit) {
     const ds = G.v * h / 1000, had = G.fuel > 0;
-    G.fuel = Math.max(0, G.fuel - ds * (G.turboOn ? PRO.fuelTurbo : G.throttle ? 1 : PRO.fuelLift));
+    const use = ds * (G.turboOn ? PRO.fuelTurbo : G.throttle ? 1 : PRO.fuelLift);
+    G.fuel = Math.max(0, G.fuel - use); G.fuelUsed += use; G.fuelKm += ds;
     G.wear += ds * (0.7 + G.uLat * G.uLat + 0.4 * G.brk + 3 * Math.abs(G.slide)) * (T.wet ? 1 + 1.2 * (1 - wt) : 1) / (T.life * G.raceKm);
     if (had && !G.fuel) toast(tr('SIN GASOLINA\nEl motor apenas empuja: entra a boxes'), 'bad');
     const left = (lineS(track.laps) - G.s) / 1000;
-    if ((G.warnF -= h) <= 0 && G.fuel > 0 && G.fuel < lapKm * 1.5 && left > G.fuel && !G.pitReq) { G.warnF = 25; side(tr('GASOLINA BAJA\nPulsa BOXES para repostar'), 'bad'); }
+    if ((G.warnF -= h) <= 0 && G.fuel > 0 && G.fuel < lapKm * fuelRate() * 1.5 && left * fuelRate() > G.fuel && !G.pitReq) { G.warnF = 25; side(tr('GASOLINA BAJA\nPulsa BOXES para repostar'), 'bad'); }
     if ((G.warnT -= h) <= 0 && G.wear > 0.8 && left > lapKm && !G.pitReq) { G.warnT = 40; side(tr('NEUMÁTICOS GASTADOS\nPulsa BOXES para cambiarlos'), 'bad'); }
   }
   G.tyreK = (T.wet ? lerp(T.grip, 1, wt) : T.grip) * (1 - PRO.wearFade * Math.min(G.wear, 1) - PRO.wearCliff * smooth(0.7, 1.15, G.wear));
@@ -898,14 +901,14 @@ function stratStep(h, playing) {
 // la gasolina justa para acabar y un juego nuevo del mismo compuesto.
 function openPit() {
   const left = (lineS(track.laps) - G.pitLine) / 1000, cap = fuelCap();
-  G.pitSel = { fuel: clamp(Math.ceil(Math.max(G.fuel, left * 1.07) / cap * 20) / 20, 0, 1), tyre: G.tyre, change: true };
+  G.pitSel = { fuel: clamp(Math.ceil(Math.max(G.fuel, left * fuelRate() * 1.05) / cap * 20) / 20, 0, 1), tyre: G.tyre, change: true };
   renderPit(); $('pit').hidden = false;
   if (AUTO && !Q.has('pithold')) pitGo();
 }
 const pitTime = () => { const S = G.pitSel, add = Math.max(0, S.fuel * fuelCap() - G.fuel); return PRO.pitBase + (S.change ? PRO.pitTyres : 0) + PRO.pitFuel * add / G.raceKm * 10; };
 function renderPit() {
   const S = G.pitSel, busy = G.pit === 3, lapKm = track.plan.len / 1000;
-  $('pitF').textContent = Math.round(S.fuel * 100) + (LANG === 'en' ? '%' : ' %') + ' · ' + tr('{n} vueltas', { n: dec((S.fuel * fuelCap() / lapKm).toFixed(1)) });
+  $('pitF').textContent = Math.round(S.fuel * 100) + (LANG === 'en' ? '%' : ' %') + ' · ' + tr('{n} vueltas', { n: dec((S.fuel * fuelCap() / (lapKm * fuelRate())).toFixed(1)) });
   $('pitFm').disabled = busy || S.fuel * fuelCap() <= G.fuel + 0.01; $('pitFp').disabled = busy || S.fuel >= 1;
   const box = $('pitTy'); box.innerHTML = '';
   PRO.tyres.forEach((T, i) => { const b = document.createElement('button'); b.textContent = tr(T.name); b.className = S.change && S.tyre === i ? 'sel' : ''; b.disabled = busy; b.onclick = () => { S.change = true; S.tyre = i; renderPit(); }; box.appendChild(b); });
@@ -1720,7 +1723,7 @@ function updateHud() {
   const cue = G.cue && !G.pit && G.state === 'play'; if (hudCache.cue !== cue) { hudCache.cue = cue; $('bBrake').classList.toggle('cue', cue); }
   if (G.strat) {
     // gasolina en vueltas que quedan en el depósito; neumáticos: compuesto y lo que les queda
-    const lapKm = track.plan.len / 1000, fl = G.fuel / lapKm, ty = Math.round(clamp(1 - G.wear, 0, 1) * 100);
+    const lapKm = track.plan.len / 1000, fl = G.fuel / (lapKm * fuelRate()), ty = Math.round(clamp(1 - G.wear, 0, 1) * 100);
     setText('hFuel', dec(fl.toFixed(1)) + ' ' + tr('v')); setText('hTyre', tr(PRO.tyres[G.tyre].name).slice(0, 3) + ' ' + ty + (LANG === 'en' ? '%' : ' %'));
     const st = (fl < 1.5 ? 1 : 0) + (ty < 25 ? 2 : 0) + (G.pitReq ? 4 : 0) + (G.pit || G.lap >= track.laps ? 8 : 0);
     if (hudCache.strat !== st) { hudCache.strat = st; $('hFuel').parentNode.classList.toggle('low', !!(st & 1)); $('hTyre').parentNode.classList.toggle('low', !!(st & 2)); $('bPit').classList.toggle('on', !!(st & 4)); $('bPit').disabled = !!(st & 8); }

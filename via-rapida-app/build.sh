@@ -21,7 +21,7 @@ rm -rf build/work && mkdir -p build/work/classes build/work/assets/www build/wor
 
 # 1. Juego web → assets/www
 cp -r ../via-rapida/. build/work/assets/www/
-rm -f build/work/assets/www/README.md build/work/assets/www/sw.js
+rm -f build/work/assets/www/README.md build/work/assets/www/PENDIENTES.md build/work/assets/www/sw.js
 
 # 2. Recursos y manifiesto
 "$BUILD_TOOLS/aapt2" compile --dir res -o build/work/res.zip

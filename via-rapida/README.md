@@ -310,8 +310,9 @@ acabar esa vuelta, se para junto a la línea de meta y se abre el panel: cuánta
 depósito) y qué neumáticos montar (o no cambiarlos). La parada dura 1,2 s más 2,6 s si se cambian ruedas más el
 repostaje. Los rivales también paran (una o dos veces). Reglas, en `PRO` (`js/config.js`):
 
-- **Gasolina:** el depósito lleno da para la carrera entera y un 10 % más; se puede salir con el 35, 50, 75 o
-  100 %. Pesa: lleno acelera menos y agarra algo menos. Con el turbo se gasta un 50 % más. Sin gasolina el motor
+- **Gasolina:** el depósito lleno da para la carrera entera con margen (un 25 % más de distancia); se puede
+  salir con el 35, 50, 75 o 100 %. Las vueltas que marca el HUD y el repostaje propuesto en boxes usan el gasto
+  real de esa carrera. Pesa: lleno acelera menos y agarra algo menos. Con el turbo se gasta un 50 % más. Sin gasolina el motor
   se queda al 30 %.
 - **Neumáticos:** BLANDOS (más agarre, duran el 36 % de la carrera), MEDIOS (56 %), DUROS (menos agarre, 80 %) y
   LLUVIA (sólo rinden con la pista mojada; en seco se deshacen). Pierden agarre poco a poco y, pasado el 70 % de
@@ -322,7 +323,8 @@ repostaje. Los rivales también paran (una o dos veces). Reglas, en `PRO` (`js/c
 **Rivales equilibrados.** En toda carrera con rivales (míticos y callejera) la parrilla sale de la misma clase que
 el vehículo del jugador (coches con coches de su categoría, motos, monoplazas, pesados…), eligiendo los más
 parecidos, y sus prestaciones (punta, potencia, agarre, freno y turbo) se acercan un 85 % a las del jugador
-(`PRO.bop`): ya no corre un reactor contra un utilitario. Las mejoras del jugador siguen siendo ventaja suya.
+(`PRO.bop`): ya no corre un reactor contra un utilitario. Las mejoras del jugador siguen siendo ventaja suya. En
+conducción FÁCIL los rivales corren además un 2,5 % más despacio (`PRO.easyPace`).
 
 **Frenada.**
 
@@ -340,6 +342,11 @@ Límites conocidos: la carrera única y el torneo sólo existen en los 12 circui
 torneo no la da por corrida (se repite al continuar); el vehículo, las vueltas y el nivel del torneo se fijan al
 empezarlo; todos los números (consumo, desgaste, tiempos de parada, equilibrio) están ajustados con el piloto
 automático, no con jugadores reales.
+
+Pruebas de la 0.14.0 (navegador sin pantalla y piloto automático; nada en móvil real): regresión de trayectoria
+(países 78/78 en ambos sentidos, míticos 12/12 en ambos sentidos sin tocar valla, callejeras 39/39), contrarreloj,
+carreras de 3 a 20 vueltas, parada en boxes completa, carrera sin repostar, torneo entero con salida y
+reanudación, y ayuda de frenada sin tocar el freno (0 golpes de valla en 5 circuitos).
 
 ## Físicas
 

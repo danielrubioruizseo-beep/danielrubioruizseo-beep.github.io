@@ -725,7 +725,7 @@ export const PRO = {
   maxKm: 160,                       // una carrera no pasa de esta distancia: en los circuitos largos no se ofrecen todas
   pitLaps: 10, pitKm: 60,           // boxes, gasolina y neumáticos: desde 10 vueltas (o 60 km de carrera), sólo en modo pro
   // Gasolina: se mide en km de autonomía. Carga de salida, como parte de la distancia de carrera (con un margen)
-  fuel: [0.35, 0.5, 0.75, 1], fuelMargin: 1.1,
+  fuel: [0.35, 0.5, 0.75, 1], fuelMargin: 1.25, fuelRate0: 1.12,
   fuelTurbo: 1.5, fuelLift: 0.2,    // gasto con turbo y sin gas, respecto a ir a fondo (1 km por km)
   fuelAcc: 0.0007, fuelGrip: 0.0002,     // lo que pesa cada km de gasolina a bordo: menos aceleración y menos agarre
   dry: 0.3,                         // sin gasolina el motor da esta parte de su potencia
@@ -743,6 +743,7 @@ export const PRO = {
   pitIn: 260, pitOut: 150, pitBox: 34, pitV: 22, pitBase: 1.2, pitTyres: 2.6, pitFuel: 0.6,
   band: 0.4,                        // en modo pro con boxes la «goma» de los rivales se queda en esta parte
   prizeK: 1.25,                     // premio en monedas en modo pro
+  easyPace: 0.975,                  // en conducción fácil los rivales corren a este ritmo
   bop: 0.85,                        // equilibrio de prestaciones: cada rival corre con las del vehículo del jugador en esta parte (el resto, las suyas)
 };
 // Torneos: carreras seguidas en circuitos míticos con los mismos rivales; puntos por puesto y premio final
