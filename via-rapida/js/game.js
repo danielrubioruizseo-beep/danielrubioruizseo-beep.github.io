@@ -1,6 +1,6 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
-import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, CONTINENTS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE } from './config.js';
+import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, CONTINENTS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE, MODES, PRO, CUPS, TOUR } from './config.js';
 import { t as tr, tn, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
@@ -15,11 +15,11 @@ import { Post } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
 import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
-import { outline, reverseRace } from './layout.js';
+import { outline, reverseRace, buildPlan } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-const AUTO = Q.has('auto'), AUTO_LEFT = Q.get('fork') === 'l';      // ?fork=l: el piloto automático toma el ramal izquierdo
+const AUTO = Q.has('auto'), AUTO_STEER = Q.has('asteer'), AUTO_LEFT = Q.get('fork') === 'l';      // ?fork=l: el piloto automático toma el ramal izquierdo
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const fmt = (n) => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : 'de-DE');      // millares: 1,800 en inglés y 1.800 en español
 const fmtTime = (s) => `${Math.floor(s / 60)}:${dec((s % 60).toFixed(1).padStart(4, '0'))}`;
@@ -68,18 +68,39 @@ const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 // En carrera callejera la primera ciudad está abierta y cada una de las demás se abre al ganar en la anterior, siempre
 // que su país ya esté abierto en el modo circuitos.
 let mode = save.mode;
+// Modo de juego (MODES): trayectoria, contrarreloj, carrera única o torneo. La carrera callejera sólo existe en la
+// trayectoria. easy: conducción fácil (el coche frena solo en los trazados de autor; sin gasolina ni neumáticos) o pro.
+let gm = save.gm, easy = save.easy;
+const isStreet = () => gm === 'career' && mode === 'street';
+const misOf = (id) => MISSIONS.findIndex((M) => M.id === id);
+let cup = Math.max(0, CUPS.findIndex((c) => save.tour && c.id === save.tour.cup));      // torneo elegido en el menú
+const tourOn = () => (gm === 'tour' && save.tour && save.tour.cup === CUPS[cup].id ? save.tour : null);      // torneo en curso (el elegido)
 const streetOpen = (m) => TEST_UNLOCK || prevOf(m) < 0 || ((save.street[K(m - 1)] === 1 || save.street[K(m)] > 0) && unlocked(m));
 // Circuitos míticos (MISSIONS[m].race): trazado de autor y carrera contra rivales; no tienen modo callejero
 const isMyth = (m) => !!MISSIONS[m].race;
-const openNow = (m) => (mode === 'street' && !isMyth(m) ? streetOpen(m) : unlocked(m));
+const openNow = (m) => (isStreet() && !isMyth(m) ? streetOpen(m) : unlocked(m));
 if (!openNow(mis)) mis = 0;
 // Sentido invertido (sólo en modo circuito): un mítico se corre con su trazado al revés; un país, de la última ciudad
 // a la primera. Sus estrellas, tiempos y puestos se guardan aparte, con la clave del circuito + '~r' (KR).
 let rev = save.rev;
-const isRev = (m) => rev && (mode !== 'street' || isMyth(m));
+const isRev = (m) => rev && gm !== 'tour' && (!isStreet() || isMyth(m));
 const KR = (m) => K(m) + (isRev(m) ? '~r' : '');
-const raceOf = (m) => { const M = MISSIONS[m]; return isRev(m) ? M.raceR || (M.raceR = reverseRace(M.race)) : M.race; };
-const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, raceOf(mis)) : mode === 'street' ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, rev));
+// Vueltas de un circuito mítico: las suyas en la trayectoria; en los demás modos, las elegidas (PRO.laps), sin pasar
+// de PRO.maxKm. Una carrera de punta a punta no tiene vueltas.
+const lapsFor = (m) => {
+  const R = MISSIONS[m].race; if (!R) return 0; if (R.loop === false) return 1;
+  const base = R.laps || 1; let want = gm === 'career' ? 0 : gm === 'tour' && save.tour ? save.tour.laps : save.laps;
+  while (want > base && want * R.len / 1000 > PRO.maxKm) want = PRO.laps[PRO.laps.indexOf(want) - 1] || 0;
+  return want || base;
+};
+// Boxes, gasolina y neumáticos: en carrera única y torneo, modo pro, desde PRO.pitLaps vueltas (o PRO.pitKm km)
+const stratFor = (m) => { const R = MISSIONS[m].race, n = lapsFor(m); return !easy && (gm === 'single' || gm === 'tour') && !!R && R.loop !== false && n > 1 && (n >= PRO.pitLaps || n * R.len / 1000 >= PRO.pitKm); };
+const raceOf = (m) => {
+  const M = MISSIONS[m], base = isRev(m) ? M.raceR || (M.raceR = reverseRace(M.race)) : M.race, n = lapsFor(m);
+  if (n === (base.laps || 1)) return base;
+  buildPlan(base); return { ...base, laps: n };      // mismo trazado (comparte el plan), otro número de vueltas
+};
+const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, raceOf(mis)) : isStreet() ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, rev));
 let track = newTrack();
 const world = new World(renderer, scene, track);
 const glowTex = world.glowTex;
@@ -367,15 +388,23 @@ function loadAt(s, v) {
 // (los eléctricos, par constante). Media ≈ 1 en las marchas largas: no cambia la punta, sólo cómo llega.
 const torque = (def, r) => (def.ev ? 1 : 0.7 + 0.33 * smooth(0.12, 0.74, r) - 0.06 * smooth(0.88, 1.02, r));
 // Círculo de adherencia: lo que el neumático gasta en girar (u = 0…1) no lo tiene para acelerar o frenar, y al revés
-const K_DRIVE = 0.5, K_BRAKE = 0.36, K_TURN = 0.3;
+const K_DRIVE = 0.5, K_BRAKE = 0.36, K_TURN = 0.16;
+// Frenada: cuanto más deprisa se va, más frena el coche (el aire y el apoyo aerodinámico ayudan): ×1,15 a poca
+// velocidad y hasta ×1,9 por encima de ~290 km/h. Sin esto, parar desde la punta pedía casi 300 m.
+const BRK_BASE = 1.15, BRK_AERO = 0.75;
+const brakeK = (v) => BRK_BASE + BRK_AERO * smooth(22, 80, v);
+// Volante según la velocidad (sólo el del jugador): a mucha velocidad los giros pequeños mueven menos el coche,
+// para que no se vuelva nervioso; a tope de volante sigue girando lo mismo.
+const steerCurve = (st, v) => st * (1 - 0.4 * smooth(45, 85, v) * (1 - Math.abs(st)));
 const REST = 0.3;      // parte de la velocidad relativa que se devuelve en un choque
 const cornerV = (c, lat, grip) => Math.min(curveV(c, lat * grip * 0.93), 0.2 * grip / (Math.max(c, 1e-5) * KCF));
 function brakeV(s, v, lat, brake, grip) {
-  let lim = 1e9; const bd = brake * grip * 0.78, span = Math.min(460, 40 + v * v / (2 * bd));
+  let lim = 1e9; const b0 = brake * grip * 0.78, span = Math.min(460, 40 + v * v / (2 * b0 * brakeK(v * 0.7)));
   for (let d = 0; d <= span; d += 8) {
     const c = Math.abs(track.sample(s + d, _q).c); if (c < 0.0015) continue;
     let vc = cornerV(c, lat, grip); const ld = loadAt(s + d, vc); if (ld < 1) vc = cornerV(c, lat, grip * Math.pow(ld, 0.9));      // curva en cambio de rasante: menos agarre
-    const vm = Math.sqrt(vc * vc + 2 * bd * Math.max(0, d - 8));
+    const dd = Math.max(0, d - 8); let vm = Math.sqrt(vc * vc + 2 * b0 * brakeK(vc) * dd);
+    vm = Math.sqrt(vc * vc + 2 * b0 * brakeK((vc + vm) / 2) * dd);      // la frenada depende de la velocidad: se afina con la media
     if (vm < lim) lim = vm;
   }
   return lim;
@@ -392,19 +421,27 @@ function darkAt(t) {
 }
 function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
-  track = newTrack(); world.reset(track);
+  track = newTrack();
+  track.pitSide = pitSideOf(track); track.pits = isMyth(mis) && stratFor(mis); track.pitIn = PRO.pitIn;      // los boxes, antes de montar el mundo: llevan su cartel
+  world.reset(track);
   clearRivals();
   // carrera callejera: pos = puesto · limit = cuenta atrás desde que llega el primer rival (−1 = aún no) · out = 'time' | 'bust' (fuera de carrera)
   // bet = monedas apostadas · heat = alerta policial (toques) · cop = patrulla que persigue · bust = segundos de detención acumulados
-  Object.assign(G, { street: mode === 'street' || isMyth(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
-  Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (mode === 'street' && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
+  // gm: modo · tt: contrarreloj (sin rivales, tráfico ni límite de tiempo) · strat: con gasolina, neumáticos y boxes
+  // fuel: km de autonomía · tyre: compuesto (PRO.tyres) · wear: desgaste (1 = gastados) · pit: 0 en pista, 1 entrando,
+  // 2 parado eligiendo, 3 en plena parada, 4 saliendo · cue: hay que frenar ya para la curva que viene
+  const strat = isMyth(mis) && stratFor(mis), raceKm = isMyth(mis) ? track.laps * track.plan.len / 1000 : 0;
+  Object.assign(G, { gm, tt: gm === 'tt', easy, strat, raceKm, fuel: strat ? PRO.fuel[save.fuel] * raceKm * PRO.fuelMargin : 0, tyre: save.tyre, wear: 0, tyreK: 1, fuelK: 1, fuelG: 1, uLat: 0,
+    pit: 0, pitReq: false, pitT: 0, pitT0: 1, pitLine: 0, pitN: 0, pitSel: null, warnF: 0, warnT: 0, cue: false, cueT: 0, vlim: 1e9, bestLap: 0 });
+  Object.assign(G, { street: isStreet() || isMyth(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
+  Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (isStreet() && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
     turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0, hitsIn: 0, lx: 0, load: 1, brk: 0, draft: 0, draftT: 0, draftCD: 0, rollV: 0, pitchV: 0, slide: 0, latMax: 1, wspin: 0,
-    shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
+    shake: 0, rumble: 0, scrape: 0, railT: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
     tod: Q.has('tod') ? +Q.get('tod') : Math.random() < 0.8 ? Math.random() * DAYNIGHT.day : Math.random() * DAYNIGHT.cycle, adQ: [], adI: 0 });
   coins = []; weather.clearLens(); camFix.k = 0;
   for (const t of traffic) { t.on = false; t.g.visible = false; }
   let tries = 0, made = 0;
-  while (!G.myth && made < 9 + MISSIONS[mis].lvl && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
+  while (!G.myth && !G.tt && made < 9 + MISSIONS[mis].lvl && tries++ < 80) if (spawnTraffic(S0 + 200, S0 + 840)) made++;
 }
 
 // ───────── Colocación sobre la carretera ─────────
@@ -497,17 +534,17 @@ function autoSteer(c) {
   let best = G.autoLane, blocked = false;
   // Un rival sólo estorba si se le está alcanzando: cuenta como un coche del tráfico al que se tardaría lo mismo en llegar
   const rdist = (t) => { const gap = t.s - G.s - (t.L + P.L) / 2, dv = G.v - t.v; return gap <= 1 ? t.s - G.s : dv > 0.5 ? Math.min(400, 1 + gap * Math.max(G.v - 30, 5) / dv) : 400; };
-  const dist = (l) => { let d = 400; for (const t of cars) if (t.on && !t.ghost && t.s > G.s - 6 && Math.abs(t.x - laneX(l)) < 2.6) d = Math.min(d, t.rival ? rdist(t) : t.s - G.s); return d; };
+  const dist = (l) => { let d = 400; for (const t of cars) if (t.on && !t.ghost && !t.pit && t.s > G.s - 6 && Math.abs(t.x - laneX(l)) < 2.6) d = Math.min(d, t.rival ? rdist(t) : t.s - G.s); return d; };
   if (dist(G.autoLane) < 60 + G.v * 1.4) blocked = true;
   if (blocked) { let bd = -1; for (let l = 0; l < LANES; l++) { const d = dist(l) - Math.abs(l - G.autoLane) * 25; if (d > bd) { bd = d; best = l; } } G.autoLane = best; }
   // ante una bifurcación se coloca en el carril de su ramal (?fork=l: el izquierdo)
   const fk = track.fork; if (fk && !fk.side && G.s > (fk.a - 90) * SEG) G.autoLane = AUTO_LEFT ? 0 : LANES - 1;
   const lat = Math.max(1, G.latMax);
   let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c));
-  G.autoBrake = G.v > (track.plan ? brakeV(G.s, G.v, P.lat, P.brake, G.grip) : curveV(cm, P.lat * G.grip * 0.95)) || dist(G.autoLane) < 10 + G.v * 0.45;
+  G.autoBrake = G.v > (track.plan ? brakeV(G.s, G.v, P.lat, P.brake, G.grip * G.tyreK * G.fuelG) : curveV(cm, P.lat * G.grip * 0.95)) || dist(G.autoLane) < 10 + G.v * 0.45;
   // carrera callejera: con rivales al lado no siempre hay carril libre; frena a tiempo ante lo que tiene justo delante
   if (G.street && !G.autoBrake) for (const t of cars) {
-    if (!t.on || t.s <= G.s || Math.abs(t.x - G.x) > (t.W + P.W) / 2 + 0.4) continue;
+    if (!t.on || t.pit || t.s <= G.s || Math.abs(t.x - G.x) > (t.W + P.W) / 2 + 0.4) continue;
     const gap = t.s - G.s - (t.L + P.L) / 2, dv = G.v - t.v;
     if (dv > 0 && gap < 4 + dv * 0.15 + dv * dv / (1.6 * P.brake * G.grip)) { G.autoBrake = true; break; }
   }
@@ -562,7 +599,7 @@ function addRival(def, color, cop) {
     vm, vt, kd, power: T.power, Pt: kd * vt * vt * vt, latG: T.lat, brake: T.brake, turboDur: T.turboDur, awd: def.awd || 0, rollS: roll[0], rollC: roll[1], driveK: dynOf(def, b).driveK,
     tailY: def.shape && def.shape.tail ? def.shape.tail - 0.17 : clamp(b.dims.H * 0.45, 0.5, 0.95), tailX: narrow ? 0.05 : b.dims.W / 2 - 0.3,
     yaw: 0, roll: 0, spin: 0, steer: 0, cm: 0, turbo: 0, turboOn: false, turboFx: 0, braking: false, skill: 1, ck: 1, off: 0, gx: 0, hold: 0, react: 0, think: 0,
-    fin: 0, ahead: true, aimX: null, vT: 0, cool: 0, stun: 0, plan: 0, act: 0, actX: 0, actV: 0, gone: false };
+    fin: 0, ahead: true, aimX: null, vT: 0, cool: 0, stun: 0, plan: 0, act: 0, actX: 0, actV: 0, gone: false, pit: 0, pits: [], pitT: 0, pitLine: 0, boxN: 0, stintS: 0, stintLen: 1e9 };
   rivals.push(r); cars = traffic.concat(rivals);
   return r;
 }
@@ -586,19 +623,37 @@ function clearRivals() {
 // es 0 por ser gratis, pero corre contra los de su nivel real.
 function setupRace(def) {
   const ok = (c) => c.id !== def.id && c.id !== RACE.copId && (c.kind !== 'fly' || def.kind === 'fly');
-  const order = CARS.slice().sort((a, b) => a.score - b.score), at = order.indexOf(def);
-  let pool = [], w = RACE.window;
-  do pool = order.filter((c, i) => ok(c) && Math.abs(i - at) <= w); while (pool.length < RACE.rivals && w++ < CARS.length);
+  // Rivales de la misma clase que el vehículo del jugador (motos con motos, monoplazas con monoplazas, turismos con
+  // turismos…) y, dentro de ella, los de prestaciones más parecidas; si la clase no da para llenar la parrilla, se
+  // completa con los más parecidos de las demás.
+  const grp = (c) => (c.kind === 'bike' || c.kind === 'f1' || c.kind === 'fly' ? c.kind : catOf(c));
+  const key = (c) => Math.abs(c.score - def.score) + (grp(c) === grp(def) ? 0 : 1000);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0, q = a[i]; a[i] = a[j]; a[j] = q; } return a; };
-  shuffle(pool); pool.length = Math.min(pool.length, RACE.rivals);
+  const T = G.gm === 'tour' ? save.tour : null;
+  let pool;
+  if (T && T.riv.length) pool = T.riv.map((q) => CARS.find((c) => c.id === q.id)).filter(Boolean);      // torneo: los mismos rivales en todas las carreras
+  else { pool = shuffle(CARS.filter(ok).sort((p, q) => key(p) - key(q)).slice(0, RACE.rivals + 3)); pool.length = Math.min(pool.length, RACE.rivals); }
   const u = upOf(def), tune = 1 + RACE.tune * ((u.acc | 0) + (u.han | 0) + (u.tur | 0)) / (3 * UPG.max);      // rivales a la altura de un vehículo mejorado
   const n = pool.length, skills = shuffle(pool.map((d, i) => lerp(RACE.skill[0], RACE.skill[1], n > 1 ? i / (n - 1) : 0.5)));
   // colores variados: cada rival toma un diseño cuya pintura no se parezca a las ya usadas (la del jugador incluida)
   const used = [carColor(def)[0]], far = (a, b) => Math.abs((a >> 16) - (b >> 16)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+  // Equilibrio de prestaciones: cada rival corre con las del vehículo del jugador (de serie) en un PRO.bop y con las
+  // suyas en el resto, de modo que nadie saca una punta o una frenada de otra categoría
+  const Tp = tuned(def, {}), mix = (own, mine) => lerp(own, mine, PRO.bop);
   pool.forEach((d, i) => {
-    const opts = shuffle(d.colors.slice()), col = opts.find((c) => used.every((u) => far(c[0], u) > 110)) || opts[0];
+    const saved = T && T.riv[i] && T.riv[i].col;
+    const opts = shuffle(d.colors.slice()), col = saved || opts.find((c) => used.every((u) => far(c[0], u) > 110)) || opts[0];
     used.push(col[0]);
     const r = addRival(d, col, false);
+    r.vm = mix(r.vm, def.vmax / 3.6); r.vt = mix(r.vt, Tp.turboVmax / 3.6); r.power = mix(r.power, Tp.power); r.latG = mix(r.latG, Tp.lat); r.brake = mix(r.brake, Tp.brake); r.turboDur = mix(r.turboDur, Tp.turboDur);
+    r.kd = r.power / (r.vm * r.vm * r.vm); r.Pt = r.kd * r.vt * r.vt * r.vt;
+    if (T) { if (!T.riv[i]) T.riv[i] = { id: d.id, col, skill: skills[i] }; skills[i] = T.riv[i].skill; }
+    if (G.strat) {
+      // plan de boxes: una parada hacia la mitad o, en carreras largas, dos; pierde ritmo según gasta cada tanda
+      const L = track.laps, two = L >= 12 && rng() < 0.35;
+      r.pits = (two ? [0.3 + rng() * 0.08, 0.63 + rng() * 0.08] : [0.44 + rng() * 0.16]).map((f) => clamp(Math.round(L * f), 1, L - 1));
+      r.boxN = i; r.stintLen = track.laps * track.plan.len / (r.pits.length + 1) * 1.1;
+    }
     r.skill = skills[i] * tune; r.ck = lerp(RACE.turbo[0], RACE.turbo[1], rng()); r.turbo = rng() * 0.4; r.off = r.W > 2.3 ? 0 : (rng() - 0.5) * 0.5;
     r.hold = 1.2 + rng() * 1.4; r.react = (i >> 1) * 0.07 + rng() * 0.1;      // los de delante salen antes: nadie se echa encima del que tiene delante
   });
@@ -609,8 +664,9 @@ function setupRace(def) {
   const back = clamp(rowS[0] + 1.5 + Math.max(len(0), len(1)) / 2 - (START_SEG * SEG - 2), 0, S0 - 34);
   rivals.forEach((r, i) => {
     r.s = rowS[i >> 1] - back + (i & 1 ? 0 : 1.5); r.x = r.gx = i & 1 ? GRID_X : -GRID_X;
-    r.lane = r.tl = clamp(Math.round(r.x / LANE_W + (LANES - 1) / 2), 0, LANES - 1); r.ahead = true;
+    r.lane = r.tl = clamp(Math.round(r.x / LANE_W + (LANES - 1) / 2), 0, LANES - 1); r.ahead = true; r.stintS = r.s;
   });
+  if (T) persist();
   G.s = S0 - back; G.x = G.camX = n & 1 ? GRID_X : -GRID_X; G.autoLane = n & 1 ? LANES - 1 : 0; G.pos = n + 1;
 }
 
@@ -624,8 +680,8 @@ function rivalAhead(r, withPlayer) {
     const q = d - (oL + r.L) / 2; if (q < gap) { gap = q; v = ov; }
   };
   for (const t of traffic) if (t.on && !t.ghost) see(t.s, t.x, t.v, t.L, t.W);
-  for (const o of rivals) if (o !== r && o.on) see(o.s, o.x, o.v, o.L, o.W);
-  if (withPlayer) see(G.s, G.x, G.v, P.L, P.W);
+  for (const o of rivals) if (o !== r && o.on && !o.pit) see(o.s, o.x, o.v, o.L, o.W);
+  if (withPlayer && !G.pit) see(G.s, G.x, G.v, P.L, P.W);
   _n.gap = gap; _n.v = v;
 }
 // Segundos que tardaría r en alcanzar al primer estorbo del carril l (9 = libre). own: es su propio carril (cuenta
@@ -641,8 +697,8 @@ function laneTime(r, l, own, withPlayer) {
     else if (ov - r.v > 2 && -d - hl < (ov - r.v) * (otl === -1 ? 2 : 1.2) + 3) best = Math.min(best, 0.2);
   };
   for (const t of traffic) if (t.on && !t.ghost) see(t.s, t.x, t.v, t.L, t.W, t.tl);
-  for (const o of rivals) if (o !== r && o.on) see(o.s, o.x, o.v, o.L, o.W, o.tl);
-  if (withPlayer) see(G.s, G.x, G.v, P.L, P.W, -1);      // al jugador se le deja más sitio: no se le cruzan si llega en menos de 2 s
+  for (const o of rivals) if (o !== r && o.on && !o.pit) see(o.s, o.x, o.v, o.L, o.W, o.tl);
+  if (withPlayer && !G.pit) see(G.s, G.x, G.v, P.L, P.W, -1);      // al jugador se le deja más sitio: no se le cruzan si llega en menos de 2 s
   return best;
 }
 // Decisiones (10 veces por segundo): la curva más cerrada de lo que viene y el carril. Cambia al carril de al lado
@@ -696,7 +752,19 @@ function driveRival(r, h, racing) {
   if ((r.think -= h) <= 0) { r.think = 0.1; rivalThink(r, wp); if (track.plan) r.vlim = brakeV(r.s, r.v, r.latG, r.brake, grip); if (chase) copThink(r); }
   rivalAhead(r, wp);
   const gN = grip * Math.pow(r.kind === 'fly' ? 1 : loadAt(r.s, r.v), 0.9), latCap = Math.min(r.v * 0.22, r.latG) * gN, uLat = clamp(Math.abs(r.vx) / Math.max(latCap, 1), 0, 1);
-  const dv = r.v - _n.v, go = racing && (r.react -= h) <= 0;
+  const dv = r.v - _n.v, go = racing && (r.react -= h) <= 0, v0 = r.v;
+  // boxes: cada rival para en las vueltas de su plan (r.pits), en su puesto, y vuelve a pista con neumáticos nuevos
+  let pitV = -1;
+  if (G.strat && !r.cop && !r.fin) {
+    const le = lineS(track.lapAt(r.s)), box = PRO.pitBox + 8 + r.boxN * 7;
+    if (!r.pit && r.pits.length && track.lapAt(r.s) >= r.pits[0] && r.s >= le - PRO.pitIn && r.s < le - box - 40) { r.pit = 1; r.pitLine = le; r.pits.shift(); r.pitT = PRO.pitBase + PRO.pitTyres + PRO.pitFuel * 4 + rng() * 1.5; }
+    if (r.pit) {
+      const d = r.pitLine - box - r.s;
+      if (r.pit === 1) { pitV = Math.min(PRO.pitV, Math.sqrt(Math.max(0, 10 * (d - 0.5)))); if (d < 0.8 || (d < 8 && r.v < 0.5)) r.pit = 3; }
+      else if (r.pit === 3) { pitV = 0; if ((r.pitT -= h) <= 0) { r.pit = 4; r.stintS = r.s; } }
+      else { pitV = PRO.pitV; if (r.s > r.pitLine + PRO.pitOut) r.pit = 0; }
+    }
+  }
   let brake = !go || (dv > 0 && _n.gap < 3 + dv * 0.2 + dv * dv / (1.5 * r.brake * grip));
   if (r.cop) {
     // la patrulla no tiene la física de un rival: sigue una velocidad objetivo (r.vT) con aceleración y frenada limitadas
@@ -711,7 +779,10 @@ function driveRival(r, h, racing) {
     // ritmo: el propio de cada rival y la «goma» según la distancia al jugador; tras cruzar la meta, levanta
     let pace = r.skill;
     if (r.fin) pace = 0.8;
-    else { const d = r.s - G.s; pace *= d > 0 ? 1 - RACE.band * smooth(RACE.bandFrom, RACE.bandTo, d) : 1 + RACE.band * smooth(RACE.bandFrom, RACE.bandTo, -d); }
+    else {
+      const d = r.s - G.s, band = RACE.band * (G.strat ? PRO.band : 1); pace *= d > 0 ? 1 - band * smooth(RACE.bandFrom, RACE.bandTo, d) : 1 + band * smooth(RACE.bandFrom, RACE.bandTo, -d);
+      if (G.strat) { const w = Math.min(1.25, (r.s - r.stintS) / r.stintLen); pace *= 1 - 0.028 * w * w; }      // neumáticos: pierde ritmo al final de cada tanda
+    }
     if (r.turboOn) {
       r.turbo -= h / r.turboDur;
       if (r.turbo <= 0 || brake) { r.turbo = Math.max(0, r.turbo); r.turboOn = false; }
@@ -725,13 +796,14 @@ function driveRival(r, h, racing) {
       const cap = (r.turboOn ? 12.5 : 9.6) * gN * r.driveK * Math.sqrt(1 - K_DRIVE * uLat * uLat), push = (r.turboOn ? r.Pt : r.power) * pace / Math.max(r.v, 4);
       a = Math.min(cap, push) * (1 - 0.2 * clamp(push / cap - 1, 0, 1) * uLat);      // si patina en pleno giro, pierde empuje (como el jugador)
     }
-    if (brake) a -= r.brake * gN * Math.sqrt(1 - K_BRAKE * uLat * uLat);
+    if (brake) a -= r.brake * brakeK(r.v) * gN * Math.sqrt(1 - K_BRAKE * uLat * uLat);
     a -= r.kd / (pace * pace) * r.v * r.v + (r.v > 0.3 ? 0.22 : 0) + 9.81 * sl * (r.v > 0.3 || go ? 1 : 0);
     r.v = Math.max(0, r.v + a * h);
   }
+  if (pitV >= 0) { r.v = Math.max(0, v0 + clamp(pitV - v0, -22 * h, 5 * h)); brake = r.pit === 1 && r.v > 1; }
   // lateral: como el jugador con el piloto automático
   const latMax = latCap * (brake && !r.cop ? Math.sqrt(1 - K_TURN) : 1), lm = Math.max(latMax, 1), cf = curveF(c, r.v);
-  const tx = r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
+  const tx = r.pit ? pitX(r.W) : r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
   const steer = (r.steer = clamp((tx - r.x) * 0.9 / lm * 3 + cf / lm, -1, 1));
   r.vx = damp(r.vx, steer * latMax, 9 * grip * grip, h); r.kick = damp(r.kick, 0, 5, h);
   const x0 = r.x; r.x += (r.vx - cf + r.kick) * h;
@@ -746,6 +818,7 @@ function driveRival(r, h, racing) {
 }
 // Contacto entre un rival y otro coche (tráfico o rival): se separan; el de detrás pierde el empuje
 function rivalBump(a, o) {
+  if (a.pit || o.pit) return;
   const ds = o.s - a.s, dx = o.x - a.x, hl = (o.L + a.L) / 2, hw = (o.W + a.W) / 2 - 0.07;
   if (Math.abs(ds) >= hl || Math.abs(dx) >= hw) return;
   const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx);
@@ -798,11 +871,60 @@ function raceOut(why, text) {
   toast(text, 'bad');
 }
 // Circuito mítico: paso por meta en cada vuelta y aviso de la curva que viene (con la velocidad de paso si hay que frenar)
+// ───────── Modo pro: gasolina, neumáticos y boxes ─────────
+const lineS = (lap) => (START_SEG + lap * track.lapSegs) * SEG;      // línea de meta al acabar la vuelta `lap`
+const pitX = (W) => track.pitSide * (ROAD_HALF - W / 2 - 0.25);      // la calle de boxes: pegada al borde de la recta
+// lado de los boxes: el del edificio de boxes del circuito, si lo tiene; si no, el derecho
+function pitSideOf(tk) { const m = tk.plan && tk.plan.mons.find((q) => /box/.test(q.id) && q.side); return m ? m.side : 1; }
+const fuelCap = () => G.raceKm * PRO.fuelMargin;                    // depósito lleno, en km
+const wetness = () => clamp((1 - world.env.grip) / 0.25, 0, 1) * (1 - G.tun);
+// Consumo, desgaste y lo que suponen: el peso de la gasolina quita aceleración y algo de agarre; el neumático pierde
+// agarre poco a poco y, pasado el 70 % de desgaste, deprisa. Avisa cuando queda gasolina para poco más de una vuelta.
+function stratStep(h, playing) {
+  const T = PRO.tyres[G.tyre], wt = wetness(), lapKm = track.plan.len / 1000;
+  if (playing && !G.pit) {
+    const ds = G.v * h / 1000, had = G.fuel > 0;
+    G.fuel = Math.max(0, G.fuel - ds * (G.turboOn ? PRO.fuelTurbo : G.throttle ? 1 : PRO.fuelLift));
+    G.wear += ds * (0.7 + G.uLat * G.uLat + 0.4 * G.brk + 3 * Math.abs(G.slide)) * (T.wet ? 1 + 1.2 * (1 - wt) : 1) / (T.life * G.raceKm);
+    if (had && !G.fuel) toast(tr('SIN GASOLINA\nEl motor apenas empuja: entra a boxes'), 'bad');
+    const left = (lineS(track.laps) - G.s) / 1000;
+    if ((G.warnF -= h) <= 0 && G.fuel > 0 && G.fuel < lapKm * 1.5 && left > G.fuel && !G.pitReq) { G.warnF = 25; side(tr('GASOLINA BAJA\nPulsa BOXES para repostar'), 'bad'); }
+    if ((G.warnT -= h) <= 0 && G.wear > 0.8 && left > lapKm && !G.pitReq) { G.warnT = 40; side(tr('NEUMÁTICOS GASTADOS\nPulsa BOXES para cambiarlos'), 'bad'); }
+  }
+  G.tyreK = (T.wet ? lerp(T.grip, 1, wt) : T.grip) * (1 - PRO.wearFade * Math.min(G.wear, 1) - PRO.wearCliff * smooth(0.7, 1.15, G.wear));
+  G.fuelK = (G.fuel > 0 ? 1 : PRO.dry) / (1 + PRO.fuelAcc * G.fuel); G.fuelG = 1 - PRO.fuelGrip * G.fuel;
+}
+// Parada: se elige cuánta gasolina llevar al salir (en pasos del 5 % del depósito) y qué neumáticos montar. De entrada,
+// la gasolina justa para acabar y un juego nuevo del mismo compuesto.
+function openPit() {
+  const left = (lineS(track.laps) - G.pitLine) / 1000, cap = fuelCap();
+  G.pitSel = { fuel: clamp(Math.ceil(Math.max(G.fuel, left * 1.07) / cap * 20) / 20, 0, 1), tyre: G.tyre, change: true };
+  renderPit(); $('pit').hidden = false;
+  if (AUTO && !Q.has('pithold')) pitGo();
+}
+const pitTime = () => { const S = G.pitSel, add = Math.max(0, S.fuel * fuelCap() - G.fuel); return PRO.pitBase + (S.change ? PRO.pitTyres : 0) + PRO.pitFuel * add / G.raceKm * 10; };
+function renderPit() {
+  const S = G.pitSel, busy = G.pit === 3, lapKm = track.plan.len / 1000;
+  $('pitF').textContent = Math.round(S.fuel * 100) + (LANG === 'en' ? '%' : ' %') + ' · ' + tr('{n} vueltas', { n: dec((S.fuel * fuelCap() / lapKm).toFixed(1)) });
+  $('pitFm').disabled = busy || S.fuel * fuelCap() <= G.fuel + 0.01; $('pitFp').disabled = busy || S.fuel >= 1;
+  const box = $('pitTy'); box.innerHTML = '';
+  PRO.tyres.forEach((T, i) => { const b = document.createElement('button'); b.textContent = tr(T.name); b.className = S.change && S.tyre === i ? 'sel' : ''; b.disabled = busy; b.onclick = () => { S.change = true; S.tyre = i; renderPit(); }; box.appendChild(b); });
+  const keep = document.createElement('button'); keep.textContent = tr('NO CAMBIAR'); keep.className = S.change ? '' : 'sel'; keep.disabled = busy; keep.onclick = () => { S.change = false; renderPit(); }; box.appendChild(keep);
+  $('pitInfo').textContent = tr('Quedan {l} vueltas · desgaste {w} % · parada de {t} s', { l: track.laps - G.lap, w: Math.round(Math.min(G.wear, 1.3) * 100), t: dec(pitTime().toFixed(1)) });
+  $('pitGo').hidden = busy; $('pitBarW').hidden = !busy;
+}
+function pitGo() { if (G.pit !== 2) return; G.pitT = G.pitT0 = pitTime(); G.pit = 3; renderPit(); }
+function pitDone() {
+  const S = G.pitSel; G.fuel = Math.max(G.fuel, S.fuel * fuelCap());
+  if (S.change) { G.tyre = S.tyre; G.wear = 0; }
+  G.pit = 4; G.pitN++; G.warnF = G.warnT = 0; $('pit').hidden = true; sound.chime();
+}
 function mythStep() {
   const lap = track.lapAt(G.s), pl = track.plan, N = pl.notes;
   if (lap > G.lap) {
     G.lap = lap; sound.chime();
-    toast((lap === track.laps ? tr('ÚLTIMA VUELTA') : tr('VUELTA {a}/{b}', { a: lap, b: track.laps })) + '\n' + fmtTime(G.clock - G.lapT), 'good'); G.lapT = G.clock;
+    const lt = G.clock - G.lapT; if (!G.bestLap || lt < G.bestLap) G.bestLap = lt;
+    toast((lap === track.laps ? tr('ÚLTIMA VUELTA') : tr('VUELTA {a}/{b}', { a: lap, b: track.laps })) + '\n' + fmtTime(lt), 'good'); G.lapT = G.clock;
   }
   if (!N.length || G.state !== 'play') return;
   const nl = Math.floor(G.noteN / N.length), nt = N[G.noteN % N.length];
@@ -833,7 +955,7 @@ function raceStep(h, playing) {
     if (r.cop) continue;
     if (!r.fin && r.s >= goal) {
       r.fin = G.clock || 0.01;
-      if (G.limit < 0) { G.limit = G.myth ? RACE.mythGrace : RACE.grace; toast(tr('{name} HA CRUZADO LA META\nTienes {n} s para llegar', { name: r.def.name, n: G.limit }), 'bad'); }
+      if (G.limit < 0) { G.limit = G.myth ? RACE.mythGrace + (track.laps > 4 ? 4 * track.laps : 0) : RACE.grace; toast(tr('{name} HA CRUZADO LA META\nTienes {n} s para llegar', { name: r.def.name, n: G.limit }), 'bad'); }
     }
     const was = r.ahead;
     if (r.fin) r.ahead = true; else if (was && r.s < G.s - 1.5) r.ahead = false; else if (!was && r.s > G.s + 1.5) r.ahead = true;
@@ -893,6 +1015,74 @@ function finishStreet(crossed) {
   releaseWake();
 }
 
+// Final de una contrarreloj: la marca es la mejor vuelta en un circuito de varias vueltas y el tiempo total en los
+// demás (países, circuitos de una vuelta y carreras de punta a punta). No da premio: sólo las monedas recogidas.
+function finishTT() {
+  G.state = 'over';
+  const m = G.mis, M = MISSIONS[m], kq = K(m) + (G.rev ? '~r' : ''), loop = G.myth && track.plan.loop && track.laps > 1;
+  const last = G.clock - G.lapT, mark = loop ? (G.bestLap ? Math.min(G.bestLap, last) : last) : G.clock;
+  const prev = save.tt[kq], record = !prev || mark < prev;
+  if (record) save.tt[kq] = Math.round(mark * 100) / 100;
+  save.coins += G.coinsRun; ads.flush({ mission: m, won: true, seconds: Math.round(G.clock) }); persist();
+  $('oTitle').textContent = record ? tr('¡NUEVO RÉCORD!') : tr('CONTRARRELOJ');
+  $('rMis').textContent = M.country + (G.rev ? ' · ' + tr('INVERTIDO') : '');
+  $('rStageL').textContent = loop ? tr('Mejor vuelta') : tr('Marca'); $('rStage').textContent = fmtTime(mark);
+  $('rTime').textContent = fmtTime(G.clock); $('rStars').hidden = true;
+  $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
+  $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '—'; $('rBank').textContent = '—';
+  $('rBest').textContent = !prev ? tr('Primera marca en este circuito') : record ? tr('Mejoras tu marca en {n} s', { n: dec((prev - mark).toFixed(1)) }) : tr('Tu récord: {t} · te has quedado a {n} s', { t: fmtTime(prev), n: dec((mark - prev).toFixed(1)) });
+  $('bNextM').hidden = true; $('bAgain').className = 'btn';
+  show('over'); $('hud').hidden = true;
+  releaseWake();
+}
+// Final de una carrera única o de una carrera de torneo. Premio: el de la trayectoria, en proporción a las vueltas
+// (entre la mitad y el cuádruple) y con un extra en modo pro; estrellas, las del puesto si se corren al menos las
+// vueltas propias del circuito. No cambia el progreso de la trayectoria. En torneo suma puntos y, tras la última
+// carrera, da el premio final según la clasificación.
+function finishFree(crossed) {
+  G.state = 'over';
+  const m = G.mis, M = MISSIONS[m], R = M.race, N = nRace(), fin = crossed && !G.out, pos = fin ? G.finPos || N : N, base = R.laps || 1;
+  const k = clamp(track.laps / base, 0.5, 4) * (G.easy ? 1 : PRO.prizeK);
+  const prize = fin ? Math.round(RACE.prize(m, pos) * RACE.mythK * k) : 0, stars = fin && track.laps >= base ? RACE.mythStars[pos - 1] || 1 : 0;
+  let extra = '', bonusC = 0, bonusS = 0;
+  const T = G.gm === 'tour' ? save.tour : null, C = T && CUPS.find((c) => c.id === T.cup);
+  let more = false;
+  if (T && C) {
+    // puntos: el jugador, por su puesto; los rivales, por orden de llegada (los que aún no han llegado, por distancia)
+    const rk = rivals.filter((r) => !r.cop).map((r, i) => ({ i, key: r.fin ? r.fin : 1e7 - r.s })).sort((a, b) => a.key - b.key);
+    let p = 1; for (const q of rk) { if (p === pos) p++; T.pts[q.i + 1] = (T.pts[q.i + 1] || 0) + (TOUR.points[p - 1] || 0); p++; }
+    T.pts[0] += TOUR.points[pos - 1] || 0; T.i++;
+    const names = [tr('TÚ')].concat(T.riv.map((q) => (CARS.find((c) => c.id === q.id) || {}).name || '?'));
+    const tab = T.pts.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v || a.i - b.i), my = tab.findIndex((q) => q.i === 0) + 1;
+    extra = tr('CLASIFICACIÓN · carrera {a} de {b}', { a: T.i, b: C.races.length }) + '\n' + tab.map((q, n) => `${n + 1}. ${names[q.i]} ${q.v}`).join(' · ');
+    more = T.i < C.races.length;
+    if (!more) {
+      // fin del torneo: premio según el puesto final, por cada carrera disputada
+      bonusC = (TOUR.coins[my - 1] || 0) * C.races.length; bonusS = (TOUR.stars[my - 1] || 0) * C.races.length;
+      if (!save.cups[C.id] || my < save.cups[C.id]) save.cups[C.id] = my;
+      extra = (my === 1 ? tr('{c}: ¡CAMPEÓN!', { c: tr(C.name) }) : tr('{c}: acabas {p}', { c: tr(C.name), p: posOrd(my) })) + (bonusC ? ' · ' + tr('+{a} monedas y +{b} ★', { a: fmt(bonusC), b: bonusS }) : '') + '\n' + extra.split('\n')[1];
+      save.tour = null;
+    }
+  }
+  save.coins += G.coinsRun + prize + bonusC; save.bank += stars + bonusS;
+  ads.flush({ mission: m, won: pos === 1, seconds: Math.round(G.clock) });
+  persist();
+  $('oTitle').textContent = G.out ? tr('FUERA DE TIEMPO') : pos === 1 ? tr('¡VICTORIA!') : pos <= RACE.podium ? tr('PODIO') : tr('CARRERA TERMINADA');
+  $('rMisL').textContent = tr('Circuito'); $('rMis').textContent = M.country + (G.rev ? ' · ' + tr('INVERTIDO') : '') + ' · ' + (track.laps === 1 ? tr('1 vuelta') : tr('{n} vueltas', { n: track.laps }));
+  $('rStageL').textContent = tr('Puesto'); $('rStage').textContent = tr('{p} de {n}', { p: posOrd(pos), n: N });
+  $('rTime').textContent = fin ? fmtTime(G.clock) : '—';
+  $('rStars').innerHTML = starsHtml(stars); $('rStars').hidden = !stars;
+  $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
+  $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '+' + fmt(prize + bonusC);
+  $('rBank').textContent = stars + bonusS ? tr('+{n} ★ · tienes {b}', { n: stars + bonusS, b: fmt(save.bank) }) : '—';
+  $('rBest').textContent = (!fin ? tr('No has cruzado la meta a tiempo') : (G.bestLap ? tr('Mejor vuelta: {t}', { t: fmtTime(Math.min(G.bestLap, G.clock - G.lapT)) }) : '') + (G.strat ? (G.bestLap ? ' · ' : '') + (G.pitN === 1 ? tr('1 parada en boxes') : tr('{n} paradas en boxes', { n: G.pitN })) : ''))
+    + (extra ? '\n' + extra : '');
+  $('bNextM').hidden = !more; $('bNextM').textContent = tr('SIGUIENTE CARRERA');
+  $('bAgain').hidden = !!T; $('bAgain').textContent = tr('REVANCHA'); $('bAgain').className = 'btn';
+  show('over'); $('hud').hidden = true; $('pit').hidden = true;
+  releaseWake();
+}
+
 // Final de un circuito mítico: estrellas y premio según el puesto; el podio abre el circuito siguiente
 function finishMyth(crossed) {
   G.state = 'over';
@@ -945,10 +1135,32 @@ function step(h) {
     const car = P, def = P.def;
     track.sample(G.s, _o); const c = _o.c, sl = _o.sl;
     // agarre según el clima; dentro de un túnel el firme está seco
-    const grip = (G.grip = lerp(lerp(world.env.grip, 1, G.tun), 1, def.awd || 0));      // awd: tracción total; el volador no pisa el firme
-    let steer = AUTO || done ? autoSteer(c) : input.steer;
-    const braking = playing ? (AUTO ? G.autoBrake : input.braking) : true;
-    const want = playing && (input.boosting || (AUTO && G.turbo > 0.9));
+    const grip = (G.grip = lerp(lerp(G.strat && PRO.tyres[G.tyre].wet ? lerp(world.env.grip, 1, 0.55) : world.env.grip, 1, G.tun), 1, def.awd || 0));      // awd: tracción total; el volador no pisa el firme
+    let steer = AUTO || AUTO_STEER || done ? autoSteer(c) : steerCurve(input.steer, G.v);
+    // Trazados de autor: aviso de frenada (cue) cuando ya hay que frenar para la curva que viene y, en modo fácil,
+    // el coche frena solo en ese punto (el jugador puede frenar antes o más)
+    if (playing && !AUTO && car.kind !== 'fly') { if ((G.cueT -= h) <= 0) { G.cueT = 0.06;
+      // en un trazado de autor, la velocidad de la que aún se puede frenar para la curva que viene; en carretera abierta (curvas amplias), la de paso por lo que hay en los próximos dos segundos
+      if (track.plan) G.vlim = brakeV(G.s, G.v, car.lat, car.brake, grip * G.tyreK * G.fuelG);
+      else { let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c)); G.vlim = curveV(cm, car.lat * grip * 0.95); } } G.cue = G.v > G.vlim * (G.cue ? 0.97 : 1.0) && G.v > 8; }
+    else G.cue = false;
+    const braking = playing ? (AUTO ? G.autoBrake : input.braking || (G.cue && easy)) : true;
+    // Boxes: pedida la parada, al llegar a la entrada el coche va solo hasta su puesto, para, y sale solo a pista
+    let pitV = -1;
+    if (G.strat && playing) {
+      const le = lineS(G.lap);
+      if (!G.pit && G.pitReq && G.lap < track.laps && G.s >= le - PRO.pitIn && G.s < le - PRO.pitBox - 40) { G.pit = 1; G.pitLine = le; toast(tr('ENTRADA A BOXES'), 'info'); }
+      if (G.pit) {
+        const d = G.pitLine - PRO.pitBox - G.s;
+        if (G.pit === 1) { pitV = Math.min(PRO.pitV, Math.sqrt(Math.max(0, 10 * (d - 0.5)))); if (d < 0.8 || (d < 8 && G.v < 0.5)) { G.pit = 2; G.v = 0; openPit(); } }
+        else if (G.pit === 2) pitV = 0;
+        else if (G.pit === 3) { pitV = 0; if ((G.pitT -= h) <= 0) pitDone(); }
+        else { pitV = PRO.pitV; if (G.s > G.pitLine + PRO.pitOut) { G.pit = 0; G.pitReq = false; side(tr('¡A PISTA!'), 'good'); } }
+        const lm = Math.max(1, G.latMax); steer = clamp((pitX(car.W) - G.x) * 0.9 / lm * 3 + curveF(c, G.v) / lm, -1, 1);
+        if (G.turboOn) { G.turboOn = false; sound.blowoff(); }
+      }
+    }
+    const want = playing && !G.pit && (input.boosting || (AUTO && G.turbo > 0.9));
     if (playing) { G.clock += h; G.tod += h; }
     // turbo
     if (G.turboOn) {
@@ -970,27 +1182,29 @@ function step(h) {
     const edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;
     const out = !fly && Math.abs(G.x) > edge;
     G.rumble = out && G.v > 6 ? 1 : 0;
-    const gripN = grip * Math.pow(G.load, 0.9) * (out ? 0.82 : 1);
+    if (G.strat) stratStep(h, playing);
+    const gripN = grip * Math.pow(G.load, 0.9) * (out ? 0.82 : 1) * G.tyreK * G.fuelG;
     G.brk = damp(G.brk, braking ? 1 : 0, braking ? 16 : 24, h);
     const latCap = Math.min(G.v * 0.22, car.lat) * gripN;
-    const uLat = fly ? 0 : clamp(Math.abs(G.vx) / Math.max(latCap, 1), 0, 1);      // parte del agarre que se gasta en girar
+    const uLat = (G.uLat = fly ? 0 : clamp(Math.abs(G.vx) / Math.max(latCap, 1), 0, 1));      // parte del agarre que se gasta en girar
     // longitudinal: empuje del motor (curva de par) limitado por la tracción; el freno, por el agarre que quede
     let a = 0, spin = 0; G.throttle = 0;
     if (playing && !braking) {
       if (G.shiftT > 0) G.shiftT -= h;
+      else if (G.railT > 0) G.railT -= h;      // tras un golpe fuerte contra la valla el motor tarda en volver a empujar
       else {
         const cap = (G.turboOn ? 12.5 : 9.6) * gripN * car.driveK * Math.sqrt(1 - K_DRIVE * uLat * uLat);
-        const push = (G.turboOn ? car.Pt : car.power) * torque(def, G.rpm) / Math.max(G.v, 4);
+        const push = (G.turboOn ? car.Pt : car.power) * torque(def, G.rpm) * G.fuelK / Math.max(G.v, 4);
         spin = fly ? 0 : clamp(push / cap - 1, 0, 1);      // el motor pide más de lo que el neumático agarra: patina
         a = Math.min(cap, push) * (1 - 0.6 * (def.drift ? 0 : Math.abs(G.slide))); G.throttle = 1;
       }
     }
     G.wspin = damp(G.wspin, spin * uLat, 8, h);
-    if (braking) a -= playing ? car.brake * gripN * G.brk * Math.sqrt(1 - K_BRAKE * uLat * uLat) : done ? 7 : G.out ? 9 : 3.4;
+    if (braking) a -= playing ? car.brake * brakeK(G.v) * gripN * G.brk * Math.sqrt(1 - K_BRAKE * uLat * uLat) : done ? 7 : G.out ? 9 : 3.4;
     const aT = a;      // lo que hacen los neumáticos: es lo que cabecea la carrocería
     a -= car.kd * (1 - 0.28 * G.draft) * G.v * G.v + (G.v > 0.3 ? 0.22 : 0) + 9.81 * sl * (G.v > 0.3 || playing ? 1 : 0) + (out ? 0.9 : 0);
-    G.v = Math.max(0, G.v + a * h);
-    G.braking = braking && G.v > 0.2;
+    G.v = pitV >= 0 ? Math.max(0, G.v + clamp(pitV - G.v, -22 * h, 5 * h)) : Math.max(0, G.v + a * h);
+    G.braking = (braking || (pitV >= 0 && G.pit === 1)) && G.v > 0.2;
     // cambio de marchas
     if (def.ev) { G.gear = 0; G.rpm = clamp(G.v / car.vt, 0, 1); }
     else {
@@ -1012,7 +1226,14 @@ function step(h) {
     G.scrape = 0;
     if (Math.abs(G.x) > lim) {
       const sg = Math.sign(G.x); G.x = sg * lim;
-      if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
+      // apoyarse en la valla para girar sale caro: cuanto más giro le pide el coche a la valla (lo que el neumático no da), más frena
+      // y un golpe fuerte (entrar muy pasado) corta el empuje un momento: frenar a tiempo siempre es más rápido que usar la valla de freno
+      const pin = -cf * sg > 0 ? clamp((Math.abs(cf) - latMax) / Math.max(latMax, 1), 0, 2) : 0, hard = smooth(0.25, 1.1, pin);
+      if (hard > 0 && G.v > 12 && playing) {
+        if (G.railT <= 0 && hard > 0.3) { G.v *= 1 - 0.7 * hard; G.shake = Math.max(G.shake, 0.9); sound.crash(); side(tr('GOLPE CONTRA LA VALLA\nFrena antes de la curva'), 'bad'); }
+        G.railT = Math.max(G.railT, 0.6 + 1.9 * hard); if (G.turboOn) { G.turboOn = false; sound.blowoff(); }
+      }
+      if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13 + 16 * pin + 45 * hard) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
       // el guardarraíl devuelve parte del golpe: el coche rebota hacia dentro
       if (G.lx * sg > 1.2) G.kick = -sg * Math.min(2.6, 0.5 + G.lx * sg * 0.35);
       if (G.vx * sg > 0) G.vx *= 0.5;
@@ -1047,7 +1268,7 @@ function step(h) {
     // colisiones y adelantamientos (en carrera callejera, también con los rivales y la patrulla)
     let draft = 0;
     for (const t of cars) {
-      if (!t.on) continue;
+      if (!t.on || G.pit || t.pit) continue;
       // un coche del otro ramal sólo estorba mientras los dos ramales comparten asfalto
       const gs = t.ghost === 2 ? -1 : 1, gx = t.ghost ? ghostX(t) : t.x;
       if (t.ghost && Math.abs(gx - G.x) > 8) continue;
@@ -1109,7 +1330,7 @@ function step(h) {
     }
     spawnCoins();
     // tiempo y controles de paso
-    if (playing && !G.street) {
+    if (playing && !G.street && !G.tt) {
       G.time -= h;
       if (G.time <= 0) { G.time = 0; G.state = 'timeup'; if (G.turboOn) sound.blowoff(); G.turboOn = false; toast(tr('¡TIEMPO AGOTADO!'), 'bad'); }
     }
@@ -1121,9 +1342,9 @@ function step(h) {
         G.state = 'done'; if (G.turboOn) sound.blowoff(); G.turboOn = false; toast(tr('¡META!'), 'good');
         if (G.street) raceCross();
       } else {
-        G.stage = st; const b = RULES.bonusTime(G.mis); G.time += b;
+        G.stage = st; const b = RULES.bonusTime(G.mis); if (!G.tt) G.time += b;
         if (G.state === 'timeup') G.state = 'play';
-        announce(st, tr('CONTROL · +{n} s\n', { n: b }));
+        announce(st, G.tt ? tr('CONTROL · {t}\n', { t: fmtTime(G.clock) }) : tr('CONTROL · +{n} s\n', { n: b }));
       }
     }
     if (done && (G.doneT += h) > 2.4) finish(true);
@@ -1182,7 +1403,7 @@ function step(h) {
       if (t.s < G.s - 130 || t.s > G.s + 1000 || (fk && (t.ghost || !fk.side) && t.s > fk.b * SEG - 16)) { t.on = false; t.g.visible = false; }
     }
     G.spawnT -= h;
-    if (G.spawnT <= 0 && moving && !G.myth) {
+    if (G.spawnT <= 0 && moving && !G.myth && !G.tt) {
       G.spawnT = 0.28;
       let n = 0; for (const t of traffic) if (t.on && !t.ghost) n++;
       if (n < clamp(Math.round(12 + (G.rank + G.stage) * 0.8), 12, 31)) spawnTraffic(G.s + 790, G.s + 880);
@@ -1194,6 +1415,9 @@ function step(h) {
 function finish(won) {
   $('rMisL').textContent = tr('Circuito'); $('bNextM').textContent = tr('SIGUIENTE CIRCUITO'); $('bAgain').textContent = tr('OTRA VEZ');
   for (const id of ['rBetL', 'rBet', 'rCopL', 'rCop']) $(id).hidden = true;
+  $('bAgain').hidden = false;
+  if (G.tt) { finishTT(); return; }
+  if (G.myth && G.gm !== 'career') { finishFree(won); return; }
   if (G.myth) { finishMyth(won); return; }
   if (G.street) { finishStreet(won); return; }
   G.state = 'over';
@@ -1474,7 +1698,8 @@ function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).text
 function updateHud() {
   if (G.state === 'menu' || G.state === 'over') return;
   setText('hSpeed', Math.round(G.v * 3.6));
-  if (G.street) { setText('hTime', G.pos + '/' + nRace()); $('hTime').classList.toggle('low', G.limit > 0 && G.limit < 10); }
+  if (G.tt) { setText('hTime', `${Math.floor(G.clock / 60)}:${String(Math.floor(G.clock % 60)).padStart(2, '0')}`); $('hTime').classList.remove('low'); }
+  else if (G.street) { setText('hTime', G.pos + '/' + nRace()); $('hTime').classList.toggle('low', G.limit > 0 && G.limit < 10); }
   else { setText('hTime', G.time < 10 ? dec(G.time.toFixed(1)) : Math.ceil(G.time)); $('hTime').classList.toggle('low', G.time < 10); }
   const fk = track.fork, fs = fk && !fk.side ? fk.a * SEG - G.s : 1e9, showF = fs < 900;      // aviso de bifurcación
   if (hudCache.fork !== showF) { hudCache.fork = showF; $('fork').hidden = !showF; }
@@ -1492,6 +1717,15 @@ function updateHud() {
   $('hRpm').style.width = (clamp(G.rpm, 0, 1) * 100).toFixed(0) + '%';
   const bt = $('bTurbo'); bt.style.setProperty('--p', (G.turbo * 100).toFixed(1));
   bt.classList.toggle('ready', G.turbo >= RULES.turboMin && !G.turboOn); bt.classList.toggle('on', G.turboOn);
+  const cue = G.cue && !G.pit && G.state === 'play'; if (hudCache.cue !== cue) { hudCache.cue = cue; $('bBrake').classList.toggle('cue', cue); }
+  if (G.strat) {
+    // gasolina en vueltas que quedan en el depósito; neumáticos: compuesto y lo que les queda
+    const lapKm = track.plan.len / 1000, fl = G.fuel / lapKm, ty = Math.round(clamp(1 - G.wear, 0, 1) * 100);
+    setText('hFuel', dec(fl.toFixed(1)) + ' ' + tr('v')); setText('hTyre', tr(PRO.tyres[G.tyre].name).slice(0, 3) + ' ' + ty + (LANG === 'en' ? '%' : ' %'));
+    const st = (fl < 1.5 ? 1 : 0) + (ty < 25 ? 2 : 0) + (G.pitReq ? 4 : 0) + (G.pit || G.lap >= track.laps ? 8 : 0);
+    if (hudCache.strat !== st) { hudCache.strat = st; $('hFuel').parentNode.classList.toggle('low', !!(st & 1)); $('hTyre').parentNode.classList.toggle('low', !!(st & 2)); $('bPit').classList.toggle('on', !!(st & 4)); $('bPit').disabled = !!(st & 8); }
+    if (G.pit === 3) $('pitBar').style.width = (clamp(1 - G.pitT / G.pitT0, 0, 1) * 100).toFixed(0) + '%';
+  }
   $('tilt').hidden = !input.tiltSeen;
   $('tiltDot').style.transform = `translateX(${(G.steer * 56).toFixed(1)}px)`;
 }
@@ -1512,6 +1746,7 @@ function hudRace(city, hits) {
   }
   for (; k < marks.length; k++) marks[k].hidden = true;
   const m = (d) => Math.max(1, Math.round(d));
+  if (G.tt) { setText('hDist', fmtTime(G.clock - G.lapT) + (G.bestLap ? ' · ' + tr('mejor {t}', { t: fmtTime(G.bestLap) }) : '')); for (const mk of marks) mk.hidden = true; return; }
   setText('hDist', (G.limit > 0 ? tr('META CERRADA EN {n} s', { n: Math.ceil(G.limit) }) : up < 1e9 ? tr('DELANTE A {n} m', { n: m(up) }) : dn < 1e9 ? tr('DETRÁS A {n} m', { n: m(dn) }) : tr('EN CABEZA')) + ' · ' + hits);
   // alerta: un segmento por toque; con la patrulla en marcha, parpadea
   const c = G.cop, heat = c ? 'cop' : String(G.heat);
@@ -1615,11 +1850,17 @@ const bestPos = (m) => (save.street[K(m)] ? tr('Mejor puesto: {p}', { p: posOrd(
 const contRange = (c) => { const C = CONTINENTS[c], r = []; for (let m = C.from; m < C.from + C.n; m++) r.push(m); return r; };
 // Paso 1: progreso de cada continente (países completados y estrellas, o victorias en carrera callejera)
 function renderContinents() {
-  const street = mode === 'street';
+  const street = isStreet();
   for (const b of $('cCards').children) {
     const c = +b.dataset.c, L = contRange(c);
     let done = 0, stars = 0;
     const my = CONTINENTS[c].myth, st = street && !my;
+    b.children[3].style.width = '0%';
+    // carrera única y torneo: sólo en los circuitos míticos; contrarreloj: marcas conseguidas
+    if ((gm === 'single' || gm === 'tour') && !my) { b.className = 'ccard lock'; b.children[2].textContent = tr('Sólo trayectoria y contrarreloj'); continue; }
+    if (gm === 'tour') { b.className = 'ccard trk sel'; b.children[2].textContent = tr('{n} torneos', { n: CUPS.length }); b.children[3].style.width = CUPS.filter((q) => save.cups[q.id]).length / CUPS.length * 100 + '%'; continue; }
+    if (gm === 'single') { b.className = 'ccard trk sel'; b.children[2].textContent = tr('{n} circuitos', { n: L.length }); continue; }
+    if (gm === 'tt') { let n = 0; for (const m of L) if (save.tt[KR(m)]) n++; b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : ''); b.children[2].textContent = tr('{a}/{b} marcas', { a: n, b: L.length }); b.children[3].style.width = n / L.length * 100 + '%'; continue; }
     for (const m of L) { if (st ? save.street[K(m)] === 1 : save.won.includes(KR(m))) done++; stars += save.stars[KR(m)] || 0; }
     b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : '');
     b.children[2].innerHTML = st ? tr('{a}/{b} victorias', { a: done, b: L.length }) : `${tr(my ? '{a}/{b} circuitos' : '{a}/{b} países', { a: done, b: L.length })}<span class="star">★</span>${stars}/${L.length * 3}`;
@@ -1629,8 +1870,17 @@ function renderContinents() {
 // Paso 2: tarjetas de los países del continente a la vista (se rehacen al cambiar de continente)
 let cardsOf = -1;
 function buildCards() {
-  if (cardsOf === cont) return;
-  cardsOf = cont; $('mCards').innerHTML = '';
+  const key = gm === 'tour' ? 'tour' : cont;
+  if (cardsOf === key) return;
+  cardsOf = key; $('mCards').innerHTML = '';
+  if (gm === 'tour') {      // torneo: una tarjeta por copa, con el dibujo de su primer circuito
+    CUPS.forEach((C, i) => {
+      const b = document.createElement('button'); b.className = 'mcard trk'; b.dataset.m = i;
+      b.innerHTML = `${mapSvg(trackMap(misOf(C.races[0])))}<i>${String(i + 1).padStart(2, '0')}</i><b></b><small></small>`; b.onclick = () => pickCup(i);
+      $('mCards').appendChild(b);
+    });
+    return;
+  }
   for (const m of contRange(cont)) {
     const b = document.createElement('button'); b.className = 'mcard'; b.dataset.m = m;
     b.innerHTML = `${mapSvg(isMyth(m) ? trackMap(m) : COUNTRY_MAPS[MISSIONS[m].id])}<i>${String(MISSIONS[m].pos + 1).padStart(2, '0')}</i><b></b><small></small>`; b.onclick = () => pickMission(m);
@@ -1643,12 +1893,15 @@ function showSel(smooth) {
   if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
 }
 function renderMissions() {
-  const C = CONTINENTS[cont], street = mode === 'street' && !C.myth;
+  const C = CONTINENTS[cont], street = isStreet() && !C.myth, tour = gm === 'tour';
+  for (const [id] of MODES) $('bGm_' + id).className = id === gm ? 'sel' : '';
+  $('bTourNew').hidden = true; $('bToCar').firstElementChild.textContent = tr('ELEGIR VEHÍCULO');
   $('bModeC').className = street || isRev(mis) ? '' : 'sel'; $('bModeR').className = !street && isRev(mis) ? 'sel' : ''; $('bModeS').className = street ? 'sel' : '';
-  $('st2').lastElementChild.textContent = C.myth ? tr('CIRCUITO') : street ? tr('CIUDAD') : tr('PAÍS');
+  $('st2').lastElementChild.textContent = tour ? tr('TORNEO') : C.myth ? tr('CIRCUITO') : street ? tr('CIUDAD') : tr('PAÍS');
   renderContinents();
-  $('ctName').textContent = C.name; $('ctSub').textContent = C.myth ? tr('{n} circuitos', { n: C.n }) : street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
+  $('ctName').textContent = C.name; $('ctSub').textContent = tour ? tr('{n} torneos', { n: CUPS.length }) : C.myth ? tr('{n} circuitos', { n: C.n }) : street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
   buildCards(); $('mCities').style.fontSize = '';
+  if (tour) { renderCups(); return; }
   if (street) {
     // carrera callejera: cada tarjeta es la ciudad final del país, con el mejor puesto conseguido en ella
     for (const b of $('mCards').children) {
@@ -1669,29 +1922,88 @@ function renderMissions() {
     const m = +b.dataset.m, M = MISSIONS[m], open = unlocked(m), bt = save.times[KR(m)];
     b.className = 'mcard' + (m === mis ? ' sel' : '') + (open ? '' : ' lock') + (M.race ? ' trk' : '');
     b.children[2].textContent = M.country;
-    b.children[3].innerHTML = open ? `<span class="stars">${starsHtml(save.stars[KR(m)] || 0)}</span>${bt ? fmtTime(bt) : ''}` : tr('BLOQUEADO');
+    b.children[3].innerHTML = !open ? tr('BLOQUEADO') : gm === 'tt' ? (save.tt[KR(m)] ? fmtTime(save.tt[KR(m)]) : tr('Sin marca')) : gm === 'single' ? M.place : `<span class="stars">${starsHtml(save.stars[KR(m)] || 0)}</span>${bt ? fmtTime(bt) : ''}`;
   }
+  const ttGoal = () => tr('Sin rivales ni tráfico · ') + (save.tt[KR(mis)] ? tr('tu marca: {t}', { t: fmtTime(save.tt[KR(mis)]) }) : tr('Sin marca'));
   const M = MISSIONS[mis], open = unlocked(mis);
   $('mName').textContent = M.country;
   if (M.race) {
     // circuito mítico: dónde está, vueltas, distancia y rivales; estrellas y premio según el puesto
-    const R = M.race, km = dec(((R.laps || 1) * R.len / 1000).toFixed(1));
-    $('mCities').textContent = open ? `${M.place} · ${R.loop === false ? tr('de punta a punta') : (R.laps || 1) === 1 ? tr('1 vuelta') : tr('{n} vueltas', { n: R.laps })} · ${km} km · ${tr('{n} rivales', { n: RACE.rivals })}`
+    const R = M.race, laps = lapsFor(mis), km = dec((laps * R.len / 1000).toFixed(1));
+    $('mCities').textContent = open ? `${M.place} · ${R.loop === false ? tr('de punta a punta') : laps === 1 ? tr('1 vuelta') : tr('{n} vueltas', { n: laps })} · ${km} km${gm === 'tt' ? '' : ' · ' + tr('{n} rivales', { n: RACE.rivals })}`
       : tr('Bloqueado: acaba en el podio en {c}', { c: MISSIONS[mis - 1].country });
-    $('mGoal').textContent = tr('1.º ★★★ · podio ★★ · meta ★ · 1.º: {a} monedas', { a: fmt(Math.round(RACE.prize(mis, 1) * RACE.mythK)) });
+    $('mGoal').textContent = gm === 'tt' ? ttGoal() : gm === 'single' ? tr('1.º: {a} monedas', { a: fmt(Math.round(RACE.prize(mis, 1) * RACE.mythK * clamp(laps / (R.laps || 1), 0.5, 4) * (easy ? 1 : PRO.prizeK))) }) + (stratFor(mis) ? ' · ' + tr('con boxes, gasolina y neumáticos') : '')
+      : tr('1.º ★★★ · podio ★★ · meta ★ · 1.º: {a} monedas', { a: fmt(Math.round(RACE.prize(mis, 1) * RACE.mythK)) });
     $('bToCar').disabled = !open; fitText($('mCities'), 9);
     return;
   }
   const names = M.cities.map((c, k) => c.name + (k === 1 && M.alt ? tr(' o ') + M.alt.name : ''));
   $('mCities').textContent = open ? (isRev(mis) ? names.reverse() : names).join(' › ') : tr('Bloqueado: completa {c}', { c: MISSIONS[mis - 1].country });
-  $('mGoal').textContent = tr('★★ sobran {a} s · ★★★ {b} s, máx. {h} toques', { a: STARS.spare2(mis), b: STARS.spare3(mis), h: STARS.hits3 });
+  $('mGoal').textContent = gm === 'tt' ? ttGoal() : tr('★★ sobran {a} s · ★★★ {b} s, máx. {h} toques', { a: STARS.spare2(mis), b: STARS.spare3(mis), h: STARS.hits3 });
   $('bToCar').disabled = !open;
 }
 // Elegir continente: se entra en sus países, con el primero que quede por completar (o el último abierto) ya elegido
+// Torneos (paso 2 en modo torneo): cada tarjeta, una copa; el pie dice sus circuitos y, si está en curso, cómo va
+function renderCups() {
+  const T = save.tour;
+  for (const b of $('mCards').children) {
+    const i = +b.dataset.m, C = CUPS[i], best = save.cups[C.id], on = T && T.cup === C.id;
+    b.className = 'mcard trk' + (i === cup ? ' sel' : '');
+    b.children[2].textContent = tr(C.name);
+    b.children[3].textContent = on ? tr('EN CURSO · {a}/{b}', { a: T.i + 1, b: C.races.length }) : best ? tr('Mejor: {p}', { p: posOrd(best) }) : tr('{n} carreras', { n: C.races.length });
+  }
+  const C = CUPS[cup], on = T && T.cup === C.id, nm = (id) => MISSIONS[misOf(id)].country;
+  $('mName').textContent = tr(C.name);
+  $('mCities').textContent = C.races.length > 5 ? tr('{n} carreras', { n: C.races.length }) + ': ' + nm(C.races[0]) + ' › … › ' + nm(C.races[C.races.length - 1]) : C.races.map(nm).join(' › '); fitText($('mCities'), 8);
+  const my = on ? T.pts.filter((v, i) => i && v > T.pts[0]).length + 1 : 0;
+  $('mGoal').textContent = on ? tr('En curso: carrera {a} de {b} · vas {p} con {n} puntos', { a: T.i + 1, b: C.races.length, p: posOrd(my), n: T.pts[0] })
+    : T ? tr('Empezarlo abandona el torneo en curso ({c})', { c: tr(CUPS.find((q) => q.id === T.cup).name) }) : tr('Puntos por puesto: {p} · los mismos rivales en todas las carreras', { p: TOUR.points.join('-') });
+  $('bToCar').disabled = false; $('bToCar').firstElementChild.textContent = on ? tr('CONTINUAR') : tr('ELEGIR VEHÍCULO'); $('bTourNew').hidden = !on;
+}
+const tourMis = () => { const C = CUPS[cup], T = save.tour && save.tour.cup === C.id ? save.tour : null; return misOf(C.races[T ? Math.min(T.i, C.races.length - 1) : 0]); };
+function pickCup(i) {
+  if (i === cup) { $('bToCar').click(); return; }
+  cup = i; mis = tourMis(); save.mission = K(mis); persist(); toMenu(2);
+}
+// Siguiente carrera del torneo en curso, con el vehículo y el nivel con que se empezó
+function launchTour() {
+  const T = save.tour, C = CUPS.find((c) => c.id === T.cup);
+  cup = CUPS.indexOf(C); mis = misOf(C.races[Math.min(T.i, C.races.length - 1)]); save.mission = K(mis); save.car = T.car; easy = save.easy = T.easy; persist(); startFlow(true);
+}
+// Cambio de modo de juego. Carrera única y torneo sólo tienen los circuitos míticos: se entra directamente en ellos.
+function setGm(g) {
+  if (g === gm) { if ((g === 'single' || g === 'tour') && mstep === 1) goStep(2); return; }
+  gm = save.gm = g; cardsOf = -1;
+  const free = g === 'single' || g === 'tour';
+  if (free) { cont = CONTINENTS.findIndex((C) => C.myth); if (!isMyth(mis)) mis = CONTINENTS[cont].from; }
+  if (g === 'tour') mis = tourMis();
+  if (!openNow(mis)) mis = CONTINENTS[cont].from;
+  save.mission = K(mis); persist(); toMenu(free ? 2 : 1);
+}
+// Opciones de carrera del paso 3 (cada botón pasa al valor siguiente): vueltas, conducción y, con boxes, la gasolina y
+// los neumáticos de salida
+function renderRaceOpts(show) {
+  const box = $('optRow'), R = MISSIONS[mis].race, items = [], tour = gm === 'tour';
+  if (show && !tourOn()) {
+    if (gm !== 'career' && (tour || (R && R.loop !== false))) {
+      const opts = PRO.laps.filter((n) => !n || tour || (n !== (R.laps || 1) && n * R.len / 1000 <= PRO.maxKm));
+      items.push(['VUELTAS', tour ? (save.laps ? String(save.laps) : tr('DE SERIE')) : String(lapsFor(mis)), () => { save.laps = opts[(opts.indexOf(save.laps) + 1) % opts.length]; }]);
+    }
+    if (R || tour) items.push(['CONDUCCIÓN', tr(easy ? 'FÁCIL' : 'PRO'), () => { easy = save.easy = !easy; }]);
+    if (tour ? !easy && save.laps >= PRO.pitLaps : stratFor(mis)) {
+      items.push(['GASOLINA', Math.round(PRO.fuel[save.fuel] * 100) + (LANG === 'en' ? '%' : ' %'), () => { save.fuel = (save.fuel + 1) % PRO.fuel.length; }]);
+      items.push(['NEUMÁTICOS', tr(PRO.tyres[save.tyre].name), () => { save.tyre = (save.tyre + 1) % PRO.tyres.length; }]);
+    }
+  }
+  box.hidden = !items.length; box.innerHTML = '';
+  for (const [label, val, fn] of items) { const b = document.createElement('button'); b.innerHTML = `<small>${tr(label)}</small><b>${val}</b>`; b.onclick = () => { fn(); persist(); renderGarage(); }; box.appendChild(b); }
+}
 function pickContinent(c) {
+  if ((gm === 'single' || gm === 'tour') && !CONTINENTS[c].myth) return;
+  if (gm === 'tour') { toMenu(2); return; }
   if (c !== cont || MISSIONS[mis].cont !== c) {
     cont = c;
-    const L = contRange(c), done = (m) => (mode === 'street' && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(KR(m)));
+    const L = contRange(c), done = (m) => (isStreet() && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(KR(m)));
     let m = L.find((q) => openNow(q) && !done(q));
     if (m == null) m = [...L].reverse().find(openNow);
     mis = m == null ? L[0] : m; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]);
@@ -1722,7 +2034,8 @@ function renderBets(show) {
 function goStep(n) {
   mstep = n; closeTune();
   $('menu').className = 'screen s' + n; $('gMis').hidden = n === 3; $('gCar').hidden = n !== 3;
-  $('bModeS').style.display = n > 1 && CONTINENTS[cont].myth ? 'none' : '';      // los míticos no tienen carrera callejera
+  $('gmRow').style.display = n === 1 ? '' : 'none'; $('subModes').style.display = n === 2 && gm !== 'tour' ? '' : 'none';      // paso 1: modo de juego; paso 2: sentido
+  $('bModeS').style.display = gm !== 'career' || CONTINENTS[cont].myth ? 'none' : '';      // la carrera callejera es de la trayectoria, y los míticos no la tienen
   $('cCards').hidden = n !== 1; $('mScroll').hidden = $('mFoot').hidden = $('bToCont').hidden = n !== 2;
   renderGarage();
   if (n === 2) showSel(false);
@@ -1758,11 +2071,11 @@ function renderGarage() {
   $('sB').style.width = pct(def.brake, 'brake'); $('sBu').style.width = pct(T.brake, 'brake');
   $('sT').style.width = pct(def.turboVmax, 'turboVmax'); $('sTu').style.width = pct(T.turboVmax, 'turboVmax');
   $('sLv').textContent = tr('MEJORAS {a}/{b}', { a: upTotal(def), b: UPG.max * UPG.parts.length });
-  const M = MISSIONS[mis], street = mode === 'street' && !M.race, open = openNow(mis), bt = save.times[KR(mis)];
-  $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = street ? cityOf(mis).name : M.country; fitText($('mName2'), 9);
-  if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[KR(mis)] || 0);
-  $('mBest').textContent = street ? bestPos(mis) : bt ? (M.race && save.street[KR(mis)] ? posOrd(save.street[KR(mis)]) + ' · ' : '') + tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
-  renderBets(street && owned && open);
+  const M = MISSIONS[mis], street = isStreet() && !M.race, open = openNow(mis), bt = save.times[KR(mis)];
+  $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = gm === 'tour' ? tr(CUPS[cup].name) : street ? cityOf(mis).name : M.country; fitText($('mName2'), 9);
+  if (gm !== 'career') $('mStars2').textContent = ''; else if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[KR(mis)] || 0);
+  $('mBest').textContent = gm === 'tt' ? (save.tt[KR(mis)] ? tr('tu marca: {t}', { t: fmtTime(save.tt[KR(mis)]) }) : tr('Sin marca')) : gm === 'tour' ? (save.cups[CUPS[cup].id] ? tr('Mejor: {p}', { p: posOrd(save.cups[CUPS[cup].id]) }) : tr('Sin marca')) : gm === 'single' ? tr('Carrera única') : street ? bestPos(mis) : bt ? (M.race && save.street[KR(mis)] ? posOrd(save.street[KR(mis)]) + ' · ' : '') + tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
+  renderBets(street && owned && open); renderRaceOpts(owned && open && !street);
   colorDots($('dots'), def);
   const bp = $('bPlay');
   bp.className = 'btn' + (owned ? '' : ' buy');
@@ -1840,6 +2153,7 @@ function showOpts() {
   $('bQual').textContent = $('bQualP').textContent = tr('CALIDAD: {v}', { v: tr(QUALITY[quality]) });
   $('bViewM').textContent = $('bViewP').textContent = tr('VISTA: {v}', { v: tr(VIEW_NAME[view]) });
   $('bInvM').textContent = $('bInv').textContent = tr('INVERTIR GIRO: {v}', { v: tr(save.invert ? 'SÍ' : 'NO') });
+  $('bEasy').textContent = tr('CONDUCCIÓN: {v}', { v: tr(easy ? 'FÁCIL (FRENA SOLO)' : 'PRO') });
   $('bLang').textContent = tr('IDIOMA: {v}', { v: LANGS.find(([id]) => id === LANG)[1] });
   $('qualNote').textContent = QUAL_NOTE[quality];
 }
@@ -1937,11 +2251,12 @@ function beginRun() {
   setPlayerCar(def, carColor(def)); ads.assign(mis, MISSIONS[mis]);
   if (G.street) {
     // carrera callejera: rivales en parrilla y apuesta, que se descuenta al salir
-    setupRace(def);
+    if (!G.tt) setupRace(def);
     G.bet = G.myth ? 0 : betNow(); save.coins -= G.bet; persist();
     const marks = $('hRiv'); marks.innerHTML = ''; for (let k = 0; k <= RACE.rivals; k++) marks.appendChild(document.createElement('i'));
   }
-  $('hTimeL').textContent = G.street ? tr('PUESTO') : tr('TIEMPO');
+  $('hTimeL').textContent = G.street && !G.tt ? tr('PUESTO') : tr('TIEMPO');
+  $('strat').hidden = !G.strat; $('pit').hidden = true; $('bPit').className = 'sp';
   $('hRiv').hidden = !G.street; $('hHeat').hidden = !G.street || G.myth; $('cop').hidden = $('copFx').hidden = true; $('fork').hidden = true;
   $('pauseNote').hidden = !G.bet;
   G.state = 'countdown'; G.cd = 3.999; $('big').textContent = '3'; sound.beep(false);
@@ -1974,7 +2289,14 @@ function resume() {
 $('testTag').hidden = !TEST_UNLOCK;
 $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
-$('bToCar').onclick = () => { if (openNow(mis)) goStep(3); };
+$('bToCar').onclick = () => { if (tourOn()) { launchTour(); return; } if (openNow(mis)) goStep(3); };
+$('bTourNew').onclick = () => { save.tour = null; persist(); toMenu(2); };
+for (const [id] of MODES) $('bGm_' + id).onclick = () => setGm(id);
+$('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
+$('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return; G.pitReq = !G.pitReq; side(G.pitReq ? tr('BOXES PEDIDO\nEntras al acabar esta vuelta') : tr('BOXES ANULADO'), 'info'); };
+$('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pit !== 2) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
+$('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pit !== 2) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };
+$('pitGo').onclick = pitGo;
 $('bModeC').onclick = () => setMode('circuit');
 $('bModeR').onclick = () => setMode('circuit', true);
 $('bModeS').onclick = () => setMode('street');
@@ -1984,10 +2306,18 @@ $('st2').onclick = () => goStep(2);
 $('st3').onclick = () => { if (mstep === 2 && openNow(mis)) goStep(3); };
 // con ratón, la rueda desliza la fila de países
 $('mScroll').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('mScroll').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-$('bNextM').onclick = () => { const n = nextOf(mis); if (n >= 0 && openNow(n)) { mis = n; save.mission = K(mis); persist(); } startFlow(true); };
+$('bNextM').onclick = () => { if (gm === 'tour' && save.tour) { launchTour(); return; } const n = nextOf(mis); if (n >= 0 && openNow(n)) { mis = n; save.mission = K(mis); persist(); } startFlow(true); };
 $('bPlay').onclick = () => {
   const def = CARS[idx];
-  if (owns(def.id)) { if (!openNow(mis)) return; save.car = def.id; persist(); startFlow(false); return; }
+  if (owns(def.id)) {
+    if (!openNow(mis)) return;
+    save.car = def.id;
+    if (gm === 'tour') {      // torneo nuevo: empieza por su primer circuito; los rivales se fijan en la primera parrilla
+      const C = CUPS[cup]; save.tour = { cup: C.id, i: 0, laps: save.laps, easy, car: def.id, pts: new Array(RACE.rivals + 1).fill(0), riv: [] };
+      mis = misOf(C.races[0]); save.mission = K(mis);
+    }
+    persist(); startFlow(false); return;
+  }
   if (save.bank >= def.stars) { save.bank -= def.stars; grantCar(def); }
   else openShop(tr('Te faltan {n} ★ para el {name}. Las estrellas se ganan completando circuitos: de 1 a 3 por carrera, también al repetirlos.', { n: def.stars - save.bank, name: def.name }), 'Estrellas', false);
 };
@@ -2011,9 +2341,9 @@ $('bResume').onclick = resume;
 $('bCalib').onclick = () => { input.calibrate(300); resume(); toast(tr('Inclinación recalibrada'), 'info'); };
 // por si el sensor del móvil da la inclinación al revés con la pantalla apaisada
 $('bInv').onclick = $('bInvM').onclick = () => { save.invert = !save.invert; input.invert = save.invert; persist(); showOpts(); };
-$('bQuit').onclick = () => { sound.resume(); sound.siren(0); releaseWake(); toMenu(3); };
+$('bQuit').onclick = () => { sound.resume(); sound.siren(0); releaseWake(); toMenu(gm === 'tour' ? 2 : 3); };
 $('bAgain').onclick = () => startFlow(true);
-$('bGarage').onclick = () => toMenu(3);
+$('bGarage').onclick = () => toMenu(gm === 'tour' ? 2 : 3);
 $('bPermRetry').onclick = () => startFlow(false);
 $('bPermSkip').onclick = () => startFlow(true);
 input.bindButton($('bBrake'), 'brake');
@@ -2041,15 +2371,15 @@ window.__vrBack = () => {
   if (G.state === 'menu' && mstep > 1) { goStep(mstep - 1); return true; }
   if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done') { pause(); return true; }
   if (G.state === 'paused') { resume(); return true; }
-  if (G.state === 'over') { toMenu(3); return true; }
+  if (G.state === 'over') { toMenu(gm === 'tour' ? 2 : 3); return true; }
   return false;
 };
 const IN_APP = location.hostname === 'appassets.androidplatform.net';
 if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 resize();
-toMenu(1);
+toMenu(gm === 'single' || gm === 'tour' ? 2 : 1);
 if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
-  RACE, rivals, rOwn, built, setMode, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
+  RACE, rivals, rOwn, built, setMode, setGm, pickCup, launchTour, pitGo, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };

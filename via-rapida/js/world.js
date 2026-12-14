@@ -772,6 +772,24 @@ export class World {
     };
     this.signs = [mkSign(false), mkSign(false), mkSign(false), mkSign(true), mkSign(true)];
     this.signList = []; this.signClear = new Map();
+    // Carteles de frenada de los trazados de autor (200, 150, 100 y 50 m antes de cada curva lenta, por fuera) y de
+    // entrada a boxes: un cartel con su poste; la cara se cambia según lo que toque enseñar
+    const bFace = (txt, bg, fg) => {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 144; const g = cv.getContext('2d');
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 144); g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(7, 7, 242, 130);
+      g.fillStyle = fg; g.font = '900 ' + (txt.length > 2 ? 96 : 112) + 'px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 78);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return new THREE.MeshBasicMaterial({ map: t, color: 0xd8d8d8 });
+    };
+    this.boardMats = { 200: bFace('200', '#f4f3ee', '#15171a'), 150: bFace('150', '#f4f3ee', '#15171a'), 100: bFace('100', '#f4f3ee', '#15171a'), 50: bFace('50', '#f4f3ee', '#c81e12'), BOX: bFace('BOX', '#ffb020', '#15171a') };
+    const bGeo = new THREE.BoxGeometry(2.7, 1.5, 0.08), bPost = new THREE.BoxGeometry(0.14, 2.6, 0.14);
+    this.boardPool = [];
+    for (let k = 0; k < 18; k++) {
+      const gr = new THREE.Group(), pn = new THREE.Mesh(bGeo, [back, back, back, back, this.boardMats[100], back]); pn.position.y = 2.55; gr.add(pn);
+      const ps = new THREE.Mesh(bPost, galv); ps.position.set(0, 0.9, -0.1); gr.add(ps);
+      gr.visible = false; gr.userData.panel = pn; scene.add(gr); this.boardPool.push(gr);
+    }
+    this.boards = [];
 
     this.envMaps = [];
     this._prepare();
@@ -884,6 +902,19 @@ export class World {
       // panel en la isleta, entre los dos ramales, donde ya hay sitio para él
       tr.ensure(fk.a + 90); const j = fk.cl.findIndex((c) => c >= ROAD_HALF + RAIL_OFF + 5.2);
       if (j > 0) L.push({ i: fk.a + j, gore: true, d: { kind: 'gore', bg, fg, left: STAGES[fk.left].name, right: STAGES[fk.right].name } });
+    }
+    // carteles de frenada: curvas que piden frenar (radio de menos de ~125 m) a las que se llega por un tramo casi recto
+    this.boards = [];
+    if (tr.plan) {
+      const P = tr.plan, n = P.n, at = (i) => P.cp[P.loop ? ((i % n) + n) % n : Math.min(Math.max(i, 0), n - 1)], C0 = 0.008;
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(at(i)) < C0 || Math.abs(at(i - 1)) >= C0 || (!P.loop && i < 55)) continue;
+        let m = 0; for (let d = 2; d <= 31; d++) m += Math.abs(at(i - d));
+        if (m / 30 > 0.0035) continue;
+        let pk = 0, sg = 1; for (let d = 0; d < 40; d++) { const c = at(i + d); if (Math.abs(c) > pk) { pk = Math.abs(c); sg = Math.sign(c) || 1; } }
+        for (const d of pk >= 0.014 ? [200, 150, 100, 50] : [150, 100, 50]) this.boards.push({ p: (((i - Math.round(d / SEG)) % n) + n) % n, lab: d, side: -sg });
+      }
+      if (tr.pits) this.boards.push({ p: n - Math.round(tr.pitIn / SEG), lab: 'BOX', side: tr.pitSide || 1, pit: true });
     }
     L.sort((p, q) => p.i - q.i);
     let nn = 0, nw = 0;
@@ -1234,6 +1265,19 @@ export class World {
       else { g.position.set(tr.px[e.i] + Math.cos(h) * x - ox, tr.py[e.i] + (tp ? (tp[q] + tp[q + 3]) / 2 : 0) - oy, tr.pz[e.i] + Math.sin(h) * x - oz); g.rotation.y = -h; }
       g.visible = true;
     }
+    // carteles de frenada y de boxes: en cada vuelta que entre en la ventana, pegados al quitamiedos
+    let bn = 0;
+    if (tr.plan && this.boards.length) {
+      const n = tr.lapSegs, goal = Math.round(tr.goal * STAGE_SEGS), l0 = Math.max(0, Math.floor((i0 - START_SEG) / n));
+      for (let lap = l0; lap <= l0 + 1 && (tr.plan.loop || lap === 0); lap++) for (const b of this.boards) {
+        const si = START_SEG + lap * n + b.p;
+        if (si < i0 + 2 || si > i0 + N - 2 || si >= goal - (b.pit ? 2 : 0) || tr.ft[si] === 1 || bn >= this.boardPool.length) continue;
+        const g = this.boardPool[bn++], h = tr.hd[si], x = b.side * (ROAD_HALF + RAIL_OFF + 1.25), pn = g.userData.panel, mat = this.boardMats[b.lab];
+        if (pn.material[4] !== mat) pn.material[4] = mat;
+        g.position.set(tr.px[si] + Math.cos(h) * x - ox, tr.py[si] - oy, tr.pz[si] + Math.sin(h) * x - oz); g.rotation.y = -h; g.visible = true;
+      }
+    }
+    for (; bn < this.boardPool.length; bn++) this.boardPool[bn].visible = false;
     // mar visible sólo cerca de la costa
     this.sea.visible = tr.defAt(i0).kind === 'coast' || tr.defAt(i0 + N).kind === 'coast';
   }

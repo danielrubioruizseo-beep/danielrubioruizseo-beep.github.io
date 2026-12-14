@@ -28,6 +28,40 @@
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: none; }
   .num { font-variant-numeric: tabular-nums; }
 
+  /* aviso de frenada: el botón de freno late cuando ya hay que frenar para la curva que viene */
+  .pad.brake.cue::after { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), 0 0 0 5px #fff, 0 0 34px 10px rgba(255, 59, 48, .9); animation: cue .32s steps(2) infinite; }
+  @keyframes cue { 50% { filter: brightness(1.7); } }
+  /* modo pro: gasolina, neumáticos y boxes */
+  #strat { position: absolute; z-index: 2; left: calc(var(--sl) + 16px); top: calc(env(safe-area-inset-top) + 70px); display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  #strat .sp { padding: 4px 13px 4px; min-width: 84px; --ac: rgba(255, 255, 255, .5); }
+  #strat b { font: italic 900 15px/1 system-ui, sans-serif; }
+  #strat .low { --ac: #ff3b30; } #strat .low b { color: #ff6b5e; }
+  #bPit { pointer-events: auto; font: italic 900 14px/1 system-ui, sans-serif; letter-spacing: .12em; padding: 13px 20px 12px; min-width: 84px; --ac: var(--ac2); touch-action: manipulation; }
+  #bPit.on { color: #15120a; } #bPit.on::before { background: var(--ac2); }
+  #bPit:disabled { opacity: .5; }
+  #pit { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 78vw); padding: 12px 14px 12px; border-radius: 8px; background: rgba(10, 12, 16, .93); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 12px 40px rgba(0, 0, 0, .6); pointer-events: auto; font-style: normal; text-align: left; }
+  #pit h3 { margin: 0 0 8px; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .28em; color: var(--amber); }
+  .prow { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 7px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .12em; }
+  .pfuel { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; align-items: center; text-align: center; }
+  .pfuel b { font: 700 12px/1 system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+  #pit button { touch-action: manipulation; }
+  .pfuel button, #pitTy button { padding: 8px 2px; border-radius: 4px; background: rgba(255, 255, 255, .12); color: #fff; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .03em; }
+  .pfuel button { font-size: 16px; padding: 5px 2px; }
+  #pitTy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  #pitTy button { font-size: 9px; padding: 9px 1px; }
+  #pitTy button.sel { background: var(--amber); color: #15120a; }
+  #pit button:disabled { opacity: .45; }
+  #pitInfo { display: block; margin: 2px 0 9px; font: 600 10px/1.3 system-ui, sans-serif; opacity: .8; }
+  #pitBarW { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .14); overflow: hidden; margin: 12px 0 4px; }
+  #pitBar { display: block; height: 100%; width: 0; background: var(--amber); }
+  #pit .btn { width: 100%; padding: 10px; }
+  /* opciones de carrera (paso 3): vueltas, conducción, gasolina y neumáticos */
+  .ropts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 6px; }
+  .ropts button { padding: 5px 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); color: #fff; touch-action: manipulation; min-width: 0; }
+  .ropts small { display: block; font: 600 8px/1.2 system-ui, sans-serif; letter-spacing: .1em; opacity: .7; white-space: nowrap; }
+  .ropts b { display: block; font: 700 11px/1.1 system-ui, sans-serif; letter-spacing: .03em; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccard.lock { opacity: .35; }
+  #bTourNew { width: auto; padding: 8px 12px; font-size: 10px; letter-spacing: .12em; white-space: nowrap; }
   /* HUD deportivo: paneles inclinados de carbono con filo de color, cifras en cursiva gruesa */
   #hud { position: absolute; inset: 0; pointer-events: none; --ac: #ff3b30; --ac2: #ffb020; --nos: #23d5ff; font-style: italic; }
   #hud::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .5), transparent 22%, transparent 68%, rgba(0, 0, 0, .55)); }
@@ -173,7 +207,7 @@
   .mcard.trk path, .ccard.trk path { fill: none; stroke-width: 2.2; stroke-linecap: round; }
   .mcard.trk.sel path { fill: none; }
   .mcard.lock path { stroke: rgba(255, 255, 255, .6); fill: rgba(255, 255, 255, .08); }
-  .mfoot { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 9px; }
+  .mfoot { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; margin-top: 9px; }
   .mfoot .btn { width: auto; padding: 12px 18px; white-space: nowrap; }
   .minfo { min-width: 0; }
   .minfo b { display: block; font: 200 22px/1.3 system-ui, sans-serif; margin: -3px 0 -1px; letter-spacing: .08em; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -330,6 +364,15 @@
     <div id="fork" hidden><b id="fkL"></b><span id="fkD"></span><b id="fkR"></b></div>
     <div id="copFx" hidden></div>
     <div id="cop" hidden><b id="copD"></b><small id="copL">DETENCIÓN</small><span><i id="copB"></i></span></div>
+    <div id="strat" hidden><span class="sp"><small>GASOLINA</small><b id="hFuel" class="num"></b></span><span class="sp"><small>NEUMÁTICOS</small><b id="hTyre" class="num"></b></span><button id="bPit" class="sp">BOXES</button></div>
+    <div id="pit" hidden>
+      <h3>BOXES</h3>
+      <div class="prow"><span>GASOLINA</span><div class="pfuel"><button id="pitFm" aria-label="Menos gasolina">−</button><b id="pitF"></b><button id="pitFp" aria-label="Más gasolina">+</button></div></div>
+      <div class="prow"><span>NEUMÁTICOS</span><div id="pitTy"></div></div>
+      <small id="pitInfo"></small>
+      <div id="pitBarW" hidden><i id="pitBar"></i></div>
+      <button class="btn" id="pitGo">LISTO</button>
+    </div>
     <div id="toast"></div>
     <div id="side"></div>
     <div id="big"></div>
@@ -351,13 +394,15 @@
     <div id="gMis">
       <div class="mhead">
         <button class="crumb" id="bToCont" aria-label="Volver a los continentes" hidden><i>‹</i><b id="ctName"></b><small id="ctSub"></small></button>
-        <div class="modes"><button id="bModeC">CIRCUITO</button><button id="bModeR">INVERTIDO</button><button id="bModeS">CARRERA CALLEJERA</button></div>
+        <div class="modes" id="gmRow"><button id="bGm_career">TRAYECTORIA</button><button id="bGm_tt">CONTRARRELOJ</button><button id="bGm_single">CARRERA ÚNICA</button><button id="bGm_tour">TORNEO</button></div>
+        <div class="modes" id="subModes"><button id="bModeC">CIRCUITO</button><button id="bModeR">INVERTIDO</button><button id="bModeS">CARRERA CALLEJERA</button></div>
         <button class="btn alt" id="bOpts1">AJUSTES</button>
       </div>
       <div class="conts" id="cCards"></div>
       <div class="mscroll" id="mScroll" hidden><div class="mcards" id="mCards"></div></div>
       <div class="mfoot" id="mFoot" hidden>
         <div class="minfo"><b id="mName"></b><small id="mCities"></small><small id="mGoal"></small></div>
+        <button class="btn alt" id="bTourNew" hidden>REINICIAR</button>
         <button class="btn" id="bToCar"><span>ELEGIR VEHÍCULO</span> ›</button>
       </div>
     </div>
@@ -380,6 +425,7 @@
           <span id="sLv"></span>
         </div>
         <div class="dots" id="dots"></div>
+        <div class="ropts" id="optRow" hidden></div>
         <div class="bets" id="betRow" hidden><span><span>APUESTA</span><span class="coin"></span></span><div id="betBtns"></div></div>
         <div class="go">
           <button class="btn up" id="bTune"><span class="star">★</span><span>MEJORAR</span></button>
@@ -423,6 +469,7 @@
         <button class="btn alt" id="bViewM"></button>
         <button class="btn alt" id="bInvM"></button>
         <button class="btn alt" id="bAds">PUBLICIDAD</button>
+        <button class="btn alt" id="bEasy" style="grid-column:span 2"></button>
         <button class="btn alt" id="bLang" style="grid-column:span 2"></button>
       </div>
       <p class="hint" id="qualNote" style="text-align:left"></p>

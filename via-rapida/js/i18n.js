@@ -155,6 +155,28 @@ const EN = {
   'Custom de carretera': 'Road cruiser', 'Hiperdeportivo': 'Hypercar', 'Monoplaza de competición': 'Racing single-seater', 'Coche volador · no pisa el asfalto': 'Flying car · never touches the tarmac',
   'Patinete eléctrico · cabe en cualquier hueco': 'Electric scooter · fits through any gap', 'Kart de competición': 'Racing kart', 'Camión · aparta el tráfico': 'Truck · shoves traffic aside',
   'Autobús urbano': 'City bus', 'Monster truck · agarra con mal tiempo': 'Monster truck · grips in bad weather', 'Tanque · nada lo frena': 'Tank · nothing slows it down',
+  // 0.14: modos de juego, torneo, contrarreloj, boxes y ayudas de frenada
+  'TRAYECTORIA': 'CAREER', 'CONTRARRELOJ': 'TIME TRIAL', 'CARRERA ÚNICA': 'SINGLE RACE', 'TORNEO': 'TOURNAMENT', 'Carrera única': 'Single race',
+  'COPA CLÁSICA': 'CLASSIC CUP', 'COPA TÉCNICA': 'TECHNICAL CUP', 'COPA LEYENDA': 'LEGEND CUP', 'GRAN TORNEO': 'GRAND TOURNAMENT',
+  'BLANDOS': 'SOFT', 'MEDIOS': 'MEDIUM', 'DUROS': 'HARD', 'LLUVIA': 'WET', 'NO CAMBIAR': 'KEEP',
+  'VUELTAS': 'LAPS', 'GASOLINA': 'FUEL', 'NEUMÁTICOS': 'TYRES', 'CONDUCCIÓN': 'DRIVING', 'FÁCIL': 'EASY', 'PRO': 'PRO', 'FÁCIL (FRENA SOLO)': 'EASY (AUTO BRAKE)', 'CONDUCCIÓN: {v}': 'DRIVING: {v}',
+  'BOXES': 'PIT', 'LISTO': 'GO', 'REINICIAR': 'RESTART', 'CONTINUAR ›': 'CONTINUE ›', 'DE SERIE': 'DEFAULT', 'v': 'laps', 'mejor {t}': 'best {t}',
+  'SIN GASOLINA\nEl motor apenas empuja: entra a boxes': 'OUT OF FUEL\nThe engine barely pulls: pit now',
+  'GASOLINA BAJA\nPulsa BOXES para repostar': 'LOW FUEL\nTap PIT to refuel',
+  'NEUMÁTICOS GASTADOS\nPulsa BOXES para cambiarlos': 'WORN TYRES\nTap PIT to change them',
+  'Quedan {l} vueltas · desgaste {w} % · parada de {t} s': '{l} laps to go · wear {w}% · {t} s stop',
+  'BOXES PEDIDO\nEntras al acabar esta vuelta': 'PIT STOP REQUESTED\nYou pit at the end of this lap', 'BOXES ANULADO': 'PIT STOP CANCELLED',
+  'ENTRADA A BOXES': 'PIT ENTRY', '¡A PISTA!': 'BACK ON TRACK!', '1 parada en boxes': '1 pit stop', '{n} paradas en boxes': '{n} pit stops',
+  'GOLPE CONTRA LA VALLA\nFrena antes de la curva': 'YOU HIT THE BARRIER\nBrake before the corner',
+  '¡NUEVO RÉCORD!': 'NEW RECORD!', 'Mejor vuelta': 'Best lap', 'Marca': 'Time', 'Primera marca en este circuito': 'First time set on this circuit',
+  'Mejoras tu marca en {n} s': 'You beat your time by {n} s', 'Tu récord: {t} · te has quedado a {n} s': 'Your record: {t} · you were {n} s off',
+  'Mejor vuelta: {t}': 'Best lap: {t}', 'CONTROL · {t}\n': 'CHECKPOINT · {t}\n', 'Sin rivales ni tráfico · ': 'No rivals, no traffic · ', 'tu marca: {t}': 'your time: {t}',
+  '{a}/{b} marcas': '{a}/{b} times set', 'Sólo trayectoria y contrarreloj': 'Career and time trial only', '{n} torneos': '{n} tournaments', '{n} carreras': '{n} races',
+  'TÚ': 'YOU', 'CLASIFICACIÓN · carrera {a} de {b}': 'STANDINGS · race {a} of {b}', '{c}: ¡CAMPEÓN!': '{c}: CHAMPION!', '{c}: acabas {p}': '{c}: you finish {p}',
+  '+{a} monedas y +{b} ★': '+{a} coins and +{b} ★', 'SIGUIENTE CARRERA': 'NEXT RACE', '1.º: {a} monedas': '1st: {a} coins', 'con boxes, gasolina y neumáticos': 'with pit stops, fuel and tyres',
+  'EN CURSO · {a}/{b}': 'IN PROGRESS · {a}/{b}', 'En curso: carrera {a} de {b} · vas {p} con {n} puntos': 'In progress: race {a} of {b} · you are {p} with {n} points',
+  'Empezarlo abandona el torneo en curso ({c})': 'Starting it abandons the tournament in progress ({c})',
+  'Puntos por puesto: {p} · los mismos rivales en todas las carreras': 'Points per place: {p} · same rivals in every race',
 };
 
 // t('Texto en español con {var}', { var }) → texto en el idioma activo

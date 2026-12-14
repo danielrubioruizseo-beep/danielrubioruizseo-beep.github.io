@@ -284,6 +284,63 @@ Comprobado con piloto automático (Chromium sin pantalla): los 39 países invert
 completados, margen mínimo 12 s) y los 12 míticos invertidos (12 de 12 terminan, sin tocar el guardarraíl); el
 trazado invertido de los 12 es el espejo exacto del normal. Sin comprobar: con jugadores reales.
 
+## Modos de juego
+
+En el paso 1 del menú, sobre los continentes, se elige el modo. Se guarda entre partidas.
+
+| Modo | Dónde | Qué es |
+| --- | --- | --- |
+| **TRAYECTORIA** | países, carrera callejera y míticos | El juego de siempre: progresión, estrellas y desbloqueos. |
+| **CONTRARRELOJ** | países y míticos | Sin rivales ni tráfico ni límite de tiempo. Guarda la marca de cada recorrido (la mejor vuelta en los circuitos de varias vueltas; el tiempo total en el resto). Normal e invertido tienen marca aparte. Sólo da las monedas recogidas. |
+| **CARRERA ÚNICA** | los 12 míticos | Una carrera contra 5 rivales con las vueltas que se elijan. No cambia el progreso de la trayectoria. |
+| **TORNEO** | los 12 míticos | Varias carreras seguidas con puntos (10-6-4-3-2-1) y los mismos 5 rivales: COPA CLÁSICA, TÉCNICA y LEYENDA (4 carreras cada una) y GRAN TORNEO (12). Se puede dejar y **CONTINUAR** más tarde; **REINICIAR** lo abandona. Premio final a los tres primeros. |
+
+**Opciones de carrera** (paso 3, sobre JUGAR; cada botón rota entre sus valores):
+
+- **VUELTAS** (carrera única y torneo): las del circuito («DE SERIE»), 3, 5, 10, 15 o 20, con un tope de 160 km
+  por carrera. Los trazados de punto a punto (subidas) son siempre de una pasada.
+- **CONDUCCIÓN**: **FÁCIL** — el coche frena solo cuando hace falta para la curva (se puede frenar antes a mano)
+  y no hay gasolina ni neumáticos — o **PRO** — frena el jugador y, en las carreras largas, hay estrategia.
+  También está en AJUSTES.
+- **GASOLINA** y **NEUMÁTICOS** de salida: sólo en PRO y en carreras con boxes.
+
+**Boxes (PRO, carrera única o torneo, desde 10 vueltas o 60 km).** Arriba a la izquierda salen la gasolina (en
+vueltas) y el neumático (compuesto y % que le queda), con el botón **BOXES**. Al pulsarlo, el coche entra solo al
+acabar esa vuelta, se para junto a la línea de meta y se abre el panel: cuánta gasolina llevar (pasos del 5 % del
+depósito) y qué neumáticos montar (o no cambiarlos). La parada dura 1,2 s más 2,6 s si se cambian ruedas más el
+repostaje. Los rivales también paran (una o dos veces). Reglas, en `PRO` (`js/config.js`):
+
+- **Gasolina:** el depósito lleno da para la carrera entera y un 10 % más; se puede salir con el 35, 50, 75 o
+  100 %. Pesa: lleno acelera menos y agarra algo menos. Con el turbo se gasta un 50 % más. Sin gasolina el motor
+  se queda al 30 %.
+- **Neumáticos:** BLANDOS (más agarre, duran el 36 % de la carrera), MEDIOS (56 %), DUROS (menos agarre, 80 %) y
+  LLUVIA (sólo rinden con la pista mojada; en seco se deshacen). Pierden agarre poco a poco y, pasado el 70 % de
+  desgaste, deprisa. Gastan más las curvas, las frenadas y los derrapes.
+- En la calle de boxes no hay golpes y no se puede usar el turbo. No hay un carril de boxes aparte: el coche va
+  pegado al borde de la recta.
+
+**Rivales equilibrados.** En toda carrera con rivales (míticos y callejera) la parrilla sale de la misma clase que
+el vehículo del jugador (coches con coches de su categoría, motos, monoplazas, pesados…), eligiendo los más
+parecidos, y sus prestaciones (punta, potencia, agarre, freno y turbo) se acercan un 85 % a las del jugador
+(`PRO.bop`): ya no corre un reactor contra un utilitario. Las mejoras del jugador siguen siendo ventaja suya.
+
+**Frenada.**
+
+- El freno es más fuerte (un 15 % a baja velocidad y casi el doble a alta: `brakeK()`), frenar quita menos giro
+  (`K_TURN` 0,16) y la dirección es más suave a alta velocidad (`steerCurve()`).
+- **Aviso de frenada:** el botón FRENO parpadea cuando hay que frenar ya para la curva que viene. En FÁCIL, además,
+  frena solo.
+- **Carteles de frenada** en los 12 circuitos: 200 (sólo en las curvas lentas), 150, 100 y 50 m antes de cada
+  curva que pide frenar, por el exterior; y el cartel BOX antes de la entrada a boxes.
+- **La valla ya no sirve de freno:** entrar muy pasado y apoyarse en ella da el aviso «GOLPE CONTRA LA VALLA»,
+  quita de golpe hasta el 70 % de la velocidad y deja el motor sin empuje hasta 2,5 s. Un roce normal sigue
+  igual que antes.
+
+Límites conocidos: la carrera única y el torneo sólo existen en los 12 circuitos míticos; salir de una carrera de
+torneo no la da por corrida (se repite al continuar); el vehículo, las vueltas y el nivel del torneo se fijan al
+empezarlo; todos los números (consumo, desgaste, tiempos de parada, equilibrio) están ajustados con el piloto
+automático, no con jugadores reales.
+
 ## Físicas
 
 Modelo de coche en coordenadas de carretera (avance y posición lateral), a 120 pasos por segundo (`step()` en

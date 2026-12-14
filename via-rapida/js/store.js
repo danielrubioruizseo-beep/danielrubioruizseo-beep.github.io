@@ -1,5 +1,5 @@
 // Progreso guardado en el dispositivo (localStorage).
-import { TEST_UNLOCK, STARTER, UPG, RACE } from './config.js';
+import { TEST_UNLOCK, STARTER, UPG, RACE, MODES, PRO, CUPS } from './config.js';
 
 const KEY = 'viaRapida.v1';
 // Vehículo de salida: siempre en propiedad. Las partidas guardadas con versiones anteriores
@@ -10,10 +10,14 @@ const KEY = 'viaRapida.v1';
 // mode: 'circuit' | 'street' (carrera callejera) · street: mejor puesto en la carrera callejera de cada país { m: 1…6 }
 // rev: sentido invertido (sólo en modo circuito); sus marcas se guardan aparte, con la clave del circuito + '~r'
 // bet: última apuesta elegida para la carrera callejera (monedas)
+// gm: modo de juego (MODES) · easy: conducción fácil (frena solo en los trazados de autor; sin gasolina ni neumáticos) o pro
+// laps: vueltas elegidas (0 = las del circuito) · fuel, tyre: carga de gasolina y neumáticos de salida (índices de PRO)
+// tt: mejores marcas de contrarreloj { circuito: s } (mejor vuelta en los circuitos, tiempo total en los demás)
+// tour: torneo en curso { cup, i, laps, easy, car, pts, riv } o null · cups: mejor puesto final en cada torneo
 // v: versión del formato. Desde la 2, los países se guardan por su id ('ES', 'FR'…) en mission, won, times, stars y street;
 // antes iban por su posición en la lista de ocho países (OLD_IDS).
 const OLD_IDS = ['ES', 'FR', 'IT', 'CH', 'GB', 'EG', 'US', 'JP'];
-const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', rev: false, street: {}, bet: 0 };
+const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', rev: false, street: {}, bet: 0, gm: 'career', easy: true, laps: 0, fuel: 1, tyre: 1, tt: {}, tour: null, cups: {} };
 
 function load() {
   try {
@@ -46,8 +50,15 @@ function load() {
     if (!s.street || typeof s.street !== 'object' || Array.isArray(s.street)) s.street = {};
     for (const k of Object.keys(s.street)) { const v = Math.floor(+s.street[k] || 0); if (v >= 1 && v <= RACE.rivals + 1) s.street[k] = v; else delete s.street[k]; }
     s.bet = RACE.bets.includes(s.bet) ? s.bet : 0;
+    s.gm = MODES.some(([id]) => id === s.gm) ? s.gm : 'career'; s.easy = s.easy !== false;
+    s.laps = PRO.laps.includes(s.laps) ? s.laps : 0; s.fuel = PRO.fuel[s.fuel] ? s.fuel | 0 : 1; s.tyre = PRO.tyres[s.tyre] ? s.tyre | 0 : 1;
+    if (!s.tt || typeof s.tt !== 'object' || Array.isArray(s.tt)) s.tt = {};
+    for (const k of Object.keys(s.tt)) if (!(+s.tt[k] > 0)) delete s.tt[k];
+    if (!s.cups || typeof s.cups !== 'object' || Array.isArray(s.cups)) s.cups = {};
+    const T = s.tour;
+    if (!T || typeof T !== 'object' || !CUPS.some((c) => c.id === T.cup) || !Array.isArray(T.pts) || !Array.isArray(T.riv) || !(T.i >= 0)) s.tour = null;
     return s;
-  } catch (e) { return { ...DEF, bank: 0, owned: [STARTER], colors: {}, up: {}, won: [], times: {}, stars: {}, street: {} }; }
+  } catch (e) { return { ...DEF, bank: 0, owned: [STARTER], colors: {}, up: {}, won: [], times: {}, stars: {}, street: {}, tt: {}, cups: {}, tour: null }; }
 }
 
 export const save = load();

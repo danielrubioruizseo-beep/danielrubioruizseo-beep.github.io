@@ -1,0 +1,33 @@
+# Vía Rápida · pendientes
+
+Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo que se indique.
+
+## Por orden de impacto
+
+1. **Probar en un móvil real antes de añadir más contenido.** Tiempos, estrellas, físicas y rivales están
+   calibrados con el piloto automático; no hay datos de rendimiento, del tacto del giro por inclinación ni del
+   sonido en un dispositivo real.
+2. **Guardar las pruebas en el repositorio.** Los scripts de regresión (países, míticos, callejeras, toques,
+   memoria, menús) viven en una carpeta temporal de la sesión de trabajo. Moverlos a `via-rapida/tools/` con un
+   comando único.
+3. **Dar más aire al primer circuito.** Con el utilitario de salida el piloto automático llega con 0–2 s de margen
+   en algunas pasadas de nivel 0 (Marruecos, México). Subir el tiempo inicial de los circuitos de nivel 0.
+4. **Revisar la economía.** Comprar los 84 vehículos de pago pide 3.738 estrellas y una pasada completa a los
+   países da 117 como mucho. Bajar precios o subir premios.
+5. **Coche fantasma** con el mejor tiempo propio en cada circuito (guardado en el dispositivo, sin servidor).
+6. **Gas manual opcional** (pedal en AJUSTES): con el acelerador automático la tracción y el deslizamiento de la
+   zaga no se pueden dosificar.
+7. **Dividir `js/game.js`** (física, rivales, colisiones, menú y finales de carrera en un solo archivo).
+8. **Modos nuevos (0.14.0), por rematar:** carrera única y torneo también en países; carril de boxes con
+   geometría propia (ahora el coche se pega al borde de la recta); fantasma del récord en contrarreloj; ajustar
+   consumo, desgaste, tiempos de parada y equilibrio de rivales con jugadores reales (están calibrados con el
+   piloto automático).
+
+## Antes de publicar
+
+- Poner `TEST_UNLOCK` en `false` (`js/config.js`).
+- Firmar con una clave propia: el APK actual lleva firma de depuración.
+- Revisar los nombres de circuitos (posibles marcas), la ambulancia que recuerda a una película y la
+  clasificación por edades por las apuestas simuladas.
+- Decidir la vía de ingresos: los pagos reales están desactivados y las vallas sólo cuentan impresiones en local.
+- Proyecto iOS (Capacitor): ofrecido, sin empezar.
