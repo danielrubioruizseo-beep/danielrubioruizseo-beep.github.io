@@ -148,8 +148,8 @@ function setPlayerCar(def, color) {
   if (b.wheels.length) b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW, b.wheelStyle);
   pWheels = b.wheels.map(([x, y, z], i) => {
     const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.userData.y0 = y; m.rotation.order = 'YXZ'; m.castShadow = m.receiveShadow = true;
-    if (i >= b.frontWheels) m.scale.x = b.rearScale;
-    if (i >= b.frontWheels && b.rearR) m.scale.y = m.scale.z = b.rearR;      // ruedas traseras de otro diámetro (hot rod, dragster)
+    if (i >= b.frontWheels) { m.scale.x = b.rearScale; if (b.rearR) m.scale.y = m.scale.z = b.rearR; }      // ruedas traseras de otro ancho o diámetro (hot rod, dragster)
+    else if (b.frontScale) m.scale.setScalar(b.frontScale);      // tractor: ruedas delanteras más pequeñas que las traseras
     pc.add(m); return m;
   });
   spinParts(b, pc, mats);
@@ -184,6 +184,7 @@ function setPlayerCar(def, color) {
   P = { def, kind: b.kind, vm, vt, kd, Pt: kd * vt * vt * vt, L: b.dims.L, W: b.dims.W, H: b.dims.H, r: b.wheelR, front: b.frontWheels, hover: b.hover, flame: b.flame, ex, plasma,
     power: T.power, lat: T.lat, brake: T.brake, turboDur: T.turboDur, ram: def.ram || 0,
     rollS: roll[0], rollC: roll[1], steerK: b.kind === 'bike' ? 0.09 : 0.22, pitchK: b.kind === 'bike' ? 2.4 : 1 };
+  if (!b.flame) { P.plasma = true; fireGlow.material.color.setScalar(0); }      // sin motor (bicicleta): el turbo no echa fuego, chispas ni humo
   // vista desde el volante: punto de los ojos y puesto de conducción
   P.pov = cockpit.fit(pc, b, def, mats);
   sound.setVehicle(def);
@@ -482,8 +483,8 @@ function addRival(def, color, cop) {
   const g = new THREE.Group(), body = new THREE.Mesh(b.geo, mats); body.castShadow = body.receiveShadow = true; g.add(body);
   const wheels = b.wheels.map(([x, y, z], i) => {
     const m = new THREE.Mesh(b.wheelGeo, mats); m.position.set(x, y, z); m.userData.y0 = y; m.rotation.order = 'YXZ';
-    if (i >= b.frontWheels) m.scale.x = b.rearScale;
-    if (i >= b.frontWheels && b.rearR) m.scale.y = m.scale.z = b.rearR;      // ruedas traseras de otro diámetro (hot rod, dragster)
+    if (i >= b.frontWheels) { m.scale.x = b.rearScale; if (b.rearR) m.scale.y = m.scale.z = b.rearR; }      // ruedas traseras de otro ancho o diámetro (hot rod, dragster)
+    else if (b.frontScale) m.scale.setScalar(b.frontScale);
     g.add(m); return m;
   });
   spinParts(b, g, mats);
