@@ -1419,7 +1419,7 @@ const kindOf = (def) => {
 function fitText(el, min = 11) {
   el.style.fontSize = '';
   let f = parseFloat(getComputedStyle(el).fontSize);
-  while (f > min && el.scrollWidth > el.clientWidth + 1) el.style.fontSize = (f -= 1) + 'px';
+  while (f > min && el.scrollWidth > el.clientWidth) el.style.fontSize = (f -= 1) + 'px';
 }
 const tagOf = (def) => (LANG === 'en' && def.en) || tr(def.tag);
 // barras del garaje: recorrido entre el vehículo más modesto y el mejor del catálogo con todas las mejoras
@@ -1573,7 +1573,7 @@ function renderGarage() {
   renderMissions();
   $('cName').textContent = def.name; fitText($('cName')); $('cTag').textContent = tagOf(def);
   $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind; fitText($('cKind'), 7);
-  for (const b of $('tabs').children) b.className = b.dataset.cat === cat ? 'sel' : '';
+  for (const b of $('tabs').children) { b.className = b.dataset.cat === cat ? 'sel' : ''; fitText(b, 7); }
   // barras: en ámbar lo de serie; en verde, lo que añaden las mejoras
   $('sV').style.width = pct(def.vmax, 'vmax');
   $('sA').style.width = pct(def.power, 'power'); $('sAu').style.width = pct(T.power, 'power');
@@ -1582,7 +1582,7 @@ function renderGarage() {
   $('sT').style.width = pct(def.turboVmax, 'turboVmax'); $('sTu').style.width = pct(T.turboVmax, 'turboVmax');
   $('sLv').textContent = tr('MEJORAS {a}/{b}', { a: upTotal(def), b: UPG.max * UPG.parts.length });
   const street = mode === 'street', M = MISSIONS[mis], open = openNow(mis), bt = save.times[K(mis)];
-  $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = street ? cityOf(mis).name : M.country;
+  $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = street ? cityOf(mis).name : M.country; fitText($('mName2'), 9);
   if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[K(mis)] || 0);
   $('mBest').textContent = street ? bestPos(mis) : bt ? tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
   renderBets(street && owned && open);
