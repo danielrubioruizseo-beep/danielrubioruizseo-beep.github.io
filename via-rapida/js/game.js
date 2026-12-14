@@ -60,13 +60,13 @@ const K = (m) => MISSIONS[m].id;
 const prevOf = (m) => (MISSIONS[m].pos ? m - 1 : -1), nextOf = (m) => (m + 1 < NMIS && MISSIONS[m + 1].cont === MISSIONS[m].cont ? m + 1 : -1);
 let mis = Math.max(0, MISSIONS.findIndex((M) => M.id === save.mission));
 // Con TEST_UNLOCK (modo pruebas, ver config.js) todo cuenta como abierto sin tocar el progreso guardado.
-const unlocked = (m) => TEST_UNLOCK || prevOf(m) < 0 || save.won.includes(K(m - 1));
+const unlocked = (m) => TEST_UNLOCK || prevOf(m) < 0 || save.won.includes(K(m - 1)) || save.won.includes(K(m));      // un país ya ganado no se vuelve a cerrar aunque se inserten países delante
 const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 // Modo de juego: 'circuit' (circuitos de tres ciudades) o 'street' (carrera callejera en la ciudad final de cada país).
 // En carrera callejera la primera ciudad está abierta y cada una de las demás se abre al ganar en la anterior, siempre
 // que su país ya esté abierto en el modo circuitos.
 let mode = save.mode;
-const streetOpen = (m) => TEST_UNLOCK || prevOf(m) < 0 || (save.street[K(m - 1)] === 1 && unlocked(m));
+const streetOpen = (m) => TEST_UNLOCK || prevOf(m) < 0 || ((save.street[K(m - 1)] === 1 || save.street[K(m)] > 0) && unlocked(m));
 const openNow = (m) => (mode === 'street' ? streetOpen(m) : unlocked(m));
 if (!openNow(mis)) mis = 0;
 const newTrack = () => (mode === 'street' ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES));

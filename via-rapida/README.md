@@ -42,17 +42,17 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   de la carretera: uno a la entrada de cada ciudad con la carretera y el nombre, y paneles de distancias a las
   siguientes ciudades cada kilómetro. Azules o verdes según el país (`SIGN_COLORS`). No se colocan dentro de
   túneles ni puentes, así que alguno puede faltar.
-- **Estrellas:** cada circuito se puntúa de 1 a 3 estrellas (24 en total). ★ = llegar a la meta. ★★ = llegar con
-  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (51 s en el último circuito) y como mucho 5 toques.
+- **Estrellas:** cada circuito se puntúa de 1 a 3 estrellas (117 en total). ★ = llegar a la meta. ★★ = llegar con
+  30 s de sobra en el reloj. ★★★ = llegar con 65 s de sobra (2 s menos por nivel del país, hasta 51 s) y como mucho 5 toques.
   Se guarda la mejor marca de cada circuito y cada estrella nueva da monedas una sola vez (★★: 150 + 50 por
-  circuito; ★★★: 300 + 100 por circuito). Además, las estrellas de **cada** circuito completado (también al
+  nivel del país; ★★★: 300 + 100 por nivel). Además, las estrellas de **cada** circuito completado (también al
   repetirlo) van a un monedero de estrellas con el que se compran los vehículos y sus mejoras (ver «Vehículos»).
   El menú muestra las estrellas del circuito, el objetivo y las estrellas por gastar; el
   marcador de partida, los toques que llevas. Umbrales en `STARS` (`js/config.js`), calibrados con el piloto
   automático y no con jugadores reales: la ★★ pide un vehículo algo mejor que el mínimo para acabar el circuito
   y la ★★★ uno claramente más rápido conducido casi sin toques.
 - **Monumentos:** junto a la carretera se levantan los edificios característicos de cada ciudad (modelos 3D
-  hechos con código en `js/monuments.js`) y su silueta se ve al fondo durante toda la etapa.
+  hechos con código en `js/monuments.js` y `js/atlas/mon-*.js`: 373 en total) y su silueta se ve al fondo durante toda la etapa.
 - **Clima:** con lluvia, nieve o polvo el coche agarra y frena menos. En pantalla: gotas que refractan la imagen, resbalan en parado y se estiran con la velocidad; **nieve** en copos y pegotes que se quedan pegados, se derriten soltando una gota y el aire barre hacia los bordes, aguanieve que se acumula abajo y escarcha que crece desde las esquinas; **barro** al pisar el arcén o chocar con mal tiempo: salpicón desde la rueda de ese lado, chorretones, costra que se seca y se desprende (7-9 s; con lluvia se lava en 3-4 s), en tres tonos (tierra, arena rojiza y gris de nieve). Nada tapa el centro de la imagen y todo toma la luz de la escena (no brilla de noche). En la calzada: charcos en las rodadas con ondas de lluvia, reflejos de pilotos y farolas de noche, nieve pisada con rodadas y lenguas de arena. Dentro de los túneles el firme está seco y la lente se limpia.
 - **Trazado:** tres carriles, pocas rectas y cortas, curvas enlazadas. El empuje de la curva crece con la velocidad, pero por encima de ~210 km/h lo hace más despacio (`KCF` y `KCF_V0` en `js/game.js`): a velocidad punta todos los vehículos pueden trazar cualquier curva y solo con el turbo puesto las más cerradas obligan a levantar o el coche se abre hacia el quitamiedos.
 - **Monedas:** se recogen en la carretera y se suman al acabar (más un premio por distancia y otro por completar el circuito). Se cambian por estrellas en la tienda (500 monedas = 1 ★, `PRICE.coinsPerStar`).
@@ -102,11 +102,89 @@ la postura de conducir.
 Requiere HTTPS para el sensor (GitHub Pages lo cumple). Se recomienda bloquear el giro automático de
 pantalla o instalar la página en la pantalla de inicio (el manifiesto fija la orientación horizontal).
 
+## Países
+
+39 países en 5 continentes, uno por circuito. Cada país tiene tres ciudades (la última es la meta y la de la
+carrera callejera) y una cuarta alternativa por el ramal izquierdo de la bifurcación. El **nivel** (`lvl`, de 0 a 7)
+fija el tiempo de salida, el tráfico, los premios y el orden dentro del continente.
+
+**Europa** (12)
+
+| N.º | País | Nivel | Ciudades |
+|---|---|---|---|
+| 1 | España | 0 | Barcelona › Sevilla o Granada › Madrid |
+| 2 | Portugal | 0 | Oporto › Coímbra o Évora › Lisboa |
+| 3 | Francia | 1 | Marsella › Lyon o Burdeos › París |
+| 4 | Países Bajos | 1 | Róterdam › Utrecht o Haarlem › Ámsterdam |
+| 5 | Italia | 2 | Milán › Florencia o Venecia › Roma |
+| 6 | Grecia | 2 | Salónica › Patras o Heraclión › Atenas |
+| 7 | Suiza | 3 | Ginebra › Berna o Lucerna › Zúrich |
+| 8 | Austria | 3 | Innsbruck › Salzburgo o Graz › Viena |
+| 9 | Reino Unido | 4 | Liverpool › Edimburgo o Mánchester › Londres |
+| 10 | Alemania | 4 | Múnich › Fráncfort o Colonia › Berlín |
+| 11 | Suecia | 5 | Malmö › Gotemburgo o Kiruna › Estocolmo |
+| 12 | Rusia | 6 | San Petersburgo › Kazán o Volgogrado › Moscú |
+
+**América** (9)
+
+| N.º | País | Nivel | Ciudades |
+|---|---|---|---|
+| 1 | México | 0 | Monterrey › Guadalajara o Mérida › Ciudad de México |
+| 2 | Cuba | 1 | Santiago de Cuba › Santa Clara o Trinidad › La Habana |
+| 3 | Colombia | 2 | Cartagena de Indias › Medellín o Cali › Bogotá |
+| 4 | Perú | 3 | Lima › Arequipa o Puno › Cuzco |
+| 5 | Chile | 3 | Antofagasta › Valparaíso o Puerto Montt › Santiago |
+| 6 | Argentina | 4 | Bariloche › Rosario o Mendoza › Buenos Aires |
+| 7 | Brasil | 5 | Manaos › Brasilia o São Paulo › Río de Janeiro |
+| 8 | Canadá | 5 | Quebec › Montreal o Ottawa › Toronto |
+| 9 | EE. UU. | 6 | San Francisco › Las Vegas o Chicago › Nueva York |
+
+**Asia** (10)
+
+| N.º | País | Nivel | Ciudades |
+|---|---|---|---|
+| 1 | Turquía | 0 | Antalya › Ankara o Nevşehir › Estambul |
+| 2 | Emiratos Árabes | 1 | Abu Dabi › Al Ain o Fuyaira › Dubái |
+| 3 | Arabia Saudí | 2 | Yeda › La Meca o AlUla › Riad |
+| 4 | India | 2 | Bombay › Agra o Jaipur › Nueva Delhi |
+| 5 | Tailandia | 3 | Chiang Mai › Ayutthaya o Sukhothai › Bangkok |
+| 6 | Vietnam | 4 | Ha Long › Hanói o Hué › Ciudad Ho Chi Minh |
+| 7 | Indonesia | 4 | Denpasar › Yogyakarta o Surabaya › Yakarta |
+| 8 | China | 5 | Shanghái › Xi'an o Guilin › Pekín |
+| 9 | Corea del Sur | 6 | Busan › Gyeongju o Pyeongchang › Seúl |
+| 10 | Japón | 7 | Osaka › Kioto o Nagoya › Tokio |
+
+**África** (6)
+
+| N.º | País | Nivel | Ciudades |
+|---|---|---|---|
+| 1 | Marruecos | 0 | Casablanca › Fez o Uarzazat › Marrakech |
+| 2 | Nigeria | 2 | Lagos › Ibadán o Kano › Abuya |
+| 3 | Kenia | 3 | Mombasa › Masái Mara o Nanyuki › Nairobi |
+| 4 | Tanzania | 4 | Arusha › Moshi o Zanzíbar › Dar es Salaam |
+| 5 | Egipto | 5 | Alejandría › Luxor o Asuán › El Cairo |
+| 6 | Sudáfrica | 6 | Johannesburgo › Durban o Graaff-Reinet › Ciudad del Cabo |
+
+**Oceanía** (2)
+
+| N.º | País | Nivel | Ciudades |
+|---|---|---|---|
+| 1 | Australia | 1 | Perth › Alice Springs o Melbourne › Sídney |
+| 2 | Nueva Zelanda | 3 | Queenstown › Wellington o Rotorua › Auckland |
+
+**Añadir un país:** una ficha nueva en el fichero de su continente dentro de `js/atlas/` (`id` de dos letras, `lvl`,
+color de los paneles, tres ciudades y la alternativa, cada una con cielo, entorno, carretera y monumentos) y sus
+monumentos en el `mon-*.js` correspondiente. La silueta del menú sale de `js/maps.js`: se añade el país a
+`COUNTRIES` en `via-rapida-app/tools/mkmaps.py` y se regenera el fichero. El progreso se guarda por `id`, así que
+insertar países no altera las partidas guardadas, y un país ya ganado no vuelve a quedar bloqueado.
+Nombres de carreteras y colores de paneles están escritos de memoria y **sin contrastar con fuentes**; las fronteras
+de las siluetas son las de Natural Earth.
+
 ## Carrera callejera
 
 Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están en `RACE` (`js/config.js`).
 
-- **Formato:** sprint nocturno de 4 km en una ciudad (la capital de cada circuito), contra **5 rivales** que
+- **Formato:** sprint nocturno de 4 km en una ciudad (la ciudad final de cada país), contra **5 rivales** que
   conduce el juego, con tráfico, sin bifurcación y **sin límite de tiempo**. Se sale el último de la parrilla
   (2 columnas × 3 filas). Gana quien cruza antes la meta; cuando llega el primer rival quedan 40 s para acabar.
 - **Rivales:** se sortean entre los vehículos de prestaciones parecidas al elegido (± 5 puestos en la lista
@@ -242,8 +320,8 @@ servidor que reciba `ADS.report`.
 
 ## Vehículos
 
-56 vehículos en cuatro secciones del garaje (pestañas): **COCHES** (18), **MOTOS** (12), **ESPECIALES** (15)
-y **LEYENDAS** (11: arquetipos de vehículos históricos y de ficción, sin reproducir ningún modelo concreto).
+85 vehículos en cuatro secciones del garaje (pestañas): **COCHES** (26), **MOTOS** (17), **ESPECIALES** (25)
+y **LEYENDAS** (17: arquetipos de vehículos históricos y de ficción, sin reproducir ningún modelo concreto).
 Se definen en `CARS` de `js/config.js` (prestaciones, forma y diseños); la sección sale de `CATS`/`catOf`
 (campo `cat` para forzarla). Nombres y formas son propios: no usan marcas, logotipos ni patrocinadores reales.
 
@@ -255,61 +333,90 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
 | Puesto | Vehículo | Sección | Estrellas | Euros | Punta / con turbo (km/h) | Motor (sonido) |
 |---|---|---|---|---|---|---|
 | — | URBANO 1.0 · utilitario | Coches | de salida | — | 215 / 262 | L3 1.0 |
-| 1 | TREN PLAYERO · trenecito turístico | Especiales | 3 ★ | 0,99 € | 202 / 248 | tricilíndrico diésel pequeño y lento |
-| 2 | PIONERO 1912 · automóvil de los años 10 | Leyendas | 4 ★ | 1,99 € | 208 / 254 | L4 de 2,9 litros y válvulas laterales, lento y petardeante |
-| 3 | PETARDO 49 · ciclomotor de pedales | Motos | 5 ★ | 2,99 € | 200 / 246 | monocilíndrico 49 de 2 tiempos con variador |
-| 4 | TUK-TUK 200 · motocarro de tres ruedas | Especiales | 6 ★ | 3,99 € | 208 / 254 | monocilíndrico 200 |
-| 5 | BURBUJA 250 · microcoche burbuja de los 50 | Leyendas | 7 ★ | 4,99 € | 206 / 252 | monocilíndrico 250 de 4 tiempos refrigerado por aire |
-| 6 | CICLÓN 125 · escúter urbano | Motos | 8 ★ | 5,99 € | 205 / 252 | monocilíndrico 125 con variador |
-| 7 | DOLCE 150 · escúter clásico de chapa | Motos | 9 ★ | 6,99 € | 210 / 258 | monocilíndrico 150 de 2 tiempos |
-| 8 | SELENE ROVER · vehículo lunar | Leyendas | 10 ★ | 7,99 € | 208 / 256 | eléctrico lento con un motor en cada rueda |
-| 9 | ÚLTIMO VIAJE · coche fúnebre | Especiales | 11 ★ | 8,99 € | 222 / 272 | V8 grande de bajo régimen |
-| 10 | CÚPULA 200 · escúter con techo y parabrisas | Motos | 12 ★ | 9,99 € | 218 / 268 | monocilíndrico 200 de 4 tiempos con variador |
-| 11 | CHISPA E · patinete eléctrico | Especiales | 13 ★ | 10,99 € | 212 / 262 | eléctrico de buje |
-| 12 | TÁNDEM SIDECAR · moto clásica con sidecar | Motos | 14 ★ | 11,99 € | 226 / 278 | bóxer bicilíndrico refrigerado por aire |
-| 13 | LÍNEA 27 · autobús urbano | Especiales | 15 ★ | 12,99 € | 228 / 280 | L4 diésel con cambio automático |
-| 14 | LINCE 16V · compacto deportivo | Coches | 16 ★ | 13,99 € | 232 / 282 | L4 16V |
-| 15 | RECLUTA 4×4 · todoterreno militar de los 40 | Leyendas | 17 ★ | 14,99 € | 226 / 278 | L4 de 2,2 litros y válvulas laterales, con reductora |
-| 16 | TAXI LIBRE · taxi | Especiales | 18 ★ | 15,99 € | 240 / 292 | L4 2.0 turbodiésel con muchos kilómetros |
-| 17 | COLOSO 480 · camión | Especiales | 19 ★ | 16,99 € | 238 / 292 | L6 diésel de 13 litros |
-| 18 | SIRENA 59 · ambulancia familiar de los 50 | Leyendas | 20 ★ | 17,99 € | 238 / 292 | V8 6.4 grande y tranquilo de los años 50 |
-| 19 | AUXILIO UVI · ambulancia | Especiales | 21 ★ | 18,99 € | 236 / 288 | L4 2.3 turbodiésel de furgón |
-| 20 | CUMBRE 4×4 · todoterreno | Coches | 22 ★ | 19,99 € | 238 / 290 | L5 turbodiésel |
-| 21 | MISTRAL 2.0 · berlina | Coches | 23 ★ | 20,99 € | 245 / 298 | L4 2.0 |
-| 22 | BRIGADA 7 · autobomba con escalera | Especiales | 24 ★ | 21,99 € | 240 / 294 | L6 diésel de 9 litros |
-| 23 | COMANDO V8 · furgoneta de los 80 | Leyendas | 25 ★ | 22,99 € | 244 / 298 | V8 5.7 en cruz de furgoneta americana |
-| 24 | MASTODONTE 750 · tráiler de tres ejes | Especiales | 26 ★ | 23,99 € | 246 / 302 | V8 diésel de 16 litros |
-| 25 | DUNA RAID · todoterreno de rally raid | Coches | 27 ★ | 24,99 € | 244 / 300 | V8 turbodiésel de competición |
-| 26 | MOSQUITO 125 · kart de competición | Especiales | 28 ★ | 25,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
-| 27 | SALTO 450 MX · motocross | Motos | 29 ★ | 26,99 € | 240 / 296 | monocilíndrico 450 de 4 tiempos |
-| 28 | ALISIO CABRIO · descapotable biplaza | Coches | 30 ★ | 27,99 € | 258 / 316 | V6 atmosférico |
-| 29 | ACORAZADO · tanque | Especiales | 31 ★ | 28,99 € | 232 / 286 | V12 diésel, turbina y orugas |
-| 30 | BRISA GT · cupé ligero | Coches | 32 ★ | 29,99 € | 262 / 322 | bóxer 4 |
-| 31 | GRAVA 4×4 RALLY · coche de rally | Coches | 33 ★ | 30,99 € | 250 / 306 | L4 turbo con antilag |
-| 32 | GAVIOTA INOX · cupé de acero inoxidable | Leyendas | 34 ★ | 31,99 € | 262 / 322 | V6 a 90° de encendido irregular |
-| 33 | TRÍO 1800 · trike de turismo | Motos | 35 ★ | 32,99 € | 262 / 322 | bóxer 6 |
-| 34 | AVISPA 650 · moto naked | Motos | 36 ★ | 33,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
-| 35 | TRUENO 1200 · custom de carretera | Motos | 37 ★ | 34,99 € | 268 / 330 | bicilíndrico en V a 45° |
-| 36 | GOLIAT · monster truck | Especiales | 38 ★ | 35,99 € | 256 / 316 | V8 en cruz con compresor |
-| 37 | FORAJIDO 1600 · chopper de horquilla larga | Motos | 39 ★ | 36,99 € | 276 / 340 | bicilíndrico en V 1600 |
-| 38 | CENTINELA V6 · coche patrulla | Especiales | 40 ★ | 37,99 € | 270 / 330 | V6 3.5 de persecución |
-| 39 | HALCÓN RS · deportivo de circuito | Coches | 41 ★ | 38,99 € | 278 / 340 | bóxer 6 |
-| 40 | SILUETA COUPÉ · cupé 2+2 de capó largo | Coches | 42 ★ | 39,99 € | 284 / 348 | L6 |
-| 41 | FURIA GRUPO B · rally de los 80 | Leyendas | 43 ★ | 40,99 € | 272 / 334 | L5 turbo de rally, con silbido y petardeo |
-| 42 | TORMENTA V8 · muscle car | Coches | 44 ★ | 41,99 € | 290 / 360 | V8 en cruz |
-| 43 | ARPÓN 900 · tres ruedas basculante | Motos | 45 ★ | 42,99 € | 284 / 350 | tricilíndrico en línea 900 |
-| 44 | ÁGUILA GT · gran turismo | Coches | 46 ★ | 43,99 € | 300 / 366 | V12 |
-| 45 | BALA DE PLATA · gran premio de los años 50 | Leyendas | 47 ★ | 44,99 € | 300 / 366 | L8 de competición de 2,5 litros |
-| 46 | TRONADOR STOCK · stock car de óvalo | Coches | 48 ★ | 45,99 € | 318 / 388 | V8 atmosférico de varillas |
-| 47 | RAYO E · eléctrico de altas prestaciones | Coches | 49 ★ | 46,99 € | 302 / 372 | eléctrico |
-| 48 | CENTELLA 1000 RR · superbike carenada | Motos | 50 ★ | 47,99 € | 318 / 392 | L4 1000 |
-| 49 | FULGOR NEÓN · moto futurista de neón | Leyendas | 51 ★ | 48,99 € | 325 / 400 | eléctrico de alto régimen |
-| 50 | TITÁN X · hiperdeportivo | Coches | 52 ★ | 49,99 € | 328 / 402 | V10 |
-| 51 | VECTOR P1 · prototipo de resistencia | Coches | 53 ★ | 50,99 € | 338 / 412 | V6 biturbo híbrido |
-| 52 | SAETA OVAL · monoplaza de óvalo | Coches | 54 ★ | 51,99 € | 352 / 428 | V6 biturbo de competición |
-| 53 | FLECHA F1 · monoplaza de competición | Coches | 55 ★ | 52,99 € | 345 / 420 | V8 plano de competición |
-| 54 | AERO X · coche volador | Especiales | 56 ★ | 53,99 € | 370 / 455 | eléctrico de rotores carenados |
-| 55 | ESTAMPIDO JET · coche de récord a reacción | Leyendas | 57 ★ | 54,99 € | 395 / 485 | dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera |
+| 1 | HOYO 19 · carrito de golf eléctrico | Especiales | 3 ★ | 0,99 € | 200 / 246 | eléctrico de 48 V con reductora: zumbido grave y poco más |
+| 2 | TREN PLAYERO · trenecito turístico | Especiales | 4 ★ | 1,99 € | 202 / 248 | tricilíndrico diésel pequeño y lento |
+| 3 | PIONERO 1912 · automóvil de los años 10 | Leyendas | 5 ★ | 2,99 € | 208 / 254 | L4 de 2,9 litros y válvulas laterales, lento y petardeante |
+| 4 | PETARDO 49 · ciclomotor de pedales | Motos | 6 ★ | 3,99 € | 200 / 246 | monocilíndrico 49 de 2 tiempos con variador |
+| 5 | TUK-TUK 200 · motocarro de tres ruedas | Especiales | 7 ★ | 4,99 € | 208 / 254 | monocilíndrico 200 |
+| 6 | ESCAPADA · bicicleta de carretera | Motos | 8 ★ | 5,99 € | 200 / 246 | sin motor: rodadura de neumático fino, zumbido de la cadena al pedalear y tic-tic del piñón libre al soltar |
+| 7 | GRAN CABALGATA · carroza de desfile | Leyendas | 9 ★ | 6,99 € | 206 / 252 | L4 diésel de tractor escondido bajo la plataforma, lento y con reductora |
+| 8 | BURBUJA 250 · microcoche burbuja de los 50 | Leyendas | 10 ★ | 7,99 € | 206 / 252 | monocilíndrico 250 de 4 tiempos refrigerado por aire |
+| 9 | CICLÓN 125 · escúter urbano | Motos | 11 ★ | 8,99 € | 205 / 252 | monocilíndrico 125 con variador |
+| 10 | FLORIPONDIA 68 · furgoneta de los 60 | Leyendas | 12 ★ | 9,99 € | 215 / 262 | bóxer 4 de 1,5 litros refrigerado por aire, perezoso y traqueteante |
+| 11 | POLO DE FRESA · furgón de helados | Especiales | 13 ★ | 10,99 € | 215 / 262 | L4 1.6 de gasolina con muchos veranos encima (y caja de música) |
+| 12 | GIRO E · monociclo eléctrico | Motos | 14 ★ | 11,99 € | 205 / 252 | eléctrico de buje en una sola rueda, agudo |
+| 13 | DOLCE 150 · escúter clásico de chapa | Motos | 15 ★ | 12,99 € | 210 / 258 | monocilíndrico 150 de 2 tiempos |
+| 14 | SELENE ROVER · vehículo lunar | Leyendas | 16 ★ | 13,99 € | 208 / 256 | eléctrico lento con un motor en cada rueda |
+| 15 | ÚLTIMO VIAJE · coche fúnebre | Especiales | 17 ★ | 14,99 € | 222 / 272 | V8 grande de bajo régimen |
+| 16 | CÚPULA 200 · escúter con techo y parabrisas | Motos | 18 ★ | 15,99 € | 218 / 268 | monocilíndrico 200 de 4 tiempos con variador |
+| 17 | NÓMADA 7 · autocaravana con capuchina | Especiales | 19 ★ | 16,99 € | 222 / 272 | L4 2.3 turbodiésel de autocaravana, cargado y tranquilo |
+| 18 | CUBA 9 M3 · camión hormigonera | Especiales | 20 ★ | 17,99 € | 220 / 270 | L6 diésel de 11 litros, con el rumor del reductor de la cuba |
+| 19 | CHISPA E · patinete eléctrico | Especiales | 21 ★ | 18,99 € | 212 / 262 | eléctrico de buje |
+| 20 | SURCO 110 · tractor agrícola | Especiales | 22 ★ | 19,99 € | 210 / 258 | L4 diésel agrícola de 4,5 litros: lento, con mucho tableteo y silbido de turbo |
+| 21 | TÁNDEM SIDECAR · moto clásica con sidecar | Motos | 23 ★ | 20,99 € | 226 / 278 | bóxer bicilíndrico refrigerado por aire |
+| 22 | ÚLTIMA MILLA · furgoneta de reparto de techo alto | Coches | 24 ★ | 21,99 € | 225 / 275 | L4 turbodiésel de furgón de reparto |
+| 23 | COMPACTA 26 · camión de la basura | Especiales | 25 ★ | 22,99 € | 222 / 272 | L6 diésel de 7 litros con cambio automático y bomba hidráulica |
+| 24 | LÍNEA 27 · autobús urbano | Especiales | 26 ★ | 23,99 € | 228 / 280 | L4 diésel con cambio automático |
+| 25 | RUTA ESCOLAR · autobús escolar de morro largo | Especiales | 27 ★ | 24,99 € | 225 / 275 | V8 diésel de 7 litros con cambio automático |
+| 26 | LINCE 16V · compacto deportivo | Coches | 28 ★ | 25,99 € | 232 / 282 | L4 16V |
+| 27 | BULEVAR HIDRO · berlina de los 60 a ras de suelo | Coches | 29 ★ | 26,99 € | 235 / 288 | V8 de bloque pequeño, tranquilo |
+| 28 | RECLUTA 4×4 · todoterreno militar de los 40 | Leyendas | 30 ★ | 27,99 € | 226 / 278 | L4 de 2,2 litros y válvulas laterales, con reductora |
+| 29 | TAXI LIBRE · taxi | Especiales | 31 ★ | 28,99 € | 240 / 292 | L4 2.0 turbodiésel con muchos kilómetros |
+| 30 | COLOSO 480 · camión | Especiales | 32 ★ | 29,99 € | 238 / 292 | L6 diésel de 13 litros |
+| 31 | SIRENA 59 · ambulancia familiar de los 50 | Leyendas | 33 ★ | 30,99 € | 238 / 292 | V8 6.4 grande y tranquilo de los años 50 |
+| 32 | AUXILIO UVI · ambulancia | Especiales | 34 ★ | 31,99 € | 236 / 288 | L4 2.3 turbodiésel de furgón |
+| 33 | CAUDALES B7 · furgón blindado | Especiales | 35 ★ | 32,99 € | 230 / 282 | V8 turbodiésel de 6,6 litros con mucho peso encima |
+| 34 | REMOLQUE 24H · grúa de arrastre | Especiales | 36 ★ | 33,99 € | 235 / 288 | L4 3.0 turbodiésel de camión ligero |
+| 35 | ALFOMBRA ROJA · limusina larguísima | Coches | 37 ★ | 34,99 € | 240 / 295 | V8 grande y silencioso |
+| 36 | CUMBRE 4×4 · todoterreno | Coches | 38 ★ | 35,99 € | 238 / 290 | L5 turbodiésel |
+| 37 | MISTRAL 2.0 · berlina | Coches | 39 ★ | 36,99 € | 245 / 298 | L4 2.0 |
+| 38 | VENTISCA 4×4 · quitanieves | Especiales | 40 ★ | 37,99 € | 228 / 280 | L6 diésel de 13 litros con tracción total y reductora |
+| 39 | BRIGADA 7 · autobomba con escalera | Especiales | 41 ★ | 38,99 € | 240 / 294 | L6 diésel de 9 litros |
+| 40 | COMANDO V8 · furgoneta de los 80 | Leyendas | 42 ★ | 39,99 € | 244 / 298 | V8 5.7 en cruz de furgoneta americana |
+| 41 | MASTODONTE 750 · tráiler de tres ejes | Especiales | 43 ★ | 40,99 € | 246 / 302 | V8 diésel de 16 litros |
+| 42 | DUNA RAID · todoterreno de rally raid | Coches | 44 ★ | 41,99 € | 244 / 300 | V8 turbodiésel de competición |
+| 43 | MOSQUITO 125 · kart de competición | Especiales | 45 ★ | 42,99 € | 236 / 290 | monocilíndrico de 2 tiempos |
+| 44 | MESETA 4×4 · camioneta elevada de doble cabina | Coches | 46 ★ | 43,99 € | 250 / 305 | V8 en cruz de gran cilindrada |
+| 45 | SALTO 450 MX · motocross | Motos | 47 ★ | 44,99 € | 240 / 296 | monocilíndrico 450 de 4 tiempos |
+| 46 | ALISIO CABRIO · descapotable biplaza | Coches | 48 ★ | 45,99 € | 258 / 316 | V6 atmosférico |
+| 47 | ACORAZADO · tanque | Especiales | 49 ★ | 46,99 € | 232 / 286 | V12 diésel, turbina y orugas |
+| 48 | BÓLIDO 1924 · coche de carreras de los años 20 | Leyendas | 50 ★ | 47,99 € | 262 / 322 | L8 de 2 litros con compresor volumétrico y escape libre |
+| 49 | BRISA GT · cupé ligero | Coches | 51 ★ | 48,99 € | 262 / 322 | bóxer 4 |
+| 50 | GRAVA 4×4 RALLY · coche de rally | Coches | 52 ★ | 49,99 € | 250 / 306 | L4 turbo con antilag |
+| 51 | ZARPA 700 · quad deportivo | Motos | 53 ★ | 50,99 € | 255 / 312 | monocilíndrico 700 de 4 tiempos |
+| 52 | GAVIOTA INOX · cupé de acero inoxidable | Leyendas | 54 ★ | 51,99 € | 262 / 322 | V6 a 90° de encendido irregular |
+| 53 | TRÍO 1800 · trike de turismo | Motos | 55 ★ | 52,99 € | 262 / 322 | bóxer 6 |
+| 54 | AVISPA 650 · moto naked | Motos | 56 ★ | 53,99 € | 255 / 318 | bicilíndrico en paralelo 650 (180°) |
+| 55 | VUELO RASANTE · aerodeslizador | Leyendas | 57 ★ | 54,99 € | 268 / 330 | turbina de gas y hélice carenada de cinco palas: sin pistones, zumbido de palas, silbido de turbina y soplido de aire |
+| 56 | TRUENO 1200 · custom de carretera | Motos | 58 ★ | 55,99 € | 268 / 330 | bicilíndrico en V a 45° |
+| 57 | GOLIAT · monster truck | Especiales | 59 ★ | 56,99 € | 256 / 316 | V8 en cruz con compresor |
+| 58 | FORAJIDO 1600 · chopper de horquilla larga | Motos | 60 ★ | 57,99 € | 276 / 340 | bicilíndrico en V 1600 |
+| 59 | CENTINELA V6 · coche patrulla | Especiales | 61 ★ | 58,99 € | 270 / 330 | V6 3.5 de persecución |
+| 60 | VIGÍA 1200 · moto de policía | Motos | 62 ★ | 59,99 € | 270 / 332 | bóxer bicilíndrico 1200 de turismo (sin sirena) |
+| 61 | HALCÓN RS · deportivo de circuito | Coches | 63 ★ | 60,99 € | 278 / 340 | bóxer 6 |
+| 62 | SILUETA COUPÉ · cupé 2+2 de capó largo | Coches | 64 ★ | 61,99 € | 284 / 348 | L6 |
+| 63 | FURIA GRUPO B · rally de los 80 | Leyendas | 65 ★ | 62,99 € | 272 / 334 | L5 turbo de rally, con silbido y petardeo |
+| 64 | TORMENTA V8 · muscle car | Coches | 66 ★ | 63,99 € | 290 / 360 | V8 en cruz |
+| 65 | CORTADO 750 · café racer | Motos | 67 ★ | 64,99 € | 285 / 350 | bicilíndrico en paralelo 750 (360°) refrigerado por aire, con megáfonos |
+| 66 | CONTRAVOLANTE · cupé de drift | Coches | 68 ★ | 65,99 € | 285 / 352 | L4 turbo de escape libre |
+| 67 | CALDERA V8 · cupé de los años 30 rebajado | Coches | 69 ★ | 66,99 € | 290 / 360 | V8 en cruz con compresor y escapes laterales |
+| 68 | ARPÓN 900 · tres ruedas basculante | Motos | 70 ★ | 67,99 € | 284 / 350 | tricilíndrico en línea 900 |
+| 69 | INCÓGNITO GT · gran turismo británico de los 60 | Leyendas | 71 ★ | 68,99 € | 290 / 358 | L6 de 4 litros con tres carburadores, redondo y elegante |
+| 70 | ÁGUILA GT · gran turismo | Coches | 72 ★ | 69,99 € | 300 / 366 | V12 |
+| 71 | BALA DE PLATA · gran premio de los años 50 | Leyendas | 73 ★ | 70,99 € | 300 / 366 | L8 de competición de 2,5 litros |
+| 72 | TIFÓN BITURBO · cupé japonés preparado | Coches | 74 ★ | 71,99 € | 300 / 372 | L6 biturbo preparado |
+| 73 | TRONADOR STOCK · stock car de óvalo | Coches | 75 ★ | 72,99 € | 318 / 388 | V8 atmosférico de varillas |
+| 74 | RAYO E · eléctrico de altas prestaciones | Coches | 76 ★ | 73,99 € | 302 / 372 | eléctrico |
+| 75 | CENTELLA 1000 RR · superbike carenada | Motos | 77 ★ | 74,99 € | 318 / 392 | L4 1000 |
+| 76 | FULGOR NEÓN · moto futurista de neón | Leyendas | 78 ★ | 75,99 € | 325 / 400 | eléctrico de alto régimen |
+| 77 | TITÁN X · hiperdeportivo | Coches | 79 ★ | 76,99 € | 328 / 402 | V10 |
+| 78 | ARISTA 74 · deportivo en cuña de los 70 | Leyendas | 80 ★ | 77,99 € | 330 / 408 | V12 a 60° de 4 litros con carburadores, agudo y rabioso |
+| 79 | VECTOR P1 · prototipo de resistencia | Coches | 81 ★ | 78,99 € | 338 / 412 | V6 biturbo híbrido |
+| 80 | SAETA OVAL · monoplaza de óvalo | Coches | 82 ★ | 79,99 € | 352 / 428 | V6 biturbo de competición |
+| 81 | FLECHA F1 · monoplaza de competición | Coches | 83 ★ | 80,99 € | 345 / 420 | V8 plano de competición |
+| 82 | LUZ VERDE · dragster | Coches | 84 ★ | 81,99 € | 380 / 470 | V8 sobrealimentado de aceleración |
+| 83 | AERO X · coche volador | Especiales | 85 ★ | 82,99 € | 370 / 455 | eléctrico de rotores carenados |
+| 84 | ESTAMPIDO JET · coche de récord a reacción | Leyendas | 86 ★ | 83,99 € | 395 / 485 | dos turborreactores con posquemador: sin pistones, silbido de compresor y rugido de tobera |
 
 - **Sonido:** cada vehículo tiene su perfil de motor en `ENGINES` de `js/audio.js` (cilindros y orden de
   encendido, ralentí, corte, timbre del escape, silbido de turbo o compresor, petardeo, freno motor en el
@@ -321,15 +428,24 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
 - Las motos tumban hacia dentro de la curva y tienen la caja de choque más estrecha; el sidecar y el trike no
   tumban, y el tres ruedas basculante tumba con las dos ruedas delanteras pegadas al suelo. El volador flota
   sobre el asfalto. Al girar, el morro entra en la curva y la zaga se abre hacia fuera.
-- **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · RECLUTA 4×4 0,2 · DUNA RAID 0,25 · ÚLTIMO VIAJE 0,3 · SIRENA 59 0,3 · AUXILIO UVI 0,35 · COMANDO V8 0,35 · TREN PLAYERO 0,4 · GOLIAT 0,5 · COLOSO 480 0,6 · LÍNEA 27 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
+- **Vehículos pesados** (`ram` en `CARS`: CENTINELA V6 0,15 · RECLUTA 4×4 0,2 · DUNA RAID 0,25 · ALFOMBRA ROJA 0,25 · MESETA 4×4 0,3 · ÚLTIMO VIAJE 0,3 · SIRENA 59 0,3 · SURCO 110 0,35 · AUXILIO UVI 0,35 · COMANDO V8 0,35 · NÓMADA 7 0,4 · ÚLTIMA MILLA 0,4 · TREN PLAYERO 0,4 · REMOLQUE 24H 0,45 · GOLIAT 0,5 · GRAN CABALGATA 0,5 · CAUDALES B7 0,55 · RUTA ESCOLAR 0,6 · COLOSO 480 0,6 · COMPACTA 26 0,6 · CUBA 9 M3 0,65 · LÍNEA 27 0,7 · VENTISCA 4×4 0,7 · BRIGADA 7 0,75 · MASTODONTE 750 0,85 · ACORAZADO 1): al chocar pierden menos velocidad y menos turbo y apartan
   al otro coche al carril de al lado. Con `ram` 1 no se pierde nada («EMBESTIDA»). El toque sigue contando
   para las estrellas.
 - Con el turbo salen llamas por los escapes (chorro azul en los eléctricos y en el volador).
+  La bicicleta no echa fuego.
+- **Comportamientos propios** (campos de `CARS`, animados en `js/game.js`): el coche de **drift** (`drift`)
+  cruza la zaga, contravolantea y echa humo por las ruedas traseras; el **lowrider** (`hop`) bota sobre la
+  suspensión; el **furgón blindado** (`loot`) suelta monedas en cada golpe al tráfico; el **furgón de helados**
+  lleva su melodía (`tune` en su perfil de `ENGINES`). Drift, bote y caída de ruedas solo se animan en el
+  coche del jugador.
+- **Piezas que giran** (`spin` que devuelve el constructor): la cuba de la hormigonera, el esparcidor del
+  quitanieves y la hélice del aerodeslizador. Ruedas de distinto tamaño: `rearR` (hot rod y dragster) y
+  `frontScale` (tractor).
 - **Balizas:** el coche de policía, las dos ambulancias y el camión de bomberos llevan luces de emergencia que alternan
   dos veces por segundo (campo `beacons` que devuelve el constructor); el taxi lleva el rótulo encendido fijo.
   Solo se enciende la lente y su destello: no iluminan la escena ni hay sirena.
 
-### Mejoras (paso 3 del menú → MEJORAR)
+### Mejoras (paso 2 del menú → MEJORAR)
 
 Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **estrellas**
 (el mismo monedero `save.bank` con el que se compran los vehículos):
@@ -344,15 +460,15 @@ Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** ca
 
 - Coste en estrellas (`UPG.cost`): prestaciones 1, 1, 2, 2 y 3 ★ por nivel, más 1 ★ por cada 14 puestos del
   vehículo; colores 1 ★ por nivel, más 1 ★ por cada 20 puestos. Llevar todo al máximo cuesta 41 ★ en el
-  URBANO 1.0 y 111 ★ en el ESTAMPIDO JET.
+  URBANO 1.0 y 181 ★ en el ESTAMPIDO JET.
 - **Canje:** en la TIENDA, 500 monedas se cambian por 1 ★ (`PRICE.coinsPerStar`). Las monedas salen de
-  `RULES.reward` (primera vez 200 + 60 × nivel del país; repetición 60 + 20 × nivel) y media moneda por cada
-  100 m. Completar los ocho circuitos una vez da unas 4.500 monedas (9 ★).
+  `RULES.reward` (primera vez 200 + 60 por nivel del país; repetición 60 + 20 por nivel) y media
+  moneda por cada 100 m. Completar los 39 circuitos una vez da unas 17.200 monedas (34 ★).
 - Precios, ganancias y premios son valores de partida, **sin contrastar con jugadores reales**.
 
 ## Modo pruebas (temporal)
 
-`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 56 vehículos y los 8 circuitos se pueden elegir sin
+`TEST_UNLOCK` en `js/config.js` está ahora en `true`: los 85 vehículos y los 39 circuitos se pueden elegir sin
 comprar ni completar nada, las mejoras son gratis (al llegar al nivel 5, el botón las pone a cero) y el menú
 muestra la etiqueta «MODO PRUEBAS · TODO ABIERTO». No modifica las compras ni los circuitos ganados, así que al
 ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` antes de publicar el juego.**
@@ -360,7 +476,7 @@ ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` an
 ## Compra con dinero real
 
 Hay dos compras previstas: **packs de monedas** (que se canjean por estrellas) y **compra de un vehículo en
-euros** (botón con el precio en el paso 3 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
+euros** (botón con el precio en el paso 2 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
 en `js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
 función que debe cobrar y devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría
