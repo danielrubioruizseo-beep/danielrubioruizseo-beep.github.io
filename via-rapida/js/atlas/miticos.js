@@ -111,7 +111,7 @@ export default [
       E('EL SACACORCHOS', 'noon', 'sabana', 'Sol y colinas doradas', { ta: 0xc8b070, tb: 0xb89a58, amp: 18, ridge: 16, mtn: 0.6, scatter: [['leafy', 0.2, 16, 170, 1, 0.8, 1.4, 'b'], ['bush', 0.3, 8, 100, 1, 0.6, 1.3, 'b']], build: [], mon: [] }),
     ],
     race: { laps: 3, len: 3602, layout: [
-      S(110, 0, { z: 0, mon: 'mi_boxes', side: -1 }), S(140, -25, { dy: 4, mon: 'mi_grada', side: 1 }),
+      S(110, 0, { z: 0, mon: 'mi_boxes', side: 1 }), S(140, -25, { dy: 4 }),
       S(130, -190, { name: 'LA HORQUILLA', dy: -4, mon: 'mi_grada', side: 1 }), S(120), S(70, 85, { name: 'CURVA 3' }), S(200), S(90, 80, { name: 'CURVA 4' }),
       S(420, 0, { dy: 6, z: 1 }), S(100, -100, { name: 'CURVA 5', dy: 8, bank: 0.07 }), S(300, 0, { dy: 14 }), S(80, -90, { name: 'CURVA 6', dy: 4 }),
       S(380, 10, { dy: 22, z: 2 }), S(60, 20, { dy: 2 }),
@@ -176,7 +176,7 @@ export default [
       S(50, 100, { name: 'MIRABEAU', dy: -4 }), S(90, 0, { dy: -6 }), S(70, -180, { name: 'LA HORQUILLA', dy: -4 }), S(60, 0, { dy: -4 }),
       S(40, 90, { name: 'MIRABEAU BAJO', dy: -3 }), S(80), S(45, 90, { name: 'PORTIER', dy: -2, z: 2 }),
       S(100, 8), S(400, 30, { ft: 1, dy: -2, name: 'EL TÚNEL' }), S(100, 2), S(250, 0, { dy: -4, z: 0 }),
-      S(25, -50, { name: 'LA CHICANE' }), S(25, 50), S(220, 0, { mon: 'mi_yates', side: 1 }), S(55, -80, { name: 'TABAC', mon: 'mi_grada', side: -1 }), S(120),
+      S(25, -50, { name: 'LA CHICANE' }), S(25, 50), S(110, 0, { mon: 'mi_yates', side: 1 }), S(110, 0, { mon: 'mi_grada', side: -1 }), S(55, -80, { name: 'TABAC' }), S(120),
       S(30, -40, { name: 'PISCINA' }), S(30, 40), S(70), S(25, 50), S(25, -50), S(130),
       S(60, 140, { name: 'LA RASCASSE' }), S(50), S(35, 75, { name: 'ANTHONY NOGHÈS', dy: 2 }), S(120),
     ] } },
