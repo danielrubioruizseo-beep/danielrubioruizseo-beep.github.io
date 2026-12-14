@@ -72,6 +72,34 @@ export function buildPlan(race) {
   return (race.plan = { n, loop, cp, cg, sl, bk, y, ft, za, zb, zt, notes, mons, turn, len: n * SEG });
 }
 
+// El mismo trazado recorrido en sentido contrario: las secciones en orden inverso, con los giros y los desniveles
+// cambiados de signo (lo que subía, baja) y las gradas y monumentos en el otro lado. Cada sección conserva el entorno
+// que tenía, y el nombre de un enlace de curvas pasa a su primera curva en el nuevo sentido, que es donde se avisa.
+export function reverseRace(race) {
+  const S = race.layout, Z = [], N = [];
+  let z = 0, g = null;
+  for (const [, deg = 0, o = {}] of S) {
+    if (o.z != null) z = o.z; Z.push(z);
+    g = deg ? o.name || g : null; N.push(deg ? g : o.name || null);      // una recta con nombre lo conserva
+  }
+  const out = []; let pz = null, pn = null;
+  for (let i = S.length - 1; i >= 0; i--) {
+    const [L, deg = 0, o = {}] = S[i], q = {};
+    if (o.dy) q.dy = -o.dy;
+    if (o.bank) q.bank = o.bank;
+    if (o.ft) q.ft = o.ft;
+    if (Z[i] !== pz) q.z = pz = Z[i];
+    if (N[i] && N[i] !== pn) q.name = N[i];
+    pn = N[i];
+    if (o.mon) { q.mon = o.mon; if (o.side) q.side = -o.side; }
+    out.push([L, deg ? -deg : 0, q]);
+  }
+  const r = { ...race, layout: out, plan: null, rev: true };
+  if (race.climb) r.climb = -race.climb;
+  if (race.turn != null) r.turn = -race.turn;
+  return r;
+}
+
 // Dibujo en planta de una vuelta con sus giros reales: [ancho, alto, camino SVG]. En un circuito cerrado el error
 // de cierre (los trazados están escritos a mano) se reparte a lo largo de la vuelta.
 export function outline(race, size = 100) {

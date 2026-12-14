@@ -8,11 +8,12 @@ const KEY = 'viaRapida.v1';
 // bank: estrellas por gastar (se ganan en cada misión completada) · up: mejoras por vehículo { id: { acc, han, brk, tur, col } }
 // quality: 0 alta · 1 baja · 2 ahorro · view: 0 exterior · 1 desde el volante · mission: la elegida
 // mode: 'circuit' | 'street' (carrera callejera) · street: mejor puesto en la carrera callejera de cada país { m: 1…6 }
+// rev: sentido invertido (sólo en modo circuito); sus marcas se guardan aparte, con la clave del circuito + '~r'
 // bet: última apuesta elegida para la carrera callejera (monedas)
 // v: versión del formato. Desde la 2, los países se guardan por su id ('ES', 'FR'…) en mission, won, times, stars y street;
 // antes iban por su posición en la lista de ocho países (OLD_IDS).
 const OLD_IDS = ['ES', 'FR', 'IT', 'CH', 'GB', 'EG', 'US', 'JP'];
-const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', street: {}, bet: 0 };
+const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', rev: false, street: {}, bet: 0 };
 
 function load() {
   try {
@@ -41,7 +42,7 @@ function load() {
     if (!s.up || typeof s.up !== 'object') s.up = {};
     for (const id of Object.keys(s.up)) { const u = s.up[id] && typeof s.up[id] === 'object' ? s.up[id] : (s.up[id] = {}); for (const k of Object.keys(u)) u[k] = Math.max(0, Math.min(UPG.max, Math.floor(+u[k] || 0))); }
     s.quality = [0, 1, 2].includes(s.quality) ? s.quality : 0; s.view = s.view === 1 ? 1 : 0;
-    s.mode = s.mode === 'street' ? 'street' : 'circuit';
+    s.mode = s.mode === 'street' ? 'street' : 'circuit'; s.rev = s.rev === true;
     if (!s.street || typeof s.street !== 'object' || Array.isArray(s.street)) s.street = {};
     for (const k of Object.keys(s.street)) { const v = Math.floor(+s.street[k] || 0); if (v >= 1 && v <= RACE.rivals + 1) s.street[k] = v; else delete s.street[k]; }
     s.bet = RACE.bets.includes(s.bet) ? s.bet : 0;

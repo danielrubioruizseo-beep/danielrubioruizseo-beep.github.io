@@ -837,7 +837,7 @@ export class World {
         if (seg < a || seg >= b || seg < 30) continue;
         const M = monument(m.id); if (!M) continue;
         const cl = tr.clearance(seg), e = M.side ? M.gap + M.hd : (M.sea ? 56 : 14) + M.R, need = ROAD_HALF + e + (M.side ? M.hd : M.R) + 6;
-        const side = m.side || (M.sea ? 1 : cl[0] >= cl[1] ? -1 : 1);
+        const side = M.sea ? 1 : m.side || (cl[0] >= cl[1] ? -1 : 1);      // el mar queda siempre a la derecha, también en sentido contrario
         if (cl[side < 0 ? 0 : 1] < need) continue;
         const d = side * (ROAD_HALF + e), h = tr.hd[seg], x = tr.px[seg] + Math.cos(h) * d, z = tr.pz[seg] + Math.sin(h) * d, q = Math.max(0, seg - 45);
         // las piezas de borde de pista (gradas, boxes) van paralelas a la calzada y mirando hacia ella

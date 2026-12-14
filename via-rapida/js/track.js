@@ -11,7 +11,8 @@ export class Track {
   // base: índice de la primera etapa (ciudad) de la misión
   // street: carrera callejera, una sola etapa por la ciudad `base`, sin bifurcación (la meta está al final de esa etapa)
   // race: trazado de autor (layout.js): circuito de `laps` vueltas o carrera de punta a punta; sin bifurcación
-  constructor(seed, base = 0, street = false, race = null) {
+  // rev: circuito de país en sentido contrario (de la última ciudad a la primera); un trazado de autor invertido llega ya así en `race`
+  constructor(seed, base = 0, street = false, race = null, rev = false) {
     this.seed = seed; this.base = base;
     this.rng = mulberry32(seed);
     this.plan = race ? buildPlan(race) : null;
@@ -22,7 +23,8 @@ export class Track {
     this.goal = race ? (START_SEG + this.laps * this.lapSegs) / STAGE_SEGS : street ? 1 : MIS_STAGES;
     this.clr = [];
     // ciudades por las que pasa la misión; la bifurcación puede cambiar la central
-    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(street ? base : base + k);
+    this.rev = !!(race ? race.rev : rev && !street);
+    this.route = []; for (let k = 0; k < MIS_STAGES; k++) this.route.push(street ? base : base + (this.rev ? MIS_STAGES - 1 - k : k));
     this.px = [0]; this.py = [6]; this.pz = [0];
     this.hd = [0]; this.cv = [0]; this.sl = [0]; this.bk = [0];
     // copia «de obra»: igual que el eje real salvo en la bifurcación, donde guarda siempre el ramal derecho
@@ -40,7 +42,7 @@ export class Track {
     const alt = ALT[STAGES[base].mission];
     if (race) { this.py[0] = 8 + this._lapY(0); this.fork = null; return; }
     this.fork = alt >= 0 && !street ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
-      alt, left: alt, right: base + FORK.stage + 1, ax: 0, az: 0, ah: 0, cl: [] } : null;
+      alt, left: alt, right: this.route[FORK.stage + 1], ax: 0, az: 0, ah: 0, cl: [] } : null;
     this._plan(70);
   }
 

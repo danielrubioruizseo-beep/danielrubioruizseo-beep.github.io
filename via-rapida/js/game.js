@@ -15,7 +15,7 @@ import { Post } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
 import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
-import { outline } from './layout.js';
+import { outline, reverseRace } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -61,7 +61,8 @@ const K = (m) => MISSIONS[m].id;
 const prevOf = (m) => (MISSIONS[m].pos ? m - 1 : -1), nextOf = (m) => (m + 1 < NMIS && MISSIONS[m + 1].cont === MISSIONS[m].cont ? m + 1 : -1);
 let mis = Math.max(0, MISSIONS.findIndex((M) => M.id === save.mission));
 // Con TEST_UNLOCK (modo pruebas, ver config.js) todo cuenta como abierto sin tocar el progreso guardado.
-const unlocked = (m) => TEST_UNLOCK || prevOf(m) < 0 || save.won.includes(K(m - 1)) || save.won.includes(K(m));      // un país ya ganado no se vuelve a cerrar aunque se inserten países delante
+const wonAny = (m) => save.won.includes(K(m)) || save.won.includes(K(m) + '~r');      // completado en cualquiera de los dos sentidos
+const unlocked = (m) => TEST_UNLOCK || prevOf(m) < 0 || wonAny(m - 1) || wonAny(m);      // un país ya ganado no se vuelve a cerrar aunque se inserten países delante
 const owns = (id) => TEST_UNLOCK || save.owned.includes(id);
 // Modo de juego: 'circuit' (circuitos de tres ciudades) o 'street' (carrera callejera en la ciudad final de cada país).
 // En carrera callejera la primera ciudad está abierta y cada una de las demás se abre al ganar en la anterior, siempre
@@ -72,7 +73,13 @@ const streetOpen = (m) => TEST_UNLOCK || prevOf(m) < 0 || ((save.street[K(m - 1)
 const isMyth = (m) => !!MISSIONS[m].race;
 const openNow = (m) => (mode === 'street' && !isMyth(m) ? streetOpen(m) : unlocked(m));
 if (!openNow(mis)) mis = 0;
-const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, MISSIONS[mis].race) : mode === 'street' ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES));
+// Sentido invertido (sólo en modo circuito): un mítico se corre con su trazado al revés; un país, de la última ciudad
+// a la primera. Sus estrellas, tiempos y puestos se guardan aparte, con la clave del circuito + '~r' (KR).
+let rev = save.rev;
+const isRev = (m) => rev && (mode !== 'street' || isMyth(m));
+const KR = (m) => K(m) + (isRev(m) ? '~r' : '');
+const raceOf = (m) => { const M = MISSIONS[m]; return isRev(m) ? M.raceR || (M.raceR = reverseRace(M.race)) : M.race; };
+const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, raceOf(mis)) : mode === 'street' ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, rev));
 let track = newTrack();
 const world = new World(renderer, scene, track);
 const glowTex = world.glowTex;
@@ -363,9 +370,9 @@ function resetRun() {
   clearRivals();
   // carrera callejera: pos = puesto · limit = cuenta atrás desde que llega el primer rival (−1 = aún no) · out = 'time' | 'bust' (fuera de carrera)
   // bet = monedas apostadas · heat = alerta policial (toques) · cop = patrulla que persigue · bust = segundos de detención acumulados
-  Object.assign(G, { street: mode === 'street' || isMyth(mis), myth: isMyth(mis), lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
+  Object.assign(G, { street: mode === 'street' || isMyth(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
   Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (mode === 'street' && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
-    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0,
+    turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0, hitsIn: 0, lx: 0,
     shake: 0, rumble: 0, scrape: 0, squeal: 0, throttle: 0, braking: false, t: 0, cd: 0, tun: 0, mudT: 0, grip: 1, nextCoin: S0 + 260, camX: laneX(1), camY: null, lookY: null, autoLane: 1, spawnT: 0,
     tod: Q.has('tod') ? +Q.get('tod') : Math.random() < 0.8 ? Math.random() * DAYNIGHT.day : Math.random() * DAYNIGHT.cycle, adQ: [], adI: 0 });
   coins = []; weather.clearLens(); camFix.k = 0;
@@ -436,21 +443,25 @@ function side(text, cls = 'info') {
 function announce(stage, pre) {
   if (G.myth) {
     const M = MISSIONS[G.mis], km = dec((track.laps * track.plan.len / 1000).toFixed(1));
-    toast(`${M.country}\n${track.laps > 1 ? tr('{n} vueltas', { n: track.laps }) + ' · ' : ''}${km} km · ${track.defAt(START_SEG).sky}`, 'info'); return;
+    toast(`${M.country}${G.rev ? ' · ' + tr('INVERTIDO') : ''}\n${track.laps > 1 ? tr('{n} vueltas', { n: track.laps }) + ' · ' : ''}${km} km · ${track.defAt(START_SEG).sky}`, 'info'); return;
   }
   const d = stageOf(track.stage(stage));
-  toast(`${pre}${d.name} · ${d.country}\n${roadOf(d.name).join(' · ')} · ${d.sky}`, pre ? 'good' : 'info');
+  toast(`${pre}${d.name} · ${d.country}\n${G.rev && !pre ? tr('INVERTIDO') + ' · ' : ''}${roadOf(d.name).join(' · ')} · ${d.sky}`, pre ? 'good' : 'info');
 }
-function onHit(kind, strength, s, x) {
+// mine: es el jugador quien golpea. Sólo entonces cuenta como toque (marcador, estrellas, turbo y alerta policial);
+// si es el otro el que se le echa encima, queda el golpe —ruido, sacudida, chispas— pero no se le apunta nada.
+function onHit(kind, strength, s, x, mine = true) {
   if (G.state !== 'play') return;
   const rm = P.ram, loss = (kind === 'side' ? RULES.hitSide : RULES.hitRear) * (1 - rm);
-  if (rm < 0.95) { if (G.turboOn) sound.blowoff(); G.turboOn = false; }
-  G.turbo = Math.max(0, G.turbo - loss); G.chargePause = RULES.hitPause * (1 - rm); G.clean = 0; G.sinceHit = 0; G.hits++;
-  G.shake = Math.max(G.shake, (kind === 'side' ? 0.5 : 0.9) * (1 - 0.5 * rm));
+  G.sinceHit = 0;
+  G.shake = Math.max(G.shake, (kind === 'side' ? 0.5 : 0.9) * (1 - 0.5 * rm) * (mine ? 1 : 0.7));
   sound.crash(clamp(strength, 0.2, 1));
   if (navigator.vibrate) navigator.vibrate(kind === 'side' ? 50 : [80, 40, 80]);
   sparks(s, x, kind === 'side' ? 14 : 22);
   weather.splash('h', kind === 'side' ? 8 : 16);      // agua sucia, arena o nieve según el firme; nada en seco
+  if (!mine) { G.hitsIn++; side(tr('TE HAN GOLPEADO\nNo cuenta como toque'), 'info'); return; }
+  if (rm < 0.95) { if (G.turboOn) sound.blowoff(); G.turboOn = false; }
+  G.turbo = Math.max(0, G.turbo - loss); G.chargePause = RULES.hitPause * (1 - rm); G.clean = 0; G.hits++;
   toast(loss >= 0.005 ? tr('TOQUE · −{n} % TURBO', { n: Math.round(loss * 100) }) : tr('EMBESTIDA'), 'bad');
   // carrera callejera: cada toque sube la alerta y, al llenarse, sale una patrulla
   if (G.street && !G.myth && !G.cop) { G.heat = Math.min(RACE.heatHits, G.heat + 1); if (G.heat >= RACE.heatHits) spawnCop(); }
@@ -692,9 +703,10 @@ function driveRival(r, h, racing) {
   const tx = r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
   const steer = (r.steer = clamp((tx - r.x) * 0.9 / lm * 3 + cf / lm, -1, 1));
   r.vx = damp(r.vx, steer * latMax, 9 * grip * grip, h); r.kick = damp(r.kick, 0, 5, h);
-  r.x += (r.vx - cf + r.kick) * h;
+  const x0 = r.x; r.x += (r.vx - cf + r.kick) * h;
   const lim = ROAD_HALF + RAIL_OFF - r.W / 2 - 0.1;
   if (Math.abs(r.x) > lim) { r.x = Math.sign(r.x) * lim; r.v = Math.max(0, r.v - (8 + r.v * 0.13) * h); }
+  r.lat = damp(r.lat, (r.x - x0) / h, 8, h);      // velocidad lateral real: decide quién golpea a quién en un roce
   r.v = Math.max(0, r.v - clamp((Math.abs(cf) / lm - 0.72) / 0.3, 0, 1) * 3.4 * h);
   r.s += r.v * h; r.spin += r.v / r.wr * h;
   r.yaw = damp(r.yaw, clamp(Math.atan2(r.vx + r.kick * 0.6, Math.max(r.v, 14)) * 1.7, -0.21, 0.21), 9, h);
@@ -853,22 +865,22 @@ function finishStreet(crossed) {
 // Final de un circuito mítico: estrellas y premio según el puesto; el podio abre el circuito siguiente
 function finishMyth(crossed) {
   G.state = 'over';
-  const m = G.mis, M = MISSIONS[m], N = nRace(), fin = crossed && !G.out, pos = fin ? G.finPos || N : N;
-  const stars = fin ? RACE.mythStars[pos - 1] || 1 : 0, had = save.stars[K(m)] || 0, hadPos = save.street[K(m)] || 0;
+  const m = G.mis, kq = K(m) + (G.rev ? '~r' : ''), M = MISSIONS[m], N = nRace(), fin = crossed && !G.out, pos = fin ? G.finPos || N : N;
+  const stars = fin ? RACE.mythStars[pos - 1] || 1 : 0, had = save.stars[kq] || 0, hadPos = save.street[kq] || 0;
   const prize = fin ? Math.round(RACE.prize(m, pos) * RACE.mythK) : 0, podium = fin && pos <= RACE.podium;
   let starCoins = 0; for (let k = had + 1; k <= stars; k++) starCoins += STARS.coins(m, k);
-  const first = podium && !save.won.includes(K(m)), next = nextOf(m) >= 0, best = fin && (!hadPos || pos < hadPos);
-  const prev = save.times[K(m)], record = fin && (!prev || G.clock < prev);
+  const first = podium && !save.won.includes(kq), opens = podium && !wonAny(m), next = nextOf(m) >= 0, best = fin && (!hadPos || pos < hadPos);
+  const prev = save.times[kq], record = fin && (!prev || G.clock < prev);
   save.coins += G.coinsRun + prize + starCoins; save.bank += stars;
-  if (stars > had) save.stars[K(m)] = stars;
-  if (best) save.street[K(m)] = pos;
-  if (first) save.won.push(K(m));
-  if (record) save.times[K(m)] = Math.round(G.clock * 10) / 10;
+  if (stars > had) save.stars[kq] = stars;
+  if (best) save.street[kq] = pos;
+  if (first) save.won.push(kq);
+  if (record) save.times[kq] = Math.round(G.clock * 10) / 10;
   ads.flush({ mission: m, won: pos === 1, seconds: Math.round(G.clock) });
   persist();
   const open = next && unlocked(m + 1);
   $('oTitle').textContent = G.out ? tr('FUERA DE TIEMPO') : pos === 1 ? tr('¡VICTORIA!') : podium ? tr('PODIO') : tr('CARRERA TERMINADA');
-  $('rMisL').textContent = tr('Circuito'); $('rMis').textContent = M.country;
+  $('rMisL').textContent = tr('Circuito'); $('rMis').textContent = M.country + (G.rev ? ' · ' + tr('INVERTIDO') : '');
   $('rStageL').textContent = tr('Puesto'); $('rStage').textContent = tr('{p} de {n}', { p: posOrd(pos), n: N });
   $('rTime').textContent = fin ? fmtTime(G.clock) : '—';
   $('rStars').innerHTML = starsHtml(stars); $('rStars').hidden = !fin;
@@ -877,7 +889,7 @@ function finishMyth(crossed) {
   $('rBank').textContent = stars ? tr('+{n} ★ · tienes {b}', { n: stars, b: fmt(save.bank) }) : '—';
   $('rBest').textContent = (!fin ? tr('No has cruzado la meta a tiempo')
     : (stars > had && stars > 1 ? tr('¡{n} ESTRELLAS! +{c} monedas · ', { n: stars, c: fmt(starCoins) }) : '') + (record ? tr('¡NUEVO MEJOR TIEMPO!') : tr('Mejor tiempo: {t}', { t: fmtTime(prev) })))
-    + (!next ? '' : first ? '\n' + tr('Nuevo circuito: {c}', { c: MISSIONS[m + 1].country }) : open ? '' : '\n' + tr('Acaba en el podio para abrir el circuito siguiente'));
+    + (!next ? '' : opens ? '\n' + tr('Nuevo circuito: {c}', { c: MISSIONS[m + 1].country }) : open ? '' : '\n' + tr('Acaba en el podio para abrir el circuito siguiente'));
   $('bNextM').hidden = !(podium && open);
   $('bAgain').textContent = tr('REVANCHA'); $('bAgain').className = 'btn' + (podium && open ? ' alt' : '');
   show('over'); $('hud').hidden = true;
@@ -948,7 +960,7 @@ function step(h) {
     G.vx = damp(G.vx, steer * latMax, 9 * grip * grip, h);
     if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
     G.kick = damp(G.kick, 0, 5, h);
-    G.x += (G.vx - cf + G.kick) * h;
+    G.lx = G.vx - cf + G.kick; G.x += G.lx * h;
     const lim = ROAD_HALF + RAIL_OFF - car.W / 2 - 0.1;
     G.scrape = 0;
     if (Math.abs(G.x) > lim) {
@@ -980,13 +992,14 @@ function step(h) {
       if (t.ghost && Math.abs(gx - G.x) > 8) continue;
       const ds = t.s - G.s, dx = gx - G.x, hl = (t.L + car.L) / 2, hw = (t.W + car.W) / 2 - 0.07;
       if (Math.abs(ds) < hl && Math.abs(dx) < hw) {
-        const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx);
+        const pS = hl - Math.abs(ds), pX = hw - Math.abs(dx); let mine = true;
         if (pX / hw < pS / hl) {
           // ram: los vehículos pesados apenas se desvían ni pierden velocidad; es el otro el que sale despedido
           const dir = Math.sign(dx) || 1, rm = car.ram;
           G.x -= dir * pX * 0.55 * (1 - rm * 0.8); t.x += gs * dir * pX * (0.45 + rm * 0.5);
           G.kick = -dir * 3.2 * (1 - rm * 0.8); t.kick = gs * dir * (2.2 + rm * 3); G.vx *= 0.3 + 0.7 * rm;
-          if (t.hitCD <= 0) { G.v *= 1 - 0.1 * (1 - rm); onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2); }
+          // roce lateral: golpea quien se estaba echando encima del otro (el que más deprisa cerraba el hueco)
+          if (t.hitCD <= 0) { mine = G.lx * dir >= -t.lat * gs * dir; G.v *= 1 - (mine ? 0.1 : 0.04) * (1 - rm); onHit('side', 0.4 + G.v / 200, G.s + ds * 0.5, G.x + dir * car.W / 2, mine); }
         } else if (ds > 0) {
           const dv = G.v - t.v, rm = car.ram;
           if (dv > 0) {
@@ -995,13 +1008,16 @@ function step(h) {
             if (rm > 0.2 && !t.ghost) { const sd = dx >= 0 ? 1 : -1, nl = t.lane + sd >= 0 && t.lane + sd < LANES ? t.lane + sd : t.lane - sd; t.tl = nl; t.blink = 0; t.kick = (nl > t.lane ? 1 : -1) * 4 * rm; }
           }
           G.s = t.s - hl - 0.02;
-          if (t.hitCD <= 0) onHit('rear', dv / 35, G.s + car.L / 2, G.x + dx * 0.5);
+          // alcance: golpea el jugador, salvo que el otro se le acabe de cruzar delante (cambio de carril o la patrulla cerrándole el paso)
+          mine = !(Math.abs(t.lat) > 0.5 && -t.lat * gs * (Math.sign(dx) || 1) > 0) && !(t.cop && t.act > 0);
+          if (t.hitCD <= 0) onHit('rear', dv / 35, G.s + car.L / 2, G.x + dx * 0.5, mine);
         } else {
-          t.v = Math.min(t.v, Math.max(0, G.v - 1)); G.v += 1.2; t.s = G.s - hl - 0.02;
-          if (t.hitCD <= 0) onHit('rear', 0.35, G.s - car.L / 2, G.x + dx * 0.5);
+          // le alcanzan a él por detrás: nunca es un toque suyo
+          t.v = Math.min(t.v, Math.max(0, G.v - 1)); G.v += 1.2; t.s = G.s - hl - 0.02; mine = false;
+          if (t.hitCD <= 0) onHit('rear', 0.35, G.s - car.L / 2, G.x + dx * 0.5, false);
         }
         // furgón blindado (ficha: loot): cada golpe que da a un coche del tráfico —no a un rival ni a la patrulla— le hace soltar monedas
-        if (t.hitCD <= 0 && !t.rival && def.loot && playing) { G.coinsRun += def.loot; sound.coin(); side(tr('¡SALTAN MONEDAS!\n+{n}', { n: def.loot }), 'good'); }
+        if (t.hitCD <= 0 && mine && !t.rival && def.loot && playing) { G.coinsRun += def.loot; sound.coin(); side(tr('¡SALTAN MONEDAS!\n+{n}', { n: def.loot }), 'good'); }
         t.hitCD = 0.9;
         if (t.rival) rivalHit(t, ds > 0 && pX / hw >= pS / hl);
       }
@@ -1110,21 +1126,22 @@ function finish(won) {
   if (G.myth) { finishMyth(won); return; }
   if (G.street) { finishStreet(won); return; }
   G.state = 'over';
-  const M = MISSIONS[G.mis], first = won && !save.won.includes(K(G.mis)), next = nextOf(G.mis) >= 0;
+  const kq = K(G.mis) + (G.rev ? '~r' : ''), opens = won && !wonAny(G.mis);
+  const M = MISSIONS[G.mis], first = won && !save.won.includes(kq), next = nextOf(G.mis) >= 0;
   // estrellas: segundos que sobran en el reloj al cruzar la meta y toques; cada estrella nueva da monedas una sola vez
-  const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[K(G.mis)] || 0;
+  const spare = Math.floor(G.time), stars = won ? starsFor(G.mis, spare, G.hits) : 0, had = save.stars[kq] || 0;
   let starCoins = 0; for (let k = had + 1; k <= stars; k++) starCoins += STARS.coins(G.mis, k);
-  if (stars > had) save.stars[K(G.mis)] = stars;
+  if (stars > had) save.stars[kq] = stars;
   save.bank += stars;      // las estrellas de cada circuito completado se guardan para comprar vehículos y mejoras
   ads.flush({ mission: G.mis, won, seconds: Math.round(G.clock) });
   const bonus = Math.floor(G.dist / 100 * RULES.coinPer100m) + (won ? RULES.reward(G.mis, first) : 0) + starCoins;
-  const prev = save.times[K(G.mis)], record = won && (!prev || G.clock < prev);
+  const prev = save.times[kq], record = won && (!prev || G.clock < prev);
   save.coins += G.coinsRun + bonus;
-  if (first) save.won.push(K(G.mis));
-  if (record) save.times[K(G.mis)] = Math.round(G.clock * 10) / 10;
+  if (first) save.won.push(kq);
+  if (record) save.times[kq] = Math.round(G.clock * 10) / 10;
   persist();
   $('oTitle').textContent = won ? tr('CIRCUITO COMPLETADO') : tr('TIEMPO AGOTADO');
-  $('rMis').textContent = M.country;
+  $('rMis').textContent = M.country + (G.rev ? ' · ' + tr('INVERTIDO') : '');
   $('rStageL').textContent = won ? tr('Tiempo de sobra') : tr('Ciudades');
   $('rStage').textContent = won ? `${spare} s` : tr('{a} · {b} de {c}', { a: stageOf(track.stage(G.stage)).name, b: G.stage + 1, c: MIS_STAGES });
   $('rTime').textContent = fmtTime(G.clock);
@@ -1134,7 +1151,7 @@ function finish(won) {
   $('rBank').textContent = won ? tr('+{n} ★ · tienes {b}', { n: stars, b: fmt(save.bank) }) : '—';
   $('rBest').textContent = won
     ? (stars > had && stars > 1 ? tr('¡{n} ESTRELLAS! +{c} monedas · ', { n: stars, c: fmt(starCoins) }) : '') + (record ? tr('¡NUEVO MEJOR TIEMPO!') : tr('Mejor tiempo: {t}', { t: fmtTime(prev) }))
-      + (first && next ? '\n' + tr('Nuevo circuito: {c}', { c: MISSIONS[G.mis + 1].country }) : '') + (Math.max(stars, had) < 3 ? '\n' + starGoal(G.mis, Math.max(stars, had) + 1) : '')
+      + (opens && next ? '\n' + tr('Nuevo circuito: {c}', { c: MISSIONS[G.mis + 1].country }) : '') + (Math.max(stars, had) < 3 ? '\n' + starGoal(G.mis, Math.max(stars, had) + 1) : '')
     : tr('Te han faltado {n} km para la meta', { n: dec(((MIS_STAGES * STAGE_LEN - G.s) / 1000).toFixed(1)) });
   $('bNextM').hidden = !(won && next);
   $('bAgain').className = 'btn' + (won && next ? ' alt' : '');
@@ -1532,7 +1549,7 @@ function renderContinents() {
     const c = +b.dataset.c, L = contRange(c);
     let done = 0, stars = 0;
     const my = CONTINENTS[c].myth, st = street && !my;
-    for (const m of L) { if (st ? save.street[K(m)] === 1 : save.won.includes(K(m))) done++; stars += save.stars[K(m)] || 0; }
+    for (const m of L) { if (st ? save.street[K(m)] === 1 : save.won.includes(KR(m))) done++; stars += save.stars[KR(m)] || 0; }
     b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : '');
     b.children[2].innerHTML = st ? tr('{a}/{b} victorias', { a: done, b: L.length }) : `${tr(my ? '{a}/{b} circuitos' : '{a}/{b} países', { a: done, b: L.length })}<span class="star">★</span>${stars}/${L.length * 3}`;
     b.children[3].style.width = (L.length ? done / L.length * 100 : 0) + '%';
@@ -1556,7 +1573,7 @@ function showSel(smooth) {
 }
 function renderMissions() {
   const C = CONTINENTS[cont], street = mode === 'street' && !C.myth;
-  $('bModeC').className = mode === 'street' ? '' : 'sel'; $('bModeS').className = mode === 'street' ? 'sel' : '';
+  $('bModeC').className = street || isRev(mis) ? '' : 'sel'; $('bModeR').className = !street && isRev(mis) ? 'sel' : ''; $('bModeS').className = street ? 'sel' : '';
   $('st2').lastElementChild.textContent = C.myth ? tr('CIRCUITO') : street ? tr('CIUDAD') : tr('PAÍS');
   renderContinents();
   $('ctName').textContent = C.name; $('ctSub').textContent = C.myth ? tr('{n} circuitos', { n: C.n }) : street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
@@ -1578,10 +1595,10 @@ function renderMissions() {
     return;
   }
   for (const b of $('mCards').children) {
-    const m = +b.dataset.m, M = MISSIONS[m], open = unlocked(m), bt = save.times[K(m)];
+    const m = +b.dataset.m, M = MISSIONS[m], open = unlocked(m), bt = save.times[KR(m)];
     b.className = 'mcard' + (m === mis ? ' sel' : '') + (open ? '' : ' lock') + (M.race ? ' trk' : '');
     b.children[2].textContent = M.country;
-    b.children[3].innerHTML = open ? `<span class="stars">${starsHtml(save.stars[K(m)] || 0)}</span>${bt ? fmtTime(bt) : ''}` : tr('BLOQUEADO');
+    b.children[3].innerHTML = open ? `<span class="stars">${starsHtml(save.stars[KR(m)] || 0)}</span>${bt ? fmtTime(bt) : ''}` : tr('BLOQUEADO');
   }
   const M = MISSIONS[mis], open = unlocked(mis);
   $('mName').textContent = M.country;
@@ -1594,7 +1611,8 @@ function renderMissions() {
     $('bToCar').disabled = !open; fitText($('mCities'), 9);
     return;
   }
-  $('mCities').textContent = open ? M.cities.map((c, k) => c.name + (k === 1 && M.alt ? tr(' o ') + M.alt.name : '')).join(' › ') : tr('Bloqueado: completa {c}', { c: MISSIONS[mis - 1].country });
+  const names = M.cities.map((c, k) => c.name + (k === 1 && M.alt ? tr(' o ') + M.alt.name : ''));
+  $('mCities').textContent = open ? (isRev(mis) ? names.reverse() : names).join(' › ') : tr('Bloqueado: completa {c}', { c: MISSIONS[mis - 1].country });
   $('mGoal').textContent = tr('★★ sobran {a} s · ★★★ {b} s, máx. {h} toques', { a: STARS.spare2(mis), b: STARS.spare3(mis), h: STARS.hits3 });
   $('bToCar').disabled = !open;
 }
@@ -1602,7 +1620,7 @@ function renderMissions() {
 function pickContinent(c) {
   if (c !== cont || MISSIONS[mis].cont !== c) {
     cont = c;
-    const L = contRange(c), done = (m) => (mode === 'street' && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(K(m)));
+    const L = contRange(c), done = (m) => (mode === 'street' && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(KR(m)));
     let m = L.find((q) => openNow(q) && !done(q));
     if (m == null) m = [...L].reverse().find(openNow);
     mis = m == null ? L[0] : m; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]);
@@ -1614,10 +1632,11 @@ function pickMission(m) {
   mis = m; cont = MISSIONS[m].cont; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(2);
 }
 // Cambio de modo (circuito o carrera callejera): el fondo del menú pasa a ser el trazado de ese modo
-function setMode(md) {
-  md = md === 'street' ? 'street' : 'circuit';
-  if (md === mode) return;
-  mode = save.mode = md; if (!openNow(mis)) { mis = CONTINENTS[cont].from; save.mission = K(mis); } persist(); toMenu(mstep === 3 ? 2 : mstep);
+// y de sentido (rv: circuito invertido; la carrera callejera no lo tiene)
+function setMode(md, rv = false) {
+  md = md === 'street' ? 'street' : 'circuit'; rv = md === 'circuit' && !!rv;
+  if (md === mode && rv === rev) return;
+  rev = save.rev = rv; mode = save.mode = md; if (!openNow(mis)) { mis = CONTINENTS[cont].from; save.mission = K(mis); } persist(); toMenu(mstep === 3 ? 2 : mstep);
 }
 // Apuesta de la carrera callejera: botones de RACE.bets, hasta donde llegue el saldo
 function renderBets(show) {
@@ -1632,7 +1651,7 @@ function renderBets(show) {
 function goStep(n) {
   mstep = n; closeTune();
   $('menu').className = 'screen s' + n; $('gMis').hidden = n === 3; $('gCar').hidden = n !== 3;
-  $('bModeC').parentNode.style.visibility = n > 1 && CONTINENTS[cont].myth ? 'hidden' : '';      // los míticos no tienen carrera callejera
+  $('bModeS').style.display = n > 1 && CONTINENTS[cont].myth ? 'none' : '';      // los míticos no tienen carrera callejera
   $('cCards').hidden = n !== 1; $('mScroll').hidden = $('mFoot').hidden = $('bToCont').hidden = n !== 2;
   renderGarage();
   if (n === 2) showSel(false);
@@ -1668,10 +1687,10 @@ function renderGarage() {
   $('sB').style.width = pct(def.brake, 'brake'); $('sBu').style.width = pct(T.brake, 'brake');
   $('sT').style.width = pct(def.turboVmax, 'turboVmax'); $('sTu').style.width = pct(T.turboVmax, 'turboVmax');
   $('sLv').textContent = tr('MEJORAS {a}/{b}', { a: upTotal(def), b: UPG.max * UPG.parts.length });
-  const M = MISSIONS[mis], street = mode === 'street' && !M.race, open = openNow(mis), bt = save.times[K(mis)];
+  const M = MISSIONS[mis], street = mode === 'street' && !M.race, open = openNow(mis), bt = save.times[KR(mis)];
   $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = street ? cityOf(mis).name : M.country; fitText($('mName2'), 9);
-  if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[K(mis)] || 0);
-  $('mBest').textContent = street ? bestPos(mis) : bt ? (M.race && save.street[K(mis)] ? posOrd(save.street[K(mis)]) + ' · ' : '') + tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
+  if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[KR(mis)] || 0);
+  $('mBest').textContent = street ? bestPos(mis) : bt ? (M.race && save.street[KR(mis)] ? posOrd(save.street[KR(mis)]) + ' · ' : '') + tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
   renderBets(street && owned && open);
   colorDots($('dots'), def);
   const bp = $('bPlay');
@@ -1886,6 +1905,7 @@ $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
 $('bToCar').onclick = () => { if (openNow(mis)) goStep(3); };
 $('bModeC').onclick = () => setMode('circuit');
+$('bModeR').onclick = () => setMode('circuit', true);
 $('bModeS').onclick = () => setMode('street');
 $('bToMis').onclick = () => goStep(2);
 $('bToCont').onclick = $('st1').onclick = () => goStep(1);
