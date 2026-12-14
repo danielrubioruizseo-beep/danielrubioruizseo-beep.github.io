@@ -1,7 +1,7 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
 import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, CONTINENTS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE } from './config.js';
-import { t as tr, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
+import { t as tr, tn, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -769,7 +769,7 @@ function mythStep() {
   G.noteN++;
   if (G.s > at + 30) return;
   const vc = cornerV(nt.c, P.lat, G.grip), slow = nt.dir && vc < P.vm * 0.8;
-  side((nt.dir < 0 ? '◀ ' : '') + nt.name + (nt.dir > 0 ? ' ▶' : '') + (slow ? '\n' + Math.round(vc * 3.6 / 5) * 5 + ' km/h' : ''), slow ? 'bad' : 'info');
+  side((nt.dir < 0 ? '◀ ' : '') + tn(nt.name) + (nt.dir > 0 ? ' ▶' : '') + (slow ? '\n' + Math.round(vc * 3.6 / 5) * 5 + ' km/h' : ''), slow ? 'bad' : 'info');
   G.noteT = 1.6;
 }
 function raceStep(h, playing) {
@@ -1518,7 +1518,7 @@ let cont = MISSIONS[mis].cont;      // continente a la vista
 CONTINENTS.forEach((C, c) => {
   if (!C.n) return;      // continente todavía sin países: sin tarjeta
   const b = document.createElement('button'); b.className = 'ccard'; b.dataset.c = c;
-  b.innerHTML = `${mapSvg(C.myth ? trackMap(C.from) : CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
+  b.innerHTML = `${mapSvg(C.myth ? trackMap(Math.max(C.from, MISSIONS.findIndex((m) => m.id === 'interlagos'))) : CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
   $('cCards').appendChild(b);
 });
 // ciudad de la carrera callejera del país m (la última de su circuito) y texto de su mejor puesto
@@ -1560,7 +1560,7 @@ function renderMissions() {
   $('st2').lastElementChild.textContent = C.myth ? tr('CIRCUITO') : street ? tr('CIUDAD') : tr('PAÍS');
   renderContinents();
   $('ctName').textContent = C.name; $('ctSub').textContent = C.myth ? tr('{n} circuitos', { n: C.n }) : street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
-  buildCards();
+  buildCards(); $('mCities').style.fontSize = '';
   if (street) {
     // carrera callejera: cada tarjeta es la ciudad final del país, con el mejor puesto conseguido en ella
     for (const b of $('mCards').children) {
@@ -1591,7 +1591,7 @@ function renderMissions() {
     $('mCities').textContent = open ? `${M.place} · ${R.loop === false ? tr('de punta a punta') : (R.laps || 1) === 1 ? tr('1 vuelta') : tr('{n} vueltas', { n: R.laps })} · ${km} km · ${tr('{n} rivales', { n: RACE.rivals })}`
       : tr('Bloqueado: acaba en el podio en {c}', { c: MISSIONS[mis - 1].country });
     $('mGoal').textContent = tr('1.º ★★★ · podio ★★ · meta ★ · 1.º: {a} monedas', { a: fmt(Math.round(RACE.prize(mis, 1) * RACE.mythK)) });
-    $('bToCar').disabled = !open;
+    $('bToCar').disabled = !open; fitText($('mCities'), 9);
     return;
   }
   $('mCities').textContent = open ? M.cities.map((c, k) => c.name + (k === 1 && M.alt ? tr(' o ') + M.alt.name : '')).join(' › ') : tr('Bloqueado: completa {c}', { c: MISSIONS[mis - 1].country });

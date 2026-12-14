@@ -142,9 +142,10 @@
   .modes button { padding: 7px 14px; border-radius: 999px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .16em; white-space: nowrap; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .75); touch-action: manipulation; }
   .modes button.sel { background: var(--amber); color: #15120a; }
   /* paso 1: una tarjeta por continente, con su silueta y el progreso */
-  .conts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .ccard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; padding: 9px 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); min-width: 0; overflow: hidden; touch-action: manipulation; }
-  .ccard svg { width: 100%; height: 62px; margin-bottom: 3px; }
+  .conts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ccard { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; text-align: left; gap: 3px 13px; padding: 9px 12px 10px; border-radius: 6px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); min-width: 0; overflow: hidden; touch-action: manipulation; }
+  .ccard svg { grid-row: span 2; width: 62px; height: 52px; }
+  .ccard b { align-self: end; } .ccard small { align-self: start; }
   .mcard path { fill: rgba(242, 192, 120, .16); stroke: var(--amber); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   /* continente: silueta lisa (relleno y trazo del mismo color bajo una sola opacidad, para que no se vean fronteras) */
   .ccard svg { opacity: .5; } .ccard path { fill: var(--amber); stroke: var(--amber); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -277,7 +278,7 @@
   /* Pantallas bajas (móviles de ~360 px de alto): garaje y mejoras compactos para que quepan sin desplazar */
   @media (max-height: 400px) {
     .mpanel { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
-    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .mhead { margin-bottom: 6px; } .modes button { padding: 6px 12px; } .bets { margin-bottom: 4px; } #betBtns button { padding: 5px 1px; } .mcard { padding: 6px 9px 6px 8px; } .ccard { padding: 7px 8px 8px; } .ccard svg { height: 54px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
+    h1 { font-size: 28px; } #gMis { padding-top: 20px; } .mhead { margin-bottom: 6px; } .modes button { padding: 6px 12px; } .bets { margin-bottom: 4px; } #betBtns button { padding: 5px 1px; } .mcard { padding: 6px 9px 6px 8px; } .ccard { padding: 7px 11px 8px; } .ccard svg { height: 46px; } .mfoot { margin-top: 7px; } .mfoot .btn { padding: 10px 14px; } .minfo b { font-size: 18px; }
     .back { margin-bottom: 4px; padding: 3px 8px 3px 4px; }
     .sheet { padding: 12px 16px; } .sheet h2 { font-size: 22px; } .pack { padding: 6px 10px; margin-top: 6px; } #packs { gap: 6px; } .sheet .grid2 { gap: 6px; } .sheet .grid2 .btn { padding: 10px 4px; }
     .tabs { margin: 3px 0 4px; } .tabs button { padding: 6px 2px; }
@@ -296,12 +297,12 @@
     .res { min-width: 0; flex: 0 1 292px; padding: 6px 12px; gap: 1px 12px; font-size: 12px; } #rBest { font-size: 10px; }
     .stack { width: 200px; gap: 6px; } .stack .btn { padding: 9px 4px; font-size: 12px; letter-spacing: .1em; }
   }
-  @media (max-height: 350px) { .ccard svg { height: 40px; } .ccard { padding: 5px 6px 7px; } .mcard { padding-top: 5px; padding-bottom: 5px; } }
+  @media (max-height: 350px) { .ccard svg { height: 38px; } .ccard { padding: 5px 10px 7px; } .mcard { padding-top: 5px; padding-bottom: 5px; } }
   @media (max-width: 600px) {
     .dots { gap: 4px 5px; } .dot { width: 22px; height: 22px; border-width: 2px; }
     .trow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; } .trow span { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; } .trow .btn { width: 62px; font-size: 10px; }
     .steps { display: none; } .pills { flex: none; flex-wrap: nowrap; }
-    .conts { gap: 5px; } .ccard { padding: 6px 4px 8px; } .ccard svg { height: 44px; } .ccard b { font-size: 10px; letter-spacing: .08em; } .ccard small { font-size: 9px; }
+    .conts { gap: 5px; } .ccard { grid-template-columns: 44px minmax(0, 1fr); gap: 2px 9px; padding: 6px 8px 8px; } .ccard svg { width: 44px; height: 38px; } .ccard b { font-size: 11px; letter-spacing: .08em; } .ccard small { font-size: 9px; }
     .mcard { width: 176px; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 7px; } .mcard svg { width: 34px; height: 34px; } .mcard b { font-size: 11px; letter-spacing: .02em; } .modes button { padding: 7px 9px; letter-spacing: .06em; } .crumb small { display: none; } .mhead .btn.alt { padding: 8px 9px; }
   }
   @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }

@@ -7,8 +7,8 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 - **Dos modos:** en el paso 1 del menú se elige **CIRCUITO** o **CARRERA CALLEJERA** (ver más abajo). El
   modo se guarda en el dispositivo.
-- **Menú en tres pasos:** 1) **continente** (una tarjeta por continente con su silueta, los países completados
-  y las estrellas), 2) **país** (los del continente en una fila que se desliza de lado, con silueta, estrellas y
+- **Menú en tres pasos:** 1) **continente** (rejilla de 3 × 2: una tarjeta por continente con su silueta, los
+  países completados y las estrellas, y una sexta, **MÍTICOS**, con los circuitos legendarios), 2) **país** (los del continente en una fila que se desliza de lado, con silueta, estrellas y
   mejor tiempo; tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y 3) **vehículo** (secciones,
   prestaciones, diseños, MEJORAR y JUGAR). Se vuelve atrás con el botón del continente, el del país, los
   indicadores de paso de arriba o la tecla atrás. En el código los circuitos siguen llamándose `MISSIONS`.
@@ -180,6 +180,57 @@ insertar países no altera las partidas guardadas, y un país ya ganado no vuelv
 Nombres de carreteras y colores de paneles están escritos de memoria y **sin contrastar con fuentes**; las fronteras
 de las siluetas son las de Natural Earth.
 
+## Circuitos míticos
+
+Sexto bloque del paso 1 del menú: **MÍTICOS**. Doce circuitos y carreras legendarias con **trazado de autor**:
+cada uno se corre contra **5 rivales**, sin tráfico, sin patrulla, sin apuestas y sin límite de tiempo.
+
+| N.º | Circuito | Dónde | Formato | Nivel |
+|---|---|---|---|---|
+| 1 | INDIANÁPOLIS | Indiana · Estados Unidos | 4 vueltas · 16,1 km (óvalo peraltado) | 0 |
+| 2 | MONZA | Lombardía · Italia | 2 vueltas · 11,6 km | 1 |
+| 3 | SILVERSTONE | Northamptonshire · Inglaterra | 2 vueltas · 11,8 km | 2 |
+| 4 | INTERLAGOS | São Paulo · Brasil | 3 vueltas · 12,9 km (lluvia ligera) | 2 |
+| 5 | LAGUNA SECA | California · Estados Unidos | 3 vueltas · 10,8 km | 3 |
+| 6 | SUZUKA | Mie · Japón | 2 vueltas · 11,6 km (trazado en ocho) | 3 |
+| 7 | SPA | Ardenas · Bélgica | 2 vueltas · 14,0 km | 4 |
+| 8 | MÓNACO | Montecarlo · Mónaco | 3 vueltas · 10,0 km (urbano, con túnel) | 4 |
+| 9 | MOUNT PANORAMA | Nueva Gales del Sur · Australia | 2 vueltas · 12,4 km | 5 |
+| 10 | LA SARTHE | Le Mans · Francia | 1 vuelta · 13,6 km (atardecer → noche → amanecer) | 5 |
+| 11 | PIKES PEAK | Colorado · Estados Unidos | de punta a punta · 12,4 km (versión corta: la subida real mide 20 km) | 6 |
+| 12 | INFIERNO VERDE | Montes Eifel · Alemania | 1 vuelta · 20,8 km | 7 |
+
+- **Reglas** (`RACE` en `js/config.js`): se sale el último de la parrilla; **1.º = ★★★, podio = ★★, cruzar la meta
+  = ★** (`mythStars`); el premio en monedas es el de la carrera callejera × `mythK` (2); cuando llega el primer
+  rival quedan `mythGrace` (60) segundos para acabar. El **podio abre el circuito siguiente**; el primero está
+  abierto desde el principio. Se guardan mejor puesto, mejor tiempo y estrellas por `id` del circuito.
+- **Avisos de curva:** al acercarse a cada curva con nombre sale su nombre y sentido en la columna de la derecha
+  y, si hay que frenar, la velocidad de paso para el vehículo que se lleva. Al cruzar la línea de meta se anuncia
+  la vuelta y el tiempo de la anterior.
+- **Trazado** (`js/layout.js`, datos en `js/atlas/miticos.js`): cada circuito es una lista de secciones
+  `[longitud en m, giro en grados (+ derecha, − izquierda), opciones]`; opciones: `dy` (desnivel), `bank`
+  (peralte), `name` (nombre de la curva), `ft` (1 túnel, 2 puente), `z` (cuál de los tres entornos se ve desde
+  ahí), `mon`/`side` (monumento o grada junto a la sección). De ahí salen dos curvaturas por tramo: la **física**
+  (la real, con radio mínimo de 26 m: manda en el agarre, la frenada y los rivales) y la **geométrica** (radio
+  mínimo de 40 m: con ella se dibuja, para que la calzada de 14 m no se pliegue). La geometría no tiene que
+  cerrar: sólo se dibujan ~900 m por delante, así que cada vuelta es la continuación de la anterior. El terreno
+  y el decorado de cada lado llegan hasta la línea que equidista de otro tramo visible a la vez (interior de una
+  curva cerrada, la otra pata de una horquilla): `Track.clearance()`.
+- **Conducción automática:** el piloto automático y los rivales frenan con antelación (`brakeV` en
+  `js/game.js`: miran hasta 460 m y calculan la velocidad a la que hay que ir ya para llegar a cada curva).
+  Sólo se usa en estos trazados; en los circuitos de países y en la carrera callejera todo sigue igual.
+- **Aspecto:** calzada de circuito con pianos rojos y blancos y sin líneas de carril (Pikes Peak, carretera
+  abierta, conserva las de carretera); pórtico en la línea de meta en cada vuelta; gradas, boxes, torres y
+  monumentos en `js/atlas/mon-miticos.js` (opciones `side`, `gap`, `raw`: piezas paralelas a la pista).
+  El dibujo de cada circuito en el menú se genera a partir de su trazado (`outline()`).
+- **Añadir un circuito:** una ficha más en `js/atlas/miticos.js` (`id`, `lvl`, `country` = nombre, `place`,
+  tres entornos y `race: { laps, len, layout }`; `loop: false` = de punta a punta, `climb` = desnivel total,
+  `turn: 0` = trazado en ocho, `road: true` = carretera abierta).
+- **Límites conocidos:** los trazados son **aproximaciones escritas de memoria** (orden, sentido y carácter de
+  las curvas; longitudes y desniveles orientativos), no levantamientos topográficos. En Mónaco el mar queda a la
+  derecha (el motor sólo pone mar a ese lado). Los nombres son topónimos; no se usan logotipos ni marcas de los
+  campeonatos.
+
 ## Carrera callejera
 
 Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están en `RACE` (`js/config.js`).
@@ -217,6 +268,7 @@ de oído.
 | `index.html` | Estructura, estilos e interfaz (marcador deportivo, garaje, mejoras, ajustes, tienda, pausa, resultado). |
 | `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios) y packs de monedas. Monta `CONTINENTS` y `MISSIONS` (la lista de países) a partir de `js/atlas/`. |
 | `js/atlas/` | **Países:** un fichero por continente (`europa.js`, `america.js`, `america2.js`, `asia.js`, `asia2.js`, `africa.js`, `oceania.js`) con las fichas de cada país y sus ciudades (cielo, luz, decorado, clima, túneles, puentes y monumentos); `kit.js` tiene los cielos y entornos comunes y `mon-*.js`, los monumentos de cada continente. |
+| `js/atlas/miticos.js`, `js/layout.js` | **Circuitos míticos:** fichas y trazados de autor de los doce circuitos, y el constructor que convierte cada trazado en curvaturas, pendientes, peraltes, túneles y dibujo para el menú. |
 | `js/maps.js` | Siluetas de continentes y países del menú. Generado por `via-rapida-app/tools/mkmaps.py` a partir de Natural Earth (dominio público). |
 | `js/monkit.js` | Piezas con que se modelan los monumentos. |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |

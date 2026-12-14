@@ -1220,7 +1220,8 @@ export class World {
     };
     place(this.gStart, START_SEG);
     // control de paso: el siguiente fin de etapa o, en un circuito, la línea de meta de la vuelta en curso
-    const nc = tr.plan ? START_SEG + Math.ceil((i0 + WIN_BACK + 1 - START_SEG) / tr.lapSegs) * tr.lapSegs : Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
+    const lapN = tr.plan ? Math.ceil((i0 + WIN_BACK + 1 - START_SEG) / tr.lapSegs) : 0;
+    const nc = tr.plan ? (lapN >= 1 ? START_SEG + lapN * tr.lapSegs : -1) : Math.ceil((i0 + WIN_BACK + 1) / STAGE_SEGS) * STAGE_SEGS;
     const goal = Math.round(tr.goal * STAGE_SEGS);      // la meta: al final de la misión (o de la única etapa de una carrera callejera)
     place(this.gCtrl, nc < goal ? nc : -1); place(this.gMeta, goal);
     // señales: fuera de túneles, puentes y sus rampas
@@ -1317,7 +1318,7 @@ export class World {
     const si = env.t < 0.5 ? env.a : env.b, D = STAGES[si], w = smooth(0, 1, Math.abs(env.t * 2 - 1)), fu = this.farU, far = this.far;
     if (far.userData.stage !== si) {
       far.userData.stage = si; far.clear();
-      const ms = D.mon.map(monument); let tot = 0, hm = 1;
+      const ms = D.mon.map(monument).filter(Boolean); let tot = 0, hm = 1;
       for (const m of ms) { tot += m.hw * 2 + 14; hm = Math.max(hm, m.H); }
       let x = -tot / 2;
       for (const m of ms) { const o = new THREE.Mesh(m.geo, this.farMat); o.frustumCulled = false; o.position.set(x + m.hw + 7, m.sea ? 4 : 0, 0); x += m.hw * 2 + 14; far.add(o); }

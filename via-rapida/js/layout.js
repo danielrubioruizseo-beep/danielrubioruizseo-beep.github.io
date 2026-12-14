@@ -40,11 +40,12 @@ export function buildPlan(race) {
   let sl = new Float32Array(n);
   const notes = [], mons = [];
   let pos = 0, z = 0, turn = 0;
+  const up = (race.climb || 0) / (n * SEG);      // subida repartida por todo el recorrido
   for (const [L, deg = 0, o = {}] of S) {
     const a = Math.min(n, Math.round(pos * k / SEG)), b = Math.min(n, Math.round((pos + L) * k / SEG)), m = Math.max(1, b - a);
     pos += L; turn += deg;
     if (o.z != null) z = o.z;
-    const cc = deg * Math.PI / 180 / (m * SEG), ss = cap((o.dy || 0) / (m * SEG), SLOPE_MAX), bb = (o.bank || 0) * Math.sign(deg);
+    const cc = deg * Math.PI / 180 / (m * SEG), ss = cap((o.dy || 0) / (m * SEG) + up, SLOPE_MAX), bb = (o.bank || 0) * Math.sign(deg);
     for (let i = a; i < b; i++) { c[i] = cc; sl[i] = ss; bank[i] = bb; ft[i] = o.ft || 0; zone[i] = z; }
     if (o.name) notes.push({ i: a, b, name: o.name, dir: Math.sign(deg), c: Math.min(Math.abs(cc), 1 / R_PHYS) });
     if (o.mon) mons.push({ i: (a + b) >> 1, id: o.mon, side: o.side || 0 });
@@ -77,7 +78,7 @@ export function outline(race, size = 100) {
   const S = race.layout, loop = race.loop !== false, P = [[0, 0]];
   let h = 0, x = 0, yy = 0, tot = 0;
   for (const s of S) tot += s[1] || 0;
-  const fix = loop ? (Math.sign(tot || 1) * 360 - tot) / S.reduce((a, s) => a + s[0], 0) : 0;      // grados por metro que faltan para cerrar el giro
+  const fix = loop ? ((race.turn != null ? race.turn : Math.sign(tot || 1) * 360) - tot) / S.reduce((a, s) => a + s[0], 0) : 0;      // grados por metro que faltan para cerrar el giro
   for (const [L, deg = 0] of S) {
     const m = Math.max(1, Math.round(L / 12)), dh = (deg + fix * L) * Math.PI / 180 / m, d = L / m;
     for (let q = 0; q < m; q++) { h += dh / 2; x += Math.sin(h) * d; yy -= Math.cos(h) * d; h += dh / 2; P.push([x, yy]); }
