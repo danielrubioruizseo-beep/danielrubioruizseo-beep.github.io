@@ -176,6 +176,10 @@ const EN = {
   '+{a} monedas y +{b} ★': '+{a} coins and +{b} ★', 'SIGUIENTE CARRERA': 'NEXT RACE', '1.º: {a} monedas': '1st: {a} coins', 'con boxes, gasolina y neumáticos': 'with pit stops, fuel and tyres',
   'EN CURSO · {a}/{b}': 'IN PROGRESS · {a}/{b}', 'En curso: carrera {a} de {b} · vas {p} con {n} puntos': 'In progress: race {a} of {b} · you are {p} with {n} points',
   'Empezarlo abandona el torneo en curso ({c})': 'Starting it abandons the tournament in progress ({c})',
+  'GIRA EUROPA': 'EUROPE TOUR', 'GIRA AMÉRICA': 'AMERICAS TOUR', 'GIRA ASIA': 'ASIA TOUR', 'GIRA ÁFRICA': 'AFRICA TOUR', 'GIRA OCEANÍA': 'OCEANIA TOUR',
+  'EUROPA I': 'EUROPE I', 'EUROPA II': 'EUROPE II', 'AMÉRICA I': 'AMERICAS I', 'AMÉRICA II': 'AMERICAS II', 'ASIA I': 'ASIA I', 'ASIA II': 'ASIA II',
+  '1 torneo': '1 tournament', 'Torneo en curso': 'Tournament in progress', '{k} km · {n} rivales · con tráfico': '{k} km · {n} rivals · with traffic',
+  'Bloqueado: abre antes todos sus circuitos en la trayectoria': 'Locked: unlock all its circuits in career first',
   'Puntos por puesto: {p} · los mismos rivales en todas las carreras': 'Points per place: {p} · same rivals in every race',
 };
 

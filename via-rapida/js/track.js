@@ -12,7 +12,8 @@ export class Track {
   // street: carrera callejera, una sola etapa por la ciudad `base`, sin bifurcación (la meta está al final de esa etapa)
   // race: trazado de autor (layout.js): circuito de `laps` vueltas o carrera de punta a punta; sin bifurcación
   // rev: circuito de país en sentido contrario (de la última ciudad a la primera); un trazado de autor invertido llega ya así en `race`
-  constructor(seed, base = 0, street = false, race = null, rev = false) {
+  // nofork: circuito de país sin bifurcación (carrera con rivales: todos por la misma carretera)
+  constructor(seed, base = 0, street = false, race = null, rev = false, nofork = false) {
     this.seed = seed; this.base = base;
     this.rng = mulberry32(seed);
     this.plan = race ? buildPlan(race) : null;
@@ -41,7 +42,7 @@ export class Track {
     // side = 0 sin decidir · 1 ramal derecho · −1 izquierdo, cl[i − a] = distancia del eje del ramal al eje de simetría
     const alt = ALT[STAGES[base].mission];
     if (race) { this.py[0] = 8 + this._lapY(0); this.fork = null; return; }
-    this.fork = alt >= 0 && !street ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
+    this.fork = alt >= 0 && !street && !nofork ? { a: FORK.stage * STAGE_SEGS + FORK.a, b: FORK.stage * STAGE_SEGS + FORK.b, k: FORK.stage + 1, pick: FORK.stage * STAGE_SEGS + FORK.a + 1, nose: -1, side: 0,
       alt, left: alt, right: this.route[FORK.stage + 1], ax: 0, az: 0, ah: 0, cl: [] } : null;
     this._plan(70);
   }

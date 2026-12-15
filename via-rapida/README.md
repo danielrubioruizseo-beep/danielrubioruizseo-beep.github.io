@@ -292,12 +292,18 @@ En el paso 1 del menú, sobre los continentes, se elige el modo. Se guarda entre
 | --- | --- | --- |
 | **TRAYECTORIA** | países, carrera callejera y míticos | El juego de siempre: progresión, estrellas y desbloqueos. |
 | **CONTRARRELOJ** | países y míticos | Sin rivales ni tráfico ni límite de tiempo. Guarda la marca de cada recorrido (la mejor vuelta en los circuitos de varias vueltas; el tiempo total en el resto). Normal e invertido tienen marca aparte. Sólo da las monedas recogidas. |
-| **CARRERA ÚNICA** | los 12 míticos | Una carrera contra 5 rivales con las vueltas que se elijan. No cambia el progreso de la trayectoria. |
-| **TORNEO** | los 12 míticos | Varias carreras seguidas con puntos (10-6-4-3-2-1) y los mismos 5 rivales: COPA CLÁSICA, TÉCNICA y LEYENDA (4 carreras cada una) y GRAN TORNEO (12). Se puede dejar y **CONTINUAR** más tarde; **REINICIAR** lo abandona. Premio final a los tres primeros. |
+| **CARRERA ÚNICA** | países y míticos | Una carrera contra 5 rivales. En un mítico, con las vueltas que se elijan; en un país, por su circuito de tres ciudades (12 km). No cambia el progreso de la trayectoria. |
+| **TORNEO** | países y míticos | Varias carreras seguidas con puntos (10-6-4-3-2-1) y los mismos 5 rivales. Cada continente tiene los suyos: en MÍTICOS, COPA CLÁSICA, TÉCNICA y LEYENDA (4 carreras cada una) y GRAN TORNEO (12); en cada continente de países, la GIRA completa (todos sus países) y, si tiene 8 o más, dos mitades (EUROPA I y II, AMÉRICA I y II, ASIA I y II). Se puede dejar y **CONTINUAR** más tarde; **REINICIAR** lo abandona. Premio final a los tres primeros. Un torneo se abre cuando todos sus circuitos están abiertos en la trayectoria. |
+
+**Carrera en un país (carrera única o torneo).** Se corre contra los 5 rivales por el circuito de tres ciudades
+del país, con tráfico y con la hora del día que toque, en sentido normal o invertido (el torneo, siempre normal).
+No hay bifurcación (todos van por la misma carretera), ni patrulla, ni apuestas, ni límite de tiempo: cuando llega
+el primer rival quedan 60 s para cruzar la meta. Los controles de paso sólo marcan el tiempo. Premio y estrellas,
+por el puesto (como en los míticos). No tiene vueltas ni boxes.
 
 **Opciones de carrera** (paso 3, sobre JUGAR; cada botón rota entre sus valores):
 
-- **VUELTAS** (carrera única y torneo): las del circuito («DE SERIE»), 3, 5, 10, 15 o 20, con un tope de 160 km
+- **VUELTAS** (carrera única y torneo, sólo en circuitos míticos): las del circuito («DE SERIE»), 3, 5, 10, 15 o 20, con un tope de 160 km
   por carrera. Los trazados de punto a punto (subidas) son siempre de una pasada.
 - **CONDUCCIÓN**: **FÁCIL** — el coche frena solo cuando hace falta para la curva (se puede frenar antes a mano)
   y no hay gasolina ni neumáticos — o **PRO** — frena el jugador y, en las carreras largas, hay estrategia.
@@ -338,10 +344,15 @@ conducción FÁCIL los rivales corren además un 2,5 % más despacio (`PRO.easyP
   quita de golpe hasta el 70 % de la velocidad y deja el motor sin empuje hasta 2,5 s. Un roce normal sigue
   igual que antes.
 
-Límites conocidos: la carrera única y el torneo sólo existen en los 12 circuitos míticos; salir de una carrera de
+Límites conocidos: en los países la carrera única y el torneo no tienen vueltas ni boxes; salir de una carrera de
 torneo no la da por corrida (se repite al continuar); el vehículo, las vueltas y el nivel del torneo se fijan al
 empezarlo; todos los números (consumo, desgaste, tiempos de parada, equilibrio) están ajustados con el piloto
 automático, no con jugadores reales.
+
+Pruebas de la 0.15.0 (carrera única y torneo en países; navegador sin pantalla y piloto automático): carrera
+única en 8 países (sentido normal e invertido, coche, utilitario y moto), dos torneos completos (GIRA OCEANÍA y
+AMÉRICA II) con salida y reanudación, y menús a 844×390 (es) y 568×320 (en). Regresión parcial de la trayectoria:
+12 países en ambos ramales o invertidos, 3 míticos, contrarreloj y callejeras 39/39; Japón falló una pasada de 14.
 
 Pruebas de la 0.14.0 (navegador sin pantalla y piloto automático; nada en móvil real): regresión de trayectoria
 (países 78/78 en ambos sentidos, míticos 12/12 en ambos sentidos sin tocar valla, callejeras 39/39), contrarreloj,

@@ -18,7 +18,7 @@ Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo q
 6. **Gas manual opcional** (pedal en AJUSTES): con el acelerador automático la tracción y el deslizamiento de la
    zaga no se pueden dosificar.
 7. **Dividir `js/game.js`** (física, rivales, colisiones, menú y finales de carrera en un solo archivo).
-8. **Modos nuevos (0.14.0), por rematar:** carrera única y torneo también en países; carril de boxes con
+8. **Modos nuevos (0.14.0 y 0.15.0), por rematar:** carril de boxes con
    geometría propia (ahora el coche se pega al borde de la recta); fantasma del récord en contrarreloj; ajustar
    consumo, desgaste, tiempos de parada y equilibrio de rivales con jugadores reales (están calibrados con el
    piloto automático).

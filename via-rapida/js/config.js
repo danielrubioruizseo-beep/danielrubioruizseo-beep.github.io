@@ -790,6 +790,14 @@ export const MISSIONS = ATLAS.flatMap(([, , , list], ci) => [...list].sort((a, b
   { id: d.id, key: d.country, country: tn(d.country), cont: ci, lvl: d.lvl, sign: d.sign || ['#0b4aa0', '#ffffff'], cities: d.cities.map(city), alt: d.alt ? city(d.alt) : null, race: d.race || null, place: d.place ? t(d.place) : '' })));
 MISSIONS.forEach((m, i) => { const c = CONTINENTS[m.cont]; if (!c.n) c.from = i; c.n++; m.pos = i - c.from; });
 export const NMIS = MISSIONS.length;
+// Torneos por continente: los de los circuitos míticos (arriba) y, en cada continente de países, la gira completa
+// («GIRA EUROPA») y, si tiene 8 países o más, dos mitades («EUROPA I» y «EUROPA II»). cont: continente al que pertenece.
+CONTINENTS.forEach((C, ci) => {
+  if (C.myth) { for (const q of CUPS) if (q.cont == null) q.cont = ci; return; }
+  const ids = MISSIONS.slice(C.from, C.from + C.n).map((m) => m.id), h = Math.ceil(ids.length / 2);
+  if (ids.length >= 8) CUPS.push({ id: C.id + '1', name: C.key + ' I', races: ids.slice(0, h), cont: ci }, { id: C.id + '2', name: C.key + ' II', races: ids.slice(h), cont: ci });
+  CUPS.push({ id: C.id, name: 'GIRA ' + C.key, races: ids, cont: ci });
+});
 // Lista plana de etapas: la misión m ocupa los índices m·3 … m·3+2. Detrás van las ciudades alternativas
 // (MISSIONS[m].alt, una por misión como mucho): sustituyen a la ciudad central cuando el jugador toma el
 // ramal izquierdo de la bifurcación. rank = dificultad de la etapa (0 … MAXRANK), según el nivel del país.
