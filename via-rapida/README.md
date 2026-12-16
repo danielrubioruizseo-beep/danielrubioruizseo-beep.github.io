@@ -33,6 +33,11 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Girar:** inclinando el móvil como un volante (sensor de orientación). En iOS el navegador pide permiso al pulsar JUGAR.
   Si en algún móvil el giro sale al revés: PAUSA → INVERTIR GIRO.
 - **FRENO** y **TURBO:** botones en pantalla. El coche acelera solo.
+- **Vibración (0.19.0):** el móvil vibra en los golpes (toque con otro vehículo, golpe y roce contra la valla), al
+  pasar por los pianos o el arcén (pulsos más seguidos cuanto más rápido) y al frenar (un pulso al pisar y pulsos
+  suaves mientras dura la frenada fuerte). AJUSTES → VIBRACIÓN: TODO / SÓLO GOLPES / NO (`save.haptic`). Usa
+  `navigator.vibrate` (`buzz` y `hapticStep` en `js/game.js`): funciona en Android, en navegador y en la app (permiso
+  `VIBRATE` del manifiesto); **Safari de iPhone no tiene esa API** y el ajuste sale como NO DISPONIBLE.
 - **Turbo:** se carga mientras no haya toques con otros coches (más rápido cuanto más dura la racha limpia).
   **Sólo cuentan los toques que da el jugador** (ver «Físicas»): si es otro quien le golpea, ni cuenta ni quita turbo.
   Un roce lateral quita el 30 %, un alcance el 60 %, y la carga se detiene 3 s.
@@ -516,7 +521,7 @@ en un móvil real y con jugadores reales.
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |
 | `js/monuments.js` | Monumentos de cada ciudad, modelados con piezas sencillas (prismas, cuerpos de revolución, vigas). Para añadir uno: nueva entrada en `MON` y su id en `mon` de la ciudad. |
-| `js/post.js` | Posprocesado de imagen: resplandor, desenfoque de velocidad, curva de tono, color, viñeta y grano. |
+| `js/post.js` | Posprocesado de imagen: resplandor, destello anamórfico, desenfoque de velocidad, curva de tono, etalonaje según la luz de la escena, viñeta y grano. |
 | `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches, efectos sobre la pantalla (gotas con refracción, vaho, escarcha, barro) y sobre la calzada (charcos, reflejos, nieve pisada, arena). |
 | `js/cars.js` | Modelos 3D de los vehículos generados por código: coches, motos con piloto, monoplaza y volador, con sus llantas y diseños. |
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios, señales de carretera…). |
@@ -534,13 +539,30 @@ en un móvil real y con jugadores reales.
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
 `?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo),
 `?q=0|1|2` (calidad), `?view=1` (vista desde el volante), `?tod=segundos` (hora de salida del ciclo día/noche),
-`?dark=0…1` (oscuridad fija), `?cond=0…3` (condiciones: noche, niebla o ambas), `?mist=0…1` (niebla fija), `?style=0…3` (estilo gráfico en prueba).
+`?dark=0…1` (oscuridad fija), `?cond=0…3` (condiciones: noche, niebla o ambas), `?mist=0…1` (niebla fija).
 
 ## Aspecto visual
 
 El juego se ve con aspecto «de cine»: la imagen se dibuja en alto rango dinámico y `js/post.js` le aplica
-resplandor de luces, desenfoque de velocidad (respeta el coche), curva de tono de película, tinte cálido en
-las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` de ese archivo. Además:
+resplandor de luces, destello anamórfico, desenfoque de velocidad (respeta el coche), curva de tono de película,
+etalonaje, viñeta y grano. Los valores están en `LOOK` de ese archivo.
+
+Desde la 0.19.0 el aspecto **sigue a la luz de la escena** (`Post.setScene(day, warm, cool)`, que `game.js` llama
+en cada fotograma):
+
+- **De día, limpio; de noche, película.** Saturación, velo de negros, viñeta, grano y aberración cromática tienen
+  dos valores en `LOOK` (`[día, noche]`) y se mezclan con la oscuridad de la escena (noche o túnel). De día casi no
+  hay grano ni aberración y la viñeta es la mitad.
+- **El tinte depende de la luz.** Las luces sólo se tiñen de cálido cuando el sol lo es (atardecer, cielos `warm`:
+  se mide en `env.sunColor`, atenuado con las nubes), un poco de noche y más en túnel (farolas); a pleno día, con
+  nubes, lluvia o niebla el tinte es casi neutro, y sobre nieve y hielo pasa a blanco frío (`LOOK.hi.cool`).
+- **Destello anamórfico (el rasgo propio).** Cada luz fuerte (faros, pilotos, farolas, el sol, el turbo) deja una
+  raya horizontal de su color: cinco pasadas de desenfoque horizontal a 1/8 de resolución sobre el resplandor, a
+  las que se resta el resplandor ancho para que no vele cielo ni nieve. `LOOK.streak` (`[día, noche]`).
+- **Aberración cromática corregida.** Antes sustituía el rojo y el azul por la imagen nítida y, a alta velocidad,
+  todo borde quedaba con franjas magenta y verdes; ahora sólo suma el desplazamiento y respeta el desenfoque.
+
+Además:
 
 - **Sombras reales** del sol (`World.setShadows`): árboles, farolas, señales, edificios y monumentos. El mapa de
   sombras cubre 280 × 280 m hasta unos 250 m por delante del coche (antes 120 × 120 m), avanza a saltos de un
@@ -560,16 +582,11 @@ las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` 
   progreso y de revoluciones, freno como disco rojo en aro de metal y turbo como manómetro que se llena.
 - **Menús** ligeros en dorado, sin cajas opacas.
 
-### Estilos gráficos en prueba (0.18.1)
+### Propuestas de estilo descartadas (0.18.1)
 
-Hay tres propuestas de estilo en `via-rapida-app/propuestas/graficos-0.18.html` (A «Arcade», B «Cómic», C «Neón»),
-con capturas del juego. Cada una tiene un **prototipo** que sólo toca el paso final de imagen (`STYLES` en
-`js/post.js`: valores de `LOOK` y un bloque propio del sombreador, `#if STYLE == n`): Arcade sube color y nitidez
-y quita grano, aberración y viñeta; Cómic entinta los bordes y deja el color en tres tonos; Neón tiñe sombras y
-luces y estira el resplandor. Con `TEST_UNLOCK` en `true`, AJUSTES muestra **ESTILO (PRUEBA)** para cambiarlo en
-marcha (se guarda en `save.style`); `?style=1|2|3` lo fuerza. Sólo se ven con calidad ALTA (el resto de calidades
-no tiene posprocesado). El estilo 0 es el de siempre y no añade nada al sombreador. Ninguno está implantado como
-estilo definitivo.
+`via-rapida-app/propuestas/graficos-0.18.html` recoge tres propuestas (A «Arcade», B «Cómic», C «Neón»). Se
+descartaron: se mantiene el aspecto «de cine» con las mejoras de la 0.19.0. Los prototipos (`STYLES`, bloques
+`#if STYLE` del sombreador), el selector ESTILO (PRUEBA) de AJUSTES, `?style` y `save.style` se han retirado.
 
 ### Calidad (AJUSTES o PAUSA → CALIDAD)
 

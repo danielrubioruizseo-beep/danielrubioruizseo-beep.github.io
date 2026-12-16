@@ -33,13 +33,18 @@ Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo q
 11. **Condiciones a la carta (0.18.0; en todos los modos desde la 0.18.1), por rematar:** NOCHE y NIEBLA son sólo
     visuales. Faltan: lluvia y nieve a la carta (cambian el agarre: habría que separar récords), niebla por
     bancos (hoy es uniforme) y que los rivales frenen antes con poca visibilidad.
-12. **Estilo gráfico (0.18.1):** hay tres propuestas con prototipo en `via-rapida-app/propuestas/graficos-0.18.html`
-    (A «Arcade», B «Cómic», C «Neón») y un selector de prueba en AJUSTES. Falta elegir una, implantarla entera
-    (cielos, materiales, texturas, efectos) y retirar el selector y los prototipos descartados de `js/post.js`.
+12. **Aspecto gráfico (0.19.0):** se descartaron las propuestas A/B/C y se mejoró el aspecto «de cine» (limpio de
+    día, tinte según la luz, destello anamórfico). Por rematar: probarlo en un móvil real (coste de las cinco
+    pasadas del destello en GPU modestas; si pesa, quitar pasadas en `Post.render`), y decidir si el resto de
+    calidades (sin posprocesado) necesita un etalonaje equivalente, porque hoy esas mejoras sólo se ven en ALTA.
+
+13. **Vibración (0.19.0):** duraciones e intervalos puestos sin móvil real (el motor de cada móvil responde
+    distinto a pulsos de 9-34 ms). Por rematar: probar en dos o tres Android y ajustar `buzz`/`hapticStep`; en iOS
+    no hay API web de vibración (haría falta el contenedor nativo de Capacitor con su plugin de hápticos).
 
 ## Antes de publicar
 
-- Poner `TEST_UNLOCK` en `false` (`js/config.js`): también oculta el selector ESTILO (PRUEBA) de AJUSTES.
+- Poner `TEST_UNLOCK` en `false` (`js/config.js`).
 - Firmar con una clave propia: el APK actual lleva firma de depuración.
 - Revisar los nombres de circuitos (posibles marcas), la ambulancia que recuerda a una película y la
   clasificación por edades por las apuestas simuladas.

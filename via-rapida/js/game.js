@@ -11,7 +11,7 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { save, persist } from './store.js';
-import { Post, STYLES } from './post.js';
+import { Post } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
 import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
@@ -39,8 +39,29 @@ let quality = Q.has('q') ? clamp(+Q.get('q') | 0, 0, 2) : save.quality, fxDrop =
 let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, quality ? 1 : 2);
 let baseFov = 60, weather = null, vw = 2, vh = 1;
 const FX_OFF = Q.get('fx') === '0';
-// estilo gráfico en prueba (0 = el de siempre): ?style=N lo fuerza; en modo pruebas se elige en AJUSTES
-let gstyle = Q.has('style') ? clamp(+Q.get('style') | 0, 0, STYLES.length - 1) : TEST_UNLOCK ? save.style : 0;
+// Vibración del móvil (navigator.vibrate: Android, en navegador y en la app; Safari de iPhone no la tiene).
+// save.haptic: 0 no · 1 sólo golpes · 2 todo (golpes, pianos y arcén, roce con la valla y frenada).
+const HAPTIC = typeof navigator.vibrate === 'function';
+let hapEnd = 0, hapNext = 0, hapBrk = false;
+// lvl: nivel de ajuste a partir del cual suena · force: corta la vibración en curso (un golpe manda sobre un piano)
+function buzz(pat, lvl = 2, force = false) {
+  if (!HAPTIC || save.haptic < lvl || document.hidden) return;
+  const now = performance.now();
+  if (!force && now < hapEnd) return;
+  hapEnd = now + (typeof pat === 'number' ? pat : pat.reduce((a, b) => a + b, 0));
+  try { navigator.vibrate(pat); } catch (e) { /* sin permiso o sin motor */ }
+}
+// vibración continua, a pulsos: roce con la valla, paso por los pianos o el arcén (más seguidos cuanto más rápido) y frenada
+function hapticStep() {
+  if (!HAPTIC || !save.haptic || G.state !== 'play') { hapBrk = false; return; }
+  const now = performance.now(), brk = G.braking && !G.pit && G.v > 8;
+  if (brk && !hapBrk) buzz(24);      // el pisotón al freno
+  hapBrk = brk;
+  if (now < hapNext) return;
+  if (G.scrape) { buzz(34, 1); hapNext = now + 80; }
+  else if (G.rumble) { buzz(16); hapNext = now + clamp(2400 / G.v, 45, 170); }
+  else if (brk && G.brk > 0.5 && G.v > 14) { buzz(9); hapNext = now + 120; }
+}
 let postFx = null, post = null;      // post: el posprocesado en uso (null = dibujo directo)
 function resize() {
   const w = vw = app.clientWidth, h = vh = app.clientHeight;
@@ -119,7 +140,7 @@ const trailCol = new THREE.Color();      // nube que levantan las ruedas en las 
 weather = new Weather(camera, scene, glowTex, $('fx'));
 function applyQuality() {
   const hi = quality === 0 && !FX_OFF && !fxDrop;
-  if (hi && !postFx) postFx = new Post(renderer, undefined, gstyle);
+  if (hi && !postFx) postFx = new Post(renderer);
   post = hi ? postFx : null;
   if (!Q.has('pr')) pixelRatio = Math.min(pixelRatio, window.devicePixelRatio || 1, quality ? 1 : 2);
   world.setShadows(hi); world.setQuality(quality);
@@ -536,7 +557,7 @@ function onHit(kind, strength, s, x, mine = true) {
   G.sinceHit = 0;
   G.shake = Math.max(G.shake, (kind === 'side' ? 0.5 : 0.9) * (1 - 0.5 * rm) * (mine ? 1 : 0.7));
   sound.crash(clamp(strength, 0.2, 1));
-  if (navigator.vibrate) navigator.vibrate(kind === 'side' ? 50 : [80, 40, 80]);
+  buzz(kind === 'side' ? 60 : [90, 40, 110], 1, true);
   sparks(s, x, kind === 'side' ? 14 : 22);
   weather.splash('h', kind === 'side' ? 8 : 16);      // agua sucia, arena o nieve según el firme; nada en seco
   if (!mine) { G.hitsIn++; side(tr('TE HAN GOLPEADO\nNo cuenta como toque'), 'info'); return; }
@@ -1322,7 +1343,7 @@ function step(h) {
       // y un golpe fuerte (entrar muy pasado) corta el empuje un momento: frenar a tiempo siempre es más rápido que usar la valla de freno
       const pin = -cf * sg > 0 ? clamp((Math.abs(cf) - latMax) / Math.max(latMax, 1), 0, 2) : 0, hard = smooth(0.25, 1.1, pin);
       if (hard > 0 && G.v > 12 && playing) {
-        if (G.railT <= 0 && hard > 0.3) { G.v *= 1 - 0.7 * hard; G.shake = Math.max(G.shake, 0.9); sound.crash(); side(tr('GOLPE CONTRA LA VALLA\nFrena antes de la curva'), 'bad'); }
+        if (G.railT <= 0 && hard > 0.3) { G.v *= 1 - 0.7 * hard; G.shake = Math.max(G.shake, 0.9); sound.crash(); buzz([120, 50, 90], 1, true); side(tr('GOLPE CONTRA LA VALLA\nFrena antes de la curva'), 'bad'); }
         G.railT = Math.max(G.railT, 0.6 + 1.9 * hard); if (G.turboOn) { G.turboOn = false; sound.blowoff(); }
       }
       if (G.v > 4) { G.scrape = 1; G.v = Math.max(0, G.v - (8 + G.v * 0.13 + 16 * pin + 45 * hard) * h); G.shake = Math.max(G.shake, 0.3); if (Math.random() < h * 40) sparks(G.s - 1, G.x + sg * car.W / 2, 2); }
@@ -1443,6 +1464,7 @@ function step(h) {
     if (G.state === 'timeup' && (G.v < 0.4 || (G.out && (G.doneT += h) > 2.6))) finish(false);
   }
   G.tun = damp(G.tun, track.ft[Math.floor((G.s - 4) / SEG)] === 1 ? 1 : 0, 7, h);
+  hapticStep();
   // por el arcén, con mal tiempo, la rueda levanta barro contra la pantalla
   if (G.rumble && moving && G.v > 12) {
     G.mudT -= h;
@@ -1786,7 +1808,13 @@ function draw(dt) {
   world.applyEnv(camera, S, G.tun, _o.h);
   weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog,
     trail: track.surf && track.surf.trail != null ? trailCol : null, env, s: G.s, x: G.x, camX: G.camX, cars, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
-  if (post) post.setCool(clamp(Math.max(env.snow, env.snowRoad || 0) * 1.8, 0, 1) * (1 - G.tun));
+  if (post) {
+    // el aspecto de la imagen sigue a la luz de la escena: limpia y con color de día, de película de noche; cálida sólo
+    // si el sol o las farolas lo son, y fría sobre nieve y hielo
+    const sc = env.sunColor, wSun = clamp(((sc.r - sc.b) / Math.max(sc.r, 0.001) - 0.25) / 0.45, 0, 1) ** 2 * (1 - 0.35 * env.cloudiness) * (1 - env.night);
+    const white = track.surf && (track.surf.id === 'ice' || track.surf.id === 'snow') ? 0.8 : 0;
+    post.setScene(1 - Math.max(env.night, G.tun), Math.max(wSun * (1 - G.tun), 0.35 * env.night, 0.6 * G.tun), clamp(Math.max(env.snow * 1.8, (env.snowRoad || 0) * 1.8, white), 0, 1) * (1 - G.tun));
+  }
   if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1) * (inside ? 0.7 : 1), inside ? camT : pc.position, G.t);
   else renderer.render(scene, camera);
 }
@@ -2364,7 +2392,7 @@ function showOpts() {
   $('bInvM').textContent = $('bInv').textContent = tr('INVERTIR GIRO: {v}', { v: tr(save.invert ? 'SÍ' : 'NO') });
   $('bEasy').textContent = tr('CONDUCCIÓN: {v}', { v: tr(easy ? 'FÁCIL (FRENA SOLO)' : 'PRO') });
   $('bPitG').textContent = tr(save.pitGuide ? 'BOXES: ENTRADA GUIADA' : 'BOXES: ENTRADA MANUAL');
-  $('bStyle').hidden = !TEST_UNLOCK; $('bStyle').textContent = tr(post ? 'ESTILO (PRUEBA): {v}' : 'ESTILO (PRUEBA): {v} · SÓLO EN CALIDAD ALTA', { v: tr(STYLES[gstyle].name) });
+  $('bHap').textContent = HAPTIC ? tr('VIBRACIÓN: {v}', { v: tr(['NO', 'SÓLO GOLPES', 'TODO'][save.haptic]) }) : tr('VIBRACIÓN: NO DISPONIBLE'); $('bHap').disabled = !HAPTIC;
   $('bLang').textContent = tr('IDIOMA: {v}', { v: LANGS.find(([id]) => id === LANG)[1] });
   $('qualNote').textContent = QUAL_NOTE[quality];
 }
@@ -2506,8 +2534,7 @@ for (const [id] of MODES) { const b = $('bGm_' + id); if (b) b.onclick = () => s
 $('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
 // entrada a boxes: a mano (lado de boxes y frenar a 80) o guiada (el coche entra y frena solo desde 260 m antes)
 $('bPitG').onclick = () => { save.pitGuide = !save.pitGuide; persist(); showOpts(); };
-// estilo gráfico en prueba: se rehace el posprocesado con el sombreador del estilo elegido
-$('bStyle').onclick = () => { gstyle = save.style = (gstyle + 1) % STYLES.length; persist(); if (postFx) { postFx.dispose(); postFx = null; } applyQuality(); showOpts(); };
+$('bHap').onclick = () => { save.haptic = (save.haptic + 2) % 3; persist(); showOpts(); buzz(save.haptic === 2 ? [16, 60, 16, 60, 16] : 60, 1, true); };
 $('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return; G.pitReq = !G.pitReq; side(G.pitReq ? tr('BOXES PEDIDO\nEntras al acabar esta vuelta') : tr('BOXES ANULADO'), 'info'); };
 $('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
 $('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };

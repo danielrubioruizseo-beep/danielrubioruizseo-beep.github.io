@@ -75,6 +75,7 @@ const EN = {
   'No se ha completado el pago: no se ha cobrado ni entregado nada.': 'The payment was not completed: nothing was charged or delivered.',
   // ── ajustes ──
   'Ajustes': 'Settings', 'GIRO: {v}': 'STEERING: {v}', 'SUAVE': 'SOFT', 'MEDIO': 'MEDIUM', 'RÁPIDO': 'QUICK',
+  'VIBRACIÓN: {v}': 'VIBRATION: {v}', 'SÓLO GOLPES': 'CRASHES ONLY', 'TODO': 'ALL', 'VIBRACIÓN: NO DISPONIBLE': 'VIBRATION: UNAVAILABLE',
   'SONIDO: {v}': 'SOUND: {v}', 'SÍ': 'ON', 'NO': 'OFF', 'CALIDAD: {v}': 'QUALITY: {v}', 'ALTA': 'HIGH', 'BAJA': 'LOW', 'AHORRO': 'SAVER',
   'INVERTIR GIRO: {v}': 'INVERT STEERING: {v}', 'PUBLICIDAD': 'ADVERTISING', 'IDIOMA: {v}': 'LANGUAGE: {v}',
   'ALTA: sombras reales y efectos de cine. Si el móvil no llega, el juego los va quitando solo.': 'HIGH: real shadows and cinematic effects. If the phone cannot keep up, the game drops them by itself.',
@@ -161,7 +162,6 @@ const EN = {
   'A LA PARRILLA': 'TO THE GRID', 'IR A CORRER': 'GO RACING', 'EN PARRILLA': 'ON THE GRID', '8 pistas y 4 copas nuevas': '8 new tracks and 4 new cups', 'Volver al inicio': 'Back to home', 'Volver': 'Back',
   'TRAYECTORIA · {c} · {a} DE {b}': 'CAREER · {c} · {a} OF {b}', 'TORNEO EN CURSO · CARRERA {a} DE {b}': 'TOURNAMENT IN PROGRESS · RACE {a} OF {b}',
   '{n} pistas · {d} disciplinas': '{n} tracks · {d} disciplines', '{n} vehículos · tienes {m}': '{n} vehicles · {m} yours', '{n} récords · {m} copas': '{n} records · {m} cups',
-  'ESTILO (PRUEBA): {v}': 'STYLE (TEST): {v}', 'ESTILO (PRUEBA): {v} · SÓLO EN CALIDAD ALTA': 'STYLE (TEST): {v} · HIGH QUALITY ONLY', 'ACTUAL': 'CURRENT', 'ARCADE': 'ARCADE', 'CÓMIC': 'COMIC', 'NEÓN': 'NEON',
   'ESTRELLAS GANADAS': 'STARS EARNED', 'ESTRELLAS LIBRES': 'SPARE STARS', 'PISTAS COMPLETADAS': 'TRACKS COMPLETED', 'RÉCORDS CRONO': 'TIME TRIAL RECORDS', 'COPAS GANADAS': 'CUPS WON', 'VEHÍCULOS TUYOS': 'VEHICLES BOUGHT',
   'SENTIDO': 'DIRECTION', 'NORMAL': 'NORMAL', 'CONDICIONES': 'CONDITIONS', 'NOCHE': 'NIGHT', 'NIEBLA': 'FOG', 'NOCHE Y NIEBLA': 'NIGHT AND FOG', 'BOXES': 'PITS', 'ENTRADA GUIADA': 'GUIDED ENTRY', 'ENTRADA MANUAL': 'MANUAL ENTRY',
   'COPA KARTING': 'KARTING CUP', 'COPA TIERRA': 'DIRT CUP', 'COPA HIELO': 'ICE CUP', 'GRAN PREMIO TODOTERRENO': 'ALL-SURFACE GRAND PRIX',
