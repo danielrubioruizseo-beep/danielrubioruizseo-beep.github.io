@@ -8,9 +8,20 @@
 <meta name="description" content="Las Alas de Bretaña: plataformas y acción medieval en cuatro actos. Eamon, un cantero, cruza la bruma para abrir la torre de Rowena.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#070b0d">
+<!-- pwa:start (instalable como app; la versión Android empaquetada quita este bloque) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alas de Bretaña">
+<!-- pwa:end -->
+<!-- fonts:start (la versión Android empaquetada usa copias locales) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<!-- fonts:end -->
 <style>
   /* Musgo, pizarra, ocre de tierra mojada y azul de alba; el carmesí del rey es la única herida. Interfaz mínima. */
   :root {
@@ -127,6 +138,10 @@
   #end .stats { color: #f1ead8; } #end .stats strong { color: #fff; }
   #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s; }
   #fade.on { opacity: 1; }
+  /* Instalado como app ya va a pantalla completa: sobra el botón. */
+  @media (display-mode: fullscreen), (display-mode: standalone) { #btnFull { display: none; } }
+  .app #btnFull { display: none; }
+  #btnInstall[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { .screen, #fade, #hint { transition: none; } .verse span { animation-duration: .01s; } }
 </style>
 </head>
@@ -168,6 +183,7 @@
     <div class="row">
       <button class="cta" id="btnStart" type="button">COMENZAR</button>
       <button class="cta ghost" id="btnContinue" type="button" hidden>CONTINUAR</button>
+      <button class="cta ghost" id="btnInstall" type="button" hidden>INSTALAR</button>
     </div>
     <p class="keys" id="keysHelp"></p>
   </div>
@@ -182,7 +198,7 @@
     <div class="eyebrow">EPÍLOGO</div>
     <p class="verse" id="eVerse"></p>
     <div style="flex:1"></div>
-    <div class="stats"><div><strong id="stTime">0:00</strong>TIEMPO</div><div><strong id="stDeaths">0</strong>CAÍDAS</div></div>
+    <div class="stats"><div><strong id="stTime">0:00</strong>TIEMPO</div><div><strong id="stDeaths">0</strong>CAÍDAS</div><div><strong id="stPlumes">0/0</strong>PLUMAS</div></div>
     <button class="cta ghost" id="btnAgain" type="button">VOLVER A JUGAR</button>
   </div>
 
@@ -194,5 +210,18 @@
 <script src="js/art.js"></script>
 <script src="js/rig.js"></script>
 <script src="js/game.js"></script>
+<script>
+// Instalación como app (PWA). Solo fuera de marcos y de la versión Android empaquetada.
+(function () {
+  var app = document.documentElement.classList.contains('app'), framed = true;
+  try { framed = window.top !== window; } catch (_) {}
+  if (app || framed || !('serviceWorker' in navigator) || !/^https:$|^http:$/.test(location.protocol)) return;
+  try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (_) {}
+  var btn = document.getElementById('btnInstall'), ask = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; btn.hidden = false; });
+  btn.addEventListener('click', function () { if (!ask) return; ask.prompt(); ask = null; btn.hidden = true; });
+  addEventListener('appinstalled', function () { btn.hidden = true; });
+})();
+</script>
 </body>
 </html>

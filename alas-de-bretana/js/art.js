@@ -424,6 +424,38 @@ const PROPS = {
     c.fillStyle = '#4a3823'; c.beginPath(); c.moveTo(x - 32, y - 72); c.lineTo(x, y - 92); c.lineTo(x + 32, y - 72); c.fill();
     c.strokeStyle = '#2a2018'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y - 72); c.lineTo(x, y - 44); c.stroke(); c.fillStyle = '#4e3a26'; c.fillRect(x - 5, y - 46, 10, 10);
   },
+  cauldron(c, p) { // caldero de las cocinas sobre su trébede
+    const x = p.x, y = p.y;
+    c.strokeStyle = '#15151b'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 13, y - 16); c.moveTo(x + 20, y); c.lineTo(x + 13, y - 16); c.stroke();
+    const g = c.createLinearGradient(x - 24, 0, x + 24, 0); g.addColorStop(0, '#17171d'); g.addColorStop(0.35, '#4a4c58'); g.addColorStop(1, '#101014');
+    c.fillStyle = g; c.beginPath(); c.moveTo(x - 24, y - 40); c.quadraticCurveTo(x - 28, y - 10, x, y - 8); c.quadraticCurveTo(x + 28, y - 10, x + 24, y - 40); c.closePath(); c.fill();
+    c.fillStyle = '#2a2b34'; c.beginPath(); c.ellipse(x, y - 40, 25, 5.5, 0, 0, TAU); c.fill(); c.fillStyle = '#7a4a22'; c.beginPath(); c.ellipse(x, y - 40, 20, 3.6, 0, 0, TAU); c.fill();
+  },
+  table(c, p) { // mesa larga de tablones
+    const x = p.x, y = p.y, w = p.w || 110;
+    c.fillStyle = '#3d2c1c'; c.fillRect(x - w / 2 + 6, y - 26, 5, 26); c.fillRect(x + w / 2 - 11, y - 26, 5, 26);
+    c.fillStyle = '#6b4f30'; c.fillRect(x - w / 2, y - 31, w, 7); c.fillStyle = 'rgba(255,236,200,.14)'; c.fillRect(x - w / 2, y - 31, w, 1.6); c.fillStyle = 'rgba(0,0,6,.4)'; c.fillRect(x - w / 2, y - 25, w, 2);
+    c.fillStyle = '#8f8160'; c.beginPath(); c.ellipse(x - w * 0.2, y - 35, 9, 5, 0, 0, TAU); c.fill(); c.fillStyle = '#9a9ca6'; c.fillRect(x + w * 0.18, y - 41, 6, 10);
+  },
+  mill(c, p) { // molino de piedra con tejado de pizarra; la rueda gira aparte
+    const x = p.x, y = p.y, w = 190, h = 250, ST = L.theme.stone, R = rng(p.seed || 3);
+    const g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, shade(ST, 0.55)); g.addColorStop(0.4, shade(ST, 0.9)); g.addColorStop(1, shade(ST, 0.5));
+    c.fillStyle = g; c.fillRect(x - w / 2, y - h, w, h);
+    c.fillStyle = 'rgba(8,10,14,.32)';
+    for (let r = 0; r < 14; r++) { c.fillRect(x - w / 2, y - h + r * 18, w, 1.4); for (let k = 0; k < 6; k++) c.fillRect(x - w / 2 + ((k * 34 + (r & 1 ? 17 : 0) + R() * 5) % w), y - h + r * 18, 1.4, 18); }
+    c.fillStyle = '#2a3038'; c.beginPath(); c.moveTo(x - w / 2 - 14, y - h); c.lineTo(x, y - h - 86); c.lineTo(x + w / 2 + 14, y - h); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.06)'; c.beginPath(); c.moveTo(x - w / 2 - 14, y - h); c.lineTo(x, y - h - 86); c.lineTo(x - 8, y - h); c.closePath(); c.fill();
+    c.fillStyle = '#0c0d12'; c.fillRect(x - 60, y - 150, 22, 30); c.fillRect(x + 30, y - 196, 20, 26); c.fillStyle = '#e6a24c'; c.globalAlpha = 0.5; c.fillRect(x - 58, y - 148, 18, 26); c.globalAlpha = 1;
+    c.fillStyle = '#2c2015'; c.fillRect(x - 16, y - 62, 34, 62);
+  },
+  hoist(c, p) { // grúa de madera: poste, brazo y jabalcón
+    const x = p.x, y = p.y, h = p.h, ax = x + p.arm;
+    c.fillStyle = '#2a1e14'; c.fillRect(x - 6, y - h - 8, 12, h + 8); c.fillStyle = shade(L.theme.wood, 0.9); c.fillRect(x - 4, y - h - 8, 6, h + 8);
+    c.strokeStyle = '#2a1e14'; c.lineWidth = 9; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x + 14, y - h); c.lineTo(ax - 8, y - h); c.stroke();
+    c.strokeStyle = shade(L.theme.wood, 0.85); c.lineWidth = 5; c.beginPath(); c.moveTo(x + 14, y - h - 1); c.lineTo(ax - 8, y - h - 1); c.stroke();
+    c.strokeStyle = '#2a1e14'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y - h + 60); c.lineTo(x + Math.sign(p.arm) * 56, y - h + 3); c.stroke();
+    c.fillStyle = '#3a2a1c'; c.fillRect(x - 12, y - 6, 24, 6);
+  },
   fork(c, p) { // horcón de rama que sostiene el roble caído
     const x = p.x, y = p.y, h = p.h || 50, m = y - h * 0.55;
     c.strokeStyle = '#231c14'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 2, m); c.stroke();
@@ -1037,4 +1069,78 @@ function drawBird(c, x, y, flap, s) {
   const w = Math.sin(flap) * 0.9;
   c.strokeStyle = 'rgba(14,16,26,.9)'; c.lineWidth = 1.8 * s; c.lineCap = 'round';
   c.beginPath(); c.moveTo(x - 11 * s, y - w * 7 * s); c.quadraticCurveTo(x - 5 * s, y - 3 * s - w * 2 * s, x, y); c.quadraticCurveTo(x + 5 * s, y - 3 * s - w * 2 * s, x + 11 * s, y - w * 7 * s); c.stroke();
+}
+
+// ---------------------------------------------------------------- Mecanismos de la ampliación
+function drawPlat(c, m) { // plataforma móvil: tablón colgado de cadenas, o pala de la noria
+  const x = m.x, y = m.y, w = m.w;
+  if (m.type === 'lin') {
+    c.strokeStyle = 'rgba(20,20,26,.9)'; c.lineWidth = 2; c.setLineDash([4, 3]);
+    c.beginPath(); c.moveTo(x - w / 2 + 6, y); c.lineTo(x - w / 2 + 6, m.top); c.moveTo(x + w / 2 - 6, y); c.lineTo(x + w / 2 - 6, m.top); c.stroke(); c.setLineDash([]);
+  }
+  c.fillStyle = '#2a1e14'; c.fillRect(x - w / 2, y, w, 11);
+  c.fillStyle = shade(L.theme.wood, 1.05); c.fillRect(x - w / 2, y, w, 7);
+  c.fillStyle = 'rgba(255,236,200,.2)'; c.fillRect(x - w / 2, y, w, 1.5);
+  c.fillStyle = 'rgba(0,0,6,.45)'; for (let k = 1; k < w / 24; k++) c.fillRect(x - w / 2 + k * 24, y, 1.2, 7);
+  c.fillStyle = '#50545f'; c.fillRect(x - w / 2, y - 1, 5, 9); c.fillRect(x + w / 2 - 5, y - 1, 5, 9);
+  if (m.type === 'lin') { // farolillo: el tablón se distingue también en la penumbra
+    const lx = x - w / 2 + 6, ly = y - 30;
+    c.fillStyle = '#1c1a18'; c.fillRect(lx - 4, ly - 2, 8, 12); c.fillStyle = '#ffd28a'; c.fillRect(lx - 2.5, ly, 5, 7); c.fillStyle = '#fff3d0'; c.fillRect(lx - 1, ly + 2, 2, 3);
+  }
+}
+function drawWheel(c, wh, t) { // noria del molino
+  const a = t * wh.sp + wh.ph;
+  c.save(); c.translate(wh.x, wh.y);
+  c.strokeStyle = '#2a1e14'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, wh.r, 0, TAU); c.stroke();
+  c.strokeStyle = shade(L.theme.wood, 0.8); c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, wh.r, 0, TAU); c.stroke();
+  c.lineWidth = 2; c.beginPath(); c.arc(0, 0, wh.r * 0.62, 0, TAU); c.stroke();
+  c.lineWidth = 5; c.strokeStyle = '#3a2a1c';
+  for (let i = 0; i < 8; i++) { const b = a + (i * TAU) / 8; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(b) * wh.r, Math.sin(b) * wh.r); c.stroke(); }
+  c.fillStyle = '#50545f'; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.fillStyle = '#1c1d26'; c.beginPath(); c.arc(0, 0, 4, 0, TAU); c.fill();
+  c.restore();
+}
+function drawBlade(c, b) { // péndulo de media luna
+  const dx = Math.sin(b.th), dy = Math.cos(b.th), ex = b.ax + dx * b.len, ey = b.ay + dy * b.len;
+  c.lineCap = 'round'; c.strokeStyle = '#17181f'; c.lineWidth = 4; c.beginPath(); c.moveTo(b.ax, b.ay); c.lineTo(ex, ey); c.stroke();
+  c.strokeStyle = 'rgba(190,198,214,.5)'; c.lineWidth = 1.2; c.setLineDash([2, 5]); c.beginPath(); c.moveTo(b.ax, b.ay); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#2a2c36'; c.beginPath(); c.arc(b.ax, b.ay, 6, 0, TAU); c.fill();
+  c.save(); c.translate(ex, ey); c.rotate(-b.th);
+  c.beginPath(); c.moveTo(-30, -6); c.quadraticCurveTo(0, 30, 30, -6); c.quadraticCurveTo(0, 8, -30, -6); c.closePath();
+  const g = c.createLinearGradient(-30, 0, 30, 0); g.addColorStop(0, '#6c7482'); g.addColorStop(0.5, '#dfe6f0'); g.addColorStop(1, '#5a6270'); c.fillStyle = g; c.fill();
+  c.strokeStyle = '#0c0d12'; c.lineWidth = 1.2; c.stroke();
+  c.fillStyle = '#2a2c36'; c.fillRect(-5, -12, 10, 12);
+  c.restore();
+}
+function drawJet(c, j) { // rejilla del surtidor de fuego
+  c.fillStyle = '#0c0d12'; c.fillRect(j.x - 15, j.y - 4, 30, 5);
+  c.fillStyle = j.hot > 0 ? css(mix([70, 72, 82], [255, 150, 60], Math.min(1, j.hot))) : '#464852';
+  for (let k = -12; k <= 9; k += 6) c.fillRect(j.x + k, j.y - 4, 3, 4);
+}
+function drawDrop(c, d) { // carga colgada: se suelta cortando la maroma del amarre
+  c.lineCap = 'round';
+  c.fillStyle = '#2a1e14'; c.fillRect(d.tieX - 4, d.tieY - 6, 8, 50); c.fillStyle = shade(L.theme.wood, 0.9); c.fillRect(d.tieX - 3, d.tieY - 6, 4, 50); // poste del amarre
+  if (d.t < 0) {
+    c.strokeStyle = '#2c2015'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(d.tieX, d.tieY); c.lineTo(d.x, d.top); c.lineTo(d.x, d.y - 46); c.stroke();
+    c.strokeStyle = 'rgba(214,186,134,.5)'; c.lineWidth = 1; c.setLineDash([3, 3.4]); c.beginPath(); c.moveTo(d.tieX, d.tieY); c.lineTo(d.x, d.top); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#50545f'; c.beginPath(); c.arc(d.x, d.top, 5, 0, TAU); c.fill();
+    c.fillStyle = '#50545f'; c.fillRect(d.tieX - 5, d.tieY - 3, 10, 6); c.fillStyle = '#e6c88a'; c.beginPath(); c.arc(d.tieX, d.tieY, 2.4, 0, TAU); c.fill();
+  } else { c.fillStyle = '#50545f'; c.fillRect(d.tieX - 5, d.tieY - 3, 10, 6); c.beginPath(); c.arc(d.x, d.top, 5, 0, TAU); c.fill(); }
+  if (d.done) { // astillas en el suelo
+    c.fillStyle = shade(L.theme.wood, 0.8); for (let k = 0; k < 5; k++) { c.save(); c.translate(d.x - 30 + k * 15, d.y - 4 - (k & 1) * 3); c.rotate(k * 1.3); c.fillRect(-12, -3, 24, 6); c.restore(); }
+    return;
+  }
+  const x = d.x, y = d.y; // fardo de troncos atado
+  c.strokeStyle = '#2c2015'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 46); c.lineTo(x - 24, y - 26); c.moveTo(x, y - 46); c.lineTo(x + 24, y - 26); c.stroke();
+  for (const [ox, oy] of [[-16, -9], [0, -9], [16, -9], [-8, -23], [8, -23]]) {
+    c.fillStyle = '#1e160e'; c.beginPath(); c.arc(x + ox, y + oy, 9.6, 0, TAU); c.fill();
+    c.fillStyle = shade(L.theme.wood, 0.95); c.beginPath(); c.arc(x + ox, y + oy, 8.4, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(0,0,6,.35)'; c.lineWidth = 1; c.beginPath(); c.arc(x + ox, y + oy, 5, 0, TAU); c.stroke(); c.beginPath(); c.arc(x + ox, y + oy, 2, 0, TAU); c.stroke();
+  }
+  c.strokeStyle = '#c8b07c'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 25, y - 14); c.lineTo(x + 25, y - 14); c.stroke();
+}
+function drawPlume(c, x, y, t) { // pluma oculta
+  c.save(); c.translate(x, y + Math.sin(t * 2.2 + x) * 3); c.rotate(0.35 + Math.sin(t * 1.3 + x) * 0.14);
+  c.fillStyle = '#fbfaf4'; c.beginPath(); c.moveTo(0, 11); c.quadraticCurveTo(-6, 0, -2.5, -11); c.quadraticCurveTo(0, -15, 2, -11); c.quadraticCurveTo(6, 0, 0, 11); c.fill();
+  c.strokeStyle = 'rgba(150,130,80,.9)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(0, 13); c.lineTo(0, -11); c.stroke();
+  c.restore();
 }
