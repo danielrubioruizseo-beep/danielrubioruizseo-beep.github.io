@@ -1193,20 +1193,28 @@ function step(h) {
     else G.cue = false;
     const braking = playing ? (AUTO ? G.autoBrake : input.braking || (G.cue && easy)) : true;
     // Boxes: pedida la parada, el coche entra por el hueco del muro a la calle de boxes, para en su puesto y sale por el otro
-    // hueco. Con conducción fácil va guiado desde antes de la entrada. En pro hay que llegar por el lado de boxes y frenar
+    // hueco. Con la entrada guiada (AJUSTES) el coche va solo desde 260 m antes. Sin ella hay que llegar por el lado de boxes y frenar
     // uno mismo: quien pasa la línea del limitador deprisa paga una sanción con el coche parado.
     let pitV = -1;
     if (G.strat && playing) {
       const sd = track.pitSide;
       if (!G.pit && G.pitReq) {
-        const k = Math.round((G.s / SEG - START_SEG) / track.lapSegs), sb = lineS(k) + track.pitZ.B, u = G.s - sb, man = !easy && !AUTO;
-        if (k >= 1 && k < track.laps && u > -PIT.guide - 160 && u < PIT.in0 + 40) {
+        const k = Math.round((G.s / SEG - START_SEG) / track.lapSegs), sb = lineS(k) + track.pitZ.B, u = G.s - sb, man = !easy && !AUTO && !save.pitGuide;
+        if (k >= 1 && k < track.laps && u > -PIT.guide - 320 && u < PIT.in0 + 40) {
           if (man) {
             if (G.pitHint !== k && u < PIT.in0 - 80) { G.pitHint = k; side(tr(sd > 0 ? 'BOXES: ENTRADA A LA DERECHA\nPégate a ese lado y frena a 80' : 'BOXES: ENTRADA A LA IZQUIERDA\nPégate a ese lado y frena a 80'), 'info'); }
             if (G.v > Math.sqrt(PRO.pitV * PRO.pitV + 1.5 * car.brake * grip * Math.max(0, PIT.in1 - 8 - u)) && G.x * sd > -2.4) G.cue = true;
             if (u >= PIT.in0 - 44 && u < PIT.in0 + 8 && G.x * sd > 0.5) pitEnter(sb, true);      // por la mitad de la pista del lado de boxes: desde ahí el coche se va solo al hueco
             else if (u >= PIT.in0 + 8 && G.pitMiss !== k) { G.pitMiss = k; side(tr('ENTRADA A BOXES PERDIDA\nLlega pegado al lado de boxes'), 'bad'); }
-          } else if (u >= -PIT.guide && u < PIT.in0 - 20) pitEnter(sb, false);
+          } else if (G.pitMiss !== k) {
+            // guiada: el coche toma el mando con sitio para frenar a 12 m/s² (antes cuanto más deprisa se llega; como poco, 260 m
+            // antes del puesto). Si la parada se pide ya sin sitio para frenar o para cruzar la pista, queda para la vuelta siguiente
+            const v2 = G.v * G.v - PRO.pitV * PRO.pitV;
+            if (u >= Math.min(-PIT.guide, PIT.in1 - v2 / 24 - 30) && u < PIT.in0 + 8) {
+              if (u < PIT.in0 - 20 && v2 <= 40 * (PIT.in1 - u) && ROAD_HALF - car.W / 2 - 0.25 - G.x * sd <= 7 * (PIT.in0 - u) / Math.max(G.v, 12)) pitEnter(sb, false);
+              else { G.pitMiss = k; side(tr('PARADA PEDIDA TARDE\nEntrarás a boxes en la vuelta siguiente'), 'info'); }
+            }
+          }
         }
       }
       if (G.pit) {
@@ -1286,8 +1294,10 @@ function step(h) {
     const latMax = (G.latMax = latCap * Math.sqrt(1 - K_TURN * G.brk * G.brk) * kT), cf = curveF(c, G.v);
     G.steer = steer;
     if (G.pit) {      // en boxes el coche sigue la calle, por fuera de la calzada: sin física de agarre ni valla
-      const pre = G.s - G.pitS < PIT.in0, vl = pre ? (G.pitMan ? 7 : 4) : Math.min(0.45 * G.v + 0.6, 8);
-      G.vx = cf + clamp((G.pitTx - G.x) * (pre ? (G.pitMan ? 4 : 1.5) : 5), -vl, vl); G.kick = 0;
+      // antes del hueco: suave si hay sitio; si hay que cruzar la pista con poco margen (entrada guiada pedida tarde), lo justo para llegar
+      const uP = G.s - G.pitS, pre = uP < PIT.in0, dX = G.pitTx - G.x, need = pre && !G.pitMan ? Math.abs(dX) / Math.max((PIT.in0 - uP) / Math.max(G.v, 12), 0.25) * 1.3 : 0;
+      const vl = pre ? (G.pitMan ? 7 : clamp(need, 4, 7)) : Math.min(0.45 * G.v + 0.6, 8);
+      G.vx = cf + clamp(dX * (pre ? (G.pitMan || need > 4 ? 4 : 1.5) : 5), -vl, vl); G.kick = 0;
     } else {
       G.vx = damp(G.vx, steer * latMax, car.resp * grip * grip * (1 + 0.25 * G.brk) * (1 - 0.15 * spin), h);
       if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
@@ -2253,6 +2263,7 @@ function showOpts() {
   $('bViewM').textContent = $('bViewP').textContent = tr('VISTA: {v}', { v: tr(VIEW_NAME[view]) });
   $('bInvM').textContent = $('bInv').textContent = tr('INVERTIR GIRO: {v}', { v: tr(save.invert ? 'SÍ' : 'NO') });
   $('bEasy').textContent = tr('CONDUCCIÓN: {v}', { v: tr(easy ? 'FÁCIL (FRENA SOLO)' : 'PRO') });
+  $('bPitG').textContent = tr(save.pitGuide ? 'BOXES: ENTRADA GUIADA' : 'BOXES: ENTRADA MANUAL');
   $('bLang').textContent = tr('IDIOMA: {v}', { v: LANGS.find(([id]) => id === LANG)[1] });
   $('qualNote').textContent = QUAL_NOTE[quality];
 }
@@ -2392,6 +2403,8 @@ $('bToCar').onclick = () => { if (tourOn()) { launchTour(); return; } if (openNo
 $('bTourNew').onclick = () => { save.tour = null; persist(); toMenu(2); };
 for (const [id] of MODES) $('bGm_' + id).onclick = () => setGm(id);
 $('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
+// entrada a boxes: a mano (lado de boxes y frenar a 80) o guiada (el coche entra y frena solo desde 260 m antes)
+$('bPitG').onclick = () => { save.pitGuide = !save.pitGuide; persist(); showOpts(); };
 $('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return; G.pitReq = !G.pitReq; side(G.pitReq ? tr('BOXES PEDIDO\nEntras al acabar esta vuelta') : tr('BOXES ANULADO'), 'info'); };
 $('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
 $('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };

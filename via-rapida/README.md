@@ -321,6 +321,12 @@ la subida de Pikes Peak no tiene):
    hueco, pasa la línea del limitador y recorre el carril a 80. Quien llega por el otro lado se pasa la entrada
    (aviso «ENTRADA A BOXES PERDIDA»; la petición sigue en pie para la vuelta siguiente). Quien cruza la línea del
    limitador a más de 90 km/h paga una **sanción de 3 s** con el coche parado.
+   **Entrada guiada (opción, desde la 0.16.1):** AJUSTES → «BOXES: ENTRADA GUIADA» (se guarda en el dispositivo;
+   por defecto, manual). Con ella, pedida la parada, el coche toma el mando desde cualquier lado de la pista
+   como poco 260 m antes de su puesto (antes cuanto más deprisa se llega: unos 420 m a 330 km/h), frena solo
+   hasta 80 km/h y entra; no hay entrada perdida ni sanción, y el panel se abre en ese momento en vez de en la
+   línea del limitador. Si se pulsa BOXES cuando ya no queda sitio para frenar o para cruzar la pista, sale el
+   aviso «PARADA PEDIDA TARDE» y la parada queda para la vuelta siguiente.
 3. **Elegir:** pasada la línea del limitador se abre el panel, a la derecha y sin parar el juego: cuánta gasolina
    llevar (pasos del 5 % del depósito) y qué neumáticos montar (o no cambiarlos). Se confirma con CONFIRMAR; el
    equipo no empieza hasta que se confirma.
@@ -335,8 +341,8 @@ la subida de Pikes Peak no tiene):
 Ruedas y gasolina se hacen **a la vez**: la parada dura 1,2 s más lo que más tarde de las dos cosas (cambio de
 ruedas 3,4 s; repostaje 0,6 s por cada 10 % de la distancia de carrera). Los rivales paran igual, cada uno en su
 puesto (una o dos veces por carrera); al primero que entra con el equipo libre se le ve la parada entera, y los
-demás puestos tienen a su equipo esperando. Con el piloto automático de pruebas (`?auto=1`) la entrada es guiada
-desde 260 m antes. Reglas, en `PRO` (`js/config.js`); medidas de la calle, en `PIT` (`js/pits.js`):
+demás puestos tienen a su equipo esperando. El piloto automático de pruebas (`?auto=1`) usa siempre la entrada
+guiada. Reglas, en `PRO` (`js/config.js`); medidas de la calle, en `PIT` (`js/pits.js`):
 
 - **Gasolina:** el depósito lleno da para la carrera entera con margen (un 25 % más de distancia); se puede
   salir con el 35, 50, 75 o 100 %. Las vueltas que marca el HUD y el repostaje propuesto en boxes usan el gasto
