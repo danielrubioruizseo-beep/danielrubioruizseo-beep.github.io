@@ -157,6 +157,12 @@ const EN = {
   'Autobús urbano': 'City bus', 'Monster truck · agarra con mal tiempo': 'Monster truck · grips in bad weather', 'Tanque · nada lo frena': 'Tank · nothing slows it down',
   // 0.14: modos de juego, torneo, contrarreloj, boxes y ayudas de frenada
   'TRAYECTORIA': 'CAREER', 'CONTRARRELOJ': 'TIME TRIAL', 'CARRERA ÚNICA': 'SINGLE RACE', 'TORNEO': 'TOURNAMENT', 'Carrera única': 'Single race',
+  'CORRER': 'RACE', 'TORNEOS': 'TOURNAMENTS', 'PROGRESO': 'PROGRESS', 'INICIO': 'HOME', 'NUEVO': 'NEW', 'PAÍSES': 'COUNTRIES', 'CALLEJERAS': 'STREET RACES', 'ÓVALOS': 'OVALS',
+  'A LA PARRILLA': 'TO THE GRID', 'IR A CORRER': 'GO RACING', 'EN PARRILLA': 'ON THE GRID', '8 pistas y 4 copas nuevas': '8 new tracks and 4 new cups', 'Volver al inicio': 'Back to home', 'Volver': 'Back',
+  'TRAYECTORIA · {c} · {a} DE {b}': 'CAREER · {c} · {a} OF {b}', 'TORNEO EN CURSO · CARRERA {a} DE {b}': 'TOURNAMENT IN PROGRESS · RACE {a} OF {b}',
+  '{n} pistas · {d} disciplinas': '{n} tracks · {d} disciplines', '{n} vehículos · tienes {m}': '{n} vehicles · {m} yours', '{n} récords · {m} copas': '{n} records · {m} cups',
+  'ESTRELLAS GANADAS': 'STARS EARNED', 'ESTRELLAS LIBRES': 'SPARE STARS', 'PISTAS COMPLETADAS': 'TRACKS COMPLETED', 'RÉCORDS CRONO': 'TIME TRIAL RECORDS', 'COPAS GANADAS': 'CUPS WON', 'VEHÍCULOS TUYOS': 'VEHICLES BOUGHT',
+  'SENTIDO': 'DIRECTION', 'NORMAL': 'NORMAL', 'CONDICIONES': 'CONDITIONS', 'NOCHE': 'NIGHT', 'NIEBLA': 'FOG', 'NOCHE Y NIEBLA': 'NIGHT AND FOG', 'BOXES': 'PITS', 'ENTRADA GUIADA': 'GUIDED ENTRY', 'ENTRADA MANUAL': 'MANUAL ENTRY',
   'COPA KARTING': 'KARTING CUP', 'COPA TIERRA': 'DIRT CUP', 'COPA HIELO': 'ICE CUP', 'GRAN PREMIO TODOTERRENO': 'ALL-SURFACE GRAND PRIX',
   'COPA CLÁSICA': 'CLASSIC CUP', 'COPA TÉCNICA': 'TECHNICAL CUP', 'COPA LEYENDA': 'LEGEND CUP', 'GRAN TORNEO': 'GRAND TOURNAMENT',
   'BLANDOS': 'SOFT', 'MEDIOS': 'MEDIUM', 'DUROS': 'HARD', 'LLUVIA': 'WET', 'NO CAMBIAR': 'KEEP',

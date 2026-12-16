@@ -72,6 +72,8 @@ let mode = save.mode;
 // Modo de juego (MODES): trayectoria, contrarreloj, carrera única o torneo. La carrera callejera sólo existe en la
 // trayectoria. easy: conducción fácil (el coche frena solo en los trazados de autor; sin gasolina ni neumáticos) o pro.
 let gm = save.gm, easy = save.easy;
+// condiciones a la carta (0 de serie · 1 noche · 2 niebla · 3 noche y niebla): sólo en carrera única y contrarreloj. ?cond=N las fuerza
+const condNow = () => (Q.has('cond') ? +Q.get('cond') & 3 : gm === 'single' || gm === 'tt' ? save.cond : 0);
 const isStreet = () => gm === 'career' && mode === 'street';
 const misOf = (id) => MISSIONS.findIndex((M) => M.id === id);
 let cup = Math.max(0, CUPS.findIndex((c) => save.tour && c.id === save.tour.cup));      // torneo elegido en el menú
@@ -433,6 +435,7 @@ function resetRun() {
   // los boxes, antes de montar el mundo: todo circuito cerrado tiene su calle de boxes; con gasolina y neumáticos, además se usa
   track.pitZ = isMyth(mis) && !track.surf ? pitZone(track) : null; track.pitSide = track.pitZ ? track.pitZ.side : 1; track.pits = !!track.pitZ && stratFor(mis);
   crew.clear();
+  G.cond = condNow(); world.lit = G.cond > 0;      // con noche o niebla a la carta, los circuitos se alumbran
   world.reset(track);
   clearRivals();
   // carrera callejera: pos = puesto · limit = cuenta atrás desde que llega el primer rival (−1 = aún no) · out = 'time' | 'bust' (fuera de carrera)
@@ -1562,7 +1565,7 @@ function updateCamera(dt) {
     camera.up.set(0, 1, 0); camera.lookAt(px, py - 1.15 + big * 0.85, pz);
     // pasos 1 y 2 (continente y país): el coche centrado y arriba, sobre las tarjetas · paso 3: a la izquierda, fuera del panel del garaje
     camera.fov = Math.min(baseFov, 64) + Math.min(18, (r - rx) * Math.abs(Math.sin(a)) * 4);     // vehículo largo visto de lado: más angular para que quepa
-    if (mstep < 3) camera.setViewOffset(vw, vh, 0, vh * 0.07, vw, vh); else camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
+    if (mstep === 0) camera.setViewOffset(vw, vh, -vw * 0.27, -vh * 0.03, vw, vh); else if (mstep !== 3) camera.setViewOffset(vw, vh, 0, vh * 0.07, vw, vh); else camera.setViewOffset(vw, vh, vw * 0.2, -vh * 0.04, vw, vh);
     return;
   }
   if (camera.view) camera.clearViewOffset();
@@ -1616,9 +1619,11 @@ function updateCamera(dt) {
 const dummy = new THREE.Object3D();
 function draw(dt) {
   world.update(G.s, G.t);
-  world.env.dark = G.state === 'menu' ? 0 : G.myth ? (Q.has('dark') ? +Q.get('dark') : 0) : G.street && !G.road ? 1 : Q.has('dark') ? +Q.get('dark') : darkAt(G.tod);      // la carrera callejera es siempre de noche
+  const cnd = G.state === 'menu' ? 0 : G.cond | 0;      // condiciones a la carta: 1 noche · 2 niebla · 3 las dos
+  world.env.mist = cnd & 2 ? 1 : Q.has('mist') ? +Q.get('mist') : 0;
+  world.env.dark = G.state === 'menu' ? 0 : cnd & 1 ? 1 : G.myth ? (Q.has('dark') ? +Q.get('dark') : 0) : G.street && !G.road ? 1 : Q.has('dark') ? +Q.get('dark') : darkAt(G.tod);      // la carrera callejera es siempre de noche
   world.env.at(G.s);
-  const env = world.env, night = Math.max(env.night, G.tun);
+  const env = world.env, night = Math.max(env.night, G.tun, env.haze * 0.55);      // con niebla se circula con las luces puestas
   const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done' || G.state === 'paused';
   // El coche gira sobre el eje delantero: el morro entra en la curva y la zaga se desplaza hacia fuera.
   const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu', inside = running && view === 1 && !pitView();
@@ -1940,53 +1945,78 @@ for (const [id, label] of CATS) {
   if (!CARS.some((d) => catOf(d) === id)) continue;                 // sección sin vehículos: sin pestaña
   const b = document.createElement('button'); b.textContent = tr(label); b.dataset.cat = id; b.onclick = () => selectCat(id); $('tabs').appendChild(b);
 }
-// ── Pasos 1 y 2: continente y país ──
+// ── Menú «parrilla» ──
+// Pantallas (mstep): 0 INICIO · 1 CORRER o TORNEOS (disciplina, pista o copa, formato y reglas) · 3 PARRILLA (vehículo
+// para la carrera elegida) o GARAJE (garOnly: abierto desde INICIO, sin carrera) · 4 PROGRESO. El 2 equivale al 1.
 // silueta del mapa (maps.js): [ancho, alto, trazado], con un margen para el trazo
 const mapSvg = (m) => (m ? `<svg viewBox="-6 -6 ${m[0] + 12} ${m[1] + 12}" aria-hidden="true"><path d="${m[2]}"/></svg>` : '<svg aria-hidden="true"></svg>');
 // dibujo en planta de un circuito mítico, a partir de su trazado
 const trackMaps = {}, trackMap = (m) => trackMaps[m] || (trackMaps[m] = outline(MISSIONS[m].race, 100));
 let cont = MISSIONS[mis].cont;      // continente a la vista
-CONTINENTS.forEach((C, c) => {
-  if (!C.n) return;      // continente todavía sin países: sin tarjeta
-  const b = document.createElement('button'); b.className = 'ccard'; b.dataset.c = c;
-  b.innerHTML = `${mapSvg(C.myth ? trackMap(Math.max(C.from, MISSIONS.findIndex((m) => m.id === (C.id === 'es' ? 'tpinar' : 'interlagos')))) : CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
-  $('cCards').appendChild(b);
-});
+const cIdx = (id) => CONTINENTS.findIndex((c) => c.id === id);
+const LANDS = CONTINENTS.map((c, i) => i).filter((i) => !CONTINENTS[i].myth && CONTINENTS[i].n), MI = cIdx('mi'), SPEC = ['ka', 'ov', 'ti', 'hi'].map(cIdx);
+let land = LANDS.includes(cont) ? cont : LANDS[0];      // último continente de países que se ha visto
+let garOnly = false, runGm = gm === 'tour' ? 'career' : gm;      // runGm: formato al que vuelve CORRER al salir de TORNEOS
+// Disciplinas del carrusel de CORRER: los grupos de pistas que abarca cada una (conts). La callejera es la trayectoria
+// en modo «street». En TORNEOS las copas se reparten en tres grupos.
+const DISC = [{ id: 'paises', name: 'PAÍSES', conts: LANDS }, { id: 'calle', name: 'CALLEJERAS', conts: LANDS, street: true }, { id: 'miticos', name: 'MÍTICOS', conts: [MI] },
+  { id: 'karting', name: 'KARTING', conts: [SPEC[0]], isNew: true }, { id: 'ovalos', name: 'ÓVALOS', conts: [SPEC[1]], isNew: true },
+  { id: 'tierra', name: 'TIERRA', conts: [SPEC[2]], isNew: true }, { id: 'hielo', name: 'HIELO Y NIEVE', conts: [SPEC[3]], isNew: true }];
+const TDISC = [{ id: 'paises', name: 'PAÍSES', conts: LANDS }, { id: 'miticos', name: 'MÍTICOS', conts: [MI] }, { id: 'esp', img: 'tierra', name: 'ESPECIALIDADES', conts: SPEC, isNew: true }];
+const discs = () => (gm === 'tour' ? TDISC : DISC);
+const discNow = () => { const L = discs(), my = CONTINENTS[cont].myth; return L.find((d) => d.conts.includes(cont) && (my || gm === 'tour' || !!d.street === isStreet())) || L[0]; };
+const discMis = (d) => MISSIONS.map((M, m) => m).filter((m) => d.conts.includes(MISSIONS[m].cont));
+// copas a la vista con el grupo c: las de su continente o, en las especialidades, las cuatro juntas
+const cupsAt = (c) => (SPEC.includes(c) ? CUPS.map((q, i) => i).filter((i) => SPEC.includes(CUPS[i].cont)) : cupsOf(c));
 // ciudad de la carrera callejera del país m (la última de su circuito) y texto de su mejor puesto
 const cityOf = (m) => MISSIONS[m].cities[MIS_STAGES - 1];
 const bestPos = (m) => (save.street[K(m)] ? tr('Mejor puesto: {p}', { p: posOrd(save.street[K(m)]) + ' ' + tr('de {n}', { n: RACE.rivals + 1 }) }) : tr('Sin puesto aún'));
 const contRange = (c) => { const C = CONTINENTS[c], r = []; for (let m = C.from; m < C.from + C.n; m++) r.push(m); return r; };
-// Paso 1: progreso de cada continente (países completados y estrellas, o victorias en carrera callejera)
-function renderContinents() {
-  const street = isStreet();
-  for (const b of $('cCards').children) {
-    const c = +b.dataset.c, L = contRange(c);
-    let done = 0, stars = 0;
-    const my = CONTINENTS[c].myth, st = street && !my;
-    b.children[3].style.width = '0%';
-    // torneo: copas del continente (y las ya disputadas); carrera única: sus países o circuitos; contrarreloj: marcas
-    if (gm === 'tour') {
-      const Q = cupsOf(c).map((i) => CUPS[i]), on = save.tour && Q.some((q) => q.id === save.tour.cup);
-      b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : '');
-      b.children[2].textContent = on ? tr('Torneo en curso') : Q.length === 1 ? tr('1 torneo') : tr('{n} torneos', { n: Q.length });
-      b.children[3].style.width = Q.filter((q) => save.cups[q.id]).length / Q.length * 100 + '%'; continue;
-    }
-    if (gm === 'single') { b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : ''); b.children[2].textContent = my ? tr('{n} circuitos', { n: L.length }) : tr('{n} países', { n: L.length }); continue; }
-    if (gm === 'tt') { let n = 0; for (const m of L) if (save.tt[KR(m)]) n++; b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : ''); b.children[2].textContent = tr('{a}/{b} marcas', { a: n, b: L.length }); b.children[3].style.width = n / L.length * 100 + '%'; continue; }
-    for (const m of L) { if (st ? save.street[K(m)] === 1 : save.won.includes(KR(m))) done++; stars += save.stars[KR(m)] || 0; }
-    b.className = 'ccard' + (c === cont ? ' sel' : '') + (my ? ' trk' : '');
-    b.children[2].innerHTML = st ? tr('{a}/{b} victorias', { a: done, b: L.length }) : `${tr(my ? '{a}/{b} circuitos' : '{a}/{b} países', { a: done, b: L.length })}<span class="star">★</span>${stars}/${L.length * 3}`;
-    b.children[3].style.width = (L.length ? done / L.length * 100 : 0) + '%';
-  }
+// Carrusel de disciplinas: una tarjeta con foto por disciplina; la elegida, más grande y centrada. Se elige tocando
+// una tarjeta o deslizando la fila (al parar, se queda con la del centro).
+let dKey = '';
+function buildDisc() {
+  const key = gm === 'tour' ? 't' : 'r'; if (key === dKey) return;
+  dKey = key; const box = $('dCards'); box.innerHTML = ''; $('dDots').innerHTML = '';
+  discs().forEach((d, n) => {
+    const b = document.createElement('button'); b.className = 'dcard'; b.dataset.d = n;
+    b.innerHTML = `<span class="im" style="background-image:url(img/disc-${d.img || d.id}.jpg)"></span>${d.isNew ? `<span class="nw">${tr('NUEVO')}</span>` : ''}<span class="tx"><b>${tr(d.name)}</b><small></small></span><i></i>`;
+    b.onclick = () => pickDisc(n); box.appendChild(b); $('dDots').appendChild(document.createElement('i'));
+  });
 }
-// Paso 2: tarjetas de los países del continente a la vista (se rehacen al cambiar de continente)
+function renderDisc() {
+  buildDisc();
+  const L = discs(), cur = L.indexOf(discNow()), tour = gm === 'tour';
+  [...$('dCards').children].forEach((b, n) => {
+    const d = L[n], ms = discMis(d), my = CONTINENTS[d.conts[0]].myth; let txt, k = 0;
+    if (tour) { const Q = CUPS.filter((q) => d.conts.includes(q.cont)); txt = save.tour && Q.some((q) => q.id === save.tour.cup) ? tr('Torneo en curso') : tr('{n} torneos', { n: Q.length }); k = Q.filter((q) => save.cups[q.id]).length / Q.length; }
+    else if (d.street) { const w = ms.filter((m) => save.street[K(m)] === 1).length; txt = w ? tr('{a}/{b} victorias', { a: w, b: ms.length }) : tr('{n} ciudades', { n: ms.length }); k = w / ms.length; }
+    else if (gm === 'tt') { const w = ms.filter((m) => save.tt[K(m)] || save.tt[K(m) + '~r']).length; txt = tr('{a}/{b} marcas', { a: w, b: ms.length }); k = w / ms.length; }
+    else if (gm === 'career') { const w = ms.filter(wonAny).length; let st = 0; for (const m of ms) st += (save.stars[K(m)] || 0) + (save.stars[K(m) + '~r'] || 0); txt = `${tr(my ? '{a}/{b} circuitos' : '{a}/{b} países', { a: w, b: ms.length })}<span class="star">★</span>${st}`; k = w / ms.length; }
+    else txt = tr(my ? '{n} circuitos' : '{n} países', { n: ms.length });
+    b.className = 'dcard' + (n === cur ? ' sel' : ''); b.querySelector('small').innerHTML = txt; b.lastElementChild.style.width = k * 100 + '%';
+  });
+  [...$('dDots').children].forEach((i, n) => { i.className = n === cur ? 'on' : ''; });
+}
+let dQuiet = 0;      // hasta cuándo no se atiende al deslizamiento del carrusel (lo mueve el propio menú)
+function centerDisc(smooth) {
+  const b = $('dCards').querySelector('.sel'), box = $('dScroll'); if (!b) return;
+  dQuiet = performance.now() + 500; box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+// continentes de los países (y de sus callejeras y torneos)
+function renderChips() {
+  const box = $('cChips'); box.hidden = discNow().conts !== LANDS; if (box.hidden) return;
+  if (!box.children.length) for (const c of LANDS) { const b = document.createElement('button'); b.dataset.c = c; b.textContent = CONTINENTS[c].name; b.onclick = () => pickContinent(c); box.appendChild(b); }
+  for (const b of box.children) b.className = +b.dataset.c === cont ? 'sel' : '';
+}
+// Tarjetas de las pistas del grupo a la vista (o de sus copas); se rehacen al cambiar de grupo
 let cardsOf = -1;
 function buildCards() {
-  const key = gm === 'tour' ? 'tour' + cont : cont;
+  const key = gm === 'tour' ? 'tour' + (SPEC.includes(cont) ? 's' : cont) : cont;
   if (cardsOf === key) return;
   cardsOf = key; $('mCards').innerHTML = '';
   if (gm === 'tour') {      // torneo: una tarjeta por copa, con el dibujo de su primer circuito
-    cupsOf(cont).forEach((i, n) => {
+    cupsAt(cont).forEach((i, n) => {
       const C = CUPS[i], m0 = misOf(C.races[0]), b = document.createElement('button'); b.className = 'mcard'; b.dataset.m = i;
       b.innerHTML = `${mapSvg(isMyth(m0) ? trackMap(m0) : COUNTRY_MAPS[C.races[0]])}<i>${String(n + 1).padStart(2, '0')}</i><b></b><small></small>`; b.onclick = () => pickCup(i);
       $('mCards').appendChild(b);
@@ -1999,19 +2029,17 @@ function buildCards() {
     $('mCards').appendChild(b);
   }
 }
-// deja a la vista la tarjeta del país elegido
+// deja a la vista la tarjeta de la pista elegida
 function showSel(smooth) {
   const b = $('mCards').querySelector('.sel'), box = $('mScroll');
   if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
 }
 function renderMissions() {
   const C = CONTINENTS[cont], street = isStreet() && !C.myth, tour = gm === 'tour';
-  for (const [id] of MODES) $('bGm_' + id).className = id === gm ? 'sel' : '';
-  $('bTourNew').hidden = true; $('bToCar').firstElementChild.textContent = tr('ELEGIR VEHÍCULO');
-  $('bModeC').className = street || isRev(mis) ? '' : 'sel'; $('bModeR').className = !street && isRev(mis) ? 'sel' : ''; $('bModeS').className = street ? 'sel' : '';
-  $('st2').lastElementChild.textContent = tour ? tr('TORNEO') : C.myth ? tr('CIRCUITO') : street ? tr('CIUDAD') : tr('PAÍS');
-  renderContinents();
-  $('ctName').textContent = C.name; $('ctSub').textContent = tour ? (cupsOf(cont).length === 1 ? tr('1 torneo') : tr('{n} torneos', { n: cupsOf(cont).length })) : C.myth ? tr('{n} circuitos', { n: C.n }) : street ? tr('{n} ciudades', { n: C.n }) : tr('{n} países', { n: C.n });
+  for (const [id] of MODES) { const b = $('bGm_' + id); if (b) b.className = id === gm ? 'sel' : ''; }
+  $('rTitle').textContent = tour ? tr('TORNEOS') : tr('CORRER'); $('gmRow').style.display = tour || street ? 'none' : '';      // la callejera es sólo de la trayectoria
+  $('bTourNew').hidden = true; $('bToCar').firstElementChild.textContent = tr('A LA PARRILLA');
+  renderDisc(); renderChips();
   buildCards(); $('mCities').style.fontSize = '';
   if (tour) { renderCups(); return; }
   if (street) {
@@ -2055,7 +2083,6 @@ function renderMissions() {
     : tr('★★ sobran {a} s · ★★★ {b} s, máx. {h} toques', { a: STARS.spare2(mis), b: STARS.spare3(mis), h: STARS.hits3 });
   $('bToCar').disabled = !open;
 }
-// Elegir continente: se entra en sus países, con el primero que quede por completar (o el último abierto) ya elegido
 // Torneos (paso 2 en modo torneo): cada tarjeta, una copa; el pie dice sus circuitos y, si está en curso, cómo va
 function renderCups() {
   const T = save.tour;
@@ -2071,61 +2098,80 @@ function renderCups() {
   const my = on ? T.pts.filter((v, i) => i && v > T.pts[0]).length + 1 : 0;
   $('mGoal').textContent = !cupOpen(C) ? tr('Bloqueado: abre antes todos sus circuitos en la trayectoria') : on ? tr('En curso: carrera {a} de {b} · vas {p} con {n} puntos', { a: T.i + 1, b: C.races.length, p: posOrd(my), n: T.pts[0] })
     : T ? tr('Empezarlo abandona el torneo en curso ({c})', { c: tr(CUPS.find((q) => q.id === T.cup).name) }) : tr('Puntos por puesto: {p} · los mismos rivales en todas las carreras', { p: TOUR.points.join('-') });
-  $('bToCar').disabled = !on && !cupOpen(C); $('bToCar').firstElementChild.textContent = on ? tr('CONTINUAR') : tr('ELEGIR VEHÍCULO'); $('bTourNew').hidden = !on;
+  $('bToCar').disabled = !on && !cupOpen(C); $('bToCar').firstElementChild.textContent = on ? tr('CONTINUAR') : tr('A LA PARRILLA'); $('bTourNew').hidden = !on;
 }
 const tourMis = () => { const C = CUPS[cup], T = save.tour && save.tour.cup === C.id ? save.tour : null; return misOf(C.races[T ? Math.min(T.i, C.races.length - 1) : 0]); };
 function pickCup(i) {
   if (i === cup) { $('bToCar').click(); return; }
   cup = i; cont = CUPS[i].cont; mis = tourMis(); save.mission = K(mis); persist(); toMenu(2);
 }
-// copa a la vista al entrar en un continente: la que esté en curso, si es suya; si no, la primera
-const cupFor = (c) => { const L = cupsOf(c), on = L.find((i) => save.tour && CUPS[i].id === save.tour.cup); return on != null ? on : L.includes(cup) ? cup : L[0]; };
+// copa a la vista al entrar en un grupo: la que esté en curso, si es suya; si no, la primera
+const cupFor = (c) => { const L = cupsAt(c), on = L.find((i) => save.tour && CUPS[i].id === save.tour.cup); return on != null ? on : L.includes(cup) ? cup : L[0]; };
 // Siguiente carrera del torneo en curso, con el vehículo y el nivel con que se empezó
 function launchTour() {
   const T = save.tour, C = CUPS.find((c) => c.id === T.cup);
   cup = CUPS.indexOf(C); cont = C.cont; mis = misOf(C.races[Math.min(T.i, C.races.length - 1)]); save.mission = K(mis); save.car = T.car; easy = save.easy = T.easy; persist(); startFlow(true);
 }
-// Cambio de modo de juego (se queda en el continente a la vista; en torneo, en el del torneo en curso si lo hay)
+// Cambio de formato (trayectoria, carrera única, contrarreloj) o entrada en TORNEOS: se queda en el grupo a la vista
+// (en torneo, en el del torneo en curso si lo hay)
 function setGm(g) {
   if (g === gm) return;
-  gm = save.gm = g; cardsOf = -1;
+  gm = save.gm = g; cardsOf = -1; if (g !== 'tour') runGm = g;
   if (g === 'tour') { if (save.tour) cont = (CUPS.find((q) => q.id === save.tour.cup) || CUPS[cup]).cont; cup = cupFor(cont); mis = tourMis(); }
   if (!openNow(mis)) mis = CONTINENTS[cont].from;
   save.mission = K(mis); persist(); toMenu(1);
 }
-// Opciones de carrera del paso 3 (cada botón pasa al valor siguiente): vueltas, conducción y, con boxes, la gasolina y
-// los neumáticos de salida
-function renderRaceOpts(show) {
-  const box = $('optRow'), R = MISSIONS[mis].race, items = [], tour = gm === 'tour';
+// Formato y reglas (cada botón pasa al valor siguiente): sentido, vueltas, conducción, condiciones y, con boxes, la
+// gasolina, los neumáticos de salida y la entrada a boxes
+const COND = ['DE SERIE', 'NOCHE', 'NIEBLA', 'NOCHE Y NIEBLA'];
+function renderRaceOpts() {
+  const box = $('optRow'), R = MISSIONS[mis].race, items = [], tour = gm === 'tour', street = isStreet() && !R;
   const loops = tour && CUPS[cup].races.some((id) => { const q = MISSIONS[misOf(id)].race; return q && q.loop !== false; });      // torneo con circuitos de vueltas
-  if (show && !tourOn()) {
+  if (!street && !tourOn() && (tour ? cupOpen(CUPS[cup]) : openNow(mis))) {
+    if (!tour) items.push(['SENTIDO', tr(isRev(mis) ? 'INVERTIDO' : 'NORMAL'), () => setMode('circuit', !rev)]);
     if (gm !== 'career' && (tour ? loops : R && R.loop !== false)) {
       const opts = PRO.laps.filter((n) => !n || tour || (n !== (R.laps || 1) && n * R.len / 1000 <= PRO.maxKm));
       items.push(['VUELTAS', tour ? (save.laps ? String(save.laps) : tr('DE SERIE')) : String(lapsFor(mis)), () => { save.laps = opts[(opts.indexOf(save.laps) + 1) % opts.length]; }]);
     }
     items.push(['CONDUCCIÓN', tr(easy ? 'FÁCIL' : 'PRO'), () => { easy = save.easy = !easy; }]);
+    if (gm === 'single' || gm === 'tt') items.push(['CONDICIONES', tr(COND[save.cond]), () => { save.cond = (save.cond + 1) % COND.length; }]);
     if (tour ? loops && !easy && save.laps >= PRO.pitLaps : stratFor(mis)) {
       items.push(['GASOLINA', Math.round(PRO.fuel[save.fuel] * 100) + (LANG === 'en' ? '%' : ' %'), () => { save.fuel = (save.fuel + 1) % PRO.fuel.length; }]);
       items.push(['NEUMÁTICOS', tr(PRO.tyres[save.tyre].name), () => { save.tyre = (save.tyre + 1) % PRO.tyres.length; }]);
+      items.push(['BOXES', tr(save.pitGuide ? 'ENTRADA GUIADA' : 'ENTRADA MANUAL'), () => { save.pitGuide = !save.pitGuide; }]);
     }
   }
   box.hidden = !items.length; box.innerHTML = '';
   for (const [label, val, fn] of items) { const b = document.createElement('button'); b.innerHTML = `<small>${tr(label)}</small><b>${val}</b>`; b.onclick = () => { fn(); persist(); renderGarage(); }; box.appendChild(b); }
 }
-function pickContinent(c) {
-  if (gm === 'tour') { cont = c; cup = cupFor(c); mis = tourMis(); save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(2); return; }
-  if (c !== cont || MISSIONS[mis].cont !== c) {
-    cont = c;
-    const L = contRange(c), done = (m) => (isStreet() && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(KR(m)));
-    let m = L.find((q) => openNow(q) && !done(q));
-    if (m == null) m = [...L].reverse().find(openNow);
-    mis = m == null ? L[0] : m; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]);
+// primera pista del grupo c que quede por completar (o la última abierta)
+const firstTodo = (c) => {
+  const L = contRange(c), done = (m) => (isStreet() && !isMyth(m) ? save.street[K(m)] === 1 : save.won.includes(KR(m)));
+  let m = L.find((q) => openNow(q) && !done(q));
+  if (m == null) m = [...L].reverse().find(openNow);
+  return m == null ? L[0] : m;
+};
+// Elegir disciplina: se entra en su grupo (en los países, en el último continente visto), con la primera pista por completar
+function pickDisc(n) {
+  const d = discs()[n]; if (!d) return;
+  if (d === discNow()) { centerDisc(true); return; }
+  if (gm === 'tour') {
+    const on = save.tour && CUPS.find((q) => q.id === save.tour.cup);
+    cont = on && d.conts.includes(on.cont) ? on.cont : d.conts.includes(land) ? land : d.conts[0]; cup = cupFor(cont); mis = tourMis();
+  } else {
+    if (d.street) { gm = save.gm = runGm = 'career'; mode = save.mode = 'street'; } else if (mode === 'street') mode = save.mode = 'circuit';
+    cont = d.conts.includes(land) ? land : d.conts[0]; mis = firstTodo(cont);
   }
-  toMenu(2);
+  cardsOf = -1; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(1);
+}
+function pickContinent(c) {
+  if (gm === 'tour') { cont = c; cup = cupFor(c); mis = tourMis(); save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(1); return; }
+  if (c !== cont || MISSIONS[mis].cont !== c) { cont = c; mis = firstTodo(c); save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); }
+  toMenu(1);
 }
 function pickMission(m) {
   if (m === mis) { if (openNow(m)) goStep(3); return; }      // segundo toque en el país elegido: adelante
-  mis = m; cont = MISSIONS[m].cont; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(2);
+  mis = m; cont = MISSIONS[m].cont; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(1);
 }
 // Cambio de modo (circuito o carrera callejera): el fondo del menú pasa a ser el trazado de ese modo
 // y de sentido (rv: circuito invertido; la carrera callejera no lo tiene)
@@ -2144,14 +2190,57 @@ function renderBets(show) {
     box.appendChild(b);
   }
 }
+// INICIO: CONTINUAR lleva en un toque a la parrilla de la siguiente carrera de la trayectoria (o a la del torneo en curso)
+const nextCareer = () => {
+  const todo = (m) => unlocked(m) && !save.won.includes(K(m));
+  if (runGm === 'career' && todo(mis)) return mis;      // la que se tenía a medias en la trayectoria
+  const m = MISSIONS.findIndex((M, q) => todo(q));
+  return m < 0 ? mis : m;
+};
+const tourCup = () => (save.tour ? CUPS.find((q) => q.id === save.tour.cup) : null);
+function goNext() {
+  if (tourCup()) { gm = save.gm = 'tour'; launchTour(); return; }
+  const m = nextCareer();
+  gm = save.gm = runGm = 'career'; mode = save.mode = 'circuit'; rev = save.rev = false; cardsOf = -1;
+  mis = m; save.mission = K(mis); persist(); ads.assign(mis, MISSIONS[mis]); toMenu(3);
+}
+const sumOf = (o) => Object.values(o).reduce((a, v) => a + (+v || 0), 0);
+function renderHome() {
+  const T = tourCup(), def = CARS[idx], p2 = (n) => String(n).padStart(2, '0');
+  if (T) {
+    const i = Math.min(save.tour.i, T.races.length - 1);
+    $('iGoK').textContent = tr('TORNEO EN CURSO · CARRERA {a} DE {b}', { a: i + 1, b: T.races.length }); $('iGoS').textContent = tr(T.name) + ' · ' + MISSIONS[misOf(T.races[i])].country; $('iNum').textContent = p2(i + 1);
+  } else {
+    const M = MISSIONS[nextCareer()], C = CONTINENTS[M.cont];
+    $('iGoK').textContent = tr('TRAYECTORIA · {c} · {a} DE {b}', { c: C.name, a: M.pos + 1, b: C.n });
+    $('iGoS').textContent = M.country + ' · ' + (M.race ? M.place : M.cities.map((c) => c.name).join(' › ')); $('iNum').textContent = p2(M.pos + 1);
+  }
+  $('iRunS').textContent = tr('{n} pistas · {d} disciplinas', { n: NMIS, d: DISC.length });
+  $('iTourS').textContent = T ? tr(T.name) + ' · ' + (Math.min(save.tour.i, T.races.length - 1) + 1) + '/' + T.races.length : tr('{n} torneos', { n: CUPS.length });
+  $('iGarS').textContent = tr('{n} vehículos · tienes {m}', { n: CARS.length, m: CARS.filter((c) => owns(c.id)).length });
+  $('iProgS').textContent = sumOf(save.stars) + ' ★ · ' + tr('{n} récords · {m} copas', { n: Object.keys(save.tt).length, m: CUPS.filter((q) => save.cups[q.id] === 1).length });
+  $('iCar').textContent = def.name + ' · ' + tr('EN PARRILLA');
+}
+// PROGRESO: totales y lo completado en cada disciplina
+function renderProg() {
+  const tot = [[sumOf(save.stars), '', 'ESTRELLAS GANADAS'], [save.bank, '', 'ESTRELLAS LIBRES'], [MISSIONS.filter((M, m) => wonAny(m)).length, NMIS, 'PISTAS COMPLETADAS'],
+    [Object.keys(save.tt).length, '', 'RÉCORDS CRONO'], [CUPS.filter((q) => save.cups[q.id] === 1).length, CUPS.length, 'COPAS GANADAS'], [CARS.filter((c) => save.owned.includes(c.id)).length, CARS.length, 'VEHÍCULOS TUYOS']];
+  $('pTot').innerHTML = tot.map(([a, b, l]) => `<div><b class="num">${fmt(a)}${b ? `<span> / ${b}</span>` : ''}</b><small>${tr(l)}</small></div>`).join('');
+  $('pRows').innerHTML = DISC.map((d) => {
+    const ms = discMis(d), a = ms.filter((m) => (d.street ? save.street[K(m)] === 1 : wonAny(m))).length; let st = 0; for (const m of ms) st += (save.stars[K(m)] || 0) + (save.stars[K(m) + '~r'] || 0);
+    return `<div class="pg"><b>${tr(d.name)}</b><div class="bar"><i style="width:${a / ms.length * 100}%"></i></div><span class="num">${a}/${ms.length}${d.street ? '' : `<span class="star">★</span>${st}`}</span></div>`;
+  }).join('');
+}
 function goStep(n) {
+  if (n === 2) n = 1;
+  if (n !== 3) garOnly = false;
   mstep = n; closeTune();
-  $('menu').className = 'screen s' + n; $('gMis').hidden = n === 3; $('gCar').hidden = n !== 3;
-  $('gmRow').style.display = n === 1 ? '' : 'none'; $('subModes').style.display = n === 2 && gm !== 'tour' ? '' : 'none';      // paso 1: modo de juego; paso 2: sentido
-  $('bModeS').style.display = gm !== 'career' || CONTINENTS[cont].myth ? 'none' : '';      // la carrera callejera es de la trayectoria, y los míticos no la tienen
-  $('cCards').hidden = n !== 1; $('mScroll').hidden = $('mFoot').hidden = $('bToCont').hidden = n !== 2;
+  if (LANDS.includes(cont)) land = cont;
+  $('menu').className = 'screen s' + n;
+  $('vHome').hidden = n !== 0; $('vRun').hidden = n !== 1; $('gCar').hidden = $('cTop').hidden = n !== 3; $('vProg').hidden = n !== 4;
   renderGarage();
-  if (n === 2) showSel(false);
+  if (n === 0) renderHome(); else if (n === 4) renderProg();
+  else if (n === 1) { showSel(false); centerDisc(false); }
 }
 // ── Paso 3: vehículo ──
 function colorDots(box, def) {
@@ -2172,7 +2261,8 @@ function colorDots(box, def) {
 }
 function renderGarage() {
   const def = CARS[idx], owned = owns(def.id), L = catList(cat), T = tuned(def, upOf(def));
-  $('mCoins').textContent = fmt(save.coins); $('mStarsTot').textContent = fmt(save.bank);      // estrellas por gastar
+  for (const e of document.querySelectorAll('.wCoins')) e.textContent = fmt(save.coins);
+  for (const e of document.querySelectorAll('.wStars')) e.textContent = fmt(save.bank);      // estrellas por gastar
   renderMissions();
   $('cName').textContent = def.name; fitText($('cName')); $('cTag').textContent = tagOf(def);
   $('cKind').textContent = `${kindOf(def)} · ${L.indexOf(def) + 1}/${L.length}`; $('cKind').className = 'kind k-' + def.kind; fitText($('cKind'), 7);
@@ -2188,12 +2278,13 @@ function renderGarage() {
   $('mNum').textContent = `${CONTINENTS[M.cont].name} · ${M.pos + 1}/${CONTINENTS[M.cont].n}`; $('mName2').textContent = gm === 'tour' ? tr(CUPS[cup].name) : street ? cityOf(mis).name : M.country; fitText($('mName2'), 9);
   if (gm !== 'career') $('mStars2').textContent = ''; else if (street) $('mStars2').textContent = save.street[K(mis)] ? posOrd(save.street[K(mis)]) : ''; else $('mStars2').innerHTML = starsHtml(save.stars[KR(mis)] || 0);
   $('mBest').textContent = gm === 'tt' ? (save.tt[KR(mis)] ? tr('tu marca: {t}', { t: fmtTime(save.tt[KR(mis)]) }) : tr('Sin marca')) : gm === 'tour' ? (save.cups[CUPS[cup].id] ? tr('Mejor: {p}', { p: posOrd(save.cups[CUPS[cup].id]) }) : tr('Sin marca')) : gm === 'single' ? tr('Carrera única') : street ? bestPos(mis) : bt ? (M.race && save.street[KR(mis)] ? posOrd(save.street[KR(mis)]) + ' · ' : '') + tr('Mejor tiempo: {t}', { t: fmtTime(bt) }) : tr('Sin marca');
-  renderBets(street && owned && open); renderRaceOpts(owned && open && !street);
+  renderBets(street && owned && open && !garOnly); renderRaceOpts();
+  if (garOnly) { $('mNum').textContent = tr('INICIO'); $('mName2').textContent = tr('GARAJE'); $('mStars2').textContent = ''; }
   colorDots($('dots'), def);
   const bp = $('bPlay');
   bp.className = 'btn' + (owned ? '' : ' buy');
-  bp.textContent = !owned ? tr('COMPRAR · {n} ★', { n: def.stars }) : open ? tr('JUGAR') : street ? tr('CIUDAD BLOQUEADA') : tr('CIRCUITO BLOQUEADO');
-  bp.disabled = owned && !open;
+  bp.textContent = !owned ? tr('COMPRAR · {n} ★', { n: def.stars }) : garOnly ? tr('IR A CORRER') : open ? tr('JUGAR') : street ? tr('CIUDAD BLOQUEADA') : tr('CIRCUITO BLOQUEADO');
+  bp.disabled = owned && !open && !garOnly;
   bp.parentNode.className = 'go' + (owned ? '' : ' one');      // sin comprar no hay nada que mejorar
   const be = $('bBuyEur'); be.hidden = owned || !(def.eur > 0);
   be.textContent = tr('COMPRA DIRECTA · {p}', { p: eur(def.eur || 0) });
@@ -2342,7 +2433,7 @@ function toMenu(n) {
   const def = CARS[idx]; setPlayerCar(def, carColor(def));
   cat = catOf(def);
   cont = MISSIONS[mis].cont;
-  $('hud').hidden = true; show('menu'); goStep(n === 1 || n === 2 || n === 3 ? n : mstep);
+  $('hud').hidden = true; show('menu'); goStep(n >= 0 && n <= 4 ? n : mstep);
 }
 
 // ───────── Arranque de partida ─────────
@@ -2404,8 +2495,8 @@ $('testTag').hidden = !TEST_UNLOCK;
 $('bPrev').onclick = () => selectCar(-1);
 $('bNext').onclick = () => selectCar(1);
 $('bToCar').onclick = () => { if (tourOn()) { launchTour(); return; } if (openNow(mis)) goStep(3); };
-$('bTourNew').onclick = () => { save.tour = null; persist(); toMenu(2); };
-for (const [id] of MODES) $('bGm_' + id).onclick = () => setGm(id);
+$('bTourNew').onclick = () => { save.tour = null; persist(); toMenu(1); };
+for (const [id] of MODES) { const b = $('bGm_' + id); if (b) b.onclick = () => setGm(id); }
 $('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
 // entrada a boxes: a mano (lado de boxes y frenar a 80) o guiada (el coche entra y frena solo desde 260 m antes)
 $('bPitG').onclick = () => { save.pitGuide = !save.pitGuide; persist(); showOpts(); };
@@ -2413,19 +2504,33 @@ $('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return;
 $('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
 $('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };
 $('pitGo').onclick = pitGo;
-$('bModeC').onclick = () => setMode('circuit');
-$('bModeR').onclick = () => setMode('circuit', true);
-$('bModeS').onclick = () => setMode('street');
-$('bToMis').onclick = () => goStep(2);
-$('bToCont').onclick = $('st1').onclick = () => goStep(1);
-$('st2').onclick = () => goStep(2);
-$('st3').onclick = () => { if (mstep === 2 && openNow(mis)) goStep(3); };
+$('bToMis').onclick = () => (garOnly ? toMenu(0) : goStep(1));
+$('bHome').onclick = $('bHome2').onclick = () => toMenu(0);
+$('iGo').onclick = goNext;
+$('iRun').onclick = () => { if (gm === 'tour') setGm(runGm); else toMenu(1); };
+$('iTour').onclick = () => { if (gm !== 'tour') setGm('tour'); else toMenu(1); };
+$('iGar').onclick = () => { garOnly = true; toMenu(3); };
+$('iProg').onclick = () => toMenu(4);
+$('iTick').onclick = () => { if (gm === 'tour') { gm = save.gm = runGm; cardsOf = -1; } pickDisc(3); if (mstep !== 1) toMenu(1); };      // novedades: a la primera disciplina nueva
+// carrusel de disciplinas: al dejar de deslizar, se elige la tarjeta que queda en el centro
+{
+  let tm = 0; const box = $('dScroll');
+  const settle = () => {
+    if (mstep !== 1 || G.state !== 'menu' || performance.now() < dQuiet) return;
+    const mid = box.scrollLeft + box.clientWidth / 2; let best = -1, bd = 1e9;
+    [...$('dCards').children].forEach((b, n) => { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = n; } });
+    if (best >= 0 && discs()[best] !== discNow()) pickDisc(best);
+  };
+  box.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(settle, 160); }, { passive: true });
+  box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+}
 // con ratón, la rueda desliza la fila de países
 $('mScroll').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('mScroll').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $('bNextM').onclick = () => { if (gm === 'tour' && save.tour) { launchTour(); return; } const n = nextOf(mis); if (n >= 0 && openNow(n)) { mis = n; save.mission = K(mis); persist(); } startFlow(true); };
 $('bPlay').onclick = () => {
   const def = CARS[idx];
   if (owns(def.id)) {
+    if (garOnly) { save.car = def.id; persist(); if (gm === 'tour') setGm(runGm); else toMenu(1); return; }
     if (!openNow(mis)) return;
     save.car = def.id;
     if (gm === 'tour') {      // torneo nuevo: empieza por su primer circuito; los rivales se fijan en la primera parrilla
@@ -2446,7 +2551,7 @@ $('bSens').onclick = () => { save.sens = (save.sens + 1) % 3; input.sens = save.
 $('bSound').onclick = () => { save.sound = !save.sound; sound.setMuted(!save.sound); persist(); showOpts(); };
 $('bTune').onclick = openTune;
 $('bTuneClose').onclick = closeTune;
-$('bOpts').onclick = $('bOpts1').onclick = () => { showOpts(); $('opts').hidden = false; };
+$('bOpts').onclick = $('bOpts0').onclick = $('bOpts1').onclick = () => { showOpts(); $('opts').hidden = false; };
 $('bOptsClose').onclick = () => { $('opts').hidden = true; };
 $('bQual').onclick = $('bQualP').onclick = () => { setQuality((quality + 1) % QUALITY.length); showOpts(); };
 $('bViewM').onclick = $('bViewP').onclick = $('bView').onclick = () => setView(view ^ 1);
@@ -2484,7 +2589,7 @@ window.__vrBack = () => {
   if (!$('adsP').hidden) { $('adsP').hidden = true; $('opts').hidden = false; return true; }
   if (!$('opts').hidden) { $('opts').hidden = true; return true; }
   if (!$('gTune').hidden) { closeTune(); return true; }
-  if (G.state === 'menu' && mstep > 1) { goStep(mstep - 1); return true; }
+  if (G.state === 'menu' && mstep > 0) { goStep(mstep === 3 && !garOnly ? 1 : 0); return true; }
   if (G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done') { pause(); return true; }
   if (G.state === 'paused') { resume(); return true; }
   if (G.state === 'over') { toMenu(gm === 'tour' ? 2 : 3); return true; }
@@ -2495,9 +2600,9 @@ if (!IN_APP && 'serviceWorker' in navigator && location.protocol === 'https:') n
 resize();
 // al abrir en modo torneo: el continente y la copa del torneo en curso (o la primera del continente guardado)
 if (gm === 'tour') { const q = save.tour && CUPS.find((c) => c.id === save.tour.cup); if (q) cont = q.cont; cup = cupFor(cont); mis = tourMis(); }
-toMenu(1);
+toMenu(0);
 if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
-  RACE, rivals, rOwn, built, setMode, setGm, pickCup, launchTour, pitGo, crew, crew2, PIT, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
+  RACE, rivals, rOwn, built, setMode, setGm, pickCup, pickDisc, pickContinent, DISC, TDISC, discNow, goNext, get mstep() { return mstep; }, get garOnly() { return garOnly; }, get cont() { return cont; }, launchTour, pitGo, crew, crew2, PIT, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };

@@ -5,16 +5,24 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 
 ## Cómo se juega
 
-- **Modos:** en los pasos 1 y 2 del menú se elige **CIRCUITO** (sentido normal), **INVERTIDO** (el mismo
-  circuito en sentido contrario; ver «Sentido invertido») o **CARRERA CALLEJERA** (ver más abajo). La elección
-  se guarda en el dispositivo.
-- **Menú en tres pasos:** 1) **continente** (rejilla de 3 × 2: una tarjeta por continente con su silueta, los
-  países completados y las estrellas, y una sexta, **MÍTICOS**, con los circuitos legendarios), 2) **país** (los del continente en una fila que se desliza de lado, con silueta, estrellas y
-  mejor tiempo; tocar dos veces uno o «ELEGIR VEHÍCULO» pasa al siguiente) y 3) **vehículo** (secciones,
-  prestaciones, diseños, MEJORAR y JUGAR). Se vuelve atrás con el botón del continente, el del país, los
-  indicadores de paso de arriba o la tecla atrás. En el código los circuitos siguen llamándose `MISSIONS`.
-- **Progreso:** el primer país de cada continente está abierto desde el principio; cada uno de los demás se abre
-  al completar el anterior de su continente (están ordenados de menor a mayor dificultad).
+- **Menú «Parrilla» (0.18.0):** se abre en **INICIO**, con un botón grande **CONTINUAR** (la siguiente prueba de
+  la trayectoria, o la carrera que toque del torneo en curso) y cuatro accesos: **CORRER**, **TORNEOS**,
+  **GARAJE** y **PROGRESO**. AJUSTES y el monedero (★ y monedas) están arriba a la derecha.
+  - **CORRER:** arriba se elige el **formato** (TRAYECTORIA · CARRERA ÚNICA · CONTRARRELOJ); debajo, un
+    **carrusel de disciplinas** con foto que se desliza de lado (PAÍSES · CALLEJERAS · MÍTICOS · KARTING ·
+    ÓVALOS · TIERRA · HIELO Y NIEVE); después las **pistas** de la disciplina (en PAÍSES y CALLEJERAS, con una
+    fila de continentes) y las **reglas** (sentido, vueltas, conducción, condiciones, gasolina, neumáticos,
+    boxes; cada botón rota entre sus valores y sólo salen las que valen para esa prueba). **A LA PARRILLA** pasa
+    al vehículo.
+  - **TORNEOS:** el mismo carrusel con tres grupos (PAÍSES, MÍTICOS, ESPECIALIDADES) y sus copas.
+  - **PARRILLA:** vehículo (secciones, prestaciones, diseños, MEJORAR), apuesta en las callejeras y **JUGAR**.
+  - **GARAJE:** la misma pantalla del vehículo sin prueba elegida; «IR A CORRER» lleva a CORRER.
+  - **PROGRESO:** estrellas, pistas completadas, récords, copas y vehículos, y una barra por disciplina.
+  - La tecla atrás vuelve de PARRILLA a CORRER y del resto a INICIO. En el código los circuitos siguen
+    llamándose `MISSIONS`; las pantallas son `mstep` 0 (inicio), 1 (correr/torneos), 3 (parrilla/garaje), 4 (progreso).
+- **Progreso:** la primera pista de cada grupo (cada continente, MÍTICOS y cada especialidad: karting, óvalos,
+  tierra, hielo y nieve) está abierta desde el principio; cada una de las demás se abre al completar la anterior
+  de su grupo (están ordenadas de menor a mayor dificultad).
 - **Idioma:** inglés por defecto; AJUSTES → LANGUAGE cambia a español (se guarda en el dispositivo). Los textos
   se escriben en español en el código y `js/i18n.js` los traduce (`t('texto')`, diccionario `EN`); países,
   ciudades y el tiempo de cada ciudad se traducen al cargar `js/config.js`. `?lang=es|en` lo fuerza.
@@ -184,7 +192,7 @@ de las siluetas son las de Natural Earth.
 
 ## Circuitos míticos
 
-Sexto bloque del paso 1 del menú: **MÍTICOS**. Doce circuitos y carreras legendarias con **trazado de autor**:
+Disciplina **MÍTICOS** del menú CORRER. Doce circuitos y carreras legendarias con **trazado de autor**:
 cada uno se corre contra **5 rivales**, sin tráfico, sin patrulla, sin apuestas y sin límite de tiempo.
 
 | N.º | Circuito | Dónde | Formato | Nivel |
@@ -235,7 +243,8 @@ cada uno se corre contra **5 rivales**, sin tráfico, sin patrulla, sin apuestas
 
 ## Especialidades: karting, óvalos de tierra, tierra, hielo y nieve
 
-Séptimo bloque del paso 1 del menú: **ESPECIALIDADES** (0.17.0). Ocho pistas **inventadas** (no reproducen
+Disciplinas **KARTING**, **ÓVALOS**, **TIERRA** y **HIELO Y NIEVE** del menú CORRER (0.17.0; desde la 0.18.0 cada
+una es un grupo con su propia cadena de desbloqueo; en TORNEOS van juntas como ESPECIALIDADES). Ocho pistas **inventadas** (no reproducen
 ninguna real) con **firme propio**. Se corren como los míticos —5 rivales, sin tráfico, sin patrulla, sin
 apuestas— y valen en los cuatro modos (trayectoria, contrarreloj, carrera única y torneo) y en sentido invertido.
 
@@ -269,7 +278,7 @@ apuestas— y valen en los cuatro modos (trayectoria, contrarreloj, carrera úni
 
 ## Carrera callejera
 
-Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están en `RACE` (`js/config.js`).
+Disciplina **CALLEJERAS** del menú CORRER (siempre en trayectoria). Las reglas están en `RACE` (`js/config.js`).
 
 - **Formato:** sprint nocturno de 4 km en una ciudad (la ciudad final de cada país), contra **5 rivales** que
   conduce el juego, con tráfico, sin bifurcación y **sin límite de tiempo**. Se sale el último de la parrilla
@@ -281,7 +290,7 @@ Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están 
   **1 ★ por podio** (tres primeros), en cada carrera. Las monedas recogidas en la calzada se suman aparte.
 - **Ciudades:** se guarda el mejor puesto de cada una. La siguiente del continente se abre al **ganar** la
   anterior, siempre que su circuito esté abierto.
-- **Apuestas** (paso 3 del menú, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
+- **Apuestas** (pantalla PARRILLA, fila APUESTA): 0, 100, 250 o 500 **monedas del juego**. Se descuentan al
   salir; el 1.º cobra el doble, el 2.º la recupera y del 3.º al 6.º se pierde. Si se abandona la carrera
   también se pierde. No interviene dinero real y las monedas no se pueden canjear por dinero.
 - **Persecución policial:** al tercer golpe dado por el jugador sale una patrulla (el vehículo `patrulla`, con rotativos y sirena;
@@ -299,7 +308,7 @@ de oído.
 
 ## Sentido invertido
 
-Botón **INVERTIDO** en los pasos 1 y 2 del menú, junto a CIRCUITO y CARRERA CALLEJERA. Los dos sentidos están
+Regla **SENTIDO** (NORMAL / INVERTIDO) del menú CORRER. Los dos sentidos están
 siempre disponibles y cada uno guarda **sus propias estrellas, tiempos y puestos** (clave `id~r` en el guardado).
 
 - **Circuitos de países (39):** se recorre de la última ciudad a la primera (p. ej. España: Madrid → Sevilla o
@@ -320,7 +329,8 @@ trazado invertido de los 12 es el espejo exacto del normal. Sin comprobar: con j
 
 ## Modos de juego
 
-En el paso 1 del menú, sobre los continentes, se elige el modo. Se guarda entre partidas.
+El formato se elige arriba en CORRER (trayectoria, carrera única, contrarreloj); los torneos tienen su propia
+entrada, TORNEOS, en INICIO. Se guarda entre partidas.
 
 | Modo | Dónde | Qué es |
 | --- | --- | --- |
@@ -335,14 +345,26 @@ No hay bifurcación (todos van por la misma carretera), ni patrulla, ni apuestas
 el primer rival quedan 60 s para cruzar la meta. Los controles de paso sólo marcan el tiempo. Premio y estrellas,
 por el puesto (como en los míticos). No tiene vueltas ni boxes.
 
-**Opciones de carrera** (paso 3, sobre JUGAR; cada botón rota entre sus valores):
+**Reglas de carrera** (menú CORRER o TORNEOS, bajo las pistas; cada botón rota entre sus valores):
+
+- **SENTIDO**: NORMAL o INVERTIDO (no en callejeras ni torneos).
 
 - **VUELTAS** (carrera única y torneo, sólo en circuitos míticos): las del circuito («DE SERIE»), 3, 5, 10, 15 o 20, con un tope de 160 km
   por carrera. Los trazados de punto a punto (subidas) son siempre de una pasada.
 - **CONDUCCIÓN**: **FÁCIL** — el coche frena solo cuando hace falta para la curva (se puede frenar antes a mano)
   y no hay gasolina ni neumáticos — o **PRO** — frena el jugador y, en las carreras largas, hay estrategia.
   También está en AJUSTES.
-- **GASOLINA** y **NEUMÁTICOS** de salida: sólo en PRO y en carreras con boxes.
+- **GASOLINA** y **NEUMÁTICOS** de salida, y **BOXES** (entrada guiada o manual): sólo en PRO y en carreras con boxes.
+- **CONDICIONES** (0.18.0; carrera única y contrarreloj): **DE SERIE** (la luz y el tiempo propios de la pista),
+  **NOCHE**, **NIEBLA** o **NOCHE Y NIEBLA**. Es **sólo visual**: no cambia el agarre, los rivales ni las marcas
+  (la contrarreloj guarda el mismo récord con cualquier condición). La niebla acorta la vista a unos 250 m, cubre
+  el cielo y enciende faros y farolas aunque sea de día. `?cond=0…3` la fuerza en pruebas; `?mist=0…1`, sólo la niebla.
+
+**Farolas en los circuitos (0.18.0).** Los trazados de autor (míticos y especialidades) llevan farolas a los dos
+lados cada 60 m cuando se va a ver poco: si se elige NOCHE o NIEBLA, o si la propia etapa es nocturna, de lluvia
+cerrada o de niebla (`hasLamps()` en `js/world.js`: `night ≥ 0,3` o `fogFar ≤ 560`). Con ellas la calzada recibe
+charcos de luz y la luz ambiente sube, como en las calles de ciudad. Las carreteras de los países conservan sus
+farolas sólo en los tramos urbanos.
 
 **Boxes (PRO, carrera única o torneo, desde 10 vueltas o 60 km).** Arriba a la izquierda salen la gasolina (en
 vueltas) y el neumático (compuesto y % que le queda), con el botón **BOXES**. Desde la 0.16.0 la parada se hace
@@ -503,13 +525,14 @@ en un móvil real y con jugadores reales.
 | `js/ads.js` | Publicidad: lee las campañas de `ads/ads.json`, las reparte entre las vallas y cuenta las impresiones. |
 | `ads/ads.json` | Campañas publicitarias en emisión (vacío = carteles de reserva). `ads/ads.example.json` es un ejemplo. |
 | `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |
+| `img/` | Fotos de las disciplinas del carrusel del menú (capturas del propio juego, 480 × 320). |
 | `sw.js` | Service worker (red primero): permite instalar la web en la pantalla de inicio y jugar sin conexión. |
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
 
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
 `?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo),
 `?q=0|1|2` (calidad), `?view=1` (vista desde el volante), `?tod=segundos` (hora de salida del ciclo día/noche),
-`?dark=0…1` (oscuridad fija).
+`?dark=0…1` (oscuridad fija), `?cond=0…3` (condiciones: noche, niebla o ambas), `?mist=0…1` (niebla fija).
 
 ## Aspecto visual
 
@@ -714,7 +737,7 @@ estrellas** (monedero `save.bank`: cada circuito completado da de 1 a 3) **o con
   dos veces por segundo (campo `beacons` que devuelve el constructor); el taxi lleva el rótulo encendido fijo.
   Solo se enciende la lente y su destello: no iluminan la escena ni hay sirena.
 
-### Mejoras (paso 2 del menú → MEJORAR)
+### Mejoras (PARRILLA o GARAJE → MEJORAR)
 
 Cada vehículo se mejora por separado en cinco apartados, hasta **5 niveles** cada uno, con **estrellas**
 (el mismo monedero `save.bank` con el que se compran los vehículos):
@@ -745,7 +768,7 @@ ponerlo en `false` vuelve la progresión normal. **Hay que ponerlo en `false` an
 ## Compra con dinero real
 
 Hay dos compras previstas: **packs de monedas** (que se canjean por estrellas) y **compra de un vehículo en
-euros** (botón con el precio en el paso 2 del menú). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
+euros** (botón con el precio en la pantalla del vehículo). Las dos están **desactivadas** (`PAYMENTS.enabled = false`
 en `js/config.js`): los botones muestran un aviso y no entregan nada. El enganche es `PAYMENTS.checkout`, una
 función que debe cobrar y devolver `true` sólo con el pago confirmado.
 No se puede activar solo desde esta web estática, porque el saldo se guarda en el navegador y cualquiera podría

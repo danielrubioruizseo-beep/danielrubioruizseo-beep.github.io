@@ -9,7 +9,7 @@
 import { C } from './kit.js';
 
 export const EN = {
-  'ESPECIALIDADES': 'DISCIPLINES', 'KARTING LA RIBERA': 'RIVERSIDE KARTING', 'KARTING DEL PUERTO': 'HARBOUR KARTING', 'ÓVALO DE ARCILLA': 'CLAY OVAL',
+  'ESPECIALIDADES': 'DISCIPLINES', 'KARTING': 'KARTING', 'ÓVALOS DE TIERRA': 'DIRT OVALS', 'TIERRA': 'DIRT', 'HIELO Y NIEVE': 'ICE AND SNOW', 'KARTING LA RIBERA': 'RIVERSIDE KARTING', 'KARTING DEL PUERTO': 'HARBOUR KARTING', 'ÓVALO DE ARCILLA': 'CLAY OVAL',
   'TRIÓVALO DEL CONDADO': 'COUNTY TRI-OVAL', 'GRAVA DEL PINAR': 'PINEWOOD GRAVEL', 'RAMBLA SECA': 'DRY WASH', 'LAGO HELADO': 'FROZEN LAKE', 'PUERTO NEVADO': 'SNOWY PASS',
   'Karting · 1,7 km': 'Karting · 1.7 km', 'Karting nocturno · 1,3 km': 'Night karting · 1.3 km', 'Óvalo de tierra · 1,4 km': 'Dirt oval · 1.4 km',
   'Trióvalo de tierra · 1,6 km': 'Dirt tri-oval · 1.6 km', 'Tierra · circuito de 3,2 km': 'Dirt · 3.2 km circuit', 'Tierra · tramo de 5,4 km': 'Dirt · 5.4 km stage',

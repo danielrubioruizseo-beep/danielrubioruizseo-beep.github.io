@@ -81,6 +81,8 @@ const BC = STAGES.map((b) => { const o = {}; COLOR_KEYS.forEach((k) => (o[k] = n
 const NIGHT_KEYS = ['zenith', 'horizon', 'ground', 'cloud', 'cloudShade', 'hemiSky', 'hemiGround', 'fog', 'mtnFar', 'mtnNear', 'water'];
 const NIGHT = { zenith: 0x04060d, horizon: 0x1b2242, ground: 0x08090d, cloud: 0x2a3050, cloudShade: 0x0c0f1c, hemiSky: 0x39456e, hemiGround: 0x2a2620, fog: 0x161c36, mtnFar: 0x1a2040, mtnNear: 0x10142a, water: 0x0a1a2c, sunColor: 0xa8b8ff };
 for (const k in NIGHT) NIGHT[k] = new THREE.Color(NIGHT[k]);
+const MIST_DAY = new THREE.Color(0xd0d6da), MIST_NIGHT = new THREE.Color(0x2a3039), MISTC = new THREE.Color();
+const MIST_KEYS = [['zenith', 0.8], ['horizon', 0.96], ['fog', 1], ['cloud', 0.8], ['cloudShade', 0.8], ['mtnFar', 0.92], ['mtnNear', 0.8], ['ground', 0.45], ['water', 0.5]];
 const DUSK = { horizon: new THREE.Color(0xf08a52), sun: new THREE.Color(0xff8a4a), cloud: new THREE.Color(0xe89a78), fog: new THREE.Color(0xa87868) };
 
 export class Env {
@@ -89,6 +91,8 @@ export class Env {
     this.sunDir = new THREE.Vector3(); this.base = 0;
     this.dark = 0;        // 0 = la luz propia de la etapa … 1 = noche cerrada (lo fija el juego: anochecer progresivo)
     this.baseNight = 0;   // oscuridad de la etapa sin contar el anochecer
+    this.mist = 0;        // 0 = el aire propio de la etapa … 1 = niebla cerrada (condición que elige el jugador)
+    this.haze = 0;        // 0…1: cuánto acorta la vista la niebla (enciende farolas y faros aunque sea de día)
     this.set(0, 0, 0);
   }
   set(a, b, t) {
@@ -111,6 +115,16 @@ export class Env {
       this.night = lerp(this.night, 1, smooth(0.2, 0.9, k));
       this.stars = Math.max(this.stars, smooth(0.55, 1, k) * (1 - 0.8 * smooth(0.5, 1, this.cloudiness)));
     }
+    const m = this.mist;
+    if (m > 0.001) {
+      // Niebla sobre cualquier cielo: todo se va a un gris lechoso (más oscuro cuanto más de noche), el cielo se cubre,
+      // el sol apenas alumbra y la vista se acorta. Solo cambia lo que se ve: el agarre sigue siendo el de la pista.
+      MISTC.copy(MIST_DAY).lerp(MIST_NIGHT, this.night);
+      for (const [c, w] of MIST_KEYS) this[c].lerp(MISTC, w * m);
+      this.cloudiness = lerp(this.cloudiness, 1, m); this.sunI *= 1 - 0.75 * m; this.stars *= 1 - m;
+      this.fogNear = lerp(this.fogNear, Math.min(this.fogNear, 18), m); this.fogFar = lerp(this.fogFar, Math.min(this.fogFar, 250), m);
+    }
+    this.haze = clamp((600 - this.fogFar) / 270, 0, 1);
     const el = this.sunEl * Math.PI / 180, az = this.sunAz * Math.PI / 180;
     this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
     return this;
@@ -941,6 +955,10 @@ export class World {
     for (const e of L) for (let i = e.gore ? fk.a : e.i - (e.wide ? 10 : 18); i <= e.i + 3; i++) C.set(i, e.gore ? [60, 0] : e.wide ? [7, 7] : [0, 17]);
   }
 
+  // ¿Lleva farolas la etapa? Las de ciudad, siempre. En un circuito, además, cuando se va a ver poco: de noche,
+  // con lluvia cerrada o niebla, o si el jugador ha pedido noche o niebla (lit, que el juego fija antes de reset).
+  hasLamps(D) { return D.lamps || (!!this.track.plan && (this.lit || D.night >= 0.3 || D.fogFar <= 560)); }
+
   seg(i) {
     let s = this.segs.get(i);
     if (s) return s;
@@ -1031,7 +1049,7 @@ export class World {
       const ia = i + ((40 - i % ADS.every) % ADS.every + ADS.every) % ADS.every, sA = D.kind === 'coast' || Math.floor(ia / ADS.every) % 2 ? -1 : 1;
       const adC = (s, e) => s === sA && ia - i <= 30 && e < 36 && ia > 60;
       if (D.row && !near && i % D.row[1] === 0) for (const s of [-1, 1]) { const k = lerp(D.row[3], D.row[4], rng()); if (adC(s, D.row[2])) continue; put(ID[D.row[0]], s, D.row[2], k, k, k, rng() * 6.28); }
-      if (D.lamps && !near && i % 10 === 0) for (const s of [-1, 1]) lamp(s, 2.0, 0);
+      if (this.hasLamps(D) && !near && i % 10 === 0) for (const s of [-1, 1]) lamp(s, 2.0, 0);
       for (const sc of D.scatter) for (const s of [-1, 1]) {
         if ((sc[7] === 'l' && s > 0) || (sc[7] === 'r' && s < 0)) continue;
         let n = Math.floor(sc[1]); if (rng() < sc[1] - n) n++;
@@ -1352,7 +1370,7 @@ export class World {
     if (this.q) sc.fog.near = Math.min(sc.fog.near, 150);
     this.hemi.color.copy(env.hemiSky).lerp(TUN_LIGHT, tun); this.hemi.groundColor.copy(env.hemiGround).lerp(TUN_GROUND, tun);
     // alumbrado: con farolas, la noche no es negra (luz ambiente cálida y charcos de luz en la calzada)
-    const lampOn = env.night * (STAGES[env.t < 0.5 ? env.a : env.b].lamps ? 1 : 0.25) * (1 - tun);
+    const lampOn = env.night * (this.hasLamps(STAGES[env.t < 0.5 ? env.a : env.b]) ? 1 : 0.25) * (1 - tun);
     this.lampU.uLamp.value = lampOn * 0.55; this.lampU.uLampV.value = this.vBase % 10;
     this.hemi.intensity = lerp(env.hemiI, 1.25, tun) + lampOn * 0.45;
     this.sun.color.copy(env.sunColor); this.sun.intensity = env.sunI * (1 - tun);
@@ -1416,12 +1434,12 @@ export class World {
     const sf = this.surf, r0 = sf && sf.rough != null ? sf.rough : 0.8, e0 = sf && sf.shine != null ? sf.shine : 0.55;      // el hielo brilla; la tierra, nada
     rm.roughness = lerp(r0, Math.min(r0, 0.2), wet); rm.envMapIntensity = lerp(e0, Math.max(e0, 1.6), wet);
     rm.color.setScalar(lerp(1, 0.62, wet)); rm.emissiveIntensity = env.snowRoad * 0.3 * (1 - tun);
-    const n = env.night;
-    this.lampHead.emissiveIntensity = n * 3; this.adLamp.emissiveIntensity = n * 3;
+    const n = env.night, nl = Math.max(n, env.haze * 0.75);      // con niebla las farolas se encienden aunque sea de día
+    this.lampHead.emissiveIntensity = nl * 3; this.adLamp.emissiveIntensity = n * 3;
     for (const m of this.adMats) m.emissiveIntensity = n * 0.55;
     for (const m of this.signMats) m.emissiveIntensity = 0.22 + n * 0.45;
-    this.lampGlowMat.opacity = clamp(n * 1.2 - 0.2, 0, 1);
-    this.lampGlow.visible = n > 0.2;
+    this.lampGlowMat.opacity = clamp(nl * 1.2 - 0.2, 0, 1);
+    this.lampGlow.visible = nl > 0.2; this.lampGlowMat.size = 6.5 * (1 + 0.7 * env.haze);      // en la niebla el halo de cada farola se ensancha
     if (shared) {
       shared.tail.emissiveIntensity = 0.6 + Math.max(n, tun) * 0.9;
       shared.shadow.opacity = lerp(0.8, 0.45, Math.max(n, tun, env.rain * 0.8, env.snow * 0.6)) * lerp(1, 0.5, shK);

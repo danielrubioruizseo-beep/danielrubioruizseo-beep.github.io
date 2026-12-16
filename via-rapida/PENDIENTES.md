@@ -23,12 +23,16 @@ Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo q
    calle y el ajuste de entrada también en el menú de PAUSA; fantasma del récord en contrarreloj; ajustar
    consumo, desgaste, tiempos de parada y equilibrio de rivales con jugadores reales (están calibrados con el
    piloto automático).
-9. **Menú nuevo (0.17.0):** hay tres propuestas visuales y una arquitectura en
-   `via-rapida-app/propuestas/menu-0.17.html` (A «Parrilla», B «Neón», C «Cuaderno de ruta»). Falta elegir una e
-   implantarla; el menú del juego sigue siendo el anterior.
+9. **Menú «Parrilla» (hecho en la 0.18.0)** con el carrusel de disciplinas: por rematar, probarlo con el dedo
+   en un móvil real (deslizar el carrusel, tamaños de botón), animaciones de paso entre pantallas, fotos de
+   disciplina a más resolución y música o sonido de menú. Las propuestas siguen en
+   `via-rapida-app/propuestas/menu-0.17.html`.
 10. **Especialidades (0.17.0), por rematar:** calzada más estrecha en karting (hoy 14 m fijos), derrape
     controlado en tierra y hielo, sonido de rodadura por firme, neumáticos de clavos o de tierra en el garaje y
     ajustar el agarre con jugadores reales.
+11. **Condiciones a la carta (0.18.0), por rematar:** NOCHE y NIEBLA son sólo visuales. Faltan: lluvia y nieve a
+    la carta (cambian el agarre: habría que separar récords), condiciones en trayectoria y torneos, niebla por
+    bancos (hoy es uniforme) y que los rivales frenen antes con poca visibilidad.
 
 ## Antes de publicar
 

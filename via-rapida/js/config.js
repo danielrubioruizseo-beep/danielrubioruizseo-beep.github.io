@@ -14,7 +14,8 @@ import pistas, { EN as enPistas } from './atlas/pistas.js';
 // Continentes en el orden del menú: [id, nombre, traducciones, países]
 const ATLAS = [['eu', 'EUROPA', enEuropa, europa], ['am', 'AMÉRICA', { ...enAmerica, ...enAmerica2 }, [...america, ...america2]], ['as', 'ASIA', { ...enAsia, ...enAsia2 }, [...asia, ...asia2]], ['af', 'ÁFRICA', enAfrica, africa], ['oc', 'OCEANÍA', enOceania, oceania],
   ['mi', 'MÍTICOS', enMiticos, miticos],
-  ['es', 'ESPECIALIDADES', enPistas, pistas]];      // karting, óvalos de tierra, tramos de tierra, hielo y nieve: trazados de autor con firme propio (race.surf)      // circuitos y carreras legendarias: trazado de autor y carrera contra rivales (race)
+  // especialidades: trazados de autor con firme propio (race.surf), un grupo por disciplina
+  ...[['ka', 'KARTING', ['kart']], ['ov', 'ÓVALOS DE TIERRA', ['clay']], ['ti', 'TIERRA', ['dirt']], ['hi', 'HIELO Y NIEVE', ['ice', 'snow']]].map(([id, name, sf]) => [id, name, enPistas, pistas.filter((d) => sf.includes(d.race.surf))])];
 
 export const SEG = 4;                 // metros por tramo de carretera
 export const LANES = 3;
@@ -767,10 +768,10 @@ export const CUPS = [
   { id: 'leyenda', name: 'COPA LEYENDA', races: ['bathurst', 'lasarthe', 'pikespeak', 'infiernoverde'] },
   { id: 'gran', name: 'GRAN TORNEO', races: ['indianapolis', 'monza', 'silverstone', 'interlagos', 'lagunaseca', 'suzuka', 'spa', 'monaco', 'bathurst', 'lasarthe', 'pikespeak', 'infiernoverde'] },
   // especialidades (grp: grupo del menú al que pertenecen)
-  { id: 'karting', name: 'COPA KARTING', races: ['kribera', 'kpuerto'], grp: 'es' },
-  { id: 'tierra', name: 'COPA TIERRA', races: ['oarcilla', 'otriovalo', 'tpinar', 'trambla'], grp: 'es' },
-  { id: 'hielo', name: 'COPA HIELO', races: ['hlago', 'hnevado'], grp: 'es' },
-  { id: 'todoterreno', name: 'GRAN PREMIO TODOTERRENO', races: ['kribera', 'kpuerto', 'oarcilla', 'otriovalo', 'tpinar', 'trambla', 'hlago', 'hnevado'], grp: 'es' },
+  { id: 'karting', name: 'COPA KARTING', races: ['kribera', 'kpuerto'], grp: 'ka' },
+  { id: 'tierra', name: 'COPA TIERRA', races: ['oarcilla', 'otriovalo', 'tpinar', 'trambla'], grp: 'ti' },
+  { id: 'hielo', name: 'COPA HIELO', races: ['hlago', 'hnevado'], grp: 'hi' },
+  { id: 'todoterreno', name: 'GRAN PREMIO TODOTERRENO', races: ['kribera', 'kpuerto', 'oarcilla', 'otriovalo', 'tpinar', 'trambla', 'hlago', 'hnevado'], grp: 'ti' },
 ];
 export const TOUR = { points: [10, 6, 4, 3, 2, 1], coins: [400, 250, 120], stars: [2, 1, 1] };      // monedas y estrellas por carrera del torneo, según el puesto final (podio)
 export const STARTER = 'urbano';

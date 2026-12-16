@@ -17,7 +17,7 @@ const KEY = 'viaRapida.v1';
 // v: versión del formato. Desde la 2, los países se guardan por su id ('ES', 'FR'…) en mission, won, times, stars y street;
 // antes iban por su posición en la lista de ocho países (OLD_IDS).
 const OLD_IDS = ['ES', 'FR', 'IT', 'CH', 'GB', 'EG', 'US', 'JP'];
-const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', rev: false, street: {}, bet: 0, gm: 'career', easy: true, laps: 0, fuel: 1, tyre: 1, tt: {}, tour: null, cups: {}, pitGuide: false };
+const DEF = { v: 2, coins: 0, bank: null, owned: [STARTER], car: STARTER, colors: {}, up: {}, mission: 'ES', won: [], times: {}, stars: {}, sens: 1, sound: true, invert: false, quality: 0, view: 0, mode: 'circuit', rev: false, street: {}, bet: 0, gm: 'career', easy: true, laps: 0, fuel: 1, tyre: 1, tt: {}, tour: null, cups: {}, pitGuide: false, cond: 0 };
 
 function load() {
   try {
@@ -50,7 +50,7 @@ function load() {
     if (!s.street || typeof s.street !== 'object' || Array.isArray(s.street)) s.street = {};
     for (const k of Object.keys(s.street)) { const v = Math.floor(+s.street[k] || 0); if (v >= 1 && v <= RACE.rivals + 1) s.street[k] = v; else delete s.street[k]; }
     s.bet = RACE.bets.includes(s.bet) ? s.bet : 0;
-    s.gm = MODES.some(([id]) => id === s.gm) ? s.gm : 'career'; s.easy = s.easy !== false; s.pitGuide = s.pitGuide === true;
+    s.gm = MODES.some(([id]) => id === s.gm) ? s.gm : 'career'; s.easy = s.easy !== false; s.pitGuide = s.pitGuide === true; s.cond = s.cond >= 0 && s.cond <= 3 ? s.cond | 0 : 0;
     s.laps = PRO.laps.includes(s.laps) ? s.laps : 0; s.fuel = PRO.fuel[s.fuel] ? s.fuel | 0 : 1; s.tyre = PRO.tyres[s.tyre] ? s.tyre | 0 : 1;
     if (!s.tt || typeof s.tt !== 'object' || Array.isArray(s.tt)) s.tt = {};
     for (const k of Object.keys(s.tt)) if (!(+s.tt[k] > 0)) delete s.tt[k];
