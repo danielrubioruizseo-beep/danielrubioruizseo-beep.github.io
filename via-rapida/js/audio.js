@@ -736,6 +736,8 @@ export class Sound {
     o.start(at); h.start(at); o.stop(at + 1.15); h.stop(at + 1.15);
   }
   crash(k) { if (!this.ctx) return; this._burst(0.4, 1800, 180, 0.35 + 0.45 * k); this._tone(95, 0.3, 0.5 * k + 0.2, 'sine', 0, 38); }
+  // pistola neumática de los boxes: carraca corta sobre un soplido de aire
+  gun() { if (!this.ctx) return; for (let i = 0; i < 9; i++) this._tone(170 + (i % 2) * 45, 0.035, 0.09, 'sawtooth', i * 0.05); this._burst(0.5, 2600, 1400, 0.1, 'bandpass'); }
   blowoff() { if (this.ctx) this._burst(0.35, 3200, 700, 0.22, 'bandpass'); }
   coin() { if (!this.ctx) return; this._tone(1320, 0.07, 0.1, 'square'); this._tone(1760, 0.12, 0.1, 'square', 0.06); }
   beep(hi) { if (this.ctx) this._tone(hi ? 1040 : 520, hi ? 0.5 : 0.18, 0.22, 'square'); }

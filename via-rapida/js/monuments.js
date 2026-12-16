@@ -470,7 +470,7 @@ export function monument(id) {
   fn(b);
   // se centra en planta y se le añade la plaza sobre la que se apoya
   let q = b.bounds();
-  const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2;
+  const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, door = o.doorZ == null ? 0 : q.z1 - o.doorZ;      // boxes: del frente de la pieza a los portones
   for (let i = 0; i < b.P.length; i += 3) { b.P[i] -= cx; b.P[i + 2] -= cz; }
   // los más bajos se agrandan para que destaquen entre los edificios y el arbolado
   const k = o.raw ? 1 : Math.min(1.8, Math.max(1, 58 / q.H));      // raw: a su tamaño real (gradas, boxes…)
@@ -478,7 +478,7 @@ export function monument(id) {
   q = b.bounds();
   if (!o.sea && o.plaza !== 0) b.box(o.plaza || 0xb4ad9c, 0, -7, 0, q.x1 - q.x0 + 10, 7.14, q.z1 - q.z0 + 10);
   // side: pieza de borde de pista (grada, boxes): se coloca paralela a la calzada, a `gap` metros del arcén, con su frente (+Z) hacia ella
-  m = { id, geo: b.geometry(), R: q.R, H: q.H, hw: (q.x1 - q.x0) / 2, sea: !!o.sea, side: !!o.side, hd: (q.z1 - q.z0) / 2, gap: o.gap == null ? 5 : o.gap };
+  m = { id, geo: b.geometry(), R: q.R, H: q.H, hw: (q.x1 - q.x0) / 2, sea: !!o.sea, side: !!o.side, hd: (q.z1 - q.z0) / 2, gap: o.gap == null ? 5 : o.gap, door };
   built.set(id, m);
   return m;
 }

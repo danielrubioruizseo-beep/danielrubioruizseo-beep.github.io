@@ -39,7 +39,7 @@
   #bPit { pointer-events: auto; font: italic 900 14px/1 system-ui, sans-serif; letter-spacing: .12em; padding: 13px 20px 12px; min-width: 84px; --ac: var(--ac2); touch-action: manipulation; }
   #bPit.on { color: #15120a; } #bPit.on::before { background: var(--ac2); }
   #bPit:disabled { opacity: .5; }
-  #pit { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 78vw); padding: 12px 14px 12px; border-radius: 8px; background: rgba(10, 12, 16, .93); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 12px 40px rgba(0, 0, 0, .6); pointer-events: auto; font-style: normal; text-align: left; }
+  #pit { position: absolute; z-index: 4; right: calc(var(--sr) + 12px); top: calc(env(safe-area-inset-top) + 58px); width: min(340px, 52%); padding: 10px 12px 10px; border-radius: 8px; background: rgba(10, 12, 16, .93); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 12px 40px rgba(0, 0, 0, .6); pointer-events: auto; font-style: normal; text-align: left; }
   #pit h3 { margin: 0 0 8px; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .28em; color: var(--amber); }
   .prow { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 7px; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .12em; }
   .pfuel { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; align-items: center; text-align: center; }
@@ -48,11 +48,15 @@
   .pfuel button, #pitTy button { padding: 8px 2px; border-radius: 4px; background: rgba(255, 255, 255, .12); color: #fff; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .03em; }
   .pfuel button { font-size: 16px; padding: 5px 2px; }
   #pitTy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
-  #pitTy button { font-size: 9px; padding: 9px 1px; }
+  #pitTy button { font-size: 9px; padding: 9px 0; letter-spacing: 0; overflow: hidden; }
+  #pit .pfuel { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; }
   #pitTy button.sel { background: var(--amber); color: #15120a; }
   #pit button:disabled { opacity: .45; }
   #pitInfo { display: block; margin: 2px 0 9px; font: 600 10px/1.3 system-ui, sans-serif; opacity: .8; }
-  #pitBarW { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .14); overflow: hidden; margin: 12px 0 4px; }
+  #pitS { position: absolute; z-index: 3; left: 50%; top: calc(env(safe-area-inset-top) + 60px); transform: translateX(-50%); min-width: 230px; max-width: 70%; padding: 7px 14px 8px; border-radius: 6px; background: rgba(10, 12, 16, .82); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14); text-align: center; font-style: normal; }
+  #pitS b { display: block; font: 800 13px/1.1 system-ui, sans-serif; letter-spacing: .2em; color: var(--amber); }
+  #pitS span { display: block; margin-top: 4px; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .04em; white-space: nowrap; }
+  #pitBarW { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; margin: 7px 0 0; }
   #pitBar { display: block; height: 100%; width: 0; background: var(--amber); }
   #pit .btn { width: 100%; padding: 10px; }
   /* opciones de carrera (paso 3): vueltas, conducción, gasolina y neumáticos */
@@ -370,9 +374,9 @@
       <div class="prow"><span>GASOLINA</span><div class="pfuel"><button id="pitFm" aria-label="Menos gasolina">−</button><b id="pitF"></b><button id="pitFp" aria-label="Más gasolina">+</button></div></div>
       <div class="prow"><span>NEUMÁTICOS</span><div id="pitTy"></div></div>
       <small id="pitInfo"></small>
-      <div id="pitBarW" hidden><i id="pitBar"></i></div>
-      <button class="btn" id="pitGo">LISTO</button>
+      <button class="btn" id="pitGo">CONFIRMAR</button>
     </div>
+    <div id="pitS" hidden><b id="pitSt"></b><span id="pitSi"></span><div id="pitBarW"><i id="pitBar"></i></div></div>
     <div id="toast"></div>
     <div id="side"></div>
     <div id="big"></div>

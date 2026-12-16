@@ -8,6 +8,7 @@ import * as TX from './textures.js';
 import { monument } from './monuments.js';
 import { patchRoad } from './weather.js';
 import { t as tl, dec } from './i18n.js';
+import { PIT, pitU, pitSetGeometry } from './pits.js';
 
 const N = WIN_AHEAD + WIN_BACK;
 const LOW_SEGS = 150;      // calidad baja: decorado y niebla hasta 600 m
@@ -728,6 +729,8 @@ export class World {
           totalEmissiveRadiance = vColor.rgb * (emissive * (1.0 - win) + step(0.75, vGlow) * uGlow) + uWin * win * step(0.52, wh) * isGlass + glass * win * isGlass * 0.3;`);
     };
     this.monPool = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), this.monMat); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
+    // calle de boxes de los circuitos (pits.js): una sola malla, que se coloca en la vuelta que esté a la vista
+    this.pitMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.monMat); this.pitMesh.visible = false; scene.add(this.pitMesh); this.pitZ = null;
     this.farU = { uFog: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uVis: { value: 0.6 }, uGlow: { value: 0.5 } };
     this.farMat = new THREE.ShaderMaterial({ uniforms: this.farU, vertexShader: FAR_VS, fragmentShader: FAR_FS, vertexColors: true, fog: false, toneMapped: false });
     this.far = new THREE.Group(); this.far.userData.stage = -1; scene.add(this.far);
@@ -871,7 +874,11 @@ export class World {
     const k = race ? 1 : 0; if (!this.roadTex[k]) this.roadTex[k] = TX.roadTexture(this.aniso, true);
     if (this.roadMat.map !== this.roadTex[k]) { this.roadMat.map = this.roadTex[k]; this.roadMat.needsUpdate = true; }
   }
-  reset(track) { this.track = track; this.env.track = track; this._surface(!!track.plan && track.kerbs); this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare(); this._signs(); }
+  reset(track) {
+    this.track = track; this.env.track = track; this._surface(!!track.plan && track.kerbs); this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare();
+    this.pitZ = track.pitZ || null; this.pitMesh.geometry.dispose(); this.pitMesh.geometry = this.pitZ ? pitSetGeometry(track, this.pitZ) : new THREE.BufferGeometry(); this.pitMesh.visible = false;
+    this._signs();
+  }
   // Tras elegir ramal en una bifurcación: lo ya construido no cambia (los dos ramales son simétricos), pero hay
   // que rehacer la ventana para que la malla principal siga al ramal elegido
   forkChosen() { this.i0 = -1; this._signs(); }
@@ -914,7 +921,10 @@ export class World {
         let pk = 0, sg = 1; for (let d = 0; d < 40; d++) { const c = at(i + d); if (Math.abs(c) > pk) { pk = Math.abs(c); sg = Math.sign(c) || 1; } }
         for (const d of pk >= 0.014 ? [200, 150, 100, 50] : [150, 100, 50]) this.boards.push({ p: (((i - Math.round(d / SEG)) % n) + n) % n, lab: d, side: -sg });
       }
-      if (tr.pits) this.boards.push({ p: n - Math.round(tr.pitIn / SEG), lab: 'BOX', side: tr.pitSide || 1, pit: true });
+      // junto a la calle de boxes los carteles de frenada pasan al otro lado; el de BOX, donde empieza la entrada guiada
+      const PZ = this.pitZ;
+      if (PZ) for (const b of this.boards) { const u = pitU(PZ, START_SEG + b.p); if (b.side === PZ.side && u > PIT.in0 - 12 && u < PIT.out1 + 12) b.side = -b.side; }
+      if (PZ && tr.pits) this.boards.push({ p: (((Math.round((PZ.B - PIT.guide) / SEG)) % n) + n) % n, lab: 'BOX', side: PZ.side, pit: true });
     }
     L.sort((p, q) => p.i - q.i);
     let nn = 0, nw = 0;
@@ -948,6 +958,8 @@ export class World {
       bed = f.coast ? SEA_Y - 2.5 : f.y - BR_DEPTH;
     } else if (f) { wT = smooth(f.a - RAMP_T, f.a, i) * (1 - smooth(f.b, f.b + RAMP_T, i)); inT = i >= f.a && i <= f.b; }
     const tp = new Float32Array(TS * 3), tc = new Float32Array(TS * 3);
+    // calle de boxes: a su lado el terreno queda llano a la altura de la calzada y sin decorado
+    const PZ = this.pitZ, pu = PZ ? pitU(PZ, i) : 0, pw = PZ ? smooth(PIT.in0 - 20, PIT.in0 - 6, pu) * (1 - smooth(PIT.out1 + 6, PIT.out1 + 20, pu)) : 0;
     const H = (side, k, e) => {
       const d = side * (ROAD_HALF + e), wx = cx + rx * d, wz = cz + rz * d, ey = cy - bank * side * ROAD_HALF;
       let y = terrH(a, side, k, e, ey, wx, wz);
@@ -968,6 +980,7 @@ export class World {
         else { y = H(side, k, e); if (c < Infinity && k >= 2) y = lerp(y, ys, smooth(c * 0.45, c, ROAD_HALF + e)); }
       } else if (side < 0 && ROAD_HALF + e > cl) { d = -cl; y = cl - ROAD_HALF < 1.4 ? cy - 0.12 : H(side, k, cl - ROAD_HALF); }      // hasta el eje de simetría y no más
       else y = H(side, k, e);
+      if (pw > 0 && side === PZ.side && k >= 1 && k <= 4 && Math.abs(d) === ROAD_HALF + e) y = lerp(y, cy - bank * side * ROAD_HALF - 0.1, pw);
       const wx = cx + rx * d, wz = cz + rz * d;
       tp[q * 3] = rx * d; tp[q * 3 + 1] = y - cy; tp[q * 3 + 2] = rz * d;
       const ca = terrC(a, side, k, y, wx, wz), r0 = ca[0], g0 = ca[1], b0 = ca[2];
@@ -980,9 +993,9 @@ export class World {
     let ad = null;
     const raw = (type, d, y, sx, sy, sz, rot, tint) => items.push(type, rx * d, y, rz * d, sx, sy, sz, rot, tint ? tint[0] : 1, tint ? tint[1] : 1, tint ? tint[2] : 1);
     const sc = this.signClear.get(i);     // junto a una señal no se planta nada que la tape
-    const put = (type, side, e, sx, sy, sz, rot, sink = 0.25, tint) => (ROAD_HALF + e > CL(side) - 1.5) || (sc && e > 1.5 && e < sc[side < 0 ? 0 : 1]) || raw(type, side * (ROAD_HALF + e), H(side, e < 1.5 ? 2 : 9, e) - cy - sink, sx, sy, sz, rot, tint);
+    const put = (type, side, e, sx, sy, sz, rot, sink = 0.25, tint) => (ROAD_HALF + e > CL(side) - 1.5) || (pw > 0.05 && side === PZ.side && e < 26) || (sc && e > 1.5 && e < sc[side < 0 ? 0 : 1]) || raw(type, side * (ROAD_HALF + e), H(side, e < 1.5 ? 2 : 9, e) - cy - sink, sx, sy, sz, rot, tint);
     const lamp = (s, e, y) => {
-      if (ROAD_HALF + e > CL(s) - 1.5) return;
+      if (ROAD_HALF + e > CL(s) - 1.5 || (pw > 0.05 && s === PZ.side)) return;
       raw(ID.lamp, s * (ROAD_HALF + e), y - bank * s * (ROAD_HALF + e), 1, 1, 1, s > 0 ? -h + Math.PI : -h);
       const d = s * (ROAD_HALF + e - 2.4); lamps.push(rx * d, 8.8 - bank * d, rz * d);
     };
@@ -1082,7 +1095,7 @@ export class World {
     };
     const gp = this.lampGlowGeo.attributes.position.array; let gn = 0;
     const RL = ROAD_HALF + RAIL_OFF, DE = ROAD_HALF + 1.3, VN = this.q ? LOW_SEGS : N;
-    const tunR = [], brR = [], railR = [];
+    const tunR = [], brR = [], railR = [], PZ = this.pitZ;
     let runT = -1, runB = -1, runR = 0, prev = 0;
     for (let n = 0; n <= N; n++) {
       const i = i0 + n, cx = tr.wx[i] - ox, cy = tr.py[i] - oy, cz = tr.wz[i] - oz, h = tr.wh[i];
@@ -1106,9 +1119,10 @@ export class World {
       o = n * 4; ru[o] = 0.5 - hl / (2 * ROAD_HALF); ru[o + 1] = v; ru[o + 2] = 1; ru[o + 3] = v;
       // quitamiedos
       o = n * 12;
+      const pg = PZ ? pitU(PZ, i) : 0, pOpen = PZ && pg >= PIT.in0 && pg <= PIT.out1;
       for (let sd = 0; sd < 2; sd++) {
         const s = sd ? 1 : -1, x = cx + rx * RL * s, z = cz + rz * RL * s, y = cy - bank * RL * s - 0.06, q = o + sd * 6;
-        lp[q] = x; lp[q + 1] = y; lp[q + 2] = z; lp[q + 3] = x; lp[q + 4] = y + (s < 0 && sg.cl < RL + 0.7 ? 0 : 0.8); lp[q + 5] = z;
+        lp[q] = x; lp[q + 1] = y; lp[q + 2] = z; lp[q + 3] = x; lp[q + 4] = y + ((s < 0 && sg.cl < RL + 0.7) || (PZ && s === PZ.side && pOpen) ? 0 : 0.8); lp[q + 5] = z;      // sin valla en la bifurcación ni a lo largo de la calle de boxes (allí hay muro)
         ln[q] = ln[q + 3] = -rx * s; ln[q + 1] = ln[q + 4] = 0.2; ln[q + 2] = ln[q + 5] = -rz * s;
         const u = n * 8 + sd * 4; lu[u] = i - vBase; lu[u + 1] = 0; lu[u + 2] = i - vBase; lu[u + 3] = 1;
       }
@@ -1209,6 +1223,17 @@ export class World {
       o.geometry = m.M.geo; o.position.set(m.x - ox, m.y - oy, m.z - oz); o.rotation.y = m.rot; o.visible = true;
     }
     for (let k = nm; k < this.monPool.length; k++) this.monPool[k].visible = false;
+    // calle de boxes: la de la línea de meta que entre en la ventana
+    const pm = this.pitMesh; pm.visible = false;
+    if (PZ) {
+      const nl = tr.lapSegs, k0 = Math.round((i0 + N / 2 - START_SEG) / nl);
+      for (const k of [k0, k0 - 1, k0 + 1]) {
+        const ia = START_SEG + k * nl + PZ.B / SEG;
+        if (k < 0 || ia < 1 || ia < i0 - 80 || ia > i0 + N + 60) continue;
+        tr.ensure(ia + 2);
+        pm.position.set(tr.px[ia] - ox, tr.py[ia] - tr.bk[ia] * PZ.side * ROAD_HALF - oy, tr.pz[ia] - oz); pm.rotation.y = -tr.hd[ia]; pm.visible = true; break;
+      }
+    }
 
     // bifurcación a la vista: el otro ramal es el simétrico del que hay en las mallas principales; si el jugador
     // ha tomado el izquierdo se intercambian, para que la malla principal sea continua con lo que viene después
@@ -1302,7 +1327,7 @@ export class World {
     const T = this.typeIds, cast = [this.rail, this.ghost.rail, this.gStart, this.gCtrl, this.gMeta, ...this.signs, ...this.monPool];
     for (const k in T) if (k !== 'cabM' && k !== 'cabS') cast.push(this.inst[T[k]]);
     for (const o of cast) o.traverse((m) => { if (m.isMesh) m.castShadow = on; });
-    for (const m of [this.inst[T.build], ...this.monPool]) m.receiveShadow = on;
+    for (const m of [this.inst[T.build], ...this.monPool, this.pitMesh]) m.receiveShadow = on;
   }
 
   // Llamar una vez por fotograma antes de colocar los objetos

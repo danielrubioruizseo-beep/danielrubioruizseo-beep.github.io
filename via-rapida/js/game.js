@@ -16,6 +16,7 @@ import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
 import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
 import { outline, reverseRace, buildPlan } from './layout.js';
+import { PIT, pitZone, pitU, pitLat, pitApproach, PitCrew } from './pits.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -159,6 +160,7 @@ scene.add(headlight); scene.add(headlight.target);
 // Balanceo según el tipo: [por giro, por curva]. Los coches se inclinan hacia fuera; motos y volador, hacia dentro.
 const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fly: [0.2, 0.07] };
 const cockpit = new Cockpit();
+const crew = new PitCrew(scene), crew2 = new PitCrew(scene);      // mecánicos del box del jugador y del rival que esté parando
 const upOf = (def) => save.up[def.id] || {};
 // Piezas que giran sobre su propio eje (cars.js: spin = [{ geo, at, rx, w }]; la cuba de la hormigonera, el plato del quitanieves, la hélice del aerodeslizador):
 // una malla aparte por pieza, como las ruedas, que se orienta sola con el reloj del juego antes de dibujarse
@@ -427,17 +429,20 @@ function darkAt(t) {
 function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
   track = newTrack();
-  track.pitSide = pitSideOf(track); track.pits = isMyth(mis) && stratFor(mis); track.pitIn = PRO.pitIn;      // los boxes, antes de montar el mundo: llevan su cartel
+  // los boxes, antes de montar el mundo: todo circuito cerrado tiene su calle de boxes; con gasolina y neumáticos, además se usa
+  track.pitZ = isMyth(mis) ? pitZone(track) : null; track.pitSide = track.pitZ ? track.pitZ.side : 1; track.pits = !!track.pitZ && stratFor(mis);
+  crew.clear();
   world.reset(track);
   clearRivals();
   // carrera callejera: pos = puesto · limit = cuenta atrás desde que llega el primer rival (−1 = aún no) · out = 'time' | 'bust' (fuera de carrera)
   // bet = monedas apostadas · heat = alerta policial (toques) · cop = patrulla que persigue · bust = segundos de detención acumulados
   // gm: modo · tt: contrarreloj (sin rivales, tráfico ni límite de tiempo) · strat: con gasolina, neumáticos y boxes
   // fuel: km de autonomía · tyre: compuesto (PRO.tyres) · wear: desgaste (1 = gastados) · pit: 0 en pista, 1 entrando,
-  // 2 parado eligiendo, 3 en plena parada, 4 saliendo · cue: hay que frenar ya para la curva que viene
-  const strat = isMyth(mis) && stratFor(mis), raceKm = isMyth(mis) ? track.laps * track.plan.len / 1000 : 0;
+  // 2 parado en su puesto sin confirmar, 3 en plena parada, 4 saliendo · pitS: dónde está su puesto · pitOk: parada confirmada ·
+  // pitMan: entrada sin guía (pro) · pitPen: sanción por pasar la línea del limitador deprisa · cue: hay que frenar ya
+  const strat = !!track.pits, raceKm = isMyth(mis) ? track.laps * track.plan.len / 1000 : 0;
   Object.assign(G, { gm, tt: gm === 'tt', easy, strat, raceKm, fuel: strat ? PRO.fuel[save.fuel] * raceKm * PRO.fuelMargin : 0, tyre: save.tyre, wear: 0, fuelUsed: 0, fuelKm: 0, tyreK: 1, fuelK: 1, fuelG: 1, uLat: 0,
-    pit: 0, pitReq: false, pitT: 0, pitT0: 1, pitLine: 0, pitN: 0, pitSel: null, warnF: 0, warnT: 0, cue: false, cueT: 0, vlim: 1e9, bestLap: 0 });
+    pit: 0, pitReq: false, pitT: 0, pitT0: 1, pitS: 0, pitTx: 0, pitOk: false, pitMan: false, pitIn: false, pitPen: 0, pitHint: -1, pitMiss: -1, pitO: null, pitSw: false, pitCam: 0, crewS: 0, crewX: 0, crewT: -1, crew2: null, pitN: 0, pitSel: null, warnF: 0, warnT: 0, cue: false, cueT: 0, vlim: 1e9, bestLap: 0 });
   Object.assign(G, { street: isStreet() || isMyth(mis) || isRoad(mis), road: isRoad(mis), myth: isMyth(mis), rev: track.rev, lap: 1, lapT: 0, noteN: 0, pos: 1, finPos: 0, limit: -1, out: '', bet: 0, heat: 0, cop: null, bust: 0, escT: 0, copCoins: 0, noteT: 0, bumps: 0 });
   Object.assign(G, { mis, base: track.base, rank: MISSIONS[mis].lvl * MIS_STAGES + (isStreet() && !isMyth(mis) ? MIS_STAGES - 1 : 0), clock: 0, doneT: 0, autoBrake: false, s: S0, x: laneX(1), v: 0, vx: 0, kick: 0, steer: 0, yaw: 0, roll: 0, pitch: 0, gear: 1, rpm: 0.12, shiftT: 0, spin: 0,
     turbo: 0, turboOn: false, turboFx: 0, chargePause: 0, clean: 0, sinceHit: 9, time: RULES.startTime(mis), stage: 0, dist: 0, coinsRun: 0, topV: 0, hits: 0, hitsIn: 0, lx: 0, load: 1, brk: 0, draft: 0, draftT: 0, draftCD: 0, rollV: 0, pitchV: 0, slide: 0, latMax: 1, wspin: 0,
@@ -604,7 +609,7 @@ function addRival(def, color, cop) {
     vm, vt, kd, power: T.power, Pt: kd * vt * vt * vt, latG: T.lat, brake: T.brake, turboDur: T.turboDur, awd: def.awd || 0, rollS: roll[0], rollC: roll[1], driveK: dynOf(def, b).driveK,
     tailY: def.shape && def.shape.tail ? def.shape.tail - 0.17 : clamp(b.dims.H * 0.45, 0.5, 0.95), tailX: narrow ? 0.05 : b.dims.W / 2 - 0.3,
     yaw: 0, roll: 0, spin: 0, steer: 0, cm: 0, turbo: 0, turboOn: false, turboFx: 0, braking: false, skill: 1, ck: 1, off: 0, gx: 0, hold: 0, react: 0, think: 0,
-    fin: 0, ahead: true, aimX: null, vT: 0, cool: 0, stun: 0, plan: 0, act: 0, actX: 0, actV: 0, gone: false, pit: 0, pits: [], pitT: 0, pitLine: 0, boxN: 0, stintS: 0, stintLen: 1e9 };
+    fin: 0, ahead: true, aimX: null, vT: 0, cool: 0, stun: 0, plan: 0, act: 0, actX: 0, actV: 0, gone: false, pit: 0, pits: [], pitT: 0, pitS: 0, pitO: null, crewT: -1, boxN: 0, stintS: 0, stintLen: 1e9 };
   rivals.push(r); cars = traffic.concat(rivals);
   return r;
 }
@@ -617,6 +622,7 @@ function removeRival(r) {
   if (G.cop === r) G.cop = null;
 }
 function clearRivals() {
+  crew2.clear(); G.crew2 = null;
   while (rivals.length) removeRival(rivals[rivals.length - 1]);
   for (const id in rOwn) for (const q of rOwn[id].spin || []) q.geo.dispose();
   for (const id in rOwn) { const b = rOwn[id]; b.geo.dispose(); if (b.wheelGeo) b.wheelGeo.dispose(); delete rOwn[id]; }
@@ -758,16 +764,25 @@ function driveRival(r, h, racing) {
   rivalAhead(r, wp);
   const gN = grip * Math.pow(r.kind === 'fly' ? 1 : loadAt(r.s, r.v), 0.9), latCap = Math.min(r.v * 0.22, r.latG) * gN, uLat = clamp(Math.abs(r.vx) / Math.max(latCap, 1), 0, 1);
   const dv = r.v - _n.v, go = racing && (r.react -= h) <= 0, v0 = r.v;
-  // boxes: cada rival para en las vueltas de su plan (r.pits), en su puesto, y vuelve a pista con neumáticos nuevos
+  // boxes: cada rival para en las vueltas de su plan (r.pits): entra por la calle de boxes hasta su puesto y vuelve a pista
+  // con neumáticos nuevos. Al que entra con el equipo libre se le ve la parada entera.
   let pitV = -1;
   if (G.strat && !r.cop && !r.fin) {
-    const le = lineS(track.lapAt(r.s)), box = PRO.pitBox + 8 + r.boxN * 7;
-    if (!r.pit && r.pits.length && track.lapAt(r.s) >= r.pits[0] && r.s >= le - PRO.pitIn && r.s < le - box - 40) { r.pit = 1; r.pitLine = le; r.pits.shift(); r.pitT = PRO.pitBase + PRO.pitTyres + PRO.pitFuel * 4 + rng() * 1.5; }
+    const ub = -PIT.gap * (r.boxN + 1);
+    if (!r.pit && r.pits.length) {
+      const k = Math.round((r.s / SEG - START_SEG) / track.lapSegs), sb = lineS(k) + track.pitZ.B, u = r.s - sb;
+      if (k >= r.pits[0] && k >= 1 && k < track.laps && u >= -PIT.guide && u < PIT.in0 - 20) {
+        const slow = rng() * 1.2, fu = PRO.pitFuel * (3 + rng() * 2);
+        r.pit = 1; r.pitS = sb; r.pits.shift(); r.crewT = -1;
+        r.pitO = { pen: 0, pre: PRO.pitBase / 2 + slow, ty: PRO.pitTyres, fu, post: PRO.pitBase / 2 }; r.pitT = r.pitO.pre + Math.max(r.pitO.ty, fu) + r.pitO.post;
+        if (!G.crew2) { G.crew2 = r; r.crewS = sb + ub - 0.5; r.crewX = track.pitSide * PIT.bay; crew2.setup({ wheels: r.wheels, L: r.L, W: r.W, H: 1.3, kind: r.kind, tank: r.wheels.length > 6 }, track.pitSide, crewColor(r.mats[0].color, r.mats[1].color)); }
+      }
+    }
     if (r.pit) {
-      const d = r.pitLine - box - r.s;
-      if (r.pit === 1) { pitV = Math.min(PRO.pitV, Math.sqrt(Math.max(0, 10 * (d - 0.5)))); if (d < 0.8 || (d < 8 && r.v < 0.5)) r.pit = 3; }
-      else if (r.pit === 3) { pitV = 0; if ((r.pitT -= h) <= 0) { r.pit = 4; r.stintS = r.s; } }
-      else { pitV = PRO.pitV; if (r.s > r.pitLine + PRO.pitOut) r.pit = 0; }
+      const u = r.s - r.pitS, d = ub - u;
+      if (r.pit === 1) { pitV = pitApproach(u, ub, PRO.pitV); if (d < 0.8 || (d < 8 && r.v < 0.5)) { r.pit = 3; r.pitT0 = r.pitT; if (G.crew2 === r) { r.crewS = r.s; r.crewX = r.x; crew2.start(r.pitO); } } }
+      else if (r.pit === 3) { pitV = 0; r.pitT -= h; r.crewT = r.pitT0 - r.pitT; if (r.pitT <= 0) { r.pit = 4; r.stintS = r.s; } }
+      else { pitV = u < PIT.out0 ? PRO.pitV : -1; r.crewT += h; if (u > PIT.out1 + 10) { r.pit = 0; if (G.crew2 === r) { G.crew2 = null; crew2.clear(); } } }
     }
   }
   let brake = !go || (dv > 0 && _n.gap < 3 + dv * 0.2 + dv * dv / (1.5 * r.brake * grip));
@@ -808,16 +823,17 @@ function driveRival(r, h, racing) {
   if (pitV >= 0) { r.v = Math.max(0, v0 + clamp(pitV - v0, -22 * h, 5 * h)); brake = r.pit === 1 && r.v > 1; }
   // lateral: como el jugador con el piloto automático
   const latMax = latCap * (brake && !r.cop ? Math.sqrt(1 - K_TURN) : 1), lm = Math.max(latMax, 1), cf = curveF(c, r.v);
-  const tx = r.pit ? pitX(r.W) : r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
+  const tx = r.pit ? track.pitSide * pitLat(r.s - r.pitS, -PIT.gap * (r.boxN + 1), r.W) : r.aimX != null ? r.aimX : r.hold > 0 ? r.gx : laneX(r.tl) + r.off;
   const steer = (r.steer = clamp((tx - r.x) * 0.9 / lm * 3 + cf / lm, -1, 1));
-  r.vx = damp(r.vx, steer * latMax, 9 * grip * grip, h); r.kick = damp(r.kick, 0, 5, h);
+  if (r.pit) { const pre = r.s - r.pitS < PIT.in0, vl = pre ? 4 : Math.min(0.45 * r.v + 0.6, 8); r.vx = cf + clamp((tx - r.x) * (pre ? 1.5 : 5), -vl, vl); r.kick = 0; }      // por la calle de boxes, sin física de agarre ni valla
+  else { r.vx = damp(r.vx, steer * latMax, 9 * grip * grip, h); r.kick = damp(r.kick, 0, 5, h); }
   const x0 = r.x; r.x += (r.vx - cf + r.kick) * h;
   const lim = ROAD_HALF + RAIL_OFF - r.W / 2 - 0.1;
-  if (Math.abs(r.x) > lim) { r.x = Math.sign(r.x) * lim; r.v = Math.max(0, r.v - (8 + r.v * 0.13) * h); }
+  if (!r.pit && Math.abs(r.x) > lim) { r.x = Math.sign(r.x) * lim; r.v = Math.max(0, r.v - (8 + r.v * 0.13) * h); }
   r.lat = damp(r.lat, (r.x - x0) / h, 8, h);      // velocidad lateral real: decide quién golpea a quién en un roce
   r.v = Math.max(0, r.v - clamp((Math.abs(cf) / lm - 0.72) / 0.3, 0, 1) * 3.4 * h);
   r.s += r.v * h; r.spin += r.v / r.wr * h;
-  r.yaw = damp(r.yaw, clamp(Math.atan2(r.vx + r.kick * 0.6, Math.max(r.v, 14)) * 1.7, -0.21, 0.21), 9, h);
+  r.yaw = damp(r.yaw, r.pit ? clamp(Math.atan2((r.x - x0) / h, Math.max(r.v, 4)), -0.5, 0.5) : clamp(Math.atan2(r.vx + r.kick * 0.6, Math.max(r.v, 14)) * 1.7, -0.21, 0.21), 9, h);
   r.roll = damp(r.roll, clamp(steer * r.rollS * smooth(5, 40, r.v) + clamp(c * r.v * r.v / 9.81, -1.5, 1.5) * r.rollC, -0.6, 0.6), 8, h);
   r.turboFx = damp(r.turboFx, r.turboOn ? 1 : 0, 6, h); r.braking = brake && r.v > 0.2;
 }
@@ -878,9 +894,8 @@ function raceOut(why, text) {
 // Circuito mítico: paso por meta en cada vuelta y aviso de la curva que viene (con la velocidad de paso si hay que frenar)
 // ───────── Modo pro: gasolina, neumáticos y boxes ─────────
 const lineS = (lap) => (START_SEG + lap * track.lapSegs) * SEG;      // línea de meta al acabar la vuelta `lap`
-const pitX = (W) => track.pitSide * (ROAD_HALF - W / 2 - 0.25);      // la calle de boxes: pegada al borde de la recta
-// lado de los boxes: el del edificio de boxes del circuito, si lo tiene; si no, el derecho
-function pitSideOf(tk) { const m = tk.plan && tk.plan.mons.find((q) => /box/.test(q.id) && q.side); return m ? m.side : 1; }
+// ¿está s en uno de los huecos del muro de boxes (entrada o salida)? Allí no hay valla contra la que rozar
+const pitGap = (s) => { const Z = track.pitZ; if (!Z) return false; const u = pitU(Z, Math.round(s / SEG)); return (u >= PIT.in0 && u <= PIT.in1) || (u >= PIT.out0 && u <= PIT.out1); };
 const fuelCap = () => G.raceKm * PRO.fuelMargin;                    // depósito lleno, en km
 // gasto real por km recorrido (el turbo gasta más): con él se calculan las vueltas que quedan y el repostaje
 const fuelRate = () => (G.fuelKm > 2 ? clamp(G.fuelUsed / G.fuelKm, 0.8, 1.5) : PRO.fuelRate0);
@@ -902,30 +917,54 @@ function stratStep(h, playing) {
   G.tyreK = (T.wet ? lerp(T.grip, 1, wt) : T.grip) * (1 - PRO.wearFade * Math.min(G.wear, 1) - PRO.wearCliff * smooth(0.7, 1.15, G.wear));
   G.fuelK = (G.fuel > 0 ? 1 : PRO.dry) / (1 + PRO.fuelAcc * G.fuel); G.fuelG = 1 - PRO.fuelGrip * G.fuel;
 }
-// Parada: se elige cuánta gasolina llevar al salir (en pasos del 5 % del depósito) y qué neumáticos montar. De entrada,
-// la gasolina justa para acabar y un juego nuevo del mismo compuesto.
+// Parada: al entrar en la calle de boxes se elige cuánta gasolina llevar al salir (en pasos del 5 % del depósito) y qué
+// neumáticos montar; de entrada, la gasolina justa para acabar y un juego nuevo del mismo compuesto. Confirmado, el
+// equipo trabaja en cuanto el coche para en su puesto: repostaje y cambio de ruedas a la vez.
+// mono del equipo: el color del coche; si es casi blanco o casi negro (no se distinguiría del casco o de los guantes), el de su franja
+const crewColor = (a, b) => { const l = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, ok = (c) => l(c) > 0.06 && l(c) < 0.6; return ok(a) ? a.getHex() : ok(b) ? b.getHex() : 0xc8281e; };
+function pitEnter(sb, man) {
+  G.pit = 1; G.pitS = sb; G.pitMan = man; G.pitIn = false; G.pitPen = 0; G.pitOk = false; G.pitSw = false; G.crewT = -1;
+  G.crewS = sb - 0.5; G.crewX = track.pitSide * PIT.bay;
+  crew.setup({ wheels: pWheels, L: P.L, W: P.W, H: P.H, kind: P.kind, tank: pWheels.length > 6 }, track.pitSide, crewColor(pPaint.color, pAccent.color));
+  toast(tr('ENTRADA A BOXES'), 'info');
+  if (!man) openPit();      // sin guía, el panel espera a la línea del limitador: hasta allí hay que frenar
+}
 function openPit() {
-  const left = (lineS(track.laps) - G.pitLine) / 1000, cap = fuelCap();
+  const left = (lineS(track.laps) - G.pitS) / 1000, cap = fuelCap();
   G.pitSel = { fuel: clamp(Math.ceil(Math.max(G.fuel, left * fuelRate() * 1.05) / cap * 20) / 20, 0, 1), tyre: G.tyre, change: true };
-  renderPit(); $('pit').hidden = false;
+  renderPit(); $('pit').hidden = false; $('pitS').hidden = true;
   if (AUTO && !Q.has('pithold')) pitGo();
 }
-const pitTime = () => { const S = G.pitSel, add = Math.max(0, S.fuel * fuelCap() - G.fuel); return PRO.pitBase + (S.change ? PRO.pitTyres : 0) + PRO.pitFuel * add / G.raceKm * 10; };
+const pitFuelT = () => PRO.pitFuel * Math.max(0, G.pitSel.fuel * fuelCap() - G.fuel) / G.raceKm * 10;
+const pitTime = () => PRO.pitBase + Math.max(G.pitSel.change ? PRO.pitTyres : 0, pitFuelT());
 function renderPit() {
-  const S = G.pitSel, busy = G.pit === 3, lapKm = track.plan.len / 1000;
+  const S = G.pitSel, lapKm = track.plan.len / 1000;
   $('pitF').textContent = Math.round(S.fuel * 100) + (LANG === 'en' ? '%' : ' %') + ' · ' + tr('{n} vueltas', { n: dec((S.fuel * fuelCap() / (lapKm * fuelRate())).toFixed(1)) });
-  $('pitFm').disabled = busy || S.fuel * fuelCap() <= G.fuel + 0.01; $('pitFp').disabled = busy || S.fuel >= 1;
+  $('pitFm').disabled = S.fuel * fuelCap() <= G.fuel + 0.01; $('pitFp').disabled = S.fuel >= 1;
   const box = $('pitTy'); box.innerHTML = '';
-  PRO.tyres.forEach((T, i) => { const b = document.createElement('button'); b.textContent = tr(T.name); b.className = S.change && S.tyre === i ? 'sel' : ''; b.disabled = busy; b.onclick = () => { S.change = true; S.tyre = i; renderPit(); }; box.appendChild(b); });
-  const keep = document.createElement('button'); keep.textContent = tr('NO CAMBIAR'); keep.className = S.change ? '' : 'sel'; keep.disabled = busy; keep.onclick = () => { S.change = false; renderPit(); }; box.appendChild(keep);
-  $('pitInfo').textContent = tr('Quedan {l} vueltas · desgaste {w} % · parada de {t} s', { l: track.laps - G.lap, w: Math.round(Math.min(G.wear, 1.3) * 100), t: dec(pitTime().toFixed(1)) });
-  $('pitGo').hidden = busy; $('pitBarW').hidden = !busy;
+  PRO.tyres.forEach((T, i) => { const b = document.createElement('button'); b.textContent = tr(T.name); b.className = S.change && S.tyre === i ? 'sel' : ''; b.onclick = () => { S.change = true; S.tyre = i; renderPit(); }; box.appendChild(b); });
+  const keep = document.createElement('button'); keep.textContent = tr('NO CAMBIAR'); keep.className = S.change ? '' : 'sel'; keep.onclick = () => { S.change = false; renderPit(); }; box.appendChild(keep);
+  $('pitInfo').textContent = tr('Quedan {l} vueltas · desgaste {w} % · parada de {t} s', { l: track.laps - track.lapAt(G.pitS), w: Math.round(Math.min(G.wear, 1.3) * 100), t: dec(pitTime().toFixed(1)) });
 }
-function pitGo() { if (G.pit !== 2) return; G.pitT = G.pitT0 = pitTime(); G.pit = 3; renderPit(); }
+// Confirmar la parada: si el coche ya está en su puesto, el equipo empieza; si aún va por la calle, empezará al llegar
+function pitGo() { if ((G.pit !== 1 && G.pit !== 2) || G.pitOk) return; G.pitOk = true; $('pit').hidden = true; $('pitS').hidden = false; hudCache.pitS = ''; if (G.pit === 2) pitStart(); }
+function pitStart() {
+  const S = G.pitSel, o = { pen: G.pitPen, pre: PRO.pitBase / 2, ty: S.change ? PRO.pitTyres : 0, fu: pitFuelT(), post: PRO.pitBase / 2 };
+  G.pitO = o; G.pitF0 = G.fuel; G.pitF1 = Math.max(G.fuel, S.fuel * fuelCap());
+  G.pitT = G.pitT0 = o.pen + o.pre + Math.max(o.ty, o.fu) + o.post; G.pit = 3; G.crewT = 0; G.crewS = G.s; G.crewX = G.x; crew.start(o);
+}
+// En plena parada: la gasolina entra poco a poco y los neumáticos nuevos cuentan desde que se montan
+function pitWork(h) {
+  const S = G.pitSel, o = G.pitO, e = (G.crewT = G.pitT0 - (G.pitT -= h)) - o.pen - o.pre;
+  if (o.fu > 0) G.fuel = lerp(G.pitF0, G.pitF1, clamp(e / o.fu, 0, 1));
+  if (o.ty && !G.pitSw && e >= o.ty * 0.63) { G.pitSw = true; G.tyre = S.tyre; G.wear = 0; sound.gun(); }
+  if (o.ty && !G.pitGun && e >= o.ty * 0.06) { G.pitGun = true; sound.gun(); }
+  if (G.pitT <= 0) pitDone();
+}
 function pitDone() {
-  const S = G.pitSel; G.fuel = Math.max(G.fuel, S.fuel * fuelCap());
+  const S = G.pitSel; G.fuel = Math.max(G.fuel, G.pitF1);
   if (S.change) { G.tyre = S.tyre; G.wear = 0; }
-  G.pit = 4; G.pitN++; G.warnF = G.warnT = 0; $('pit').hidden = true; sound.chime();
+  G.pit = 4; G.pitN++; G.pitGun = false; G.warnF = G.warnT = 0; $('pit').hidden = true; $('pitS').hidden = true; sound.chime();
 }
 function mythStep() {
   const lap = track.lapAt(G.s), pl = track.plan, N = pl.notes;
@@ -1087,7 +1126,7 @@ function finishFree(crossed) {
     + (extra ? '\n' + extra : '');
   $('bNextM').hidden = !more; $('bNextM').textContent = tr('SIGUIENTE CARRERA');
   $('bAgain').hidden = !!T; $('bAgain').textContent = tr('REVANCHA'); $('bAgain').className = 'btn';
-  show('over'); $('hud').hidden = true; $('pit').hidden = true;
+  show('over'); $('hud').hidden = true; $('pit').hidden = $('pitS').hidden = true;
   releaseWake();
 }
 
@@ -1153,18 +1192,38 @@ function step(h) {
       else { let cm = Math.abs(c); for (let k = 1; k <= 6; k++) cm = Math.max(cm, Math.abs(track.sample(G.s + k * G.v * 0.3, _q).c)); G.vlim = curveV(cm, car.lat * grip * 0.95); } } G.cue = G.v > G.vlim * (G.cue ? 0.97 : 1.0) && G.v > 8; }
     else G.cue = false;
     const braking = playing ? (AUTO ? G.autoBrake : input.braking || (G.cue && easy)) : true;
-    // Boxes: pedida la parada, al llegar a la entrada el coche va solo hasta su puesto, para, y sale solo a pista
+    // Boxes: pedida la parada, el coche entra por el hueco del muro a la calle de boxes, para en su puesto y sale por el otro
+    // hueco. Con conducción fácil va guiado desde antes de la entrada. En pro hay que llegar por el lado de boxes y frenar
+    // uno mismo: quien pasa la línea del limitador deprisa paga una sanción con el coche parado.
     let pitV = -1;
     if (G.strat && playing) {
-      const le = lineS(G.lap);
-      if (!G.pit && G.pitReq && G.lap < track.laps && G.s >= le - PRO.pitIn && G.s < le - PRO.pitBox - 40) { G.pit = 1; G.pitLine = le; toast(tr('ENTRADA A BOXES'), 'info'); }
+      const sd = track.pitSide;
+      if (!G.pit && G.pitReq) {
+        const k = Math.round((G.s / SEG - START_SEG) / track.lapSegs), sb = lineS(k) + track.pitZ.B, u = G.s - sb, man = !easy && !AUTO;
+        if (k >= 1 && k < track.laps && u > -PIT.guide - 160 && u < PIT.in0 + 40) {
+          if (man) {
+            if (G.pitHint !== k && u < PIT.in0 - 80) { G.pitHint = k; side(tr(sd > 0 ? 'BOXES: ENTRADA A LA DERECHA\nPégate a ese lado y frena a 80' : 'BOXES: ENTRADA A LA IZQUIERDA\nPégate a ese lado y frena a 80'), 'info'); }
+            if (G.v > Math.sqrt(PRO.pitV * PRO.pitV + 1.5 * car.brake * grip * Math.max(0, PIT.in1 - 8 - u)) && G.x * sd > -2.4) G.cue = true;
+            if (u >= PIT.in0 - 44 && u < PIT.in0 + 8 && G.x * sd > 0.5) pitEnter(sb, true);      // por la mitad de la pista del lado de boxes: desde ahí el coche se va solo al hueco
+            else if (u >= PIT.in0 + 8 && G.pitMiss !== k) { G.pitMiss = k; side(tr('ENTRADA A BOXES PERDIDA\nLlega pegado al lado de boxes'), 'bad'); }
+          } else if (u >= -PIT.guide && u < PIT.in0 - 20) pitEnter(sb, false);
+        }
+      }
       if (G.pit) {
-        const d = G.pitLine - PRO.pitBox - G.s;
-        if (G.pit === 1) { pitV = Math.min(PRO.pitV, Math.sqrt(Math.max(0, 10 * (d - 0.5)))); if (d < 0.8 || (d < 8 && G.v < 0.5)) { G.pit = 2; G.v = 0; openPit(); } }
+        const u = G.s - G.pitS;
+        if (G.pit === 1) {
+          if (!G.pitMan || u >= PIT.in1) pitV = pitApproach(u, 0, PRO.pitV);
+          else G.cue = G.v > Math.sqrt(PRO.pitV * PRO.pitV + 1.5 * car.brake * grip * Math.max(0, PIT.in1 - 4 - u));
+          if (!G.pitIn && u >= PIT.in1) {
+            G.pitIn = true; G.cue = false; if (G.pitMan) openPit();
+            if (G.pitMan && G.v > PRO.pitV + PRO.pitOver) { G.pitPen = PRO.pitPen; toast(tr('EXCESO DE VELOCIDAD EN BOXES\nSanción de {n} s en la parada', { n: PRO.pitPen }), 'bad'); }
+          }
+          if (-u < 0.8 || (-u < 8 && G.v < 0.5)) { G.pit = 2; G.v = 0; G.crewS = G.s; G.crewX = G.x; G.crewT = -0.5; if (G.pitOk) pitStart(); }
+        }
         else if (G.pit === 2) pitV = 0;
-        else if (G.pit === 3) { pitV = 0; if ((G.pitT -= h) <= 0) pitDone(); }
-        else { pitV = PRO.pitV; if (G.s > G.pitLine + PRO.pitOut) { G.pit = 0; G.pitReq = false; side(tr('¡A PISTA!'), 'good'); } }
-        const lm = Math.max(1, G.latMax); steer = clamp((pitX(car.W) - G.x) * 0.9 / lm * 3 + curveF(c, G.v) / lm, -1, 1);
+        else if (G.pit === 3) { pitV = 0; pitWork(h); }
+        else { if (u < PIT.out0) pitV = PRO.pitV; G.crewT += h; if (u > PIT.out1 + 10) { G.pit = 0; G.pitReq = false; crew.clear(); side(tr('¡A PISTA!'), 'good'); } }
+        G.pitTx = sd * pitLat(u, 0, car.W); steer = clamp((G.pitTx - G.x) * 0.6, -1, 1);
         if (G.turboOn) { G.turboOn = false; sound.blowoff(); }
       }
     }
@@ -1188,7 +1247,7 @@ function step(h) {
     const fly = car.kind === 'fly';
     G.load = fly ? 1 : damp(G.load, loadAt(G.s, G.v), 14, h);
     const edge = LANES * LANE_W / 2 - car.W / 2 + 0.2;
-    const out = !fly && Math.abs(G.x) > edge;
+    const out = !fly && !G.pit && Math.abs(G.x) > edge;
     G.rumble = out && G.v > 6 ? 1 : 0;
     if (G.strat) stratStep(h, playing);
     const gripN = grip * Math.pow(G.load, 0.9) * (out ? 0.82 : 1) * G.tyreK * G.fuelG;
@@ -1226,13 +1285,19 @@ function step(h) {
     const kT = fly ? 1 : 1 - (car.drive === 'f' ? 0.28 : car.drive === '4' ? 0.14 : 0.08) * spin;
     const latMax = (G.latMax = latCap * Math.sqrt(1 - K_TURN * G.brk * G.brk) * kT), cf = curveF(c, G.v);
     G.steer = steer;
-    G.vx = damp(G.vx, steer * latMax, car.resp * grip * grip * (1 + 0.25 * G.brk) * (1 - 0.15 * spin), h);
-    if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
-    G.kick = damp(G.kick, 0, 5, h);
+    if (G.pit) {      // en boxes el coche sigue la calle, por fuera de la calzada: sin física de agarre ni valla
+      const pre = G.s - G.pitS < PIT.in0, vl = pre ? (G.pitMan ? 7 : 4) : Math.min(0.45 * G.v + 0.6, 8);
+      G.vx = cf + clamp((G.pitTx - G.x) * (pre ? (G.pitMan ? 4 : 1.5) : 5), -vl, vl); G.kick = 0;
+    } else {
+      G.vx = damp(G.vx, steer * latMax, car.resp * grip * grip * (1 + 0.25 * G.brk) * (1 - 0.15 * spin), h);
+      if (def.drift) G.vx = steer * latMax + (G.vx - steer * latMax) * Math.exp(3.5 * def.drift * grip * grip * h);      // derrape: más inercia lateral (tarda más en obedecer)
+      G.kick = damp(G.kick, 0, 5, h);
+    }
     G.lx = G.vx - cf + G.kick; G.x += G.lx * h;
     const lim = ROAD_HALF + RAIL_OFF - car.W / 2 - 0.1;
     G.scrape = 0;
-    if (Math.abs(G.x) > lim) {
+    if (!G.pit && Math.abs(G.x) > lim && pitGap(G.s) && Math.sign(G.x) === track.pitSide) { G.x = Math.sign(G.x) * lim; if (G.vx * G.x > 0) G.vx *= 0.5; }      // hueco del muro de boxes: no se pasa, pero no hay valla que rozar
+    else if (!G.pit && Math.abs(G.x) > lim) {
       const sg = Math.sign(G.x); G.x = sg * lim;
       // apoyarse en la valla para girar sale caro: cuanto más giro le pide el coche a la valla (lo que el neumático no da), más frena
       // y un golpe fuerte (entrar muy pasado) corta el empuje un momento: frenar a tiempo siempre es más rápido que usar la valla de freno
@@ -1252,7 +1317,7 @@ function step(h) {
     G.v = Math.max(0, G.v - slip * 3.4 * h);
     G.s += G.v * h; G.spin += G.v / car.r * h;
     // guiñada: el morro apunta hacia donde va el coche (positivo = derecha) y, al límite en curva, la zaga se abre un poco
-    G.yaw = damp(G.yaw - G.slide, clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
+    G.yaw = damp(G.yaw - G.slide, G.pit ? clamp(Math.atan2(G.lx, Math.max(G.v, 4)), -0.5, 0.5) : clamp(Math.atan2(G.vx + G.kick * 0.6, Math.max(G.v, 14)) * 1.7 + Math.sign(c) * slip * 0.06, -0.21, 0.21), 9, h);
     // G.slide: ángulo de más con que se abre la zaga (el contravolante se dibuja con él). En el coche de derrape,
     // al girar; en los demás, cuando el eje trasero pierde agarre: gas a fondo en curva lenta (tracción trasera),
     // frenada en apoyo (el peso se va al morro) o un cambio de rasante en pleno giro
@@ -1471,6 +1536,8 @@ function setView(v) {
   view = save.view = v & 1; persist(); showOpts();
   if (G.state !== 'menu' && G.state !== 'paused' && G.state !== 'over') toast(tr('VISTA: {v}', { v: tr(VIEW_NAME[view]) }), 'info');
 }
+// ¿toca la vista de la parada? Con el coche quieto en su puesto (también para quien conduce desde el volante)
+const pitView = () => G.pit === 2 || G.pit === 3, camP = new THREE.Vector3();
 function updateCamera(dt) {
   if (G.state === 'menu') {
     if (camera.near !== 0.4) camera.near = 0.4;
@@ -1486,8 +1553,9 @@ function updateCamera(dt) {
     return;
   }
   if (camera.view) camera.clearViewOffset();
-  const sp = clamp(G.v / P.vm, 0, 1.3);
-  if (view === 1) {
+  const sp = clamp(G.v / P.vm, 0, 1.3), pv2 = pitView();
+  G.pitCam = view === 1 ? (pv2 ? 1 : 0) : damp(G.pitCam, pv2 ? 1 : 0, 3.2, dt);
+  if (view === 1 && !pv2) {
     // desde el volante: los ojos del piloto; la cámara sigue al coche, con el balanceo y la guiñada amortiguados
     const pv = P.pov, piv = P.L * 0.27 * Math.sin(G.yaw);
     place(rig, G.s, G.x - piv, G.yaw * 0.55, G.roll * pv.roll, G.pitch * 0.5);
@@ -1508,20 +1576,27 @@ function updateCamera(dt) {
   // cámara baja y pegada al coche: el asfalto y el arcén pasan más deprisa por la pantalla
   // (camión, autobús, monster truck y tanque: más lejos y más alta, para que no tapen la carretera)
   const big = Math.max(0, P.H - 1.9), dist = 6.5 + Math.max(0, P.L - 5.2) * 0.62 + big * 1.5 - G.turboFx * 0.7 + sp * 0.5;
-  G.camX = damp(G.camX, G.x * 0.84, 7, dt);
+  G.camX = damp(G.camX, G.pit ? G.x - track.pitSide * 0.5 : G.x * 0.84, 7, dt);
   track.point(G.s - dist, G.camX, _o);
   const cy = _o.y + 2.1 + big * 0.95;
   G.camY = G.camY == null ? cy : damp(G.camY, cy, 10, dt);
   camFix.k = damp(camFix.k, 0, 5, dt);
   camera.position.set(_o.x + camFix.px * camFix.k - world.ox, G.camY - world.oy, _o.z + camFix.pz * camFix.k - world.oz);
-  track.point(G.s + 17, G.x * 0.7, _q);
+  track.point(G.s + 17, G.x * (G.pit ? 0.92 : 0.7), _q);
   const ly = _q.y + 0.8; G.lookY = G.lookY == null ? ly : damp(G.lookY, ly, 8, dt);
   camT.set(_q.x + camFix.tx * camFix.k - world.ox, G.lookY - world.oy, _q.z + camFix.tz * camFix.k - world.oz);
   const sh = G.shake * 0.22 + sp * sp * sp * 0.03 + G.rumble * 0.03 + G.turboFx * 0.025;
   camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
+  if (G.pitCam > 0.002) {
+    // parada en boxes: la cámara pasa a un tres cuartos delantero desde el carril, con los garajes de fondo
+    const k = G.pitCam * G.pitCam * (3 - 2 * G.pitCam), sd = track.pitSide;
+    track.point(G.s + 4.6 + P.L * 0.45, G.x - sd * (3.1 + P.W * 0.9), _o); camP.set(_o.x - world.ox, _o.y + 1.5 + big * 0.7 - world.oy, _o.z - world.oz); camera.position.lerp(camP, k);
+    track.point(G.s - 0.2, G.x + sd * 0.7, _o); camP.set(_o.x - world.ox, _o.y + 0.75 - world.oy, _o.z - world.oz); camT.lerp(camP, k);
+  }
   camera.up.set(0, 1, 0); camera.lookAt(camT);
   camera.rotateZ(-G.steer * 0.022 * smooth(5, 40, G.v) + (Math.random() - 0.5) * G.shake * 0.02);
   camera.fov = Math.min(baseFov + 9 * sp * sp + 7 * G.turboFx, 96); camera.updateProjectionMatrix();
+  if (pv2 && !$('pit').hidden) camera.setViewOffset(vw, vh, vw * 0.17, 0, vw, vh);      // con el panel abierto, el coche a la izquierda
 }
 
 // ───────── Dibujo por fotograma ─────────
@@ -1533,10 +1608,13 @@ function draw(dt) {
   const env = world.env, night = Math.max(env.night, G.tun);
   const lensOn = G.state === 'play' || G.state === 'countdown' || G.state === 'timeup' || G.state === 'done' || G.state === 'paused';
   // El coche gira sobre el eje delantero: el morro entra en la curva y la zaga se desplaza hacia fuera.
-  const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu', inside = running && view === 1;
+  const piv = P.L * 0.27 * Math.sin(G.yaw), running = G.state !== 'menu', inside = running && view === 1 && !pitView();
   cockpit.update(inside, G.steer, G.v, clamp(G.rpm, 0, 1), night);
   place(pShadow, G.s, G.x - piv, G.yaw, 0, 0); pShadow.position.y += 0.05;
   place(pc, G.s, G.x - piv, G.yaw, G.roll, G.pitch);
+  // boxes: el equipo en su puesto y, durante el cambio de ruedas, el coche subido en los gatos
+  if (crew.car) { place(crew.g, G.crewS, G.crewX); const up = crew.frame(G.crewT, G.t); if (G.pit === 3) pc.position.y += up * PIT.lift; }
+  if (G.crew2) { place(crew2.g, G.crew2.crewS, G.crew2.crewX); G.crew2.up = crew2.frame(G.crew2.crewT, G.t + 0.3); }
   if (P.hover) pc.position.y += P.hover + Math.sin(G.t * 2.3) * 0.045 + Math.sin(G.t * 5.1) * 0.012;      // el volador flota; su sombra sigue en el suelo
   if (P.def.hop && pWheels.length > P.front) {      // suspensión que bota: el morro y la zaga suben y caen a contratiempo; las ruedas siguen en el suelo
     const k = P.def.hop * (1 - 0.8 * smooth(3, 45, G.v)), u = (running ? G.t : performance.now() / 1000) * 2.1, f0 = u - Math.floor(u), f1 = u + 0.5 - Math.floor(u + 0.5);
@@ -1619,6 +1697,7 @@ function draw(dt) {
     place(r.sh, r.s, r.x - rp, r.yaw, 0, 0); r.sh.position.y += 0.05;
     place(r.g, r.s, r.x - rp, r.yaw, r.roll, 0);
     if (r.hover) r.g.position.y += r.hover + Math.sin(G.t * 2.3 + r.off * 9) * 0.045;
+    if (r === G.crew2 && r.pit === 3) r.g.position.y += r.up * PIT.lift;
     for (let i = 0; i < r.wheels.length; i++) { r.wheels[i].rotation.x = -r.spin; r.wheels[i].rotation.y = i < r.front ? -r.steer * r.steerK : 0; }
     if (r.kind === 'bike' && r.front > 1) for (let i = 0; i < r.front; i++) r.wheels[i].position.y = r.wheels[i].userData.y0 + r.wheels[i].position.x * Math.tan(r.roll);
     r.mats[0].emissiveIntensity = night * 0.1; if (r.mats[2]) r.mats[2].emissiveIntensity = night * 0.1;
@@ -1725,14 +1804,21 @@ function updateHud() {
   $('hRpm').style.width = (clamp(G.rpm, 0, 1) * 100).toFixed(0) + '%';
   const bt = $('bTurbo'); bt.style.setProperty('--p', (G.turbo * 100).toFixed(1));
   bt.classList.toggle('ready', G.turbo >= RULES.turboMin && !G.turboOn); bt.classList.toggle('on', G.turboOn);
-  const cue = G.cue && !G.pit && G.state === 'play'; if (hudCache.cue !== cue) { hudCache.cue = cue; $('bBrake').classList.toggle('cue', cue); }
+  const cue = G.cue && (!G.pit || (G.pitMan && !G.pitIn)) && G.state === 'play'; if (hudCache.cue !== cue) { hudCache.cue = cue; $('bBrake').classList.toggle('cue', cue); }
   if (G.strat) {
     // gasolina en vueltas que quedan en el depósito; neumáticos: compuesto y lo que les queda
     const lapKm = track.plan.len / 1000, fl = G.fuel / (lapKm * fuelRate()), ty = Math.round(clamp(1 - G.wear, 0, 1) * 100);
     setText('hFuel', dec(fl.toFixed(1)) + ' ' + tr('v')); setText('hTyre', tr(PRO.tyres[G.tyre].name).slice(0, 3) + ' ' + ty + (LANG === 'en' ? '%' : ' %'));
     const st = (fl < 1.5 ? 1 : 0) + (ty < 25 ? 2 : 0) + (G.pitReq ? 4 : 0) + (G.pit || G.lap >= track.laps ? 8 : 0);
     if (hudCache.strat !== st) { hudCache.strat = st; $('hFuel').parentNode.classList.toggle('low', !!(st & 1)); $('hTyre').parentNode.classList.toggle('low', !!(st & 2)); $('bPit').classList.toggle('on', !!(st & 4)); $('bPit').disabled = !!(st & 8); }
-    if (G.pit === 3) $('pitBar').style.width = (clamp(1 - G.pitT / G.pitT0, 0, 1) * 100).toFixed(0) + '%';
+    if (G.pit && G.pitOk) {
+      // franja de la parada: qué se va a hacer y, con el coche parado, qué se está haciendo y cuánto falta
+      const S = G.pitSel, o = G.pitO, pc2 = (v) => Math.round(v / fuelCap() * 100) + (LANG === 'en' ? '%' : ' %'), t = G.pit === 3 ? G.pitT0 - G.pitT : -1;
+      const ttl = G.pit !== 3 ? tr('EQUIPO PREPARADO') : t < o.pen ? tr('SANCIÓN: {n} s', { n: Math.ceil(o.pen - t) }) : G.pitT < o.post ? tr('¡LISTO!') : o.ty && o.fu > 0 && t < o.pen + o.pre + Math.min(o.ty, o.fu) ? tr('RUEDAS Y GASOLINA') : o.fu > 0 && t < o.pen + o.pre + o.fu ? tr('REPOSTANDO') : o.ty && t < o.pen + o.pre + o.ty ? tr('CAMBIANDO RUEDAS') : tr('REVISIÓN');
+      const sub = tr('GASOLINA') + ' ' + (G.pit === 3 && o.fu > 0 ? pc2(G.fuel) + ' → ' : '') + pc2(G.pit === 3 ? G.pitF1 : Math.max(G.fuel, S.fuel * fuelCap())) + ' · ' + (S.change ? tr(PRO.tyres[S.tyre].name) : tr('NO CAMBIAR'));
+      if (hudCache.pitS !== ttl + sub) { hudCache.pitS = ttl + sub; $('pitSt').textContent = ttl; $('pitSi').textContent = sub; }
+      $('pitBar').style.width = (G.pit === 3 ? clamp(1 - G.pitT / G.pitT0, 0, 1) * 100 : 0).toFixed(0) + '%';
+    }
   }
   $('tilt').hidden = !input.tiltSeen;
   $('tiltDot').style.transform = `translateX(${(G.steer * 56).toFixed(1)}px)`;
@@ -2269,7 +2355,7 @@ function beginRun() {
     const marks = $('hRiv'); marks.innerHTML = ''; for (let k = 0; k <= RACE.rivals; k++) marks.appendChild(document.createElement('i'));
   }
   $('hTimeL').textContent = G.street && !G.tt ? tr('PUESTO') : tr('TIEMPO');
-  $('strat').hidden = !G.strat; $('pit').hidden = true; $('bPit').className = 'sp';
+  $('strat').hidden = !G.strat; $('pit').hidden = $('pitS').hidden = true; $('bPit').className = 'sp';
   $('hRiv').hidden = !G.street; $('hHeat').hidden = !G.street || G.myth || G.road; $('cop').hidden = $('copFx').hidden = true; $('fork').hidden = true;
   $('pauseNote').hidden = !G.bet;
   G.state = 'countdown'; G.cd = 3.999; $('big').textContent = '3'; sound.beep(false);
@@ -2307,8 +2393,8 @@ $('bTourNew').onclick = () => { save.tour = null; persist(); toMenu(2); };
 for (const [id] of MODES) $('bGm_' + id).onclick = () => setGm(id);
 $('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
 $('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return; G.pitReq = !G.pitReq; side(G.pitReq ? tr('BOXES PEDIDO\nEntras al acabar esta vuelta') : tr('BOXES ANULADO'), 'info'); };
-$('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pit !== 2) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
-$('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pit !== 2) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };
+$('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
+$('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };
 $('pitGo').onclick = pitGo;
 $('bModeC').onclick = () => setMode('circuit');
 $('bModeR').onclick = () => setMode('circuit', true);
@@ -2394,7 +2480,7 @@ resize();
 if (gm === 'tour') { const q = save.tour && CUPS.find((c) => c.id === save.tour.cup); if (q) cont = q.cont; cup = cupFor(cont); mis = tourMis(); }
 toMenu(1);
 if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
-  RACE, rivals, rOwn, built, setMode, setGm, pickCup, launchTour, pitGo, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
+  RACE, rivals, rOwn, built, setMode, setGm, pickCup, launchTour, pitGo, crew, crew2, PIT, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
   get track() { return track; }, get P() { return P; } };

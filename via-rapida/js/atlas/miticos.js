@@ -43,7 +43,7 @@ export default [
       E('CURVA 4', 'day', 'campo', 'Mediodía de mayo en el óvalo', { ...GRASS, amp: 1.5, ridge: 0, mtn: 0, city: 0.25, scatter: [['leafy', 0.05, 70, 170, 1, 0.8, 1.3, 'b']], build: [], mon: ['mi_pagoda'] }),
     ],
     race: { laps: 4, len: 4023, layout: [
-      S(110, 0, { z: 0, mon: 'mi_grada2', side: 1 }), S(130, 0, { mon: 'mi_marcador', side: -1 }), S(260, 0, { mon: 'mi_grada', side: 1 }),
+      S(110, 0, { z: 0, mon: 'mi_boxes', side: -1 }), S(20, 0, { mon: 'mi_grada2', side: 1 }), S(110, 0, { mon: 'mi_marcador', side: -1 }), S(260, 0, { mon: 'mi_grada', side: 1 }),
       S(402, -90, { bank: 0.16, name: 'CURVA 1', mon: 'mi_grada', side: 1 }), S(201), S(402, -90, { bank: 0.16, name: 'CURVA 2' }),
       S(500, 0, { z: 1 }), S(506, 0, { mon: 'mi_grada', side: 1 }), S(402, -90, { bank: 0.16, name: 'CURVA 3', z: 2 }), S(201), S(402, -90, { bank: 0.16, name: 'CURVA 4', mon: 'mi_grada', side: 1 }),
       S(200, 0, { z: 0, mon: 'mi_grada2', side: 1 }), S(180, 0, { mon: 'mi_pagoda', side: -1 }), S(126, 0, { mon: 'mi_grada2', side: 1 }),
@@ -250,7 +250,7 @@ export default [
       E('EL BOSQUE ALTO', 'overcast', 'boreal', 'Bruma en el bosque', { amp: 22, ridge: 20, mtn: 0.9, fogNear: 110, scatter: [['fir', 1.7, 8, 175, 2, 0.8, 1.6, 'b'], ['leafy', 0.3, 12, 120, 1, 0.8, 1.4, 'b']], build: [], mon: ['mi_castillo'] }),
     ],
     race: { laps: 1, len: 20832, layout: [
-      S(200, 0, { z: 0, mon: 'mi_grada', side: -1 }), S(300, 0, { dy: -4 }),
+      S(110, 0, { z: 0, mon: 'mi_boxes', side: 1 }), S(90, 0, { mon: 'mi_grada', side: -1 }), S(300, 0, { dy: -4 }),
       S(150, -40, { name: 'HATZENBACH', dy: -4 }), S(90, 30), S(70, -50, { dy: -3 }), S(70, 55), S(70, -50, { dy: -3 }), S(70, 50), S(140),
       S(70, 80, { name: 'HOCHEICHEN', dy: -8 }), S(80, -60, { dy: -8 }), S(250), S(400, 0, { dy: 16, name: 'QUIDDELBACHER HÖHE' }),
       S(120, 50, { name: 'FLUGPLATZ', dy: 3 }), S(140, 60), S(900, 0, { dy: -22 }),

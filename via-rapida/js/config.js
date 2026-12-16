@@ -738,9 +738,10 @@ export const PRO = {
     { id: 'wet', name: 'LLUVIA', grip: 0.93, life: 0.45, wet: true },
   ],
   wearFade: 0.03, wearCliff: 0.16,  // agarre que se pierde de forma gradual hasta el 100 % de desgaste y de golpe a partir del 70 %
-  // Boxes: entrada pitIn m antes de la línea de meta, salida pitOut m después, a pitV m/s; la parada dura
-  // pitBase + pitTyres (si se cambian) + pitFuel s por cada 10 % de la distancia de carrera que se reposte
-  pitIn: 260, pitOut: 150, pitBox: 34, pitV: 22, pitBase: 1.2, pitTyres: 2.6, pitFuel: 0.6,
+  // Boxes (la calle y sus medidas, en pits.js): se recorre a pitV m/s. La parada dura pitBase más lo que más tarde de
+  // las dos cosas, que se hacen a la vez: el cambio de ruedas (pitTyres) o el repostaje (pitFuel s por cada 10 % de la
+  // distancia de carrera). En pro, pasar la línea del limitador a más de pitV + pitOver cuesta pitPen s parado.
+  pitV: 22, pitBase: 1.2, pitTyres: 3.4, pitFuel: 0.6, pitPen: 3, pitOver: 3,
   band: 0.4,                        // en modo pro con boxes la «goma» de los rivales se queda en esta parte
   prizeK: 1.25,                     // premio en monedas en modo pro
   easyPace: 0.975,                  // en conducción fácil los rivales corren a este ritmo

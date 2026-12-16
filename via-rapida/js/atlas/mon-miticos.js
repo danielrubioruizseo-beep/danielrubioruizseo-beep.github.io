@@ -145,7 +145,7 @@ export default {
     // podio
     b.box(CONC, 50.5, 0, 2, 9, 0.9, 6).box(CONC, 50.5, 0, 5.4, 4, 0.45, 0.8).box(0x2f5f9a, 50.5, 0.9, -0.7, 8.6, 3.8, 0.3);
     [[50.5, 1.1, GOLD], [48.5, 0.75, 0xc8ccd0], [52.5, 0.5, 0xb87a4a]].forEach(([x, h, m]) => b.box(WHITE, x, 0.9, 1.6, 1.9, h, 1.6).box(m, x, 0.9 + h * 0.25, 2.42, 1.2, h * 0.5, 0.05));
-  }, { ...BORDE, gap: 9 }],
+  }, { ...BORDE, gap: 9, doorZ: 5.07 }],
   mi_boxes2: [(b) => {
     // boxes modernos: garajes abajo, dos plantas acristaladas en voladizo y, sobre la azotea, una cubierta blanca en ala quebrada que sobresale
     const L = 112, pl = 0xc8ccd0, wy = (x) => { const u = Math.abs(x) / 60; return u < 0.5 ? 13.2 - 3.6 * u : 11.4 + 4 * (u - 0.5); };
@@ -157,7 +157,7 @@ export default {
       b.hex(WHITE, [[x, a - 0.4, -7.5], [x1, c - 0.4, -7.5], [x1, c + 0.2, 9.5], [x, a + 0.2, 9.5], [x, a, -7.5], [x1, c, -7.5], [x1, c + 0.6, 9.5], [x, a + 0.6, 9.5]]);
     }
     for (const x of [-54, -42, -30, -15, 0, 15, 30, 42, 54]) for (const z of [-6, 4.5]) b.beam(pl, x, 11.15, z, x, wy(x) - 0.4 + (z + 7.5) / 17 * 0.6, z, 0.35);
-  }, { ...BORDE, gap: 10 }],
+  }, { ...BORDE, gap: 10, doorZ: 5.07 }],
   mi_torre: [(b) => {
     // torre de control de carrera: fuste de hormigón, cabina acristalada en voladizo, semáforo de salida y antenas en la azotea
     const c = 0xc4c0b6, rj = 0xff3a2a;
