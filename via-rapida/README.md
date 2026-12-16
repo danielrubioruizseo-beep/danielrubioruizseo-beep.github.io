@@ -355,10 +355,12 @@ por el puesto (como en los míticos). No tiene vueltas ni boxes.
   y no hay gasolina ni neumáticos — o **PRO** — frena el jugador y, en las carreras largas, hay estrategia.
   También está en AJUSTES.
 - **GASOLINA** y **NEUMÁTICOS** de salida, y **BOXES** (entrada guiada o manual): sólo en PRO y en carreras con boxes.
-- **CONDICIONES** (0.18.0; carrera única y contrarreloj): **DE SERIE** (la luz y el tiempo propios de la pista),
-  **NOCHE**, **NIEBLA** o **NOCHE Y NIEBLA**. Es **sólo visual**: no cambia el agarre, los rivales ni las marcas
-  (la contrarreloj guarda el mismo récord con cualquier condición). La niebla acorta la vista a unos 250 m, cubre
-  el cielo y enciende faros y farolas aunque sea de día. `?cond=0…3` la fuerza en pruebas; `?mist=0…1`, sólo la niebla.
+- **CONDICIONES** (0.18.0; desde la 0.18.1 en todos los modos): **DE SERIE** (la luz y el tiempo propios de la
+  pista), **NOCHE**, **NIEBLA** o **NOCHE Y NIEBLA**. Es **sólo visual**: no cambia el agarre, los rivales, las
+  estrellas ni las marcas (la contrarreloj guarda el mismo récord con cualquier condición). La niebla acorta la
+  vista a unos 250 m, cubre el cielo y enciende faros y farolas aunque sea de día. En la **carrera callejera**,
+  que ya es de noche, sólo se elige DE SERIE o NIEBLA. Un **torneo** corre todas sus carreras con las condiciones
+  que tenía al empezarlo (`save.tour.cond`). `?cond=0…3` la fuerza en pruebas; `?mist=0…1`, sólo la niebla.
 
 **Farolas en los circuitos (0.18.0).** Los trazados de autor (míticos y especialidades) llevan farolas a los dos
 lados cada 60 m cuando se va a ver poco: si se elige NOCHE o NIEBLA, o si la propia etapa es nocturna, de lluvia
@@ -532,7 +534,7 @@ en un móvil real y con jugadores reales.
 Parámetros de URL para pruebas: `?debug=1` (expone `window.__vr`), `?auto=1` (piloto automático), `?pr=1` (fija la resolución),
 `?fx=0` (sin posprocesado ni sombras reales), `?fork=l` (con `?auto=1`, el piloto automático toma el ramal izquierdo),
 `?q=0|1|2` (calidad), `?view=1` (vista desde el volante), `?tod=segundos` (hora de salida del ciclo día/noche),
-`?dark=0…1` (oscuridad fija), `?cond=0…3` (condiciones: noche, niebla o ambas), `?mist=0…1` (niebla fija).
+`?dark=0…1` (oscuridad fija), `?cond=0…3` (condiciones: noche, niebla o ambas), `?mist=0…1` (niebla fija), `?style=0…3` (estilo gráfico en prueba).
 
 ## Aspecto visual
 
@@ -557,6 +559,17 @@ las luces y frío en las sombras, viñeta y grano. Los valores están en `LOOK` 
 - **Marcador deportivo:** paneles inclinados con filo de color, cifras en cursiva gruesa, barras segmentadas de
   progreso y de revoluciones, freno como disco rojo en aro de metal y turbo como manómetro que se llena.
 - **Menús** ligeros en dorado, sin cajas opacas.
+
+### Estilos gráficos en prueba (0.18.1)
+
+Hay tres propuestas de estilo en `via-rapida-app/propuestas/graficos-0.18.html` (A «Arcade», B «Cómic», C «Neón»),
+con capturas del juego. Cada una tiene un **prototipo** que sólo toca el paso final de imagen (`STYLES` en
+`js/post.js`: valores de `LOOK` y un bloque propio del sombreador, `#if STYLE == n`): Arcade sube color y nitidez
+y quita grano, aberración y viñeta; Cómic entinta los bordes y deja el color en tres tonos; Neón tiñe sombras y
+luces y estira el resplandor. Con `TEST_UNLOCK` en `true`, AJUSTES muestra **ESTILO (PRUEBA)** para cambiarlo en
+marcha (se guarda en `save.style`); `?style=1|2|3` lo fuerza. Sólo se ven con calidad ALTA (el resto de calidades
+no tiene posprocesado). El estilo 0 es el de siempre y no añade nada al sombreador. Ninguno está implantado como
+estilo definitivo.
 
 ### Calidad (AJUSTES o PAUSA → CALIDAD)
 

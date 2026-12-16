@@ -11,6 +11,16 @@ export const LOOK = {
   vig: 0.5, grain: 0.035, ca: 0.001,
 };
 
+// Estilos gráficos en prueba (propuestas de la 0.18.1; ver via-rapida-app/propuestas/graficos-0.18.html). Son
+// prototipos sobre el paso final: cada uno cambia valores de LOOK y activa su bloque del sombreador (STYLE).
+// El 0 es el aspecto de siempre y no añade nada al sombreador. ?style=1|2|3 lo fuerza.
+export const STYLES = [
+  { name: 'ACTUAL' },
+  { name: 'ARCADE', look: { bloom: 0.5, blur: 0.32, expo: 1.13, con: 1.1, sat: 1.3, lift: 0, lo: [1.0, 1.0, 1.04], hi: [1.03, 1.0, 0.97], vig: 0.12, grain: 0, ca: 0 } },
+  { name: 'CÓMIC', look: { bloom: 0.35, blur: 0.2, expo: 1.12, con: 1.08, sat: 1.22, lift: 0, lo: [1.0, 1.0, 1.06], hi: [1.04, 1.0, 0.94], vig: 0.2, grain: 0, ca: 0 } },
+  { name: 'NEÓN', look: { bloom: 1.05, thr: 0.76, blur: 0.5, expo: 0.96, con: 1.2, sat: 1.12, lift: 0.012, lo: [0.72, 0.8, 1.42], hi: [1.2, 0.95, 0.92], vig: 0.5, grain: 0.03, ca: 0.0022 } },
+];
+
 const SNOW_HI = [0.98, 1.0, 1.05];
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // paso 1: reduce a 1/4 y se queda con lo que brilla por encima del umbral
@@ -43,6 +53,9 @@ const OUT_FS = `
     c = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * (c * uExpo / 0.6);
     return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * fit(c), 0.0, 1.0);
   }
+  #if STYLE == 2
+    float lumT(vec2 p) { float l = dot(texture2D(tMap, p).rgb, vec3(0.299, 0.587, 0.114)) * uExpo; return l / (1.0 + l); }
+  #endif
   void main() {
     vec2 d = vUv - vec2(0.5, 0.54), da = d * vec2(uAspect, 1.0), dc = (vUv - uCar) * vec2(uAspect, 1.0);
     float n = hash(gl_FragCoord.xy + uTime * 61.0);
@@ -61,13 +74,42 @@ const OUT_FS = `
       c.r = mix(c.r, texture2D(tMap, uv - d * uCA).r, 0.85); c.b = mix(c.b, texture2D(tMap, uv + d * uCA).b, 0.85);
     #endif
     c = c * (1.0 + min(lsh, 0.0)) + max(lsh, 0.0) * uLensLum;
-    c += (texture2D(tB0, uv).rgb * 0.55 + texture2D(tB1, uv).rgb * 0.45) * uBloom;
+    #if STYLE == 1
+      // arcade: imagen más nítida (máscara de enfoque con los cuatro vecinos)
+      vec3 nb = (texture2D(tMap, uv + vec2(uTexel.x, 0.0)).rgb + texture2D(tMap, uv - vec2(uTexel.x, 0.0)).rgb + texture2D(tMap, uv + vec2(0.0, uTexel.y)).rgb + texture2D(tMap, uv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+      c = max(c + (c - nb) * 0.7 * (1.0 - min(amt * 6.0, 1.0)), 0.0);
+    #endif
+    #if STYLE == 2
+      // cómic: el color se aplana con sus vecinos (fuera el grano de las texturas) y los bordes se entintan
+      vec2 e = uTexel * 1.5;
+      c = c * 0.4 + (texture2D(tMap, uv + e).rgb + texture2D(tMap, uv - e).rgb + texture2D(tMap, uv + vec2(e.x, -e.y)).rgb + texture2D(tMap, uv + vec2(-e.x, e.y)).rgb) * 0.15;
+      float l00 = lumT(uv - e), l20 = lumT(uv + vec2(e.x, -e.y)), l02 = lumT(uv + vec2(-e.x, e.y)), l22 = lumT(uv + e);
+      float l10 = lumT(uv - vec2(0.0, e.y)), l12 = lumT(uv + vec2(0.0, e.y)), l01 = lumT(uv - vec2(e.x, 0.0)), l21 = lumT(uv + vec2(e.x, 0.0));
+      float ink = smoothstep(0.19, 0.37, length(vec2(l20 + 2.0 * l21 + l22 - l00 - 2.0 * l01 - l02, l02 + 2.0 * l12 + l22 - l00 - 2.0 * l10 - l20)));
+    #endif
+    vec3 bl = texture2D(tB0, uv).rgb * 0.55 + texture2D(tB1, uv).rgb * 0.45;
+    #if STYLE == 3
+      // neón: el resplandor se estira en horizontal, como en una lente anamórfica
+      bl = bl * 0.6 + (texture2D(tB1, uv + vec2(0.05, 0.0)).rgb + texture2D(tB1, uv - vec2(0.05, 0.0)).rgb) * 0.26 + (texture2D(tB1, uv + vec2(0.11, 0.0)).rgb + texture2D(tB1, uv - vec2(0.11, 0.0)).rgb) * 0.12;
+      bl = bl / (1.0 + 0.35 * max(bl.r, max(bl.g, bl.b)));      // en escenas muy claras (nieve) el halo no debe quemar la imagen
+    #endif
+    c += bl * uBloom;
     c = aces(c);
     c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     float l = dot(c, vec3(0.299, 0.587, 0.114));
     c = mix(vec3(l), c, uSat);
     c = (c - 0.5) * uCon + 0.5;
     c *= mix(uLo, uHi, smoothstep(0.1, 0.9, l));
+    #if STYLE == 2
+      // tres tonos por color (sombra, medio, luz) con el corte suavizado, y la tinta encima
+      float v = max(c.r, max(c.g, c.b)), q = v * 3.0, f = fract(q);
+      c *= ((floor(q) + smoothstep(0.38, 0.62, f)) / 3.0 * 0.86 + 0.14) / max(v, 0.001);
+      c = mix(c, vec3(0.05, 0.05, 0.09), ink * 0.92);
+    #endif
+    #if STYLE == 3
+      // neón: los medios tonos tiran a magenta
+      c += vec3(0.05, -0.015, 0.07) * (1.0 - abs(l * 2.0 - 1.0));
+    #endif
     c = c * (1.0 - uLift) + uLift;
     c *= 1.0 - uVig * smoothstep(0.18, 1.25, dot(da, da) * 1.7);
     c += (n - 0.5) * uGrain;
@@ -75,7 +117,8 @@ const OUT_FS = `
   }`;
 
 export class Post {
-  constructor(renderer, look = LOOK) {
+  constructor(renderer, look = LOOK, style = 0) {
+    if (STYLES[style] && STYLES[style].look) look = { ...look, ...STYLES[style].look };
     this.renderer = renderer; this.look = look;
     const hdr = renderer.capabilities.isWebGL2 !== false && (renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float'));
     const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -84,7 +127,7 @@ export class Post {
     const mat = (fragmentShader, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
     this.pre = mat(PRE_FS, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uThr: { value: hdr ? look.thr : Math.min(look.thr, 0.8) } });
     this.blur = mat(BLUR_FS, { tMap: { value: null }, uDir: { value: new THREE.Vector2() } });
-    const def = { TAPS: look.taps }; if (look.ca) def.CA = 1;
+    const def = { TAPS: look.taps, STYLE: STYLES[style] ? style : 0 }; if (look.ca) def.CA = 1;
     this.out = mat(OUT_FS, {
       tMap: { value: this.main.texture }, tB0: { value: this.b0.texture }, tB1: { value: this.b1.texture },
       uTexel: { value: new THREE.Vector2() }, uCar: { value: new THREE.Vector2(0.5, 0.3) }, uLo: { value: new THREE.Vector3(...look.lo) }, uHi: { value: new THREE.Vector3(...look.hi) },
@@ -97,6 +140,12 @@ export class Post {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.pre); this.quad.frustumCulled = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.v = new THREE.Vector3();
+  }
+
+  dispose() {
+    for (const t of [this.main, this.a0, this.b0, this.a1, this.b1]) t.dispose();
+    for (const m of [this.pre, this.blur, this.out]) m.dispose();
+    this.quad.geometry.dispose();
   }
 
   resize() {

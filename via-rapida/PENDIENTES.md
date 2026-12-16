@@ -30,13 +30,16 @@ Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo q
 10. **Especialidades (0.17.0), por rematar:** calzada más estrecha en karting (hoy 14 m fijos), derrape
     controlado en tierra y hielo, sonido de rodadura por firme, neumáticos de clavos o de tierra en el garaje y
     ajustar el agarre con jugadores reales.
-11. **Condiciones a la carta (0.18.0), por rematar:** NOCHE y NIEBLA son sólo visuales. Faltan: lluvia y nieve a
-    la carta (cambian el agarre: habría que separar récords), condiciones en trayectoria y torneos, niebla por
+11. **Condiciones a la carta (0.18.0; en todos los modos desde la 0.18.1), por rematar:** NOCHE y NIEBLA son sólo
+    visuales. Faltan: lluvia y nieve a la carta (cambian el agarre: habría que separar récords), niebla por
     bancos (hoy es uniforme) y que los rivales frenen antes con poca visibilidad.
+12. **Estilo gráfico (0.18.1):** hay tres propuestas con prototipo en `via-rapida-app/propuestas/graficos-0.18.html`
+    (A «Arcade», B «Cómic», C «Neón») y un selector de prueba en AJUSTES. Falta elegir una, implantarla entera
+    (cielos, materiales, texturas, efectos) y retirar el selector y los prototipos descartados de `js/post.js`.
 
 ## Antes de publicar
 
-- Poner `TEST_UNLOCK` en `false` (`js/config.js`).
+- Poner `TEST_UNLOCK` en `false` (`js/config.js`): también oculta el selector ESTILO (PRUEBA) de AJUSTES.
 - Firmar con una clave propia: el APK actual lleva firma de depuración.
 - Revisar los nombres de circuitos (posibles marcas), la ambulancia que recuerda a una película y la
   clasificación por edades por las apuestas simuladas.

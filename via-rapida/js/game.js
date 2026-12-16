@@ -11,7 +11,7 @@ import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
 import { save, persist } from './store.js';
-import { Post } from './post.js';
+import { Post, STYLES } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
 import { CONT_MAPS, COUNTRY_MAPS } from './maps.js';
@@ -39,6 +39,8 @@ let quality = Q.has('q') ? clamp(+Q.get('q') | 0, 0, 2) : save.quality, fxDrop =
 let pixelRatio = Q.has('pr') ? +Q.get('pr') : Math.min(window.devicePixelRatio || 1, quality ? 1 : 2);
 let baseFov = 60, weather = null, vw = 2, vh = 1;
 const FX_OFF = Q.get('fx') === '0';
+// estilo gráfico en prueba (0 = el de siempre): ?style=N lo fuerza; en modo pruebas se elige en AJUSTES
+let gstyle = Q.has('style') ? clamp(+Q.get('style') | 0, 0, STYLES.length - 1) : TEST_UNLOCK ? save.style : 0;
 let postFx = null, post = null;      // post: el posprocesado en uso (null = dibujo directo)
 function resize() {
   const w = vw = app.clientWidth, h = vh = app.clientHeight;
@@ -72,8 +74,9 @@ let mode = save.mode;
 // Modo de juego (MODES): trayectoria, contrarreloj, carrera única o torneo. La carrera callejera sólo existe en la
 // trayectoria. easy: conducción fácil (el coche frena solo en los trazados de autor; sin gasolina ni neumáticos) o pro.
 let gm = save.gm, easy = save.easy;
-// condiciones a la carta (0 de serie · 1 noche · 2 niebla · 3 noche y niebla): sólo en carrera única y contrarreloj. ?cond=N las fuerza
-const condNow = () => (Q.has('cond') ? +Q.get('cond') & 3 : gm === 'single' || gm === 'tt' ? save.cond : 0);
+// condiciones a la carta (0 de serie · 1 noche · 2 niebla · 3 noche y niebla), en todos los modos; un torneo corre
+// todas sus carreras con las que tenía al empezar. ?cond=N las fuerza
+const condNow = () => (Q.has('cond') ? +Q.get('cond') & 3 : gm === 'tour' && save.tour ? save.tour.cond & 3 : save.cond);
 const isStreet = () => gm === 'career' && mode === 'street';
 const misOf = (id) => MISSIONS.findIndex((M) => M.id === id);
 let cup = Math.max(0, CUPS.findIndex((c) => save.tour && c.id === save.tour.cup));      // torneo elegido en el menú
@@ -116,7 +119,7 @@ const trailCol = new THREE.Color();      // nube que levantan las ruedas en las 
 weather = new Weather(camera, scene, glowTex, $('fx'));
 function applyQuality() {
   const hi = quality === 0 && !FX_OFF && !fxDrop;
-  if (hi && !postFx) postFx = new Post(renderer);
+  if (hi && !postFx) postFx = new Post(renderer, undefined, gstyle);
   post = hi ? postFx : null;
   if (!Q.has('pr')) pixelRatio = Math.min(pixelRatio, window.devicePixelRatio || 1, quality ? 1 : 2);
   world.setShadows(hi); world.setQuality(quality);
@@ -2134,13 +2137,15 @@ function renderRaceOpts() {
       items.push(['VUELTAS', tour ? (save.laps ? String(save.laps) : tr('DE SERIE')) : String(lapsFor(mis)), () => { save.laps = opts[(opts.indexOf(save.laps) + 1) % opts.length]; }]);
     }
     items.push(['CONDUCCIÓN', tr(easy ? 'FÁCIL' : 'PRO'), () => { easy = save.easy = !easy; }]);
-    if (gm === 'single' || gm === 'tt') items.push(['CONDICIONES', tr(COND[save.cond]), () => { save.cond = (save.cond + 1) % COND.length; }]);
+    items.push(['CONDICIONES', tr(COND[save.cond]), () => { save.cond = (save.cond + 1) % COND.length; }]);
     if (tour ? loops && !easy && save.laps >= PRO.pitLaps : stratFor(mis)) {
       items.push(['GASOLINA', Math.round(PRO.fuel[save.fuel] * 100) + (LANG === 'en' ? '%' : ' %'), () => { save.fuel = (save.fuel + 1) % PRO.fuel.length; }]);
       items.push(['NEUMÁTICOS', tr(PRO.tyres[save.tyre].name), () => { save.tyre = (save.tyre + 1) % PRO.tyres.length; }]);
       items.push(['BOXES', tr(save.pitGuide ? 'ENTRADA GUIADA' : 'ENTRADA MANUAL'), () => { save.pitGuide = !save.pitGuide; }]);
     }
   }
+  // la carrera callejera es siempre de noche: sólo se le puede añadir la niebla
+  if (street && openNow(mis)) items.push(['CONDICIONES', tr(save.cond & 2 ? 'NIEBLA' : 'DE SERIE'), () => { save.cond ^= 2; }]);
   box.hidden = !items.length; box.innerHTML = '';
   for (const [label, val, fn] of items) { const b = document.createElement('button'); b.innerHTML = `<small>${tr(label)}</small><b>${val}</b>`; b.onclick = () => { fn(); persist(); renderGarage(); }; box.appendChild(b); }
 }
@@ -2359,6 +2364,7 @@ function showOpts() {
   $('bInvM').textContent = $('bInv').textContent = tr('INVERTIR GIRO: {v}', { v: tr(save.invert ? 'SÍ' : 'NO') });
   $('bEasy').textContent = tr('CONDUCCIÓN: {v}', { v: tr(easy ? 'FÁCIL (FRENA SOLO)' : 'PRO') });
   $('bPitG').textContent = tr(save.pitGuide ? 'BOXES: ENTRADA GUIADA' : 'BOXES: ENTRADA MANUAL');
+  $('bStyle').hidden = !TEST_UNLOCK; $('bStyle').textContent = tr(post ? 'ESTILO (PRUEBA): {v}' : 'ESTILO (PRUEBA): {v} · SÓLO EN CALIDAD ALTA', { v: tr(STYLES[gstyle].name) });
   $('bLang').textContent = tr('IDIOMA: {v}', { v: LANGS.find(([id]) => id === LANG)[1] });
   $('qualNote').textContent = QUAL_NOTE[quality];
 }
@@ -2500,6 +2506,8 @@ for (const [id] of MODES) { const b = $('bGm_' + id); if (b) b.onclick = () => s
 $('bEasy').onclick = () => { easy = save.easy = !easy; persist(); renderGarage(); };
 // entrada a boxes: a mano (lado de boxes y frenar a 80) o guiada (el coche entra y frena solo desde 260 m antes)
 $('bPitG').onclick = () => { save.pitGuide = !save.pitGuide; persist(); showOpts(); };
+// estilo gráfico en prueba: se rehace el posprocesado con el sombreador del estilo elegido
+$('bStyle').onclick = () => { gstyle = save.style = (gstyle + 1) % STYLES.length; persist(); if (postFx) { postFx.dispose(); postFx = null; } applyQuality(); showOpts(); };
 $('bPit').onclick = () => { if (!G.strat || G.pit || G.state !== 'play') return; G.pitReq = !G.pitReq; side(G.pitReq ? tr('BOXES PEDIDO\nEntras al acabar esta vuelta') : tr('BOXES ANULADO'), 'info'); };
 $('pitFm').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.max(Math.ceil(G.fuel / fuelCap() * 20) / 20, Math.round((S.fuel - 0.05) * 20) / 20); renderPit(); };
 $('pitFp').onclick = () => { const S = G.pitSel; if (!S || G.pitOk || (G.pit !== 1 && G.pit !== 2)) return; S.fuel = Math.min(1, Math.round((S.fuel + 0.05) * 20) / 20); renderPit(); };
@@ -2534,7 +2542,7 @@ $('bPlay').onclick = () => {
     if (!openNow(mis)) return;
     save.car = def.id;
     if (gm === 'tour') {      // torneo nuevo: empieza por su primer circuito; los rivales se fijan en la primera parrilla
-      const C = CUPS[cup]; save.tour = { cup: C.id, i: 0, laps: save.laps, easy, car: def.id, pts: new Array(RACE.rivals + 1).fill(0), riv: [] };
+      const C = CUPS[cup]; save.tour = { cup: C.id, i: 0, laps: save.laps, easy, cond: save.cond, car: def.id, pts: new Array(RACE.rivals + 1).fill(0), riv: [] };
       mis = misOf(C.races[0]); save.mission = K(mis);
     }
     persist(); startFlow(false); return;
