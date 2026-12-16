@@ -9,10 +9,12 @@ import asia2, { EN as enAsia2 } from './atlas/asia2.js';
 import africa, { EN as enAfrica } from './atlas/africa.js';
 import oceania, { EN as enOceania } from './atlas/oceania.js';
 import miticos, { EN as enMiticos } from './atlas/miticos.js';
+import pistas, { EN as enPistas } from './atlas/pistas.js';
 
 // Continentes en el orden del menú: [id, nombre, traducciones, países]
 const ATLAS = [['eu', 'EUROPA', enEuropa, europa], ['am', 'AMÉRICA', { ...enAmerica, ...enAmerica2 }, [...america, ...america2]], ['as', 'ASIA', { ...enAsia, ...enAsia2 }, [...asia, ...asia2]], ['af', 'ÁFRICA', enAfrica, africa], ['oc', 'OCEANÍA', enOceania, oceania],
-  ['mi', 'MÍTICOS', enMiticos, miticos]];      // circuitos y carreras legendarias: trazado de autor y carrera contra rivales (race)
+  ['mi', 'MÍTICOS', enMiticos, miticos],
+  ['es', 'ESPECIALIDADES', enPistas, pistas]];      // karting, óvalos de tierra, tramos de tierra, hielo y nieve: trazados de autor con firme propio (race.surf)      // circuitos y carreras legendarias: trazado de autor y carrera contra rivales (race)
 
 export const SEG = 4;                 // metros por tramo de carretera
 export const LANES = 3;
@@ -720,6 +722,17 @@ export const CARS = [
 // career: trayectoria (lo de siempre: países, míticos y carrera callejera, con su progreso) · tt: contrarreloj (sin
 // rivales ni tráfico) · single: carrera única en un circuito mítico · tour: torneo (varias carreras con puntos)
 export const MODES = [['career', 'TRAYECTORIA'], ['tt', 'CONTRARRELOJ'], ['single', 'CARRERA ÚNICA'], ['tour', 'TORNEO']];
+// Firmes de las pistas de especialidad (race.surf, en atlas/pistas.js). El agarre lo pone el entorno de cada pista (grip).
+//   tex: textura de la pista (textures.js: surfaceTexture) · rail: protección en vez del quitamiedos (barrierTexture) y su alto
+//   trail: color de la nube que levantan las ruedas (null: no levantan) · loose: cuánta · mud: lo que salpica la pantalla
+//   al pisar el borde ('tierra' | 'arena' | 'nieve') · rough, shine: rugosidad y reflejo del firme (por defecto, los del asfalto)
+export const SURF = {
+  kart: { id: 'kart', name: 'KARTING', tex: 'kart', rail: 'tyres', railH: 0.9, trail: null, loose: 0 },
+  clay: { id: 'clay', name: 'ÓVALO DE TIERRA', tex: 'clay', rail: 'wall', railH: 1.1, trail: 0xb87648, loose: 0.9, mud: 'arena', rough: 0.95, shine: 0.25 },
+  dirt: { id: 'dirt', name: 'TIERRA', tex: 'dirt', rail: 'berm', railH: 1.0, trail: 0xb89a6c, loose: 0.8, mud: 'tierra', rough: 0.95, shine: 0.25 },
+  ice: { id: 'ice', name: 'HIELO', tex: 'ice', rail: 'snow', railH: 1.0, trail: 0xf2f6fa, loose: 0.45, mud: 'nieve', rough: 0.22, shine: 1.5 },
+  snow: { id: 'snow', name: 'NIEVE', tex: 'snow', rail: 'snow', railH: 1.0, trail: 0xf2f6fa, loose: 0.9, mud: 'nieve', rough: 0.75, shine: 0.6 },
+};
 export const PRO = {
   laps: [0, 3, 5, 10, 15, 20],      // vueltas a elegir (0 = las propias del circuito)
   maxKm: 160,                       // una carrera no pasa de esta distancia: en los circuitos largos no se ofrecen todas
@@ -753,6 +766,11 @@ export const CUPS = [
   { id: 'tecnica', name: 'COPA TÉCNICA', races: ['lagunaseca', 'suzuka', 'spa', 'monaco'] },
   { id: 'leyenda', name: 'COPA LEYENDA', races: ['bathurst', 'lasarthe', 'pikespeak', 'infiernoverde'] },
   { id: 'gran', name: 'GRAN TORNEO', races: ['indianapolis', 'monza', 'silverstone', 'interlagos', 'lagunaseca', 'suzuka', 'spa', 'monaco', 'bathurst', 'lasarthe', 'pikespeak', 'infiernoverde'] },
+  // especialidades (grp: grupo del menú al que pertenecen)
+  { id: 'karting', name: 'COPA KARTING', races: ['kribera', 'kpuerto'], grp: 'es' },
+  { id: 'tierra', name: 'COPA TIERRA', races: ['oarcilla', 'otriovalo', 'tpinar', 'trambla'], grp: 'es' },
+  { id: 'hielo', name: 'COPA HIELO', races: ['hlago', 'hnevado'], grp: 'es' },
+  { id: 'todoterreno', name: 'GRAN PREMIO TODOTERRENO', races: ['kribera', 'kpuerto', 'oarcilla', 'otriovalo', 'tpinar', 'trambla', 'hlago', 'hnevado'], grp: 'es' },
 ];
 export const TOUR = { points: [10, 6, 4, 3, 2, 1], coins: [400, 250, 120], stars: [2, 1, 1] };      // monedas y estrellas por carrera del torneo, según el puesto final (podio)
 export const STARTER = 'urbano';
@@ -794,7 +812,7 @@ export const NMIS = MISSIONS.length;
 // Torneos por continente: los de los circuitos míticos (arriba) y, en cada continente de países, la gira completa
 // («GIRA EUROPA») y, si tiene 8 países o más, dos mitades («EUROPA I» y «EUROPA II»). cont: continente al que pertenece.
 CONTINENTS.forEach((C, ci) => {
-  if (C.myth) { for (const q of CUPS) if (q.cont == null) q.cont = ci; return; }
+  if (C.myth) { for (const q of CUPS) if (q.cont == null && (q.grp || 'mi') === C.id) q.cont = ci; return; }
   const ids = MISSIONS.slice(C.from, C.from + C.n).map((m) => m.id), h = Math.ceil(ids.length / 2);
   if (ids.length >= 8) CUPS.push({ id: C.id + '1', name: C.key + ' I', races: ids.slice(0, h), cont: ci }, { id: C.id + '2', name: C.key + ' II', races: ids.slice(h), cont: ci });
   CUPS.push({ id: C.id, name: 'GIRA ' + C.key, races: ids, cont: ci });

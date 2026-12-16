@@ -1,6 +1,6 @@
 // Trazado sin fin generado por tramos: curvas con transición progresiva,
 // rasantes y peralte. Todo en metros; el rumbo 0 mira hacia -Z.
-import { SEG, STAGE_SEGS, MIS_STAGES, BLEND_SEGS, ROAD_HALF, RAIL_OFF, MAXRANK, ALT, FORK, STAGES, START_SEG, stageOf } from './config.js';
+import { SEG, STAGE_SEGS, MIS_STAGES, BLEND_SEGS, ROAD_HALF, RAIL_OFF, MAXRANK, ALT, FORK, STAGES, START_SEG, stageOf, SURF } from './config.js';
 import { buildPlan } from './layout.js';
 import { mulberry32, clamp, lerp, smooth } from './util.js';
 
@@ -18,6 +18,7 @@ export class Track {
     this.rng = mulberry32(seed);
     this.plan = race ? buildPlan(race) : null;
     this.laps = race ? race.laps || 1 : 0;
+    this.surf = race && race.surf ? SURF[race.surf] : null;      // firme de especialidad (tierra, hielo, karting…); null = asfalto
     this.kerbs = !!race && race.road !== true;      // calzada de circuito (race.road: carretera abierta, con sus líneas de carril)
     this.lapSegs = race ? this.plan.n : 0;
     // etapas hasta la meta (en un trazado de autor, las vueltas: la meta está sobre la línea de salida)

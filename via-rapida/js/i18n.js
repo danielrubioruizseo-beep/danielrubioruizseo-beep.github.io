@@ -157,6 +157,7 @@ const EN = {
   'Autobús urbano': 'City bus', 'Monster truck · agarra con mal tiempo': 'Monster truck · grips in bad weather', 'Tanque · nada lo frena': 'Tank · nothing slows it down',
   // 0.14: modos de juego, torneo, contrarreloj, boxes y ayudas de frenada
   'TRAYECTORIA': 'CAREER', 'CONTRARRELOJ': 'TIME TRIAL', 'CARRERA ÚNICA': 'SINGLE RACE', 'TORNEO': 'TOURNAMENT', 'Carrera única': 'Single race',
+  'COPA KARTING': 'KARTING CUP', 'COPA TIERRA': 'DIRT CUP', 'COPA HIELO': 'ICE CUP', 'GRAN PREMIO TODOTERRENO': 'ALL-SURFACE GRAND PRIX',
   'COPA CLÁSICA': 'CLASSIC CUP', 'COPA TÉCNICA': 'TECHNICAL CUP', 'COPA LEYENDA': 'LEGEND CUP', 'GRAN TORNEO': 'GRAND TOURNAMENT',
   'BLANDOS': 'SOFT', 'MEDIOS': 'MEDIUM', 'DUROS': 'HARD', 'LLUVIA': 'WET', 'NO CAMBIAR': 'KEEP',
   'VUELTAS': 'LAPS', 'GASOLINA': 'FUEL', 'NEUMÁTICOS': 'TYRES', 'CONDUCCIÓN': 'DRIVING', 'FÁCIL': 'EASY', 'PRO': 'PRO', 'FÁCIL (FRENA SOLO)': 'EASY (AUTO BRAKE)', 'CONDUCCIÓN: {v}': 'DRIVING: {v}',

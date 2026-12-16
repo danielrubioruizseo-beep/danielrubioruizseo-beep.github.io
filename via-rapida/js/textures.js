@@ -85,6 +85,107 @@ export function roadTexture(aniso, race = false) {
   return tex(c, { wrapT: THREE.RepeatWrapping, aniso });
 }
 
+// Firmes sin asfaltar y de karting (config.js: SURF). Sin líneas de carril: el dibujo lo ponen las rodadas, la grava
+// suelta de los bordes y, en el hielo, la nieve barrida.
+//   dirt: grava y tierra compactada · clay: arcilla de óvalo, con el carril de goma oscura · ice: hielo pulido con nieve
+//   suelta · snow: nieve pisada · kart: asfalto oscuro de kartódromo, con pianos anchos y la trazada marcada de goma
+const SURF_PAL = {
+  dirt: { base: [150, 118, 84], rut: [-26, -22, -18], edge: [26, 22, 12], speck: [60, -40], grain: 22 },
+  clay: { base: [172, 100, 62], rut: [-44, -30, -22], edge: [22, 14, 6], speck: [30, -34], grain: 14 },
+  ice: { base: [150, 186, 212], rut: [-40, -30, -12], edge: [92, 62, 40], speck: [50, -16], grain: 9 },
+  snow: { base: [232, 236, 242], rut: [-30, -26, -18], edge: [14, 12, 8], speck: [14, -22], grain: 9 },
+};
+export function surfaceTexture(aniso, kind) {
+  if (kind === 'kart') return kartTexture(aniso);
+  const S = 1024, [c, g] = mk(S, S), P = SURF_PAL[kind] || SURF_PAL.dirt;
+  const W = ROAD_HALF * 2, pxm = S / W, pym = S / ROAD_TEX_LEN;
+  const img = g.createImageData(S, S), d = img.data, rng = mulberry32(kind.length * 37 + kind.charCodeAt(0));
+  // perfil a lo ancho: dos rodadas por carril de paso (en el óvalo, un carril de goma ancho por dentro de la mitad) y bordes sueltos
+  const rut = new Float32Array(S), edge = new Float32Array(S);
+  for (let x = 0; x < S; x++) {
+    const m = x / pxm - ROAD_HALF; let r = 0;
+    if (kind === 'clay') r = Math.exp(-((m) ** 2) / 9) * 0.9;
+    else for (const cx of [-3.1, -1.3, 1.3, 3.1]) r += Math.exp(-((m - cx) ** 2) / (kind === 'ice' ? 0.5 : 0.32));
+    rut[x] = Math.min(1, r); edge[x] = clamp((Math.abs(m) - (ROAD_HALF - 1.9)) / 1.5, 0, 1);
+  }
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const n1 = tnoise(x / 96, y / 96, 10) - 0.5, n2 = tnoise(x / 20, y / 20, 51) - 0.5, n3 = tnoise(x / 5, y / 5, 204) - 0.5;
+      // las rodadas culebrean y se interrumpen; el borde suelto entra y sale
+      const xr = clamp(Math.round(x + n1 * 30), 0, S - 1), r = rut[xr] * clamp(0.75 + n2 * 1.4, 0, 1), e = clamp(edge[x] + n1 * 0.9 * edge[x] + n2 * 0.25, 0, 1);
+      const v = n1 * P.grain * 1.6 + n2 * P.grain + n3 * P.grain * 0.7 + (rng() - 0.5) * P.grain;
+      const i = (y * S + x) * 4;
+      for (let q = 0; q < 3; q++) d[i + q] = P.base[q] + v + P.rut[q] * r + P.edge[q] * e;
+      const k = rng(); if (k > 0.99) { d[i] += P.speck[0]; d[i + 1] += P.speck[0]; d[i + 2] += P.speck[0]; } else if (k < 0.012) { d[i] += P.speck[1]; d[i + 1] += P.speck[1]; d[i + 2] += P.speck[1]; }
+      d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  if (kind === 'dirt') {
+    // piedras sueltas, más hacia los bordes, y alguna roderas de agua seca
+    for (let k = 0; k < 520; k++) {
+      const m = (rng() < 0.6 ? (rng() < 0.5 ? rng() * 2.2 : W - rng() * 2.2) : rng() * W), x = m * pxm, y = rng() * S, r = 1.5 + rng() * 3.5, t = 120 + rng() * 70 | 0;
+      g.fillStyle = 'rgba(40,30,22,0.35)'; g.beginPath(); g.ellipse(x + 1.5, y + 2, r, r * 0.8, 0, 0, 7); g.fill();
+      g.fillStyle = `rgb(${t + 14},${t + 6},${t - 8})`; g.beginPath(); g.ellipse(x, y, r, r * 0.75, rng() * 3, 0, 7); g.fill();
+    }
+  } else if (kind === 'clay') {
+    // marcas de derrape: arcos largos y oscuros que cruzan el carril
+    g.lineCap = 'round';
+    for (let k = 0; k < 26; k++) {
+      const x = (3 + rng() * 8) * pxm, y = rng() * S, len = (5 + rng() * 9) * pym, dx = (rng() - 0.5) * 2.4 * pxm;
+      g.strokeStyle = `rgba(52,26,16,${0.1 + rng() * 0.16})`; g.lineWidth = (0.2 + rng() * 0.25) * pxm;
+      for (const oy of [0, -S, S]) { g.beginPath(); g.moveTo(x, y + oy); g.quadraticCurveTo(x + dx, y + oy + len / 2, x + dx * 0.4, y + oy + len); g.stroke(); }
+    }
+    // terrones claros en el exterior
+    for (let k = 0; k < 900; k++) { const sd = rng() < 0.5, x = (sd ? rng() * 2.4 : W - rng() * 2.4) * pxm; g.fillStyle = `rgba(214,150,104,${0.35 + rng() * 0.4})`; g.fillRect(x, rng() * S, 2 + rng() * 5, 2 + rng() * 4); }
+  } else {
+    // hielo y nieve: nieve barrida en vetas a lo largo, grietas finas en el hielo y cuchilladas de los clavos
+    for (let k = 0; k < (kind === 'ice' ? 70 : 30); k++) {
+      const x = rng() * S, y = rng() * S, w = (0.15 + rng() * 0.7) * pxm, len = (3 + rng() * 10) * pym;
+      const gr = g.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, 'rgba(250,252,255,0)'); gr.addColorStop(0.5, `rgba(250,252,255,${kind === 'ice' ? 0.5 : 0.35})`); gr.addColorStop(1, 'rgba(250,252,255,0)');
+      g.fillStyle = gr; for (const oy of [0, -S, S]) g.fillRect(x - w, y + oy, w * 2, len);
+    }
+    if (kind === 'ice') {
+      g.lineWidth = 1.2;
+      for (let k = 0; k < 16; k++) {
+        let x = rng() * S, y = rng() * S; g.strokeStyle = `rgba(240,248,255,${0.35 + rng() * 0.3})`; g.beginPath(); g.moveTo(x, y);
+        for (let q = 0; q < 6; q++) { x += (rng() - 0.5) * 90; y += (rng() - 0.5) * 70; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(70,104,130,0.28)'; g.lineWidth = 1;
+      for (let k = 0; k < 900; k++) { const x = ([-3.1, -1.3, 1.3, 3.1][k & 3] + ROAD_HALF + (rng() - 0.5) * 0.9) * pxm, y = rng() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng() - 0.5) * 5, y + 6 + rng() * 16); g.stroke(); }
+    }
+  }
+  return tex(c, { wrapT: THREE.RepeatWrapping, aniso });
+}
+// Asfalto de kartódromo: oscuro y fino, pianos anchos azules y amarillos, línea blanca y la trazada negra de goma
+function kartTexture(aniso) {
+  const S = 1024, [c, g] = mk(S, S);
+  const W = ROAD_HALF * 2, pxm = S / W, pym = S / ROAD_TEX_LEN;
+  const img = g.createImageData(S, S), d = img.data, rng = mulberry32(73);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const m = x / pxm - ROAD_HALF, groove = Math.exp(-(m * m) / 5) * (0.6 + 0.4 * tnoise(x / 40, y / 90, 12));
+    const v = 62 + (tnoise(x / 64, y / 64, 16) - 0.5) * 12 + (tnoise(x / 6, y / 6, 170) - 0.5) * 7 + (rng() - 0.5) * 16 - groove * 20;
+    const i = (y * S + x) * 4; d[i] = v; d[i + 1] = v; d[i + 2] = v + 4; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // pianos de 1,5 m de ancho en bloques de 2 m; por fuera, franja verde de escapatoria pintada
+  const kw = 1.5 * pxm, bl = 2 * pym, off = 0.5 * pxm;
+  for (const x of [0, S - off]) { g.fillStyle = 'rgba(46,120,70,0.95)'; g.fillRect(x, 0, off, S); }
+  for (let k = 0; k * bl < S; k++) for (const [x, odd] of [[off, 0], [S - off - kw, 1]]) {
+    g.fillStyle = (k + odd) % 2 ? 'rgba(244,206,40,0.96)' : 'rgba(28,84,170,0.96)'; g.fillRect(x, k * bl, kw, bl + 1);
+  }
+  g.fillStyle = 'rgba(240,240,234,0.95)';
+  for (const x of [off + kw, S - off - kw - 0.12 * pxm]) g.fillRect(x, 0, 0.12 * pxm, S);
+  // goma: churretones a lo largo
+  for (let k = 0; k < 60; k++) {
+    const x = (ROAD_HALF + (rng() - 0.5) * 6) * pxm, y = rng() * S, len = (4 + rng() * 12) * pym;
+    g.fillStyle = `rgba(12,12,14,${0.08 + rng() * 0.14})`; for (const oy of [0, -S, S]) g.fillRect(x, y + oy, (0.15 + rng() * 0.3) * pxm, len);
+  }
+  for (let k = 0; k < 5000; k++) { g.fillStyle = `rgba(${40 + rng() * 20 | 0},${40 + rng() * 20 | 0},${44 + rng() * 20 | 0},0.5)`; g.fillRect(rng() * S, rng() * S, 1 + rng() * 2, 1 + rng() * 3); }
+  return tex(c, { wrapT: THREE.RepeatWrapping, aniso });
+}
+
 export function groundTexture() {
   const S = 256, [c, g] = mk(S, S), img = g.createImageData(S, S), d = img.data, rng = mulberry32(5);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -107,6 +208,48 @@ export function railTexture() {
   g.fillStyle = '#4c5256'; g.beginPath(); g.arc(64, 17, 2.5, 0, 7); g.fill();
   return tex(c, { wrapS: THREE.RepeatWrapping, aniso: 4 });
 }
+
+// Protecciones de las pistas sin asfaltar y de karting, en lugar del quitamiedos (config.js: SURF.rail): una pieza de 4 m
+//   snow: talud de nieve apartada · berm: caballón de tierra con balas de paja · wall: muro de hormigón con franja roja
+//   tyres: fila de neumáticos pintados
+export function barrierTexture(kind) {
+  const [c, g] = mk(128, 64), rng = mulberry32(kind.length * 91 + kind.charCodeAt(1));
+  g.clearRect(0, 0, 128, 64);
+  if (kind === 'tyres') {
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) {
+      const x = k * 32 + (r ? 0 : 16), y = r ? 34 : 6, w = 30, h = 28, col = (k + r) % 2 ? '#e9e9e4' : '#c8281e';
+      for (const dx of [0, -128, 128]) {
+        g.fillStyle = '#141416'; rr(g, x + dx + 1, y, w, h, 7); g.fill();
+        g.fillStyle = col; rr(g, x + dx + 3, y + 3, w - 4, h - 12, 5); g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + dx + 5, y + 12, w - 8, 3);
+      }
+    }
+  } else if (kind === 'wall') {
+    g.fillStyle = '#b9b7b0'; g.fillRect(0, 6, 128, 58);
+    g.fillStyle = '#c8281e'; g.fillRect(0, 6, 128, 9);
+    g.fillStyle = '#e9e9e4'; g.fillRect(0, 15, 128, 3);
+    g.fillStyle = 'rgba(60,56,50,0.5)'; g.fillRect(126, 6, 2, 58);
+    for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(${90 + rng() * 40 | 0},${70 + rng() * 30 | 0},${50 + rng() * 20 | 0},${0.1 + rng() * 0.25})`; g.fillRect(rng() * 128, 30 + rng() * 34, 2 + rng() * 14, 1 + rng() * 3); }
+    for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(20,20,22,0.35)'; g.fillRect(rng() * 110, 24 + rng() * 30, 8 + rng() * 22, 1.5); }
+  } else {
+    // talud de perfil irregular (la textura se repite: empieza y acaba a la misma altura)
+    const snow = kind === 'snow', top = (x) => (snow ? 10 : 20) + 7 * Math.sin(x / 128 * 6.283) + 4 * Math.sin(x / 128 * 6.283 * 3 + 1.3);
+    for (let x = 0; x < 128; x++) {
+      const t = top(x), gr = g.createLinearGradient(0, t, 0, 64);
+      if (snow) { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#e4ebf3'); gr.addColorStop(1, '#b8c6d6'); } else { gr.addColorStop(0, '#9a7a52'); gr.addColorStop(0.5, '#7e6040'); gr.addColorStop(1, '#5c452e'); }
+      g.fillStyle = gr; g.fillRect(x, t, 1, 64 - t);
+    }
+    for (let k = 0; k < 160; k++) { const x = rng() * 128, y = top(x) + 3 + rng() * 40; g.fillStyle = snow ? `rgba(150,170,196,${0.12 + rng() * 0.2})` : `rgba(${50 + rng() * 60 | 0},${36 + rng() * 40 | 0},${20 + rng() * 26 | 0},0.5)`; g.fillRect(x, y, 1 + rng() * 5, 1 + rng() * 2); }
+    if (!snow) {
+      // bala de paja apoyada en el caballón y unas matas arriba
+      g.fillStyle = '#d9b860'; g.fillRect(70, 30, 46, 34); g.fillStyle = '#c29a44'; for (let y = 34; y < 64; y += 5) g.fillRect(70, y, 46, 1.5);
+      g.fillStyle = '#7a5a2a'; g.fillRect(84, 30, 3, 34); g.fillRect(100, 30, 3, 34);
+      g.strokeStyle = '#6e7a38'; g.lineWidth = 1.5; for (let k = 0; k < 26; k++) { const x = rng() * 66; g.beginPath(); g.moveTo(x, top(x) + 2); g.lineTo(x + (rng() - 0.5) * 6, top(x) - 3 - rng() * 6); g.stroke(); }
+    }
+  }
+  return tex(c, { wrapS: THREE.RepeatWrapping, aniso: 4 });
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
 // ───────── Árboles y arbustos ─────────
 // Cada especie se pinta en un lienzo por capas, del fondo en sombra al frente con luz: ramas que se ven por los

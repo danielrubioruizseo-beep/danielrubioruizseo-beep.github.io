@@ -100,7 +100,7 @@ const lapsFor = (m) => {
   return want || base;
 };
 // Boxes, gasolina y neumáticos: en carrera única y torneo, modo pro, desde PRO.pitLaps vueltas (o PRO.pitKm km)
-const stratFor = (m) => { const R = MISSIONS[m].race, n = lapsFor(m); return !easy && (gm === 'single' || gm === 'tour') && !!R && R.loop !== false && n > 1 && (n >= PRO.pitLaps || n * R.len / 1000 >= PRO.pitKm); };
+const stratFor = (m) => { const R = MISSIONS[m].race, n = lapsFor(m); return !easy && (gm === 'single' || gm === 'tour') && !!R && !R.surf && R.loop !== false && n > 1 && (n >= PRO.pitLaps || n * R.len / 1000 >= PRO.pitKm); };
 const raceOf = (m) => {
   const M = MISSIONS[m], base = isRev(m) ? M.raceR || (M.raceR = reverseRace(M.race)) : M.race, n = lapsFor(m);
   if (n === (base.laps || 1)) return base;
@@ -110,6 +110,7 @@ const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis *
 let track = newTrack();
 const world = new World(renderer, scene, track);
 const glowTex = world.glowTex;
+const trailCol = new THREE.Color();      // nube que levantan las ruedas en las pistas de tierra, hielo y nieve
 weather = new Weather(camera, scene, glowTex, $('fx'));
 function applyQuality() {
   const hi = quality === 0 && !FX_OFF && !fxDrop;
@@ -430,7 +431,7 @@ function resetRun() {
   rng = mulberry32((Math.random() * 1e9) | 0);
   track = newTrack();
   // los boxes, antes de montar el mundo: todo circuito cerrado tiene su calle de boxes; con gasolina y neumáticos, además se usa
-  track.pitZ = isMyth(mis) ? pitZone(track) : null; track.pitSide = track.pitZ ? track.pitZ.side : 1; track.pits = !!track.pitZ && stratFor(mis);
+  track.pitZ = isMyth(mis) && !track.surf ? pitZone(track) : null; track.pitSide = track.pitZ ? track.pitZ.side : 1; track.pits = !!track.pitZ && stratFor(mis);
   crew.clear();
   world.reset(track);
   clearRivals();
@@ -643,6 +644,7 @@ function setupRace(def) {
   const T = G.gm === 'tour' ? save.tour : null;
   let pool;
   if (T && T.riv.length) pool = T.riv.map((q) => CARS.find((c) => c.id === q.id)).filter(Boolean);      // torneo: los mismos rivales en todas las carreras
+  else if (def.kind === 'kart') pool = new Array(RACE.rivals).fill(def);      // con un kart, parrilla de karts: no hay nada parecido en el garaje
   else { pool = shuffle(CARS.filter(ok).sort((p, q) => key(p) - key(q)).slice(0, RACE.rivals + 3)); pool.length = Math.min(pool.length, RACE.rivals); }
   const u = upOf(def), tune = 1 + RACE.tune * ((u.acc | 0) + (u.han | 0) + (u.tur | 0)) / (3 * UPG.max);      // rivales a la altura de un vehículo mejorado
   const n = pool.length, skills = shuffle(pool.map((d, i) => lerp(RACE.skill[0], RACE.skill[1], n > 1 ? i / (n - 1) : 0.5)));
@@ -1099,7 +1101,8 @@ function finishFree(crossed) {
     const rk = rivals.filter((r) => !r.cop).map((r, i) => ({ i, key: r.fin ? r.fin : 1e7 - r.s })).sort((a, b) => a.key - b.key);
     let p = 1; for (const q of rk) { if (p === pos) p++; T.pts[q.i + 1] = (T.pts[q.i + 1] || 0) + (TOUR.points[p - 1] || 0); p++; }
     T.pts[0] += TOUR.points[pos - 1] || 0; T.i++;
-    const names = [tr('TÚ')].concat(T.riv.map((q) => (CARS.find((c) => c.id === q.id) || {}).name || '?'));
+    const same = T.riv.length > 1 && T.riv.every((q) => q.id === T.riv[0].id);      // parrilla de un solo modelo (karts): se numeran
+    const names = [tr('TÚ')].concat(T.riv.map((q, n) => ((CARS.find((c) => c.id === q.id) || {}).name || '?') + (same ? ' #' + (n + 2) : '')));
     const tab = T.pts.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v || a.i - b.i), my = tab.findIndex((q) => q.i === 0) + 1;
     extra = tr('CLASIFICACIÓN · carrera {a} de {b}', { a: T.i, b: C.races.length }) + '\n' + tab.map((q, n) => `${n + 1}. ${names[q.i]} ${q.v}`).join(' · ');
     more = T.i < C.races.length;
@@ -1437,8 +1440,8 @@ function step(h) {
   // por el arcén, con mal tiempo, la rueda levanta barro contra la pantalla
   if (G.rumble && moving && G.v > 12) {
     G.mudT -= h;
-    const e = world.env, bad = Math.max(e.wet, e.dust, e.snow) * (1 - G.tun);
-    if (G.mudT <= 0 && bad > 0.3) { G.mudT = 0.3; weather.splash('m', 3, Math.sign(G.x)); }
+    const e = world.env, sf = track.surf, bad = Math.max(e.wet, e.dust, e.snow, sf && sf.mud ? 0.6 : 0) * (1 - G.tun);
+    if (G.mudT <= 0 && bad > 0.3) { G.mudT = 0.3; weather.splash('m', 3, Math.sign(G.x), sf ? sf.mud : undefined); }
   }
   G.turboFx = damp(G.turboFx, G.turboOn ? 1 : 0, 6, h);
   G.shake = damp(G.shake, 0, 4, h);
@@ -1727,7 +1730,8 @@ function draw(dt) {
   tailGeo.setDrawRange(0, tn); tailGeo.attributes.position.needsUpdate = true;
   tailMat.opacity = clamp(night * 1.1, 0, 0.9); tailPts.visible = night > 0.05;
   // rociones tras las ruedas con el firme mojado, nevado o polvoriento
-  const slick = Math.max(env.wet, env.snow * 0.8, env.dust * 0.8) * (1 - G.tun);
+  const sf = track.surf, slick = Math.max(env.wet, env.snow * 0.8, env.dust * 0.8, sf ? sf.loose : 0) * (1 - G.tun);      // en tierra, arcilla, hielo y nieve las ruedas levantan nube siempre
+  if (sf && sf.trail != null) trailCol.setHex(sf.trail);
   if (slick > 0.25 && dt > 0) {
     const emit = (s, x, v, rate) => {
       if (v < 8 || Math.random() > dt * rate * Math.min(1, v / 40)) return;
@@ -1773,7 +1777,7 @@ function draw(dt) {
   track.sample(G.s, _o);
   world.applyEnv(camera, S, G.tun, _o.h);
   weather.update(dt, { rain: env.rain, snow: env.snow, dust: env.dust, v: G.state === 'menu' ? 0 : G.v, speedN: G.v / 80, tun: G.tun, lens: lensOn, ox: world.ox, oy: world.oy, oz: world.oz, fog: env.fog,
-    env, s: G.s, x: G.x, camX: G.camX, cars, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
+    trail: track.surf && track.surf.trail != null ? trailCol : null, env, s: G.s, x: G.x, camX: G.camX, cars, brake: G.braking, tail: P.kind === 'fly' ? 0 : 1, lamp: world.lampU ? world.lampU.uLamp.value : undefined });
   if (post) post.setCool(clamp(Math.max(env.snow, env.snowRoad || 0) * 1.8, 0, 1) * (1 - G.tun));
   if (post) post.render(scene, camera, G.state === 'menu' ? 0 : clamp(smooth(0.3, 1, G.v / P.vm) * 0.75 + G.turboFx * 0.5, 0, 1) * (inside ? 0.7 : 1), inside ? camT : pc.position, G.t);
   else renderer.render(scene, camera);
@@ -1945,7 +1949,7 @@ let cont = MISSIONS[mis].cont;      // continente a la vista
 CONTINENTS.forEach((C, c) => {
   if (!C.n) return;      // continente todavía sin países: sin tarjeta
   const b = document.createElement('button'); b.className = 'ccard'; b.dataset.c = c;
-  b.innerHTML = `${mapSvg(C.myth ? trackMap(Math.max(C.from, MISSIONS.findIndex((m) => m.id === 'interlagos'))) : CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
+  b.innerHTML = `${mapSvg(C.myth ? trackMap(Math.max(C.from, MISSIONS.findIndex((m) => m.id === (C.id === 'es' ? 'tpinar' : 'interlagos')))) : CONT_MAPS[C.id])}<b>${C.name}</b><small></small><i></i>`; b.onclick = () => pickContinent(c);
   $('cCards').appendChild(b);
 });
 // ciudad de la carrera callejera del país m (la última de su circuito) y texto de su mejor puesto

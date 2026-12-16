@@ -245,8 +245,8 @@ export class World {
     const ridx = [];
     for (let n = 0; n < N; n++) { const a = n * 2; ridx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     this.roadGeo.setIndex(ridx);
-    this.roadTex = [TX.roadTexture(aniso), null]; this.aniso = aniso;
-    this.roadMat = new THREE.MeshStandardMaterial({ map: this.roadTex[0], roughness: 0.8, metalness: 0, envMapIntensity: 0.55, vertexColors: true, emissive: 0xc4d0e6, emissiveIntensity: 0 });
+    this.roadTex = { road: TX.roadTexture(aniso) }; this.aniso = aniso; this.surf = null; this.railH = 0.8;
+    this.roadMat = new THREE.MeshStandardMaterial({ map: this.roadTex.road, roughness: 0.8, metalness: 0, envMapIntensity: 0.55, vertexColors: true, emissive: 0xc4d0e6, emissiveIntensity: 0 });
     // de noche, cada farola deja su charco de luz cálida sobre el asfalto (hay una cada 10 tramos)
     this.lampU = { uLamp: { value: 0 }, uLampV: { value: 0 } };
     this.roadMat.onBeforeCompile = (sh) => {
@@ -276,7 +276,8 @@ export class World {
     const lidx = [];
     for (let n = 0; n < N; n++) for (const o of [0, 2]) { const a = n * 4 + o; lidx.push(a, a + 1, a + 5, a, a + 5, a + 4); }
     this.railGeo.setIndex(lidx);
-    this.railMat = new THREE.MeshStandardMaterial({ map: TX.railTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.7, envMapIntensity: 0.9 });
+    this.railTex = { rail: TX.railTexture() };
+    this.railMat = new THREE.MeshStandardMaterial({ map: this.railTex.rail, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.7, envMapIntensity: 0.9 });
     this.rail = add(this.railGeo, [this.railMat]);
     // segundo ramal de las bifurcaciones: copia simétrica de la calzada, el terreno y los quitamiedos
     const gh = (this.ghost = {});
@@ -870,12 +871,18 @@ export class World {
   }
 
   // calzada de carretera o de circuito (pianos, sin líneas de carril); la de circuito se pinta la primera vez que hace falta
-  _surface(race) {
-    const k = race ? 1 : 0; if (!this.roadTex[k]) this.roadTex[k] = TX.roadTexture(this.aniso, true);
+  // y los firmes de especialidad (surf: tierra, arcilla, hielo, nieve, karting), que además cambian el quitamiedos por su protección
+  _surface(race, surf) {
+    const k = surf ? surf.tex : race ? 'race' : 'road';
+    if (!this.roadTex[k]) this.roadTex[k] = surf ? TX.surfaceTexture(this.aniso, k) : TX.roadTexture(this.aniso, true);
     if (this.roadMat.map !== this.roadTex[k]) { this.roadMat.map = this.roadTex[k]; this.roadMat.needsUpdate = true; }
+    const rk = surf ? surf.rail : 'rail', rm = this.railMat;
+    if (!this.railTex[rk]) this.railTex[rk] = TX.barrierTexture(rk);
+    if (rm.map !== this.railTex[rk]) { rm.map = this.railTex[rk]; rm.metalness = surf ? 0 : 0.7; rm.roughness = surf ? 0.9 : 0.45; rm.envMapIntensity = surf ? 0.3 : 0.9; rm.needsUpdate = true; }
+    this.surf = surf || null; this.railH = surf ? surf.railH : 0.8;
   }
   reset(track) {
-    this.track = track; this.env.track = track; this._surface(!!track.plan && track.kerbs); this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare();
+    this.track = track; this.env.track = track; this._surface(!!track.plan && track.kerbs, track.surf); this.segs.clear(); this.slots.clear(); this.signs.forEach((g) => (g.userData.key = '')); this.i0 = -1; this._prepare();
     this.pitZ = track.pitZ || null; this.pitMesh.geometry.dispose(); this.pitMesh.geometry = this.pitZ ? pitSetGeometry(track, this.pitZ) : new THREE.BufferGeometry(); this.pitMesh.visible = false;
     this._signs();
   }
@@ -1122,7 +1129,7 @@ export class World {
       const pg = PZ ? pitU(PZ, i) : 0, pOpen = PZ && pg >= PIT.in0 && pg <= PIT.out1;
       for (let sd = 0; sd < 2; sd++) {
         const s = sd ? 1 : -1, x = cx + rx * RL * s, z = cz + rz * RL * s, y = cy - bank * RL * s - 0.06, q = o + sd * 6;
-        lp[q] = x; lp[q + 1] = y; lp[q + 2] = z; lp[q + 3] = x; lp[q + 4] = y + ((s < 0 && sg.cl < RL + 0.7) || (PZ && s === PZ.side && pOpen) ? 0 : 0.8); lp[q + 5] = z;      // sin valla en la bifurcación ni a lo largo de la calle de boxes (allí hay muro)
+        lp[q] = x; lp[q + 1] = y; lp[q + 2] = z; lp[q + 3] = x; lp[q + 4] = y + ((s < 0 && sg.cl < RL + 0.7) || (PZ && s === PZ.side && pOpen) ? 0 : this.railH); lp[q + 5] = z;      // sin valla en la bifurcación ni a lo largo de la calle de boxes (allí hay muro)
         ln[q] = ln[q + 3] = -rx * s; ln[q + 1] = ln[q + 4] = 0.2; ln[q + 2] = ln[q + 5] = -rz * s;
         const u = n * 8 + sd * 4; lu[u] = i - vBase; lu[u + 1] = 0; lu[u + 2] = i - vBase; lu[u + 3] = 1;
       }
@@ -1406,7 +1413,8 @@ export class World {
     this.steelMat.color.copy(env.steel); this.cableMats[0].color.copy(env.steel); this.cableMats[1].color.copy(env.steel);
     // calzada mojada o nevada
     const wet = env.wet * (1 - tun), rm = this.roadMat;
-    rm.roughness = lerp(0.8, 0.2, wet); rm.envMapIntensity = lerp(0.55, 1.6, wet);
+    const sf = this.surf, r0 = sf && sf.rough != null ? sf.rough : 0.8, e0 = sf && sf.shine != null ? sf.shine : 0.55;      // el hielo brilla; la tierra, nada
+    rm.roughness = lerp(r0, Math.min(r0, 0.2), wet); rm.envMapIntensity = lerp(e0, Math.max(e0, 1.6), wet);
     rm.color.setScalar(lerp(1, 0.62, wet)); rm.emissiveIntensity = env.snowRoad * 0.3 * (1 - tun);
     const n = env.night;
     this.lampHead.emissiveIntensity = n * 3; this.adLamp.emissiveIntensity = n * 3;

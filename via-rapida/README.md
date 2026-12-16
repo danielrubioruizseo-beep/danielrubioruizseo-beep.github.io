@@ -233,6 +233,40 @@ cada uno se corre contra **5 rivales**, sin tráfico, sin patrulla, sin apuestas
   derecha (el motor sólo pone mar a ese lado), también en sentido invertido. Los nombres son topónimos; no se usan logotipos ni marcas de los
   campeonatos.
 
+## Especialidades: karting, óvalos de tierra, tierra, hielo y nieve
+
+Séptimo bloque del paso 1 del menú: **ESPECIALIDADES** (0.17.0). Ocho pistas **inventadas** (no reproducen
+ninguna real) con **firme propio**. Se corren como los míticos —5 rivales, sin tráfico, sin patrulla, sin
+apuestas— y valen en los cuatro modos (trayectoria, contrarreloj, carrera única y torneo) y en sentido invertido.
+
+| N.º | Pista | Firme | Formato | Agarre | Nivel |
+|---|---|---|---|---|---|
+| 1 | KARTING LA RIBERA | asfalto de karting | 4 vueltas · 1,7 km | 1,00 | 0 |
+| 2 | KARTING DEL PUERTO | asfalto de karting (de noche, con farolas) | 5 vueltas · 1,3 km | 1,00 | 1 |
+| 3 | ÓVALO DE ARCILLA | arcilla (óvalo peraltado) | 6 vueltas · 1,4 km | 0,80 | 2 |
+| 4 | TRIÓVALO DEL CONDADO | arcilla (trióvalo) | 5 vueltas · 1,6 km | 0,80 | 2 |
+| 5 | GRAVA DEL PINAR | tierra y grava (circuito con cambios de rasante) | 2 vueltas · 3,2 km | 0,78 | 3 |
+| 6 | RAMBLA SECA | tierra (tramo de punta a punta) | 5,4 km | 0,76 | 4 |
+| 7 | LAGO HELADO | hielo | 3 vueltas · 2,3 km | 0,60 | 5 |
+| 8 | PUERTO NEVADO | nieve (subida de 300 m, nevando) | 3,9 km | 0,70–0,68 | 6 |
+
+- **Firmes** (`SURF` en `js/config.js`; cada pista elige el suyo con `race.surf`): cada uno trae su textura de
+  pista (roderas, grava suelta, marcas de derrape, hielo pulido, nieve pisada, pianos azules y amarillos en
+  karting), sus protecciones (neumáticos apilados, muro de óvalo, talud con balas de paja, talud de nieve), el
+  color de la nube que levantan los coches y lo que salpica al pisar el arcén.
+- **Agarre:** el de la tabla multiplica la adherencia lateral y la frenada. La **tracción total** recupera parte
+  (`awd` de cada vehículo): con el GRAVA 4×4 RALLY (0,75) el hielo pasa de 0,60 a 0,90.
+- **Sin boxes ni estrategia** de gasolina y neumáticos: son pistas cortas.
+- **Parrilla de karts:** si se corre con el MOSQUITO 125, los cinco rivales también llevan kart. Con cualquier
+  otro vehículo, la parrilla es la equilibrada de siempre.
+- **Torneos:** COPA KARTING (2 carreras), COPA TIERRA (4), COPA HIELO (2) y GRAN PREMIO TODOTERRENO (las 8).
+- **Añadir una pista:** una ficha más en `js/atlas/pistas.js`, igual que un mítico más `surf`.
+- **Límites conocidos:** la calzada mide 14 m en todas las pistas, también en karting (un kartódromo real mide
+  8–10 m), y una vuelta no puede bajar de ~1,2 km porque el motor dibuja 900 m por delante y el trazado no puede
+  verse a sí mismo: los karting y los óvalos son más largos que los reales. El agarre está ajustado con el piloto
+  automático (32 carreras de prueba), no con jugadores. No hay derrape controlado propio de la tierra: es la
+  misma física con menos agarre.
+
 ## Carrera callejera
 
 Segundo modo de juego, elegible en los pasos 1 y 2 del menú. Las reglas están en `RACE` (`js/config.js`).
@@ -450,6 +484,7 @@ en un móvil real y con jugadores reales.
 | `js/config.js` | **Lo que se suele tocar:** coches (precio, prestaciones, forma, aerodinámica), tráfico, reglas (tiempo, turbo, monedas, premios) y packs de monedas. Monta `CONTINENTS` y `MISSIONS` (la lista de países) a partir de `js/atlas/`. |
 | `js/atlas/` | **Países:** un fichero por continente (`europa.js`, `america.js`, `america2.js`, `asia.js`, `asia2.js`, `africa.js`, `oceania.js`) con las fichas de cada país y sus ciudades (cielo, luz, decorado, clima, túneles, puentes y monumentos); `kit.js` tiene los cielos y entornos comunes y `mon-*.js`, los monumentos de cada continente. |
 | `js/atlas/miticos.js`, `js/layout.js` | **Circuitos míticos:** fichas y trazados de autor de los doce circuitos, y el constructor que convierte cada trazado en curvaturas, pendientes, peraltes, túneles y dibujo para el menú. |
+| `js/atlas/pistas.js` | **Especialidades:** las ocho pistas de karting, óvalo de tierra, tierra, hielo y nieve. Cada una elige su firme con `race.surf` (`SURF` en `js/config.js`). |
 | `js/maps.js` | Siluetas de continentes y países del menú. Generado por `via-rapida-app/tools/mkmaps.py` a partir de Natural Earth (dominio público). |
 | `js/monkit.js` | Piezas con que se modelan los monumentos. |
 | `js/pits.js` | **Boxes:** dónde va la calle de boxes de cada circuito (`pitZone`), trayectoria de un coche por ella (`pitLat`), su geometría (calle, muro, puestos, equipos esperando) y el equipo de mecánicos animado (`PitCrew`). |

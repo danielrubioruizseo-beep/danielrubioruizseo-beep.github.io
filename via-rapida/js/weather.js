@@ -674,7 +674,8 @@ export class Weather {
     if (alive) {
       this.puffGeo.attributes.position.needsUpdate = true; this.puffGeo.attributes.aLife.needsUpdate = true;
       this.puffU.uCol.value.copy(st.fog).lerp(WHITE, (dust > 0.3 ? 0.12 : 0.5) * (1 - 0.8 * night)).multiplyScalar(1 + night * 0.6);
-      this.puffU.uAlpha.value = dust > 0.3 ? 0.3 : snow > 0.3 ? 0.3 : 0.26; this.puffU.uScale.value = bufH * 0.5 * cam.projectionMatrix.elements[5];
+      this.puffU.uAlpha.value = dust > 0.3 ? 0.3 : snow > 0.3 ? 0.3 : 0.26;
+      if (st.trail) { this.puffU.uCol.value.copy(st.trail).multiplyScalar((0.5 + 0.6 * lum) * (1 - 0.5 * night)).lerp(st.fog, 0.15); this.puffU.uAlpha.value = 0.36; }      // pista de tierra o nieve: la nube tiene el color del firme this.puffU.uScale.value = bufH * 0.5 * cam.projectionMatrix.elements[5];
     }
     // ── calzada ──
     const wet = (env.wet != null ? env.wet : Math.max(st.rain, st.snow * 0.3)) * out, U = roadWx;
