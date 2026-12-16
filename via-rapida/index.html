@@ -47,6 +47,7 @@
   #pit button { touch-action: manipulation; }
   .pfuel button, #pitTy button { padding: 8px 2px; border-radius: 4px; background: rgba(255, 255, 255, .12); color: #fff; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .03em; }
   .pfuel button { font-size: 16px; padding: 5px 2px; }
+  .prow.pty { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   #pitTy { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
   #pitTy button { font-size: 9px; padding: 9px 0; letter-spacing: 0; overflow: hidden; }
   #pit .pfuel { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 4px; }
@@ -372,7 +373,7 @@
     <div id="pit" hidden>
       <h3>BOXES</h3>
       <div class="prow"><span>GASOLINA</span><div class="pfuel"><button id="pitFm" aria-label="Menos gasolina">−</button><b id="pitF"></b><button id="pitFp" aria-label="Más gasolina">+</button></div></div>
-      <div class="prow"><span>NEUMÁTICOS</span><div id="pitTy"></div></div>
+      <div class="prow pty"><span>NEUMÁTICOS</span><div id="pitTy"></div></div>
       <small id="pitInfo"></small>
       <button class="btn" id="pitGo">CONFIRMAR</button>
     </div>

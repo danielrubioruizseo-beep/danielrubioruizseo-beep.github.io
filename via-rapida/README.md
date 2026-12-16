@@ -311,10 +311,32 @@ por el puesto (como en los míticos). No tiene vueltas ni boxes.
 - **GASOLINA** y **NEUMÁTICOS** de salida: sólo en PRO y en carreras con boxes.
 
 **Boxes (PRO, carrera única o torneo, desde 10 vueltas o 60 km).** Arriba a la izquierda salen la gasolina (en
-vueltas) y el neumático (compuesto y % que le queda), con el botón **BOXES**. Al pulsarlo, el coche entra solo al
-acabar esa vuelta, se para junto a la línea de meta y se abre el panel: cuánta gasolina llevar (pasos del 5 % del
-depósito) y qué neumáticos montar (o no cambiarlos). La parada dura 1,2 s más 2,6 s si se cambian ruedas más el
-repostaje. Los rivales también paran (una o dos veces). Reglas, en `PRO` (`js/config.js`):
+vueltas) y el neumático (compuesto y % que le queda), con el botón **BOXES**. Desde la 0.16.0 la parada se hace
+en una **calle de boxes de verdad** (`js/pits.js`), junto al edificio de boxes de cada circuito cerrado (los 11;
+la subida de Pikes Peak no tiene):
+
+1. **Pedir la parada:** botón BOXES. Antes de la entrada hay un cartel BOX y sale el aviso de a qué lado está.
+2. **Entrar:** hay que llegar por la mitad de la pista del lado de boxes y **frenar uno mismo** hasta 80 km/h (el
+   botón FRENO parpadea cuando toca). Unos 40 m antes del hueco del muro el coche ya se guía solo: cruza el
+   hueco, pasa la línea del limitador y recorre el carril a 80. Quien llega por el otro lado se pasa la entrada
+   (aviso «ENTRADA A BOXES PERDIDA»; la petición sigue en pie para la vuelta siguiente). Quien cruza la línea del
+   limitador a más de 90 km/h paga una **sanción de 3 s** con el coche parado.
+3. **Elegir:** pasada la línea del limitador se abre el panel, a la derecha y sin parar el juego: cuánta gasolina
+   llevar (pasos del 5 % del depósito) y qué neumáticos montar (o no cambiarlos). Se confirma con CONFIRMAR; el
+   equipo no empieza hasta que se confirma.
+4. **Parada:** el coche entra en su puesto, delante de su garaje, y la cámara pasa a un tres cuartos delantero.
+   Se ve al equipo: gatos delante y detrás que levantan el coche, un mecánico con pistola por rueda que saca la
+   vieja (queda tumbada a su lado) y monta la nueva, el del repostaje con la manguera desde la torre de gasolina
+   (la gasolina del marcador sube mientras tanto) y el de la piruleta, en rojo hasta que da la salida en verde.
+   Una franja arriba dice qué se está haciendo y cuánto falta. Motos (dos mecánicos, sin gatos), camiones y
+   vehículos sin ruedas (sólo repostaje y revisión) tienen su variante.
+5. **Salir:** el coche vuelve solo al carril, sale por el segundo hueco y se suelta ya en pista («¡A PISTA!»).
+
+Ruedas y gasolina se hacen **a la vez**: la parada dura 1,2 s más lo que más tarde de las dos cosas (cambio de
+ruedas 3,4 s; repostaje 0,6 s por cada 10 % de la distancia de carrera). Los rivales paran igual, cada uno en su
+puesto (una o dos veces por carrera); al primero que entra con el equipo libre se le ve la parada entera, y los
+demás puestos tienen a su equipo esperando. Con el piloto automático de pruebas (`?auto=1`) la entrada es guiada
+desde 260 m antes. Reglas, en `PRO` (`js/config.js`); medidas de la calle, en `PIT` (`js/pits.js`):
 
 - **Gasolina:** el depósito lleno da para la carrera entera con margen (un 25 % más de distancia); se puede
   salir con el 35, 50, 75 o 100 %. Las vueltas que marca el HUD y el repostaje propuesto en boxes usan el gasto
@@ -323,8 +345,13 @@ repostaje. Los rivales también paran (una o dos veces). Reglas, en `PRO` (`js/c
 - **Neumáticos:** BLANDOS (más agarre, duran el 36 % de la carrera), MEDIOS (56 %), DUROS (menos agarre, 80 %) y
   LLUVIA (sólo rinden con la pista mojada; en seco se deshacen). Pierden agarre poco a poco y, pasado el 70 % de
   desgaste, deprisa. Gastan más las curvas, las frenadas y los derrapes.
-- En la calle de boxes no hay golpes y no se puede usar el turbo. No hay un carril de boxes aparte: el coche va
-  pegado al borde de la recta.
+- En la calle de boxes no hay golpes, no se gasta gasolina ni neumático y no se puede usar el turbo.
+- **La calle:** carril rápido de 4,5 m y puestos pintados delante de los portones, separada de la pista por un
+  muro con valla (en su lugar no hay guardarraíl) y abierta por dos huecos de 32 m; puesto de cronometraje sobre
+  el muro y señales de límite en la entrada. Queda siempre al lado del edificio de boxes y nunca pisa la línea
+  de meta: después de ella en sentido normal, antes en sentido invertido. Indianápolis e Infierno Verde, que no
+  tenían edificio de boxes, ahora lo tienen. Se dibuja en todos los circuitos cerrados, también en trayectoria
+  y contrarreloj (donde no se usa).
 
 **Rivales equilibrados.** En toda carrera con rivales (míticos y callejera) la parrilla sale de la misma clase que
 el vehículo del jugador (coches con coches de su categoría, motos, monoplazas, pesados…), eligiendo los más
@@ -348,6 +375,13 @@ Límites conocidos: en los países la carrera única y el torneo no tienen vuelt
 torneo no la da por corrida (se repite al continuar); el vehículo, las vueltas y el nivel del torneo se fijan al
 empezarlo; todos los números (consumo, desgaste, tiempos de parada, equilibrio) están ajustados con el piloto
 automático, no con jugadores reales.
+
+Límites de los boxes (0.16.0): los mecánicos son figuras articuladas sencillas, sin sonido propio salvo la
+pistola; sólo un rival a la vez tiene equipo animado; en la calle de boxes los coches no chocan entre sí (pueden
+solaparse si entran dos seguidos); con el coche a más de ~250 km/h en la entrada, el giro hacia el hueco es
+brusco.
+
+Pruebas de la 0.16.0 (navegador sin pantalla; nada en móvil real): véase la descripción del PR.
 
 Pruebas de la 0.15.0 (carrera única y torneo en países; navegador sin pantalla y piloto automático): carrera
 única en 8 países (sentido normal e invertido, coche, utilitario y moto), dos torneos completos (GIRA OCEANÍA y
@@ -412,6 +446,7 @@ en un móvil real y con jugadores reales.
 | `js/atlas/miticos.js`, `js/layout.js` | **Circuitos míticos:** fichas y trazados de autor de los doce circuitos, y el constructor que convierte cada trazado en curvaturas, pendientes, peraltes, túneles y dibujo para el menú. |
 | `js/maps.js` | Siluetas de continentes y países del menú. Generado por `via-rapida-app/tools/mkmaps.py` a partir de Natural Earth (dominio público). |
 | `js/monkit.js` | Piezas con que se modelan los monumentos. |
+| `js/pits.js` | **Boxes:** dónde va la calle de boxes de cada circuito (`pitZone`), trayectoria de un coche por ella (`pitLat`), su geometría (calle, muro, puestos, equipos esperando) y el equipo de mecánicos animado (`PitCrew`). |
 | `js/game.js` | Bucle principal, física, tráfico, colisiones, turbo, monedas, cámara y pantallas. |
 | `js/track.js` | Generación del trazado (curvas, rasantes, peralte), reparto de túneles y puentes, y bifurcación (el ramal izquierdo es el simétrico del derecho). |
 | `js/world.js` | Carretera, terreno, decorado, túneles, puentes, cielo, colocación de los monumentos, luces y transición entre ciudades. |

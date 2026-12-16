@@ -923,7 +923,7 @@ function stratStep(h, playing) {
 // mono del equipo: el color del coche; si es casi blanco o casi negro (no se distinguiría del casco o de los guantes), el de su franja
 const crewColor = (a, b) => { const l = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, ok = (c) => l(c) > 0.06 && l(c) < 0.6; return ok(a) ? a.getHex() : ok(b) ? b.getHex() : 0xc8281e; };
 function pitEnter(sb, man) {
-  G.pit = 1; G.pitS = sb; G.pitMan = man; G.pitIn = false; G.pitPen = 0; G.pitOk = false; G.pitSw = false; G.crewT = -1;
+  G.pit = 1; G.pitS = sb; G.pitMan = man; G.pitIn = false; G.pitPen = 0; G.pitOk = false; G.pitSw = G.pitGun = false; G.crewT = -1;
   G.crewS = sb - 0.5; G.crewX = track.pitSide * PIT.bay;
   crew.setup({ wheels: pWheels, L: P.L, W: P.W, H: P.H, kind: P.kind, tank: pWheels.length > 6 }, track.pitSide, crewColor(pPaint.color, pAccent.color));
   toast(tr('ENTRADA A BOXES'), 'info');
@@ -1814,7 +1814,7 @@ function updateHud() {
     if (G.pit && G.pitOk) {
       // franja de la parada: qué se va a hacer y, con el coche parado, qué se está haciendo y cuánto falta
       const S = G.pitSel, o = G.pitO, pc2 = (v) => Math.round(v / fuelCap() * 100) + (LANG === 'en' ? '%' : ' %'), t = G.pit === 3 ? G.pitT0 - G.pitT : -1;
-      const ttl = G.pit !== 3 ? tr('EQUIPO PREPARADO') : t < o.pen ? tr('SANCIÓN: {n} s', { n: Math.ceil(o.pen - t) }) : G.pitT < o.post ? tr('¡LISTO!') : o.ty && o.fu > 0 && t < o.pen + o.pre + Math.min(o.ty, o.fu) ? tr('RUEDAS Y GASOLINA') : o.fu > 0 && t < o.pen + o.pre + o.fu ? tr('REPOSTANDO') : o.ty && t < o.pen + o.pre + o.ty ? tr('CAMBIANDO RUEDAS') : tr('REVISIÓN');
+      const ttl = G.pit !== 3 ? tr('EQUIPO PREPARADO') : t < o.pen ? tr('SANCIÓN: {n} s', { n: Math.ceil(o.pen - t) }) : G.pitT < o.post ? tr('¡LISTO!') : o.ty && crew.W.length && o.fu > 0 && t < o.pen + o.pre + Math.min(o.ty, o.fu) ? tr('RUEDAS Y GASOLINA') : o.fu > 0 && t < o.pen + o.pre + o.fu ? tr('REPOSTANDO') : o.ty && crew.W.length && t < o.pen + o.pre + o.ty ? tr('CAMBIANDO RUEDAS') : tr('REVISIÓN');
       const sub = tr('GASOLINA') + ' ' + (G.pit === 3 && o.fu > 0 ? pc2(G.fuel) + ' → ' : '') + pc2(G.pit === 3 ? G.pitF1 : Math.max(G.fuel, S.fuel * fuelCap())) + ' · ' + (S.change ? tr(PRO.tyres[S.tyre].name) : tr('NO CAMBIAR'));
       if (hudCache.pitS !== ttl + sub) { hudCache.pitS = ttl + sub; $('pitSt').textContent = ttl; $('pitSi').textContent = sub; }
       $('pitBar').style.width = (G.pit === 3 ? clamp(1 - G.pitT / G.pitT0, 0, 1) * 100 : 0).toFixed(0) + '%';
