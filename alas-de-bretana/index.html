@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Las Alas de Bretaña</title>
+<meta name="claude:search" content="Las Alas de Bretaña es un juego de plataformas y acción medieval para móvil y navegador, en cuatro actos. Guías a Eamon, un joven cantero, desde su aldea bajo la lluvia, por el bosque de los robles y las murallas del castillo, hasta el duelo con el rey Aldred y la torre donde está encerrada la princesa Rowena. Corres, trepas, te deslizas, te balanceas en maromas y te bates con la guardia real. Entre actos, lienzos con versos. Joystick táctil, botón de salto y botón de daga, o teclado.">
+<meta name="description" content="Las Alas de Bretaña: plataformas y acción medieval en cuatro actos. Eamon, un cantero, cruza la bruma para abrir la torre de Rowena.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070b0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Musgo, pizarra, ocre de tierra mojada y azul de alba; el carmesí del rey es la única herida. Interfaz mínima. */
+  :root {
+    color-scheme: dark;
+    --night: #070b0d;
+    --stone: #232b2e;
+    --moss: #6f8a58;
+    --ember: #e6a24c;
+    --gold: #cfae6a;
+    --bone: #ebe6d6;
+    --dawn: #9db7d6;
+    --blood: #a8202c;
+    --display: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+    --body: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--night); color: var(--bone); overflow: hidden; overscroll-behavior: none; }
+  body { font-family: var(--body); font-size: 18px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #app { position: fixed; inset: 0; background: var(--night); overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; display: block; background: var(--night); }
+
+  /* HUD */
+  #hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); pointer-events: none; opacity: 0; transition: opacity .6s; }
+  #hud.on { opacity: 1; }
+  /* La vida son plumas: asoman al cambiar y se quedan solo cuando escasean. */
+  #hp { display: flex; gap: 3px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.7)); opacity: 0; transition: opacity 1.2s; }
+  #hp.show { opacity: .92; transition: opacity .25s; }
+  #hp svg { width: 15px; height: 28px; transform: rotate(14deg); transition: transform .35s, opacity .35s; }
+  #hp svg.off { opacity: .22; transform: rotate(38deg) translateY(5px) scale(.84); }
+  #hp svg.off path.fill { fill: #39424a; }
+  #hp.low svg:not(.off) { animation: breathe 1.5s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  #tools { display: flex; gap: 8px; pointer-events: auto; }
+  .tool { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(207,174,106,.45); background: rgba(8,12,14,.55); color: var(--gold);
+    display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .tool svg { width: 18px; height: 18px; }
+  .tool:focus-visible, .btn:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+  #boss { position: absolute; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(46vw, 360px); text-align: center;
+    font-family: var(--display); font-size: 12px; letter-spacing: .28em; color: #e4c9a0; opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 2px 6px #000; }
+  #boss.on { opacity: 1; }
+  #bossBar { height: 7px; margin-top: 5px; border: 1px solid rgba(207,174,106,.6); background: rgba(7,11,13,.7); }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #5c1018, var(--blood)); transition: width .3s; }
+
+  #hint { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); max-width: min(86vw, 560px); text-align: center; text-wrap: balance;
+    font-style: italic; font-size: clamp(16px, 2.6vw, 22px); line-height: 1.3; color: var(--bone); text-shadow: 0 2px 10px #000, 0 0 2px #000;
+    opacity: 0; transition: opacity .7s; pointer-events: none; }
+  #hint.on { opacity: .96; }
+  #hint b { font-family: var(--display); font-style: normal; font-weight: 700; color: var(--gold); font-size: .82em; letter-spacing: .06em; }
+  #toast { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); font-family: var(--display); letter-spacing: .3em; font-size: 13px; color: var(--ember);
+    text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .8s; pointer-events: none; white-space: nowrap; }
+  #toast.on { opacity: 1; }
+  #actCard { position: absolute; left: 0; right: 0; top: 24%; text-align: center; pointer-events: none; opacity: 0; transition: opacity 1.4s; text-shadow: 0 2px 14px #000, 0 0 3px #000; padding: 0 16px; }
+  #actCard.on { opacity: 1; }
+  #acNum { font-family: var(--display); font-size: clamp(10px, 1.6vw, 13px); letter-spacing: .6em; text-indent: .6em; color: var(--gold); }
+  #acName { margin: 8px auto 4px; max-width: 18em; font-family: var(--display); font-weight: 700; font-size: clamp(20px, 4.6vw, 40px); letter-spacing: .12em; line-height: 1.15; color: var(--bone); text-wrap: balance; text-transform: uppercase; }
+  #acSub { font-style: italic; font-size: clamp(15px, 2.4vw, 21px); color: rgba(235,230,214,.82); }
+  .portrait #actCard { top: 12%; }
+
+  /* Controles táctiles */
+  #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #touch.on { display: block; }
+  #stickZone { position: absolute; left: 0; bottom: 0; width: 46%; height: 62%; pointer-events: auto; touch-action: none; }
+  #stickBase { position: absolute; left: calc(28px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%;
+    border: 1.5px solid rgba(207,174,106,.42); background: radial-gradient(circle, rgba(24,32,34,.25) 0%, rgba(8,12,14,.6) 100%); box-shadow: inset 0 0 18px rgba(0,0,0,.6); }
+  #stickBase::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(207,174,106,.2); }
+  #stickKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #efe2b6, #a98f52 55%, #5a4a26); box-shadow: 0 4px 10px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35); will-change: transform; }
+  .btn { position: absolute; border-radius: 50%; border: 1.5px solid rgba(207,174,106,.55); background: radial-gradient(circle at 40% 30%, rgba(48,60,62,.7), rgba(8,12,14,.72));
+    color: var(--gold); display: grid; place-items: center; padding: 0; pointer-events: auto; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,.55), inset 0 0 14px rgba(0,0,0,.5); cursor: pointer; }
+  .btn svg { width: 46%; height: 46%; pointer-events: none; }
+  .btn.down { background: radial-gradient(circle at 40% 30%, rgba(242,160,61,.55), rgba(90,50,12,.75)); color: #fff3d0; transform: scale(.94); }
+  #btnJump { right: calc(26px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 88px; height: 88px; }
+  #btnSword { right: calc(124px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); width: 74px; height: 74px; }
+  .portrait #stickZone { height: 44%; width: 50%; }
+  .portrait #stickBase { bottom: calc(12% + env(safe-area-inset-bottom)); left: calc(8% + env(safe-area-inset-left)); }
+  .portrait #btnJump { bottom: calc(10% + env(safe-area-inset-bottom)); right: calc(7% + env(safe-area-inset-right)); }
+  .portrait #btnSword { bottom: calc(22% + env(safe-area-inset-bottom)); right: calc(34% + env(safe-area-inset-right)); }
+  .portrait #hint { top: 7%; }
+  #rot { position: absolute; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; font-style: italic; color: rgba(233,226,208,.45); display: none; pointer-events: none; }
+  .portrait #rot { display: block; }
+
+  /* Pantallas */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.4vh, 22px);
+    padding: 20px; text-align: center; background: radial-gradient(ellipse at 50% 40%, rgba(7,11,13,.3) 0%, rgba(7,11,13,.86) 78%); transition: opacity .9s; overflow: auto; }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+  .eyebrow { font-family: var(--display); font-size: clamp(10px, 1.6vw, 13px); letter-spacing: .5em; color: rgba(207,174,106,.8); text-indent: .5em; }
+  h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(30px, 8.2vw, 96px); line-height: 1; letter-spacing: .08em; text-indent: .08em; text-wrap: balance;
+    background: linear-gradient(180deg, #f6f3e6 0%, #c9d6de 34%, #8fa58a 66%, #4f6247 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 26px rgba(157,183,214,.3)) drop-shadow(0 4px 2px rgba(0,0,0,.8)); }
+  h1 small { display: block; font-size: .36em; font-weight: 500; letter-spacing: .5em; text-indent: .5em; margin-bottom: .35em; }
+  .lede { margin: 0; max-width: 34em; font-style: italic; font-size: clamp(15px, 2.3vw, 21px); line-height: 1.35; color: rgba(233,226,208,.88); text-wrap: balance; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .cta { font-family: var(--display); font-weight: 700; font-size: clamp(13px, 1.9vw, 16px); letter-spacing: .3em; text-indent: .3em; color: #1a1206; cursor: pointer;
+    padding: 14px 30px; border: 0; border-radius: 2px; background: linear-gradient(180deg, #f1e4bd, #bfa15e); box-shadow: 0 0 0 1px #5a4a26, 0 6px 24px rgba(207,174,106,.28); }
+  .cta.ghost { background: transparent; color: var(--gold); box-shadow: 0 0 0 1px rgba(207,174,106,.6); }
+  .cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .keys { margin: 0; font-size: clamp(13px, 1.8vw, 16px); color: rgba(233,226,208,.62); line-height: 1.5; }
+  .keys b { font-family: var(--display); font-weight: 500; font-size: .82em; letter-spacing: .08em; color: rgba(207,174,106,.9); }
+  .stats { display: flex; gap: 34px; font-family: var(--display); letter-spacing: .18em; font-size: 12px; color: rgba(233,226,208,.7); }
+  .stats strong { display: block; font-size: 26px; letter-spacing: .06em; color: var(--gold); font-variant-numeric: tabular-nums; }
+  h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(26px, 6vw, 58px); letter-spacing: .14em; text-indent: .14em; color: var(--bone); text-shadow: 0 0 30px rgba(255,214,160,.5); text-wrap: balance; }
+  /* Lienzos entre actos: el verso llega palabra a palabra. */
+  #poem, #end { background: radial-gradient(ellipse at 50% 46%, rgba(4,7,9,.34) 0%, rgba(4,7,9,.74) 82%); }
+  #end { background: linear-gradient(180deg, rgba(10,14,30,.5) 0%, rgba(10,14,30,.08) 46%, rgba(10,10,18,.42) 100%); justify-content: flex-start; padding-top: clamp(14px, 6vh, 52px); }
+  .verse { margin: 0; max-width: 27em; font-style: italic; font-weight: 500; font-size: clamp(18px, 3.5vw, 31px); line-height: 1.36; color: #f3eedf; text-wrap: balance; text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
+  .verse span { display: inline-block; opacity: 0; transform: translateY(5px); filter: blur(3px); animation: word 1.1s ease-out forwards; }
+  .verse .cap { font-family: "UnifrakturCook", var(--display); font-style: normal; font-weight: 700; font-size: 1.9em; line-height: .6; color: var(--gold); margin-right: .04em; vertical-align: -.06em; }
+  @keyframes word { to { opacity: 1; transform: none; filter: none; } }
+  .source { font-family: var(--display); font-size: 11px; letter-spacing: .4em; text-indent: .4em; color: rgba(235,230,214,.5); }
+  #btnPoem { opacity: 0; pointer-events: none; transition: opacity 1.4s; }
+  #btnPoem.show { opacity: 1; pointer-events: auto; }
+  #end .stats, #end .cta, #end h2 { text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  #end .stats { color: #f1ead8; } #end .stats strong { color: #fff; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s; }
+  #fade.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .screen, #fade, #hint { transition: none; } .verse span { animation-duration: .01s; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="Las Alas de Bretaña, juego de plataformas"></canvas>
+
+  <div id="hud">
+    <div id="hp" aria-label="Vida"></div>
+    <div id="tools">
+      <button class="tool" id="btnMute" type="button" aria-label="Sonido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="muteWave" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+      </button>
+      <button class="tool" id="btnFull" type="button" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="boss"><span id="bossName">REY ALDRED</span><div id="bossBar"><div id="bossFill"></div></div></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+  <div id="actCard"><div id="acNum"></div><div id="acName"></div><div id="acSub"></div></div>
+
+  <div id="touch">
+    <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+    <button class="btn" id="btnSword" type="button" aria-label="Daga">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 4L12.5 18.5M27 4l-5 1L9.5 17.5l5 5L27 10l0-6z"/><path d="M7 15l10 10M9.5 22.5L5 27M4 25l3 3"/></svg>
+    </button>
+    <button class="btn" id="btnJump" type="button" aria-label="Saltar">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19L16 8l10 11M6 27l10-11 10 11"/></svg>
+    </button>
+    <div id="rot">Gira el móvil para verlo en grande</div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="eyebrow">UN CUENTO DE BARRO, ROBLE Y VIENTO</div>
+    <h1><small>LAS ALAS DE</small>BRETAÑA</h1>
+    <p class="lede">Eamon, cantero, no busca corona ni venganza. Cruza la bruma, el bosque y las murallas del rey Aldred para abrir la puerta de la torre más alta.</p>
+    <div class="row">
+      <button class="cta" id="btnStart" type="button">COMENZAR</button>
+      <button class="cta ghost" id="btnContinue" type="button" hidden>CONTINUAR</button>
+    </div>
+    <p class="keys" id="keysHelp"></p>
+  </div>
+
+  <div id="poem" class="screen hidden">
+    <div class="eyebrow" id="pHead"></div>
+    <p class="verse" id="pVerse"></p>
+    <button class="cta ghost" id="btnPoem" type="button">CONTINUAR</button>
+  </div>
+
+  <div id="end" class="screen hidden">
+    <div class="eyebrow">EPÍLOGO</div>
+    <p class="verse" id="eVerse"></p>
+    <div style="flex:1"></div>
+    <div class="stats"><div><strong id="stTime">0:00</strong>TIEMPO</div><div><strong id="stDeaths">0</strong>CAÍDAS</div></div>
+    <button class="cta ghost" id="btnAgain" type="button">VOLVER A JUGAR</button>
+  </div>
+
+  <div id="fade"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/level.js"></script>
+<script src="js/art.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

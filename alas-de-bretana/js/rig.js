@@ -71,6 +71,8 @@ const POSE = {
     return keyframes([[0, POSE.fall(0)],
       [1, P({ auto: 0, hipH: 5.5, lean: 1.5, thF: -1.4, knF: 0.1, thB: -1.3, knB: 0.25, shF: 1.7, elF: 0.2, shB: 1.4, elB: 0.3, head: 0.2, sw: 1.6 })]], u);
   },
+  slide() { return P({ auto: 0, hipH: 10, lean: -0.95, head: 0.6, thF: 1.3, knF: -0.1, thB: 2.0, knB: 2.0, shF: 1.2, elF: 0.4, shB: -0.5, elB: 0.1 }); },
+  kneel(t) { const b = Math.sin(t * 1.6) * 0.02; return P({ auto: 0, hipH: 21, lean: 0.3 + b, head: 0.5, thF: 1.45, knF: 1.5, thB: 0.1, knB: 1.55, shF: 0.5, elF: 0.9, shB: 0.3, elB: 1.1 }); },
   cheer(t) { const b = Math.sin(t * 2.4) * 0.04; return P({ lean: -0.05, thF: 0.16, knF: 0.16, thB: -0.16, knB: 0.1, shF: 2.9 + b, elF: 0.2, sw: 3.2, shB: -0.2, elB: 0.3, head: -0.25 }); },
 };
 
@@ -118,10 +120,15 @@ function solveJoints(p, blade) {
 }
 
 const SKINS = {
-  hero: { head: 'hood', tunic: [216, 200, 164], trim: [150, 40, 34], pants: [92, 74, 58], boot: [52, 38, 28], sleeve: [204, 188, 152], glove: [78, 56, 40], skin: [228, 182, 144], hood: [150, 42, 36], belt: [64, 42, 26], steel: [220, 228, 238], hilt: [201, 165, 58], cape: [176, 44, 36], capeN: 7, capeSeg: 5.4, capeW0: 5, capeW1: 2.4, blade: 27, scale: 1 },
-  guard: { head: 'kettle', tunic: [198, 162, 60], trim: [30, 30, 38], pants: [58, 60, 72], boot: [30, 30, 36], sleeve: [124, 132, 146], glove: [64, 66, 76], skin: [216, 172, 138], hood: [78, 84, 98], belt: [32, 28, 26], steel: [184, 194, 208], hilt: [128, 132, 142], blade: 28, scale: 1 },
-  sergeant: { head: 'kettle', tunic: [156, 40, 38], trim: [201, 165, 58], pants: [50, 50, 60], boot: [28, 26, 30], sleeve: [132, 140, 154], glove: [56, 56, 64], skin: [210, 166, 132], hood: [70, 74, 88], belt: [30, 26, 24], steel: [196, 204, 216], hilt: [201, 165, 58], cape: [48, 44, 58], capeN: 6, capeSeg: 5.6, capeW0: 9, capeW1: 13, blade: 30, scale: 1.06, pauldron: true },
-  boss: { head: 'great', tunic: [50, 50, 62], trim: [201, 165, 58], pants: [42, 42, 52], boot: [22, 22, 28], sleeve: [66, 68, 82], glove: [34, 34, 42], skin: [200, 160, 130], hood: [66, 68, 82], belt: [201, 165, 58], steel: [160, 168, 184], hilt: [201, 165, 58], cape: [128, 28, 28], capeN: 8, capeSeg: 7.2, capeW0: 10, capeW1: 19, blade: 38, scale: 1.2, pauldron: true, plume: [178, 36, 32] },
+  // Eamon: lana cruda, botas gastadas y una daga forjada por él mismo.
+  eamon: { head: 'hair', hair: [58, 42, 30], tunic: [170, 152, 114], trim: [110, 86, 56], pants: [88, 72, 56], boot: [60, 46, 34], sleeve: [150, 134, 100], glove: [222, 178, 140], skin: [224, 180, 142], hood: [150, 134, 100], belt: [70, 48, 30], steel: [200, 208, 218], hilt: [96, 74, 52], cape: [182, 172, 146], capeN: 6, capeSeg: 5.2, capeW0: 8, capeW1: 12, blade: 17, scale: 1, baldric: true },
+  guard: { head: 'kettle', tunic: [138, 30, 42], trim: [201, 163, 90], pants: [58, 60, 72], boot: [30, 30, 36], sleeve: [124, 132, 146], glove: [64, 66, 76], skin: [216, 172, 138], hood: [78, 84, 98], belt: [32, 28, 26], steel: [184, 194, 208], hilt: [128, 132, 142], blade: 28, scale: 1, tabard: true },
+  lancer: { head: 'kettle', tunic: [118, 28, 40], trim: [201, 163, 90], pants: [64, 58, 62], boot: [30, 30, 36], sleeve: [112, 96, 84], glove: [64, 56, 50], skin: [210, 168, 134], hood: [78, 84, 98], belt: [32, 28, 26], steel: [190, 198, 210], hilt: [128, 132, 142], blade: 48, scale: 1, tabard: true, spear: true },
+  sergeant: { head: 'kettle', tunic: [104, 20, 32], trim: [201, 163, 90], pants: [50, 50, 60], boot: [28, 26, 30], sleeve: [132, 140, 154], glove: [56, 56, 64], skin: [210, 166, 132], hood: [70, 74, 88], belt: [30, 26, 24], steel: [196, 204, 216], hilt: [201, 163, 90], cape: [122, 24, 36], capeN: 6, capeSeg: 5.6, capeW0: 9, capeW1: 13, blade: 30, scale: 1.06, pauldron: true, tabard: true },
+  // Aldred: mirada cansada, manto carmesí y una corona que pesa.
+  king: { head: 'crown', hair: [158, 156, 152], tunic: [46, 38, 50], trim: [201, 163, 90], pants: [40, 36, 46], boot: [24, 22, 28], sleeve: [70, 60, 74], glove: [38, 34, 42], skin: [204, 166, 138], hood: [66, 68, 82], belt: [201, 163, 90], steel: [170, 178, 192], hilt: [201, 163, 90], cape: [132, 22, 34], capeN: 8, capeSeg: 7, capeW0: 11, capeW1: 20, blade: 38, scale: 1.16, pauldron: true, tabard: true },
+  rowena: { head: 'long', hair: [132, 76, 38], tunic: [72, 104, 156], trim: [201, 163, 90], pants: [72, 104, 156], boot: [54, 58, 80], sleeve: [96, 126, 174], glove: [228, 188, 156], skin: [228, 188, 156], hood: [72, 104, 156], belt: [201, 163, 90], steel: [0, 0, 0], hilt: [201, 163, 90], blade: 1, scale: 0.96, skirt: [64, 94, 146], noSword: true },
+  elder: { head: 'hood', tunic: [116, 108, 94], trim: [80, 74, 64], pants: [78, 70, 60], boot: [50, 42, 34], sleeve: [104, 96, 84], glove: [206, 170, 138], skin: [206, 170, 138], hood: [98, 92, 84], belt: [60, 46, 32], steel: [0, 0, 0], hilt: [60, 46, 32], blade: 1, scale: 0.94, noSword: true },
 };
 
 function capeInit(e) {
@@ -213,7 +220,7 @@ function drawFigure(c, e, time) {
   leg(J.kB, J.aB, J.sB, 0.7);
 
   // Vaina (y empuñadura si la espada está envainada)
-  { const sx = J.hip.x - 3, sy = J.hip.y - 2, a = -0.62, L2 = s.blade - 1;
+  if (!s.noSword && !s.spear) { const sx = J.hip.x - 3, sy = J.hip.y - 2, a = -0.62, L2 = s.blade - 1;
     seg(c, sx, sy, sx + Math.sin(a) * L2, sy + Math.cos(a) * L2, 3.4, col([52, 36, 26], 1));
     if (!e.swordOut) { seg(c, sx, sy, sx - Math.sin(a) * 7, sy - Math.cos(a) * 7, 2.2, col([40, 28, 20])); seg(c, sx - 3.4, sy + 2.4, sx + 3.4, sy - 2.4, 2, col(s.hilt)); } }
 
@@ -227,11 +234,18 @@ function drawFigure(c, e, time) {
   c.beginPath(); c.moveTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.quadraticCurveTo(p3.x, p3.y, p4.x, p4.y); c.lineTo(p5.x, p5.y); c.quadraticCurveTo(p6.x, p6.y, p1.x, p1.y); c.closePath();
   c.fillStyle = col(s.tunic, 1); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1.1; c.stroke();
   { const a = T0(4, 5.2), b = T0(SK.torso - 3, 3.6); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.stroke(); }
-  if (s.head === 'hood') { const a = T0(SK.torso - 2, -4), b = T0(2, 5); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = col(s.belt); c.lineWidth = 2.2; c.stroke(); }
-  else { const a = T0(8, 1), b = T0(17, 1); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = col(s.trim); c.lineWidth = 4.2; c.stroke(); c.beginPath(); const m = T0(12.5, 1); c.arc(m.x, m.y, 2.6, 0, TAU); c.fillStyle = col(s.trim); c.fill(); }
+  if (s.baldric) { const a = T0(SK.torso - 2, -4), b = T0(2, 5); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = col(s.belt); c.lineWidth = 2.2; c.stroke(); }
+  else if (s.tabard) { const a = T0(8, 1), b = T0(17, 1); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = col(s.trim); c.lineWidth = 4.2; c.stroke(); c.beginPath(); const m = T0(12.5, 1); c.arc(m.x, m.y, 2.6, 0, TAU); c.fillStyle = col(s.trim); c.fill(); }
   { const a = T0(1.5, -5.8), b = T0(1.5, 6); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = col(s.belt); c.lineWidth = 2.8; c.stroke(); const m = T0(1.5, 3.4); c.fillStyle = col(s.hilt); c.fillRect(m.x - 1.3, m.y - 1.3, 2.6, 2.6); }
 
   leg(J.kF, J.aF, J.sF, 1);
+  if (s.skirt) { // vestido largo
+    const fy = Math.max(J.aF.y, J.aB.y) - 2.5, fx = Math.max(J.aF.x, J.aB.x) + 6, bx = Math.min(J.aF.x, J.aB.x) - 7, sw = Math.sin(time * 2.2 + e.x * 0.02) * 1.6;
+    c.beginPath(); c.moveTo(hx - 6, hy - 2); c.lineTo(hx + 6.4, hy - 2); c.quadraticCurveTo(hx + 9, hy + 14, fx, fy); c.quadraticCurveTo((fx + bx) / 2, fy + 2.5, bx - sw, fy - 0.5); c.quadraticCurveTo(hx - 10, hy + 14, hx - 6, hy - 2); c.closePath();
+    c.fillStyle = col(s.skirt); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1.1; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(hx + 2, hy + 3); c.quadraticCurveTo(hx + 5, hy + 16, lerp(bx, fx, 0.66), fy - 2); c.stroke();
+    c.strokeStyle = 'rgba(0,0,10,.25)'; c.beginPath(); c.moveTo(hx - 2.5, hy + 3); c.quadraticCurveTo(hx - 4, hy + 16, lerp(bx, fx, 0.3), fy - 2); c.stroke();
+  }
 
   // Cabeza
   const H = J.head;
@@ -244,6 +258,23 @@ function drawFigure(c, e, time) {
     face();
     c.beginPath(); c.arc(H.x + 1.2, H.y + 0.6, R - 1.1, -1.25, -0.2); c.strokeStyle = col(s.hood, 0.7); c.lineWidth = 1.4; c.stroke();
     c.beginPath(); c.arc(H.x - 0.6, H.y - 0.4, R + 0.2, 3.5, 4.9); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.4; c.stroke();
+  } else if (s.head === 'hair' || s.head === 'long' || s.head === 'crown') {
+    const sw = Math.sin(time * 2 + e.x * 0.01) * 2.4;
+    if (s.head === 'long') { // melena al viento
+      c.beginPath(); c.moveTo(H.x - 1, H.y - R - 1.4); c.quadraticCurveTo(H.x - R - 6, H.y - 2, H.x - R - 4 + sw * 0.4, H.y + 11); c.quadraticCurveTo(H.x - R - 8 + sw, H.y + 21, H.x - R - 3 + sw * 1.5, H.y + 29); c.quadraticCurveTo(H.x - 2, H.y + 17, H.x - 0.5, H.y + 3); c.closePath();
+      c.fillStyle = col(s.hair, 0.86); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1; c.stroke();
+    }
+    c.beginPath(); c.arc(H.x, H.y, R, 0, TAU); c.fillStyle = col(s.skin); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1.1; c.stroke();
+    c.fillStyle = 'rgba(20,12,10,.85)'; c.beginPath(); c.arc(H.x + 3.4, H.y - 0.2, 0.75, 0, TAU); c.fill();
+    c.beginPath(); c.arc(H.x - 0.5, H.y - 0.7, R + 1, Math.PI * 0.74, Math.PI * 1.88); c.quadraticCurveTo(H.x + 2.4, H.y - 3.4, H.x - 0.6, H.y - 1.6); c.quadraticCurveTo(H.x - 3.6, H.y + 1, H.x - R + 0.4, H.y + 4.2); c.closePath();
+    c.fillStyle = col(s.hair); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1; c.stroke();
+    c.beginPath(); c.arc(H.x - 0.5, H.y - 0.7, R, 3.5, 4.8); c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1.3; c.stroke();
+    if (s.head === 'long') { c.beginPath(); c.arc(H.x - 0.3, H.y - 0.6, R + 0.6, Math.PI * 1.22, Math.PI * 1.86); c.strokeStyle = col(s.trim); c.lineWidth = 1.5; c.stroke(); }
+    if (s.head === 'crown') {
+      c.beginPath(); c.moveTo(H.x + R - 0.6, H.y + 0.6); c.quadraticCurveTo(H.x + R + 1.4, H.y + R + 3, H.x + 1.6, H.y + R + 5); c.quadraticCurveTo(H.x - 2.4, H.y + R + 0.5, H.x - 1.4, H.y + 2.6); c.closePath(); // barba
+      c.fillStyle = col(s.hair, 0.94); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1; c.stroke();
+      if (!e.noCrown) { const cy = H.y - R + 0.8; c.beginPath(); c.moveTo(H.x - 5.8, cy); c.lineTo(H.x - 6.8, cy - 6.6); c.lineTo(H.x - 3.2, cy - 3); c.lineTo(H.x, cy - 7.6); c.lineTo(H.x + 3.2, cy - 3); c.lineTo(H.x + 6.8, cy - 6.6); c.lineTo(H.x + 5.8, cy); c.closePath(); c.fillStyle = col(s.trim); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1; c.stroke(); c.fillStyle = col([150, 30, 44]); c.beginPath(); c.arc(H.x, cy - 2.2, 1.2, 0, TAU); c.fill(); }
+    }
   } else if (s.head === 'kettle') {
     c.beginPath(); c.arc(H.x, H.y, R + 0.7, 0, TAU); c.fillStyle = col(s.hood); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 1.1; c.stroke();
     seg(c, J.neck.x - 1, J.neck.y + 1.5, J.neck.x + 1.5, J.neck.y + 2, 8, col(s.hood, 0.9));
@@ -262,7 +293,13 @@ function drawFigure(c, e, time) {
   }
 
   // Brazo de la espada
-  if (e.swordOut) {
+  if (s.spear && !e.noWeapon) { // lanza
+    const h = J.hF, d = J.sd, Lb = s.blade;
+    seg(c, h.x - d.x * 20, h.y - d.y * 20, h.x + d.x * (Lb - 9), h.y + d.y * (Lb - 9), 2.2, col([92, 68, 44]));
+    const px = -d.y, py = d.x, bx = h.x + d.x * (Lb - 10), by = h.y + d.y * (Lb - 10);
+    c.beginPath(); c.moveTo(bx + px * 2.6, by + py * 2.6); c.lineTo(h.x + d.x * Lb, h.y + d.y * Lb); c.lineTo(bx - px * 2.6, by - py * 2.6); c.lineTo(bx - d.x * 2.4, by - d.y * 2.4); c.closePath();
+    c.fillStyle = col(s.steel); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 0.9; c.stroke();
+  } else if (e.swordOut && !s.noSword && !e.noWeapon) {
     const h = J.hF, d = J.sd, px = -d.y, py = d.x, Lb = s.blade;
     c.beginPath(); c.moveTo(h.x + d.x * 3 + px * 1.7, h.y + d.y * 3 + py * 1.7); c.lineTo(h.x + d.x * (Lb - 5) + px * 1.2, h.y + d.y * (Lb - 5) + py * 1.2); c.lineTo(h.x + d.x * Lb, h.y + d.y * Lb); c.lineTo(h.x + d.x * (Lb - 5) - px * 1.2, h.y + d.y * (Lb - 5) - py * 1.2); c.lineTo(h.x + d.x * 3 - px * 1.7, h.y + d.y * 3 - py * 1.7); c.closePath();
     c.fillStyle = col(s.steel); c.fill(); c.strokeStyle = OUTLINE; c.lineWidth = 0.9; c.stroke();
