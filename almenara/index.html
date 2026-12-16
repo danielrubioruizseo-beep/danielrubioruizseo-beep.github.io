@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Almenara</title>
+<meta name="claude:search" content="Almenara es un juego de plataformas cinemático medieval para navegador y móvil. Guías a un centinela desde las mazmorras hasta lo alto de una fortaleza: corres, saltas, te agarras a cornisas y te bates a espada con la guardia. Se juega con joystick táctil, botón de salto y botón de espada, o con teclado. Escenarios nocturnos con antorchas, luz de luna y niebla.">
+<meta name="description" content="Almenara: plataformas cinemático medieval. Escapa de las mazmorras de Peñanegra y enciende la almenara.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05060c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+  /* Un solo mundo visual: noche, piedra y fuego. Lienzo a pantalla completa, interfaz mínima en las esquinas. */
+  :root {
+    color-scheme: dark;
+    --night: #05060c;
+    --stone: #1a1d2b;
+    --ember: #f2a03d;
+    --gold: #d9b45a;
+    --bone: #e9e2d0;
+    --blood: #b3261e;
+    --display: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+    --body: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--night); color: var(--bone); overflow: hidden; overscroll-behavior: none; }
+  body { font-family: var(--body); font-size: 18px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #app { position: fixed; inset: 0; background: var(--night); overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; display: block; background: var(--night); }
+
+  /* HUD */
+  #hud { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); pointer-events: none; opacity: 0; transition: opacity .6s; }
+  #hud.on { opacity: 1; }
+  #hp { display: flex; gap: 6px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.7)); }
+  #hp svg { width: 22px; height: 26px; transition: transform .25s, opacity .25s; }
+  #hp svg.off { opacity: .28; transform: scale(.82); }
+  #hp svg.off path.fill { fill: #2a2d3a; }
+  #tools { display: flex; gap: 8px; pointer-events: auto; }
+  .tool { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(217,180,90,.45); background: rgba(8,10,20,.55); color: var(--gold);
+    display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .tool svg { width: 18px; height: 18px; }
+  .tool:focus-visible, .btn:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+  #boss { position: absolute; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(46vw, 360px); text-align: center;
+    font-family: var(--display); font-size: 12px; letter-spacing: .28em; color: var(--gold); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 2px 6px #000; }
+  #boss.on { opacity: 1; }
+  #bossBar { height: 7px; margin-top: 5px; border: 1px solid rgba(217,180,90,.6); background: rgba(5,6,12,.7); }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #6d1612, var(--blood)); transition: width .3s; }
+
+  #hint { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); max-width: min(86vw, 560px); text-align: center; text-wrap: balance;
+    font-style: italic; font-size: clamp(16px, 2.6vw, 22px); line-height: 1.3; color: var(--bone); text-shadow: 0 2px 10px #000, 0 0 2px #000;
+    opacity: 0; transition: opacity .7s; pointer-events: none; }
+  #hint.on { opacity: .96; }
+  #hint b { font-family: var(--display); font-style: normal; font-weight: 700; color: var(--gold); font-size: .82em; letter-spacing: .06em; }
+  #toast { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); font-family: var(--display); letter-spacing: .3em; font-size: 13px; color: var(--ember);
+    text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .8s; pointer-events: none; white-space: nowrap; }
+  #toast.on { opacity: 1; }
+
+  /* Controles táctiles */
+  #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #touch.on { display: block; }
+  #stickZone { position: absolute; left: 0; bottom: 0; width: 46%; height: 62%; pointer-events: auto; touch-action: none; }
+  #stickBase { position: absolute; left: calc(28px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%;
+    border: 1.5px solid rgba(217,180,90,.42); background: radial-gradient(circle, rgba(20,24,40,.25) 0%, rgba(8,10,20,.6) 100%); box-shadow: inset 0 0 18px rgba(0,0,0,.6); }
+  #stickBase::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(217,180,90,.2); }
+  #stickKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f1dda0, #b78d3a 55%, #6b4c1c); box-shadow: 0 4px 10px rgba(0,0,0,.6), inset 0 -3px 6px rgba(0,0,0,.35); will-change: transform; }
+  .btn { position: absolute; border-radius: 50%; border: 1.5px solid rgba(217,180,90,.55); background: radial-gradient(circle at 40% 30%, rgba(40,46,70,.7), rgba(8,10,20,.72));
+    color: var(--gold); display: grid; place-items: center; padding: 0; pointer-events: auto; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,.55), inset 0 0 14px rgba(0,0,0,.5); cursor: pointer; }
+  .btn svg { width: 46%; height: 46%; pointer-events: none; }
+  .btn.down { background: radial-gradient(circle at 40% 30%, rgba(242,160,61,.55), rgba(90,50,12,.75)); color: #fff3d0; transform: scale(.94); }
+  #btnJump { right: calc(26px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 88px; height: 88px; }
+  #btnSword { right: calc(124px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); width: 74px; height: 74px; }
+  .portrait #stickZone { height: 44%; width: 50%; }
+  .portrait #stickBase { bottom: calc(12% + env(safe-area-inset-bottom)); left: calc(8% + env(safe-area-inset-left)); }
+  .portrait #btnJump { bottom: calc(10% + env(safe-area-inset-bottom)); right: calc(7% + env(safe-area-inset-right)); }
+  .portrait #btnSword { bottom: calc(22% + env(safe-area-inset-bottom)); right: calc(34% + env(safe-area-inset-right)); }
+  .portrait #hint { top: 7%; }
+  #rot { position: absolute; left: 0; right: 0; bottom: calc(4px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; font-style: italic; color: rgba(233,226,208,.45); display: none; pointer-events: none; }
+  .portrait #rot { display: block; }
+
+  /* Pantallas */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.4vh, 22px);
+    padding: 20px; text-align: center; background: radial-gradient(ellipse at 50% 40%, rgba(5,6,12,.35) 0%, rgba(5,6,12,.86) 78%); transition: opacity .9s; overflow: auto; }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+  .eyebrow { font-family: var(--display); font-size: clamp(10px, 1.6vw, 13px); letter-spacing: .5em; color: rgba(217,180,90,.8); text-indent: .5em; }
+  h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(44px, 11vw, 124px); line-height: .95; letter-spacing: .1em; text-indent: .1em;
+    background: linear-gradient(180deg, #fff2c8 0%, #e2b85a 42%, #9a5a1c 78%, #4b2410 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 26px rgba(242,160,61,.35)) drop-shadow(0 4px 2px rgba(0,0,0,.8)); }
+  .lede { margin: 0; max-width: 34em; font-style: italic; font-size: clamp(15px, 2.3vw, 21px); line-height: 1.35; color: rgba(233,226,208,.88); text-wrap: balance; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .cta { font-family: var(--display); font-weight: 700; font-size: clamp(13px, 1.9vw, 16px); letter-spacing: .3em; text-indent: .3em; color: #1a1206; cursor: pointer;
+    padding: 14px 30px; border: 0; border-radius: 2px; background: linear-gradient(180deg, #f6dc98, #c99a3c); box-shadow: 0 0 0 1px #6b4c1c, 0 6px 24px rgba(242,160,61,.3); }
+  .cta.ghost { background: transparent; color: var(--gold); box-shadow: 0 0 0 1px rgba(217,180,90,.6); }
+  .cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .keys { margin: 0; font-size: clamp(13px, 1.8vw, 16px); color: rgba(233,226,208,.62); line-height: 1.5; }
+  .keys b { font-family: var(--display); font-weight: 500; font-size: .82em; letter-spacing: .08em; color: rgba(217,180,90,.9); }
+  .stats { display: flex; gap: 34px; font-family: var(--display); letter-spacing: .18em; font-size: 12px; color: rgba(233,226,208,.7); }
+  .stats strong { display: block; font-size: 26px; letter-spacing: .06em; color: var(--gold); font-variant-numeric: tabular-nums; }
+  h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(26px, 6vw, 58px); letter-spacing: .14em; text-indent: .14em; color: var(--gold); text-shadow: 0 0 30px rgba(242,160,61,.5); text-wrap: balance; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s; }
+  #fade.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .screen, #fade, #hint { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="Almenara, juego de plataformas"></canvas>
+
+  <div id="hud">
+    <div id="hp" aria-label="Vida"></div>
+    <div id="tools">
+      <button class="tool" id="btnMute" type="button" aria-label="Sonido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="muteWave" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+      </button>
+      <button class="tool" id="btnFull" type="button" aria-label="Pantalla completa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="boss">MORCANT, EL USURPADOR<div id="bossBar"><div id="bossFill"></div></div></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+
+  <div id="touch">
+    <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+    <button class="btn" id="btnSword" type="button" aria-label="Espada">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 4L12.5 18.5M27 4l-5 1L9.5 17.5l5 5L27 10l0-6z"/><path d="M7 15l10 10M9.5 22.5L5 27M4 25l3 3"/></svg>
+    </button>
+    <button class="btn" id="btnJump" type="button" aria-label="Saltar">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19L16 8l10 11M6 27l10-11 10 11"/></svg>
+    </button>
+    <div id="rot">Gira el móvil para verlo en grande</div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="eyebrow">LA ÚLTIMA VIGILIA DE PEÑANEGRA</div>
+    <h1>ALMENARA</h1>
+    <p class="lede">La fortaleza ha caído ante el usurpador. Sal de las mazmorras, cruza sus salas y enciende el fuego de la atalaya antes del alba.</p>
+    <div class="row">
+      <button class="cta" id="btnStart" type="button">COMENZAR</button>
+      <button class="cta ghost" id="btnContinue" type="button" hidden>CONTINUAR</button>
+    </div>
+    <p class="keys" id="keysHelp"></p>
+  </div>
+
+  <div id="end" class="screen hidden">
+    <div class="eyebrow">EL NORTE RESPONDE</div>
+    <h2>La almenara arde</h2>
+    <p class="lede">De cumbre en cumbre, los fuegos despiertan. Antes del alba, las huestes cabalgarán hacia Peñanegra.</p>
+    <div class="stats"><div><strong id="stTime">0:00</strong>TIEMPO</div><div><strong id="stDeaths">0</strong>CAÍDAS</div></div>
+    <button class="cta" id="btnAgain" type="button">VOLVER A JUGAR</button>
+  </div>
+
+  <div id="fade"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/level.js"></script>
+<script src="js/art.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
