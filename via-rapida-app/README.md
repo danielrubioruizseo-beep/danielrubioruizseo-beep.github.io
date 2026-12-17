@@ -39,3 +39,19 @@ Genera `build/via-rapida-<versión>-debug.apk`. La carpeta `build/` no se sube a
 | `src/…/MainActivity.java` | WebView, servidor de ficheros local, pantalla completa, botón atrás. |
 | `res/` | Nombre de la app e icono. |
 | `build.sh` | Compilación, alineado y firma. |
+
+## Datos del juego en Excel
+
+`docs/via-rapida-datos-0.19.1.xlsx` reúne los 85 vehículos con sus parámetros, los modos de juego y sus reglas,
+los 20 circuitos de autor, los 39 países con sus 156 ciudades, los 19 torneos y las constantes del juego. Sale del
+propio código, no se escribe a mano:
+
+```sh
+cd tools/datos
+VR_LANG=es node extract.mjs /tmp/datos.json
+python3 build_xlsx.py /tmp/datos.json ../../docs/via-rapida-datos-X.Y.Z.xlsx X.Y.Z
+```
+
+Precio, puntuación y prestaciones con mejoras son fórmulas sobre la hoja «Reglas»; `build_xlsx.py` se detiene si
+la puntuación o el precio calculados no coinciden con los del juego. Necesita `openpyxl`. Las fórmulas no llevan
+valores guardados hasta que el archivo se abre en Excel o LibreOffice (o se recalcula con LibreOffice sin interfaz).
