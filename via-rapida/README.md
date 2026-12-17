@@ -26,8 +26,16 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
 - **Idioma:** inglés por defecto; AJUSTES → LANGUAGE cambia a español (se guarda en el dispositivo). Los textos
   se escriben en español en el código y `js/i18n.js` los traduce (`t('texto')`, diccionario `EN`); países,
   ciudades y el tiempo de cada ciudad se traducen al cargar `js/config.js`. `?lang=es|en` lo fuerza.
-- **Avisos:** los de carrera (ciudad, control, golpe) salen centrados arriba; el cartel de bifurcación, el rumbo
-  tomado y los adelantamientos apurados, en una columna a la derecha para no tapar la carretera.
+- **Avisos (0.19.1):** todos salen en una columna a la derecha (`#notes`), nunca en el centro, para no tapar la
+  carretera: los de carrera (ciudad, control, vuelta, golpe, meta) y los de conducción (adelantamientos, rebufo,
+  rumbo tras la bifurcación). En los trazados de autor ya no se muestra el nombre de cada curva: sólo se avisa de
+  las lentas, con el sentido y la velocidad de paso (`◀ 75 km/h`).
+- **Idioma al arrancar (0.19.1):** el HTML está escrito en español y se traduce al cargar; la interfaz no se pinta
+  hasta estar traducida (`html.i18n` en `index.html`), así que ya no se ve un instante en español.
+- **Música del menú (0.19.1):** tema orquestal original sintetizado en `js/audio.js` (`MUSIC`, `Sound.music`): sin
+  archivos de audio. Re menor, 100 pulsos por minuto, 16 compases en bucle (cuerdas, bajo, coro, metales, bombo,
+  caja y platos). Suena sólo en el menú, calla al empezar la carrera y respeta SONIDO: NO. En la app empieza sola;
+  en el navegador, con el primer toque (los navegadores no dejan sonar nada antes).
 
 - **Pantalla:** en horizontal. Con el móvil de pie el juego se pausa y pide girarlo.
 - **Girar:** inclinando el móvil como un volante (sensor de orientación). En iOS el navegador pide permiso al pulsar JUGAR.
@@ -525,7 +533,7 @@ en un móvil real y con jugadores reales.
 | `js/weather.js` | Lluvia, nieve y polvo en 3D, rociones tras los coches, efectos sobre la pantalla (gotas con refracción, vaho, escarcha, barro) y sobre la calzada (charcos, reflejos, nieve pisada, arena). |
 | `js/cars.js` | Modelos 3D de los vehículos generados por código: coches, motos con piloto, monoplaza y volador, con sus llantas y diseños. |
 | `js/textures.js` | Texturas generadas por código (asfalto, árboles, edificios, señales de carretera…). |
-| `js/audio.js` | Sonido sintetizado: un perfil de motor por vehículo (`ENGINES`), viento, turbo, golpes. |
+| `js/audio.js` | Sonido sintetizado: un perfil de motor por vehículo (`ENGINES`), viento, turbo, golpes y la música del menú (`MUSIC`). |
 | `js/input.js` | Inclinación (con calibración), teclado y botones. |
 | `js/cockpit.js` | Puesto de conducción de la vista desde el volante: salpicadero, volante que gira, relojes, montantes y techo. |
 | `js/i18n.js` | Idioma: diccionario español → inglés, `t()`, traducción de los textos fijos del HTML y formato de números. |

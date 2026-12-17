@@ -1,7 +1,7 @@
 // Vía Rápida — bucle principal, física del coche, tráfico, turbo, monedas, garaje e interfaz.
 import * as THREE from '../vendor/three.min.js';
 import { SEG, LANES, LANE_W, ROAD_HALF, RAIL_OFF, STAGE_LEN, MIS_STAGES, MISSIONS, CONTINENTS, NMIS, RULES, CARS, TRAFFIC_TYPES, TRAFFIC_COLORS, LANE_SPEED, PAYMENTS, TEST_UNLOCK, STARS, starsFor, roadOf, SIGN_COLORS, laneX, stageOf, UPG, tuned, CATS, catOf, ADS, DAYNIGHT, QUALITY, PRICE, RACE, MODES, PRO, CUPS, TOUR } from './config.js';
-import { t as tr, tn, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
+import { t as tr, translateDom, LANG, LOCALE, LANGS, setLang, dec, ord, MISSING } from './i18n.js';
 import { clamp, lerp, damp, smooth, mulberry32 } from './util.js';
 import { Track } from './track.js';
 import { World, START_SEG } from './world.js';
@@ -76,6 +76,11 @@ function resize() {
 addEventListener('resize', resize);
 
 const sound = new Sound(), input = new Input();
+// La música del menú necesita el audio en marcha desde el principio. En la app arranca sola; el navegador no deja sonar
+// nada hasta que se toca la pantalla, así que ahí empieza con el primer toque o tecla.
+const wakeAudio = () => { try { sound.start(); sound.setMuted(!save.sound); } catch (e) { /* sin audio */ } };
+wakeAudio();
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, wakeAudio, { once: true, capture: true });
 input.sens = save.sens; input.invert = save.invert;
 const S = CR.makeShared();
 // país elegido y cuáles están abiertos: el primero de cada continente y los que siguen a uno ya completado
@@ -533,21 +538,22 @@ function toLeft(t) { t.ghost = 2; t.x = -t.x; t.lane = t.tl = LANES - 1 - t.tl; 
 const ghostX = (t) => (t.ghost === 2 ? -t.x - 2 * track.forkCl(t.s) : t.x + 2 * track.forkCl(t.s));
 
 // ───────── Sucesos ─────────
-function toast(text, cls = 'info') {
-  const el = $('toast'); el.textContent = text; el.className = ''; void el.offsetWidth; el.className = 'show ' + cls;
+// Avisos de carrera. Todos salen en la columna de la derecha (#notes), que no tapa la carretera: toast para los sucesos
+// (vuelta, etapa, toque, meta) y side para los de conducción (adelantamientos, curva lenta, rebufo). Uno de cada a la vez.
+function note(id, text, cls) {
+  const el = $(id); el.textContent = text; el.className = ''; void el.offsetWidth; el.className = 'show ' + cls;
+  el.onanimationend = () => { el.className = ''; };
 }
-// Avisos que no deben tapar la carretera (adelantamientos, rumbo tras la bifurcación): columna de la derecha
-function side(text, cls = 'info') {
-  const el = $('side'); el.textContent = text; el.className = ''; void el.offsetWidth; el.className = 'show ' + cls;
-}
+function toast(text, cls = 'info') { note('toast', text, cls); }
+function side(text, cls = 'info') { note('side', text, cls); }
 // Rótulo al entrar en una etapa: ciudad, país y tiempo que hace
 function announce(stage, pre) {
   if (G.myth) {
     const M = MISSIONS[G.mis], km = dec((track.laps * track.plan.len / 1000).toFixed(1));
-    toast(`${M.country}${G.rev ? ' · ' + tr('INVERTIDO') : ''}\n${track.laps > 1 ? tr('{n} vueltas', { n: track.laps }) + ' · ' : ''}${km} km · ${track.defAt(START_SEG).sky}`, 'info'); return;
+    toast(`${M.country}${G.rev ? ' · ' + tr('INVERTIDO') : ''}\n${track.laps > 1 ? tr('{n} vueltas', { n: track.laps }) + ' · ' : ''}${km} km\n${track.defAt(START_SEG).sky}`, 'info'); return;
   }
   const d = stageOf(track.stage(stage));
-  toast(`${pre}${d.name} · ${d.country}\n${G.rev && !pre ? tr('INVERTIDO') + ' · ' : ''}${roadOf(d.name).join(' · ')} · ${d.sky}`, pre ? 'good' : 'info');
+  toast(`${pre}${d.name} · ${d.country}\n${G.rev && !pre ? tr('INVERTIDO') + ' · ' : ''}${roadOf(d.name).join(' · ')}\n${d.sky}`, pre ? 'good' : 'info');
 }
 // mine: es el jugador quien golpea. Sólo entonces cuenta como toque (marcador, estrellas, turbo y alerta policial);
 // si es el otro el que se le echa encima, queda el golpe —ruido, sacudida, chispas— pero no se le apunta nada.
@@ -1010,7 +1016,8 @@ function mythStep() {
   G.noteN++;
   if (G.s > at + 30) return;
   const vc = cornerV(nt.c, P.lat, G.grip), slow = nt.dir && vc < P.vm * 0.8;
-  side((nt.dir < 0 ? '◀ ' : '') + tn(nt.name) + (nt.dir > 0 ? ' ▶' : '') + (slow ? '\n' + Math.round(vc * 3.6 / 5) * 5 + ' km/h' : ''), slow ? 'bad' : 'info');
+  if (!slow) return;      // sin nombres de curva: sólo se avisa de las lentas, con el sentido y la velocidad de paso
+  side((nt.dir < 0 ? '◀ ' : '') + Math.round(vc * 3.6 / 5) * 5 + ' km/h' + (nt.dir > 0 ? ' ▶' : ''), 'bad');
   G.noteT = 1.6;
 }
 function raceStep(h, playing) {
@@ -1918,7 +1925,7 @@ function frame(now) {
   const run = G.state === 'play' || G.state === 'timeup' || G.state === 'done' || G.state === 'countdown';
   sound.update({ on: run && G.state !== 'timeup', rpm: clamp(G.rpm, 0, 1), throttle: G.throttle, speed: run ? clamp(G.v / 100, 0, 1) : 0,
     turbo: G.turboFx, squeal: run ? G.squeal : 0, rumble: run ? G.rumble : 0, scrape: run ? G.scrape : 0,
-    rain: run ? world.env.rain : 0, tunnel: run ? G.tun : 0, brake: run && G.braking ? 1 : 0, gear: G.gear });
+    rain: run ? world.env.rain : 0, tunnel: run ? G.tun : 0, brake: run && G.braking ? 1 : 0, gear: G.gear, music: G.state === 'menu' });
   // sirena de la patrulla: más fuerte cuanto más cerca
   if (G.street) sound.siren(G.cop && run ? clamp(1.15 - Math.abs(G.cop.s - G.s) / 260, 0.12, 1) : 0);
   // calidad adaptativa (sólo en ALTA; BAJA y AHORRO ya van al mínimo)
@@ -2608,7 +2615,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' || e.code === 'KeyP') (G.state === 'paused' ? resume : pause)();
   else if (e.code === 'KeyC' || e.code === 'KeyV') setView(view ^ 1);
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (wake === null && G.state !== 'menu') keepAwake(); });
+document.addEventListener('visibilitychange', () => {
+  if (G.state === 'menu') { if (document.hidden) sound.suspend(); else sound.resume(); }      // la música del menú calla con la app en segundo plano
+  if (document.hidden) pause(); else if (wake === null && G.state !== 'menu') keepAwake();
+});
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 // el juego es apaisado: con el móvil de pie se pausa y se pide girarlo
@@ -2617,6 +2627,8 @@ const onUpright = () => { $('rotate').hidden = !upright.matches; if (upright.mat
 upright.addEventListener('change', onUpright); onUpright();
 
 translateDom(document.body);
+document.documentElement.lang = LANG;
+document.documentElement.classList.remove('i18n');      // ya traducida: se muestra la interfaz (ver el <script> de index.html)
 if (!TOUCH) $('mHow').textContent = tr('Flechas: girar · ↓ freno · espacio turbo · C vista');
 // Botón «atrás» de la app Android: pausa en vez de salir a mitad de partida.
 window.__vrBack = () => {
@@ -2636,7 +2648,7 @@ resize();
 // al abrir en modo torneo: el continente y la copa del torneo en curso (o la primera del continente guardado)
 if (gm === 'tour') { const q = save.tour && CUPS.find((c) => c.id === save.tour.cup); if (q) cont = q.cont; cup = cupFor(cont); mis = tourMis(); }
 toMenu(0);
-if (Q.has('debug')) window.__vr = { MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
+if (Q.has('debug')) window.__vr = { sound, MISSIONS, CONTINENTS, unlocked, streetOpen, get track() { return track; }, forkCommit, ads, MISSING, get traffic() { return traffic; }, goStep, cockpit, setView, setQuality, upgrade, selectCat, darkAt, get post() { return post; }, get view() { return view; }, get quality() { return quality; }, G, save, input, world, weather, CARS, MISSIONS, setPlayerCar, selectMission, setMission(m) { mis = m; save.mission = K(m); toMenu(); }, swapCoins, pickMission, traffic, pc, S, scene, camera, renderer, spawnTraffic, TRAFFIC_TYPES, tGeo, tMats, tMatsTruck, beginRun, finish, persist, renderGarage, selectCar, toMenu,
   RACE, rivals, rOwn, built, setMode, setGm, pickCup, pickDisc, pickContinent, DISC, TDISC, discNow, goNext, get mstep() { return mstep; }, get garOnly() { return garOnly; }, get cont() { return cont; }, launchTour, pitGo, crew, crew2, PIT, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },

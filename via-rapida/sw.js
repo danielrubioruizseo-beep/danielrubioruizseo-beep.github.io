@@ -1,6 +1,6 @@
 // Service worker: permite instalar el juego desde el navegador y jugar sin conexión.
 // Estrategia «red primero»: siempre se intenta la versión nueva y la caché sólo se usa sin red.
-const CACHE = 'via-rapida-v22';
+const CACHE = 'via-rapida-v23';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('via-rapida-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())

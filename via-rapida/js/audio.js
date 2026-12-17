@@ -461,6 +461,28 @@ function seeded(str) {
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return ((h >>> 0) / 4294967296) * 2 - 1; };
 }
 
+// ───── Música del menú ─────
+// Tema orquestal original, sintetizado (sin muestras ni archivos): ostinato de cuerdas, bajo, coro de fondo, metales,
+// bombo grande, caja y platos. Re menor, 100 pulsos por minuto, 16 compases en bucle (38,4 s): 4 de entrada (cuerdas,
+// bajo y bombo), 4 con el tema en las trompas y 8 con toda la orquesta, que acaban en la dominante y vuelven al principio.
+// El paso es la semicorchea (16 por compás).
+const MUSIC = {
+  bpm: 100, vol: 0.8,
+  // acorde de cada compás: fundamental, tercera y quinta (notas MIDI, octava grave)
+  chords: [
+    [38, 41, 45], [38, 41, 45], [34, 38, 41], [34, 38, 41], [41, 45, 48], [41, 45, 48], [36, 40, 43], [36, 40, 43],      // Re m · Si♭ · Fa · Do
+    [38, 41, 45], [34, 38, 41], [41, 45, 48], [36, 40, 43], [43, 46, 50], [34, 38, 41], [33, 37, 40], [33, 37, 40]],     // Re m · Si♭ · Fa · Do · Sol m · Si♭ · La · La
+  ost: [0, 2, 3, 2, 1, 2, 3, 2, 0, 2, 3, 2, 1, 2, 3, 2],      // ostinato: qué nota del acorde (3 = fundamental una octava arriba) suena en cada paso
+  // tema de los metales: [compás, paso, duración en pasos, nota]
+  lead: [
+    [4, 0, 12, 69], [4, 12, 4, 72], [5, 0, 8, 69], [5, 8, 4, 67], [5, 12, 4, 65], [6, 0, 12, 67], [6, 12, 4, 64], [7, 0, 8, 64], [7, 8, 4, 67], [7, 12, 4, 72],
+    [8, 0, 12, 74], [8, 12, 2, 76], [8, 14, 2, 77], [9, 0, 8, 77], [9, 8, 4, 74], [9, 12, 4, 70], [10, 0, 12, 72], [10, 12, 4, 69], [11, 0, 8, 67], [11, 8, 4, 72], [11, 12, 4, 76],
+    [12, 0, 8, 74], [12, 8, 4, 70], [12, 12, 4, 74], [13, 0, 8, 77], [13, 8, 4, 74], [13, 12, 4, 77], [14, 0, 12, 76], [14, 12, 4, 73], [15, 0, 8, 69], [15, 8, 4, 73], [15, 12, 4, 76]],
+  drum: [[0], [0], [0], [0, 12, 14], [0, 10], [0, 10], [0, 10], [0, 8, 12, 14]],      // bombo en los ocho primeros compases; después, un patrón fijo
+  full: [0, 6, 8, 14],
+};
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
 export class Sound {
   constructor() {
     this.ctx = null; this.muted = false; this.ev = false;
@@ -616,6 +638,7 @@ export class Sound {
     const rpm = clamp01(st.rpm), speed = clamp01(st.speed), turbo = clamp01(st.turbo), tunnel = clamp01(st.tunnel);
     this._engine(st, rpm, clamp01(st.throttle), speed, dt, set);
     this._tune(this._p.tune, !!st.on, t);
+    this.music(!!st.music);
     const tb = this._p.turbo;
     set(this.windG.gain, speed * speed * 0.22); set(this.windF.frequency, 400 + speed * 900);
     set(this.roadG.gain, speed * (0.5 + 0.4 * tunnel));
@@ -725,6 +748,87 @@ export class Sound {
       const [note, len] = tn.notes[m.i++ % tn.notes.length];
       if (note) this._pluck(440 * Math.pow(2, (note - 69) / 12), m.at, m.g);
       m.at += len * tn.beat; m.n++;
+    }
+  }
+  // Música del menú (ver MUSIC). on: suena (menú) o calla (carrera). Las notas se programan con `ahead` segundos de adelanto,
+  // así que si la página deja de dibujar (pestaña oculta) se apaga sola. Sale por el volumen general: respeta SONIDO: NO.
+  music(on, ahead = 0.4) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime; let m = this.mz;
+    if (!on) { if (m && m.on) { m.on = false; m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(0, t, 0.1); } return; }
+    if (!m) m = this.mz = this._musicBus();
+    if (!m.on) { m.on = true; m.i = 0; m.at = t + 0.3; m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(MUSIC.vol, t, 0.25); }
+    if (m.at < t) m.at = t + 0.05;                       // tras un parón sigue sin amontonar notas
+    const st = 15 / MUSIC.bpm;
+    while (m.at < t + ahead) { this._musicStep(m, m.i % 256, m.at, st, m.i >= 256); m.i++; m.at += st; }
+  }
+  // Mesa de la música: una entrada por sección (con su filtro), algo de sala (reverberación generada) y salida al volumen general
+  _musicBus() {
+    const ctx = this.ctx, g = ctx.createGain(); g.gain.value = 0; g.connect(this.master);
+    const f = (type, freq, q = 0.7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = freq; n.Q.value = q; n.connect(g); return n; };
+    const len = Math.floor(ctx.sampleRate * 1.8), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const rv = ctx.createConvolver(), wet = ctx.createGain(); rv.buffer = ir; wet.gain.value = 0.22; g.connect(rv).connect(wet).connect(this.master);
+    return { g, on: false, i: 0, at: 0, str: f('lowpass', 3400), pad: f('lowpass', 1100), bass: f('lowpass', 520), hi: f('highpass', 4500) };
+  }
+  // nota de oscilador con ataque y caída lineales
+  _mn(dest, type, midi, at, dur, vol, att = 0.01, rel = 0.08, det = 0) {
+    const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = hz(midi); o.detune.value = det;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + att);
+    g.gain.setValueAtTime(vol, Math.max(at + att, at + dur - rel)); g.gain.linearRampToValueAtTime(0, at + dur);
+    o.connect(g).connect(dest); o.start(at); o.stop(at + dur + 0.03);
+  }
+  // metal: dos sierras desafinadas y un filtro que se abre con el ataque
+  _brass(dest, midi, at, dur, vol, bright = 4) {
+    const ctx = this.ctx, fl = ctx.createBiquadFilter(), f0 = hz(midi);
+    fl.type = 'lowpass'; fl.Q.value = 1.1; fl.frequency.setValueAtTime(f0 * 1.3, at);
+    fl.frequency.linearRampToValueAtTime(Math.min(f0 * (bright + 1.5), 4200), at + 0.08); fl.frequency.setTargetAtTime(Math.min(f0 * bright, 3400), at + 0.08, 0.25);
+    fl.connect(dest);
+    this._mn(fl, 'sawtooth', midi, at, dur, vol, 0.045, 0.12, -8); this._mn(fl, 'sawtooth', midi, at, dur, vol, 0.045, 0.12, 8);
+  }
+  // golpe de ruido filtrado (caja, plato, parche del bombo); up > 0: crece durante `up` segundos antes del golpe (redoble de plato)
+  _hit(dest, at, dur, vol, type, f0, f1, up = 0) {
+    const ctx = this.ctx, src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = this.noiseBuf; src.loop = true;
+    fl.type = type; fl.frequency.setValueAtTime(f0, at - up); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    if (up) { g.gain.setValueAtTime(0.0001, at - up); g.gain.exponentialRampToValueAtTime(vol, at); } else { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.004); }
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(fl).connect(g).connect(dest); src.start(at - up, (at * 7.13) % 1.5); src.stop(at + dur + 0.05);
+  }
+  // bombo grande: tono que cae y parche
+  _boom(dest, at, vol) {
+    const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(52, at + 0.16);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.75);
+    o.connect(g).connect(dest); o.start(at); o.stop(at + 0.8);
+    this._hit(dest, at, 0.28, vol * 0.5, 'lowpass', 900, 140);
+  }
+  // un paso (semicorchea) del bucle: i = 0…255; again: no es la primera vuelta (el plato del primer compás sólo suena al repetir)
+  _musicStep(m, i, at, st, again) {
+    const bar = i >> 4, q = i & 15, ch = MUSIC.chords[bar], full = bar >= 8, mid = bar >= 4, g = m.g;
+    // cuerdas: ostinato en semicorcheas, con acento en cada tiempo
+    const on = ch[MUSIC.ost[q] % 3] + 12 + (MUSIC.ost[q] === 3 ? 12 : 0);
+    this._mn(m.str, 'sawtooth', on, at, st * 0.92, (q % 4 ? 0.07 : 0.115) * (full ? 1.3 : mid ? 1 : 0.75), 0.004, st * 0.8);
+    if (full) this._mn(m.str, 'sawtooth', on + 12, at, st * 0.9, q % 4 ? 0.04 : 0.07, 0.004, st * 0.8, 6);
+    if (q === 0) {
+      const bl = st * 16;
+      // coro de fondo: el acorde entero, con ataque lento
+      for (const n of [ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[0] + 24]) { this._mn(m.pad, 'sawtooth', n, at, bl * 1.04, 0.034, 0.5, 0.5, -9); this._mn(m.pad, 'sawtooth', n, at, bl * 1.04, 0.034, 0.5, 0.5, 9); }
+      // bajo tenido en la entrada
+      if (!full) { this._mn(m.bass, 'sawtooth', ch[0], at, bl, 0.16, 0.06, 0.3); this._mn(g, 'sine', ch[0] + 12, at, bl, 0.07, 0.06, 0.3); }
+      if (bar === 8 || (bar === 0 && again)) this._hit(m.hi, at, 2.2, 0.16, 'highpass', 5200, 0);      // plato
+      if (bar === 7 || bar === 15) this._hit(m.hi, at + bl, 0.05, 0.1, 'highpass', 3800, 0, bl * 0.95);      // redoble de plato que crece hasta el compás siguiente
+    }
+    // bajo en corcheas con toda la orquesta
+    if (full && !(q & 1)) { this._mn(m.bass, 'sawtooth', ch[0], at, st * 1.7, q % 4 ? 0.17 : 0.24, 0.006, st * 0.9); this._mn(g, 'sine', ch[0] + 12, at, st * 1.7, 0.05, 0.006, st * 0.9); }
+    // percusión
+    if ((full ? MUSIC.full : MUSIC.drum[bar]).includes(q)) this._boom(g, at, (q === 0 ? 0.75 : 0.5) * (full ? 1.15 : 1));
+    if (full && (q === 4 || q === 12)) this._hit(g, at, 0.16, 0.3, 'bandpass', 1900, 1200);      // caja
+    if (bar === 15 && q >= 8) this._hit(g, at, 0.09, 0.05 + 0.014 * (q - 8), 'bandpass', 1900, 1400);      // redoble final
+    // metales: el tema, doblado a la octava baja con toda la orquesta
+    for (const [b, s0, len, n] of MUSIC.lead) if (b === bar && s0 === q) {
+      this._brass(g, n, at, len * st * 0.96, full ? 0.13 : 0.1, full ? 5 : 3.2);
+      if (full) this._brass(g, n - 12, at, len * st * 0.96, 0.1, 4.5);
     }
   }
   // Nota de caja de música: lengüeta pulsada (fundamental y un armónico agudo) que se apaga sola

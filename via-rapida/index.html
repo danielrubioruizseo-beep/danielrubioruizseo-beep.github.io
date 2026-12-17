@@ -13,7 +13,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  // El HTML está escrito en español y js/game.js lo traduce al cargar. Hasta entonces la interfaz no se pinta,
+  // para que no se vea un instante en español antes de pasar al idioma elegido (inglés por defecto).
+  (function () {
+    var d = document.documentElement, es = false;
+    try { es = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('viaRapida.lang')) === 'es'; } catch (e) { /* sin almacenamiento */ }
+    if (!es) { d.classList.add('i18n'); setTimeout(function () { d.classList.remove('i18n'); }, 10000); }      // tope por si el juego no llega a cargar
+  })();
+</script>
 <style>
+  html.i18n .screen, html.i18n #hud { visibility: hidden; }
   :root { --amber: #ffb02e; --cyan: #ffb02e; --hot: linear-gradient(95deg, #ff2d2d 0%, #ff6a1f 55%, #ffae1a 100%); --car: #0a0b0f; --red: #ff3b30; --ink: #0b0d12; --panel: rgba(0, 0, 0, .22); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
@@ -104,9 +114,14 @@
   #fork b { opacity: .5; transition: opacity .15s; }
   #fork[data-side="l"] #fkL, #fork[data-side="r"] #fkR { opacity: 1; }
   #fork[data-side="l"] #fkL::after, #fork[data-side="r"] #fkR::after { content: ""; display: block; height: 2px; margin-top: 1px; background: currentColor; }
-  #side { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 142px); right: calc(var(--sr) + 16px); max-width: 210px; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
+  /* avisos de carrera: todos en una columna a la derecha, para no tapar la carretera (antes los de #toast salían centrados) */
+  #notes { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 124px); right: calc(var(--sr) + 16px); width: min(236px, 36vw); display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+  #side, #toast { max-width: 100%; text-align: right; font: italic 900 15px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); opacity: 0; white-space: pre-line; }
+  #side:not(.show), #toast:not(.show) { display: none; }
+  @media (max-height: 340px) { #notes { top: calc(env(safe-area-inset-top) + 112px); } #side, #toast { font-size: 13px; } }
   #side.show { animation: side 2.1s ease-out forwards; }
-  #side.good { color: #7CFFB2; } #side.info { color: var(--ac2); } #side.bad { color: #ff6b5e; }
+  #toast.show { animation: side 2.4s ease-out forwards; }
+  #side.good, #toast.good { color: #7CFFB2; } #side.info, #toast.info { color: var(--ac2); } #side.bad, #toast.bad { color: #ff6b5e; }
   /* patrulla: distancia y contador de detención (donde va el cartel de bifurcación, que en carrera callejera no existe) */
   #cop { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); right: calc(var(--sr) + 14px); min-width: 128px; padding: 5px 11px 7px; text-align: right; font: 800 12px/1.25 system-ui, sans-serif; font-style: normal; letter-spacing: .08em; white-space: nowrap; border-radius: 6px; background: rgba(8, 12, 28, .82); box-shadow: inset 0 0 0 2px #4d8dff, 0 4px 14px rgba(0, 0, 0, .4); }
   #cop small { display: block; font-size: 8px; letter-spacing: .16em; opacity: .8; margin-top: 3px; }
@@ -116,9 +131,6 @@
   #copFx::before, #copFx::after { content: ""; position: absolute; inset: 0; animation: copfx .9s ease-in-out infinite alternate; }
   #copFx::before { background: linear-gradient(90deg, rgba(255, 40, 40, .42), transparent 17%, transparent 83%, rgba(255, 40, 40, .42)); }
   #copFx::after { background: linear-gradient(90deg, rgba(50, 110, 255, .42), transparent 17%, transparent 83%, rgba(50, 110, 255, .42)); animation-direction: alternate-reverse; }
-  #toast { position: absolute; z-index: 2; top: 30%; left: 12px; right: 12px; text-align: center; font: italic 900 20px/1.2 system-ui, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); opacity: 0; white-space: pre-line; }
-  #toast.show { animation: toast 1.9s ease-out forwards; }
-  #toast.bad { color: #ff6b5e; } #toast.good { color: #7CFFB2; } #toast.info { color: var(--ac2); }
   #big { position: absolute; z-index: 2; top: 32%; left: 0; right: 0; text-align: center; font: italic 900 100px/1 system-ui, sans-serif; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
   #tilt { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 120px; height: 4px; margin-left: -60px; transform: skewX(-14deg); background: rgba(255, 255, 255, .22); }
   #tilt i { position: absolute; top: -4px; left: 50%; width: 5px; height: 12px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); }
@@ -421,7 +433,6 @@
     .pg { grid-template-columns: 96px minmax(0, 1fr) 84px; gap: 7px; } .pgrid { gap: 8px; }
     .ctop .hlogo { display: none; }
   }
-  @keyframes toast { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
   @keyframes side { 0% { opacity: 0; transform: translateX(18px); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(8px); } }
   @keyframes blink { 50% { opacity: .35; } }
   @keyframes copfx { 0% { opacity: 0; } 100% { opacity: 1; } }
@@ -454,8 +465,7 @@
       <button class="btn" id="pitGo">CONFIRMAR</button>
     </div>
     <div id="pitS" hidden><b id="pitSt"></b><span id="pitSi"></span><div id="pitBarW"><i id="pitBar"></i></div></div>
-    <div id="toast"></div>
-    <div id="side"></div>
+    <div id="notes"><div id="toast"></div><div id="side"></div></div>
     <div id="big"></div>
     <div id="tilt"><i id="tiltDot"></i></div>
     <div class="bottom">

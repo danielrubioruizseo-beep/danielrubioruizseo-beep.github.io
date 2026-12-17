@@ -42,6 +42,10 @@ Propuestas anotadas para más adelante (14/12/2026). Ninguna está hecha salvo q
     distinto a pulsos de 9-34 ms). Por rematar: probar en dos o tres Android y ajustar `buzz`/`hapticStep`; en iOS
     no hay API web de vibración (haría falta el contenedor nativo de Capacitor con su plugin de hápticos).
 
+14. **Música del menú (0.19.1):** compuesta y medida (niveles, sin saturación), no escuchada en un móvil. Por
+    rematar: oírla en el altavoz del teléfono y ajustar mezcla o melodía (`MUSIC` en `js/audio.js`); valorar un
+    ajuste de volumen o MÚSICA: SÍ/NO aparte de SONIDO, y música propia para la pantalla de resultados.
+
 ## Antes de publicar
 
 - Poner `TEST_UNLOCK` en `false` (`js/config.js`).
