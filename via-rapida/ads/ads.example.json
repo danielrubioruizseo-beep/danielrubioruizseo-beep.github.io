@@ -1,0 +1,20 @@
+{
+  "campaigns": [
+    {
+      "id": "marca-verano",
+      "name": "Marca · Campaña de verano",
+      "img": "ads/marca-verano.jpg",
+      "from": "2027-06-01",
+      "to": "2027-08-31",
+      "missions": ["ESPAÑA", "FRANCIA"],
+      "weight": 2
+    },
+    {
+      "id": "tienda-madrid",
+      "name": "Tienda local · Madrid",
+      "img": "ads/tienda-madrid.jpg",
+      "cities": ["MADRID"],
+      "slots": ["A1"]
+    }
+  ]
+}
