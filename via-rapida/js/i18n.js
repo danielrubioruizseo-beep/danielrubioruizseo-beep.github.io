@@ -127,7 +127,7 @@ const EN = {
   'Gana para abrir la ciudad siguiente': 'Win to unlock the next city', 'SIGUIENTE CIUDAD': 'NEXT CITY', 'REVANCHA': 'REMATCH',
   // circuitos míticos
   'REBUFO\nEl aire frena menos': 'SLIPSTREAM\nLess air drag',
-  'INVERTIDO': 'REVERSE', 'TE HAN GOLPEADO\nNo cuenta como toque': 'YOU WERE HIT\nDoes not count as a hit',
+  'INVERTIDO': 'REVERSE', 'FANTASMA': 'GHOST', 'fantasma guardado': 'ghost saved', 'TE HAN GOLPEADO\nNo cuenta como toque': 'YOU WERE HIT\nDoes not count as a hit',
   'ÚLTIMA VUELTA': 'FINAL LAP', 'VUELTA {a}/{b}': 'LAP {a}/{b}', '{n} vueltas': '{n} laps', '1 vuelta': '1 lap', 'de punta a punta': 'point to point', '{n} rivales': '{n} rivals',
   '{a}/{b} circuitos': '{a}/{b} circuits', '{n} circuitos': '{n} circuits', 'Bloqueado: acaba en el podio en {c}': 'Locked: finish on the podium at {c}',
   '1.º ★★★ · podio ★★ · meta ★ · 1.º: {a} monedas': '1st ★★★ · podium ★★ · finish ★ · 1st: {a} coins', 'Acaba en el podio para abrir el circuito siguiente': 'Finish on the podium to unlock the next circuit',

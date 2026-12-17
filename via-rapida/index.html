@@ -98,7 +98,10 @@
   .progw { position: relative; }
   #hRiv { position: absolute; left: 2px; right: 2px; top: -2px; height: 10px; }
   #hRiv i { position: absolute; top: 0; width: 3px; height: 10px; margin-left: -1.5px; transform: skewX(-14deg); background: #ff5a4a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
-  #hRiv i.b { background: #fff; opacity: .8; } #hRiv i.cop { background: #4d8dff; }
+  #hRiv i.b { background: #fff; opacity: .8; } #hRiv i.cop { background: #4d8dff; } #hRiv i.gh { background: #9fe6ff; }
+  /* contrarreloj: diferencia con el coche fantasma, bajo el tiempo */
+  #hGap { margin: 3px 0 1px; white-space: nowrap; } #hGap small { display: inline; margin-right: 5px; }
+  #hGap b { font: italic 800 13px/1 system-ui, sans-serif; } #hGap.good b { color: #6dff9a; } #hGap.bad b { color: #ff8a7a; }
   #hHeat { display: flex; gap: 3px; margin: 4px 0 1px; }
   #hHeat i { width: 15px; height: 4px; transform: skewX(-14deg); background: rgba(255, 255, 255, .22); }
   #hHeat i.on { background: var(--ac2); }
@@ -445,7 +448,7 @@
   <canvas id="fx"></canvas>
   <div id="hud" hidden>
     <div class="top">
-      <div class="tm sp"><small id="hTimeL">TIEMPO</small><span id="hTime" class="num">75</span><div id="hHeat" hidden><i></i><i></i><i></i></div></div>
+      <div class="tm sp"><small id="hTimeL">TIEMPO</small><span id="hTime" class="num">75</span><div id="hGap" hidden><small>FANTASMA</small><b id="hGapV" class="num"></b></div><div id="hHeat" hidden><i></i><i></i><i></i></div></div>
       <div class="mid sp"><div class="hst"><b id="hRoad"></b><span id="hStage"></span></div><div class="progw"><div class="prog"><i id="hProg"></i></div><div id="hRiv" hidden></div></div><div id="hDist" class="num"></div></div>
       <div class="right">
         <div class="cn sp"><span class="coin"></span><span id="hCoins" class="num">0</span></div>

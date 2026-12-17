@@ -10,7 +10,8 @@ import { flameTexture } from './textures.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Weather } from './weather.js';
-import { save, persist } from './store.js';
+import { save, persist, loadGhost, saveGhost } from './store.js';
+import { GhostRec, decodeGhost, ghostAt, ghostTime } from './ghost.js';
 import { Post } from './post.js';
 import { Cockpit } from './cockpit.js';
 import { Ads } from './ads.js';
@@ -137,7 +138,10 @@ const raceOf = (m) => {
   if (n === (base.laps || 1)) return base;
   buildPlan(base); return { ...base, laps: n };      // mismo trazado (comparte el plan), otro número de vueltas
 };
-const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, raceOf(mis)) : isStreet() ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : isRoad(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, isRev(mis), true) : new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, rev));
+// En contrarreloj la carretera de un país es siempre la misma (una por país y sentido): la marca y el coche fantasma
+// se comparan sobre las mismas curvas. En los demás modos se genera en cada partida.
+const ttSeed = (m) => 7919 * (m + 1) + (rev ? 104729 : 0);
+const newTrack = () => (isMyth(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, raceOf(mis)) : isStreet() ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES + MIS_STAGES - 1, true) : isRoad(mis) ? new Track((Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, isRev(mis), true) : new Track(gm === 'tt' ? ttSeed(mis) : (Math.random() * 1e9) | 0, mis * MIS_STAGES, false, null, rev));
 let track = newTrack();
 const world = new World(renderer, scene, track);
 const glowTex = world.glowTex;
@@ -194,6 +198,78 @@ const ROLL = { car: [-0.035, -0.02], f1: [-0.012, -0.008], bike: [0.42, 0.2], fl
 const cockpit = new Cockpit();
 const crew = new PitCrew(scene), crew2 = new PitCrew(scene);      // mecánicos del box del jugador y del rival que esté parando
 const upOf = (def) => save.up[def.id] || {};
+// ───────── Coche fantasma (contrarreloj) ─────────
+// La mejor marca propia del circuito, en translúcido y sin colisión. Se dibuja en dos pasadas: una que sólo escribe
+// profundidad y otra de color, para que no se vean las caras de dentro. data: trazada en uso (null = sin fantasma)
+// stored: la guardada, se muestre o no · loop: la marca es una vuelta (origen en la línea de meta) · gap: segundos
+// de diferencia con el fantasma en este punto (> 0 = por detrás) · s: dónde va (m) · live: está corriendo
+const GH_OP = 0.62;      // opacidad del fantasma lejos del coche del jugador
+const ghPre = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+const ghMat = new THREE.MeshLambertMaterial({ color: 0x8fdcff, emissive: 0x1878ac, transparent: true, opacity: GH_OP, depthWrite: false });
+const gh = { g: new THREE.Group(), id: '', wheels: [], wr: 0.3, hover: 0, spin: 0, key: '', loop: false, stored: null, data: null, gap: null, s: 0, live: false };
+gh.g.visible = false; scene.add(gh.g);
+let rec = null, recBest = null;      // grabación de la vuelta (o de la marca) en curso y mejor vuelta cerrada de esta partida
+const _g = {};
+function setGhostCar(def) {
+  if (gh.id === def.id) return;
+  while (gh.g.children.length) gh.g.remove(gh.g.children[0]);
+  const b = built[def.id] || (built[def.id] = CR.buildCar({ kind: def.kind, ...def.shape }, true));
+  if (b.wheels.length) b.wheelGeo = b.wheelGeo || CR.wheelGeometry(b.wheelR, b.wheelW, b.wheelStyle);
+  const part = (geo) => { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, ghPre)); g.add(new THREE.Mesh(geo, ghMat)); gh.g.add(g); return g; };
+  part(b.geo);
+  gh.wheels = b.wheels.map(([x, y, z], i) => {
+    const m = part(b.wheelGeo); m.position.set(x, y, z);
+    if (i >= b.frontWheels) { m.scale.x = b.rearScale; if (b.rearR) m.scale.y = m.scale.z = b.rearR; } else if (b.frontScale) m.scale.setScalar(b.frontScale);
+    return m;
+  });
+  gh.id = def.id; gh.wr = b.wheelR || 0.3; gh.hover = b.hover || 0;
+}
+// Al empezar una contrarreloj: carga el fantasma del circuito (con el vehículo de aquella marca) y abre la grabación
+function setupGhost() {
+  rec = recBest = null; gh.data = gh.stored = null; gh.gap = null; gh.live = false; gh.g.visible = false;
+  if (!G.tt) return;
+  gh.key = K(G.mis) + (G.rev ? '~r' : ''); gh.loop = G.myth && track.plan.loop !== false; gh.spin = 0;
+  gh.stored = decodeGhost(loadGhost(gh.key));
+  if (save.ghost && gh.stored) { gh.data = gh.stored; setGhostCar(CARS.find((c) => c.id === gh.stored.car) || P.def); }
+  rec = new GhostRec(gh.loop ? lineS(0) : 0);
+}
+// Fin de vuelta en contrarreloj: guarda la vuelta si es la mejor de la partida y abre la siguiente
+function ghostLap(lt) {
+  if (!rec) return;
+  const o = rec.end(lt, G.v);
+  if (o && (!recBest || o.t < recBest.t)) recBest = o;
+  rec = new GhostRec(lineS(G.lap - 1));
+}
+// Fin de la contrarreloj: el fantasma pasa a ser la marca de esta partida si mejora a la del guardado (o no había)
+function ghostFinish(last) {
+  let o = rec ? rec.end(last, G.v) : null; rec = null;
+  if (recBest && (!o || recBest.t <= o.t)) o = recBest;
+  recBest = null;
+  if (!o || (gh.stored && gh.stored.t <= o.t)) return false;
+  o.car = P.def.id; o.fs = track.fork ? track.fork.side : 0;
+  return saveGhost(gh.key, o);
+}
+function drawGhost(dt) {
+  const D = gh.data; gh.gap = null; gh.live = false;
+  if (!D || (G.state !== 'play' && G.state !== 'countdown' && G.state !== 'paused')) { gh.g.visible = false; return; }
+  const t = G.state === 'countdown' ? 0 : G.clock - G.lapT, base = gh.loop ? lineS(G.lap - 1) : 0;
+  if (G.state !== 'countdown') { const tg = ghostTime(D, G.s - base); if (tg != null) gh.gap = t - tg; }
+  if (t > D.t) { gh.g.visible = false; return; }
+  ghostAt(D, t, _g);
+  const s = base + _g.s, ds = s - G.s, fk = track.fork;
+  gh.s = s; gh.live = true;
+  if (ds < -160 || ds > 760 || (fk && !fk.side && s > fk.b * SEG - 30)) { gh.g.visible = false; return; }
+  // en una bifurcación va por el ramal que tomó al hacer la marca, aunque no sea el del jugador
+  let x = _g.x, other = 0;
+  if (fk && D.fs && s >= fk.a * SEG && s < fk.b * SEG) { if (D.fs < 0 && fk.side >= 0) { other = 2; x = -x; } else if (D.fs > 0 && fk.side < 0) other = 1; }
+  place(gh.g, s, x, clamp(_g.yaw, -0.6, 0.6), 0, 0, other);
+  if (gh.hover) gh.g.position.y += gh.hover;
+  gh.spin += _g.v * dt / gh.wr; for (const w of gh.wheels) w.rotation.x = -gh.spin;
+  // encima del coche del jugador se desvanece para no taparlo
+  ghMat.opacity = GH_OP * (other ? 1 : clamp(Math.hypot(ds / 5, (x - G.x) / 2) - 0.5, 0.1, 1));
+  gh.g.visible = true;
+}
+
 // Piezas que giran sobre su propio eje (cars.js: spin = [{ geo, at, rx, w }]; la cuba de la hormigonera, el plato del quitanieves, la hélice del aerodeslizador):
 // una malla aparte por pieza, como las ruedas, que se orienta sola con el reloj del juego antes de dibujarse
 function spinParts(b, g, mats) {
@@ -463,7 +539,7 @@ function resetRun() {
   track = newTrack();
   // los boxes, antes de montar el mundo: todo circuito cerrado tiene su calle de boxes; con gasolina y neumáticos, además se usa
   track.pitZ = isMyth(mis) && !track.surf ? pitZone(track) : null; track.pitSide = track.pitZ ? track.pitZ.side : 1; track.pits = !!track.pitZ && stratFor(mis);
-  crew.clear();
+  crew.clear(); rec = recBest = null; gh.data = null; gh.g.visible = false;
   G.cond = condNow(); world.lit = G.cond > 0;      // con noche o niebla a la carta, los circuitos se alumbran
   world.reset(track);
   clearRivals();
@@ -1006,6 +1082,7 @@ function mythStep() {
   if (lap > G.lap) {
     G.lap = lap; sound.chime();
     const lt = G.clock - G.lapT; if (!G.bestLap || lt < G.bestLap) G.bestLap = lt;
+    ghostLap(lt);
     toast((lap === track.laps ? tr('ÚLTIMA VUELTA') : tr('VUELTA {a}/{b}', { a: lap, b: track.laps })) + '\n' + fmtTime(lt), 'good'); G.lapT = G.clock;
   }
   if (!N.length || G.state !== 'play') return;
@@ -1106,6 +1183,7 @@ function finishTT() {
   const last = G.clock - G.lapT, mark = loop ? (G.bestLap ? Math.min(G.bestLap, last) : last) : G.clock;
   const prev = save.tt[kq], record = !prev || mark < prev;
   if (record) save.tt[kq] = Math.round(mark * 100) / 100;
+  const ghostNew = ghostFinish(last);
   save.coins += G.coinsRun; ads.flush({ mission: m, won: true, seconds: Math.round(G.clock) }); persist();
   $('oTitle').textContent = record ? tr('¡NUEVO RÉCORD!') : tr('CONTRARRELOJ');
   $('rMis').textContent = M.country + (G.rev ? ' · ' + tr('INVERTIDO') : '');
@@ -1114,6 +1192,7 @@ function finishTT() {
   $('rTop').textContent = Math.round(G.topV * 3.6) + ' km/h';
   $('rHits').textContent = G.hits; $('rCoins').textContent = fmt(G.coinsRun); $('rBonus').textContent = '—'; $('rBank').textContent = '—';
   $('rBest').textContent = !prev ? tr('Primera marca en este circuito') : record ? tr('Mejoras tu marca en {n} s', { n: dec((prev - mark).toFixed(1)) }) : tr('Tu récord: {t} · te has quedado a {n} s', { t: fmtTime(prev), n: dec((mark - prev).toFixed(1)) });
+  if (ghostNew) $('rBest').textContent += ' · ' + tr('fantasma guardado');
   $('bNextM').hidden = true; $('bAgain').className = 'btn';
   show('over'); $('hud').hidden = true;
   releaseWake();
@@ -1456,6 +1535,7 @@ function step(h) {
     }
     const st = Math.floor(G.s / STAGE_LEN), fin = G.s >= track.goal * STAGE_LEN;
     if (G.myth && !fin && !done && !G.out) mythStep();
+    if (rec && playing) rec.add(G.clock - G.lapT, G.s, G.x);
     if ((G.myth ? fin : st > G.stage) && !done && !G.out) {
       sound.chime();
       if (fin) {       // meta: misión cumplida
@@ -1739,6 +1819,7 @@ function draw(dt) {
       tp[tn * 3] = dummy.position.x; tp[tn * 3 + 1] = dummy.position.y; tp[tn * 3 + 2] = dummy.position.z; tn++;
     }
   }
+  drawGhost(dt);
   // rivales y patrulla de la carrera callejera
   for (const r of rivals) {
     const vis = r.on && r.s > G.s - 170 && r.s < G.s + 760;
@@ -1845,6 +1926,9 @@ function updateHud() {
   if (G.tt) { setText('hTime', `${Math.floor(G.clock / 60)}:${String(Math.floor(G.clock % 60)).padStart(2, '0')}`); $('hTime').classList.remove('low'); }
   else if (G.street) { setText('hTime', G.pos + '/' + nRace()); $('hTime').classList.toggle('low', G.limit > 0 && G.limit < 10); }
   else { setText('hTime', G.time < 10 ? dec(G.time.toFixed(1)) : Math.ceil(G.time)); $('hTime').classList.toggle('low', G.time < 10); }
+  // diferencia con el fantasma en este punto del circuito
+  const gp = G.tt && gh.data && gh.gap != null ? Math.round(gh.gap * 10) / 10 : null, gs = gp == null ? '' : (gp < 0 ? '−' : gp > 0 ? '+' : '') + dec(Math.abs(gp).toFixed(1)) + ' s';
+  if (hudCache.gap !== gs) { hudCache.gap = gs; const el = $('hGap'); el.hidden = !gs; el.className = gp < 0 ? 'good' : gp > 0 ? 'bad' : ''; $('hGapV').textContent = gs; }
   const fk = track.fork, fs = fk && !fk.side ? fk.a * SEG - G.s : 1e9, showF = fs < 900;      // aviso de bifurcación
   if (hudCache.fork !== showF) { hudCache.fork = showF; $('fork').hidden = !showF; }
   if (showF) { setText('fkL', '◀ ' + stageOf(fk.left).name); setText('fkR', stageOf(fk.right).name + ' ▶'); setText('fkD', fs > 40 ? tr('BIFURCACIÓN A {n} m', { n: Math.ceil(fs / 50) * 50 }) : tr('ELIGE LADO'));
@@ -1897,7 +1981,12 @@ function hudRace(city, hits) {
   }
   for (; k < marks.length; k++) marks[k].hidden = true;
   const m = (d) => Math.max(1, Math.round(d));
-  if (G.tt) { setText('hDist', fmtTime(G.clock - G.lapT) + (G.bestLap ? ' · ' + tr('mejor {t}', { t: fmtTime(G.bestLap) }) : '')); for (const mk of marks) mk.hidden = true; return; }
+  if (G.tt) {
+    setText('hDist', fmtTime(G.clock - G.lapT) + (G.bestLap ? ' · ' + tr('mejor {t}', { t: fmtTime(G.bestLap) }) : ''));
+    for (const mk of marks) mk.hidden = true;
+    if (gh.live && marks[0]) { const mk = marks[0]; if (mk.className !== 'gh') mk.className = 'gh'; mk.hidden = false; mk.style.left = (clamp(gh.s / goal, 0, 1) * 100).toFixed(1) + '%'; }      // el fantasma, en la barra de progreso
+    return;
+  }
   setText('hDist', (G.limit > 0 ? tr('META CERRADA EN {n} s', { n: Math.ceil(G.limit) }) : up < 1e9 ? tr('DELANTE A {n} m', { n: m(up) }) : dn < 1e9 ? tr('DETRÁS A {n} m', { n: m(dn) }) : tr('EN CABEZA')) + ' · ' + hits);
   // alerta: un segmento por toque; con la patrulla en marcha, parpadea
   const c = G.cop, heat = c ? 'cop' : String(G.heat);
@@ -2173,6 +2262,7 @@ function renderRaceOpts() {
     }
     items.push(['CONDUCCIÓN', tr(easy ? 'FÁCIL' : 'PRO'), () => { easy = save.easy = !easy; }]);
     items.push(['CONDICIONES', tr(COND[save.cond]), () => { save.cond = (save.cond + 1) % COND.length; }]);
+    if (gm === 'tt') items.push(['FANTASMA', tr(save.ghost ? 'SÍ' : 'NO'), () => { save.ghost = !save.ghost; }]);
     if (tour ? loops && !easy && save.laps >= PRO.pitLaps : stratFor(mis)) {
       items.push(['GASOLINA', Math.round(PRO.fuel[save.fuel] * 100) + (LANG === 'en' ? '%' : ' %'), () => { save.fuel = (save.fuel + 1) % PRO.fuel.length; }]);
       items.push(['NEUMÁTICOS', tr(PRO.tyres[save.tyre].name), () => { save.tyre = (save.tyre + 1) % PRO.tyres.length; }]);
@@ -2495,6 +2585,7 @@ function beginRun() {
   document.documentElement.style.setProperty('--sign', SIGN_COLORS[mis][0]);      // color de las señales del país
   const def = CARS.find((c) => c.id === save.car) || CARS[0]; idx = CARS.indexOf(def);
   setPlayerCar(def, carColor(def)); ads.assign(mis, MISSIONS[mis]);
+  setupGhost();
   if (G.street) {
     // carrera callejera: rivales en parrilla y apuesta, que se descuenta al salir
     if (!G.tt) setupRace(def);
@@ -2509,6 +2600,7 @@ function beginRun() {
   for (const k in hudCache) delete hudCache[k];
   show(null); $('hud').hidden = false;
   input.calibrate(300); keepAwake();
+  if (gh.data) side(tr('FANTASMA') + ' · ' + fmtTime(gh.data.t), 'info');
   if (TOUCH) setTimeout(() => { if (!input.tiltSeen && (G.state === 'countdown' || G.state === 'play')) toast(tr('No se detecta el sensor de movimiento'), 'bad'); }, 2500);
 }
 async function startFlow(force) {
@@ -2652,6 +2744,6 @@ if (Q.has('debug')) window.__vr = { sound, MISSIONS, CONTINENTS, unlocked, stree
   RACE, rivals, rOwn, built, setMode, setGm, pickCup, pickDisc, pickContinent, DISC, TDISC, discNow, goNext, get mstep() { return mstep; }, get garOnly() { return garOnly; }, get cont() { return cont; }, launchTour, pitGo, crew, crew2, PIT, PRO, CUPS, get gm() { return gm; }, get easy() { return easy; }, setEasy(v) { easy = save.easy = !!v; }, spawnCop, copLeaves, streetOpen, sound, get mode() { return mode; }, get cars() { return cars; },
   ff(sec) { for (let i = 0; i < sec * 120; i++) { if (i % 12 === 0) { world.env.at(G.s); if (G.state === 'play') trackAds(); } step(1 / 120); } },
   warp(s) { const f = track.fork; if (f && !f.side && s / SEG >= f.a + 20) { track.commit(1); world.forkChosen(); } G.s = s; G.stage = Math.min(Math.floor(s / STAGE_LEN), MIS_STAGES - 1); G.nextCoin = s + 100; for (const t of traffic) { t.on = false; t.g.visible = false; } for (let k = 0; k < 40; k++) spawnTraffic(s + 120, s + 800); },
-  get track() { return track; }, get P() { return P; } };
+  get track() { return track; }, get P() { return P; }, gh, get rec() { return rec; } };
 if (AUTO) beginRun();
 requestAnimationFrame(frame);

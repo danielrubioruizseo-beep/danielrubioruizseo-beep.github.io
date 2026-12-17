@@ -32,6 +32,20 @@ Juego de conducción 3D en horizontal para móvil, servido como web estática en
   las lentas, con el sentido y la velocidad de paso (`◀ 75 km/h`).
 - **Idioma al arrancar (0.19.1):** el HTML está escrito en español y se traduce al cargar; la interfaz no se pinta
   hasta estar traducida (`html.i18n` en `index.html`), así que ya no se ve un instante en español.
+- **Coche fantasma (0.20.0):** en CONTRARRELOJ, un coche translúcido repite la mejor marca propia del circuito
+  (una por circuito y sentido; opción FANTASMA: SÍ/NO bajo las pistas). No choca ni estorba, se desvanece al
+  solaparse con el coche del jugador y lleva el vehículo con el que se hizo la marca. Bajo el tiempo se ve la
+  diferencia en ese punto del circuito (verde, por delante; rojo, por detrás) y, en los trazados de autor, su marca
+  en la barra de progreso. En los circuitos de vueltas el fantasma es la mejor vuelta y vuelve a salir de la línea
+  en cada vuelta; en el resto, la carrera entera. Se graba siempre, aunque no se muestre, y se sustituye al
+  mejorarlo. Código: `js/ghost.js` (grabación a 8 muestras por segundo, 4 caracteres por muestra: unos 2 kB por
+  minuto) y `setupGhost`/`drawGhost` en `js/game.js`; se guarda en `localStorage`, clave `viaRapida.ghost.<circuito>`
+  (`~r` en invertido). Para que la comparación valga, desde la 0.20.0 la carretera de un **país** en contrarreloj
+  es siempre la misma (una por país y sentido, `ttSeed`); en los demás modos se sigue generando en cada partida. En
+  la bifurcación el fantasma va por el ramal que tomó; si el jugador toma el otro, a partir de ahí las carreteras
+  son distintas y el fantasma sólo marca el ritmo. Límites: una marca de más de 12 minutos no se graba; las marcas
+  de países anteriores a la 0.20.0 se hicieron sobre otras carreteras; las marcas anteriores a la 0.20.0 no tienen fantasma hasta que se corra otra vez
+  (se guarda la primera que se haga, aunque no bata el récord).
 - **Música del menú (0.19.1):** tema orquestal original sintetizado en `js/audio.js` (`MUSIC`, `Sound.music`): sin
   archivos de audio. Re menor, 100 pulsos por minuto, 16 compases en bucle (cuerdas, bajo, coro, metales, bombo,
   caja y platos). Suena sólo en el menú, calla al empezar la carrera y respeta SONIDO: NO. En la app empieza sola;
@@ -348,7 +362,7 @@ entrada, TORNEOS, en INICIO. Se guarda entre partidas.
 | Modo | Dónde | Qué es |
 | --- | --- | --- |
 | **TRAYECTORIA** | países, carrera callejera y míticos | El juego de siempre: progresión, estrellas y desbloqueos. |
-| **CONTRARRELOJ** | países y míticos | Sin rivales ni tráfico ni límite de tiempo. Guarda la marca de cada recorrido (la mejor vuelta en los circuitos de varias vueltas; el tiempo total en el resto). Normal e invertido tienen marca aparte. Sólo da las monedas recogidas. |
+| **CONTRARRELOJ** | países y míticos | Sin rivales ni tráfico ni límite de tiempo. Guarda la marca de cada recorrido (la mejor vuelta en los circuitos de varias vueltas; el tiempo total en el resto). Normal e invertido tienen marca aparte. Sólo da las monedas recogidas. Con **coche fantasma** de la mejor marca propia (0.20.0). |
 | **CARRERA ÚNICA** | países y míticos | Una carrera contra 5 rivales. En un mítico, con las vueltas que se elijan; en un país, por su circuito de tres ciudades (12 km). No cambia el progreso de la trayectoria. |
 | **TORNEO** | países y míticos | Varias carreras seguidas con puntos (10-6-4-3-2-1) y los mismos 5 rivales. Cada continente tiene los suyos: en MÍTICOS, COPA CLÁSICA, TÉCNICA y LEYENDA (4 carreras cada una) y GRAN TORNEO (12); en cada continente de países, la GIRA completa (todos sus países) y, si tiene 8 o más, dos mitades (EUROPA I y II, AMÉRICA I y II, ASIA I y II). Se puede dejar y **CONTINUAR** más tarde; **REINICIAR** lo abandona. Premio final a los tres primeros. Un torneo se abre cuando todos sus circuitos están abiertos en la trayectoria. |
 
@@ -539,7 +553,8 @@ en un móvil real y con jugadores reales.
 | `js/i18n.js` | Idioma: diccionario español → inglés, `t()`, traducción de los textos fijos del HTML y formato de números. |
 | `js/ads.js` | Publicidad: lee las campañas de `ads/ads.json`, las reparte entre las vallas y cuenta las impresiones. |
 | `ads/ads.json` | Campañas publicitarias en emisión (vacío = carteles de reserva). `ads/ads.example.json` es un ejemplo. |
-| `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`). |
+| `js/store.js` | Progreso guardado en `localStorage` (clave `viaRapida.v1`) y trazadas del coche fantasma (`viaRapida.ghost.*`). |
+| `js/ghost.js` | Coche fantasma de la contrarreloj: grabación, compresión y lectura de la trazada. |
 | `img/` | Fotos de las disciplinas del carrusel del menú (capturas del propio juego, 480 × 320). |
 | `sw.js` | Service worker (red primero): permite instalar la web en la pantalla de inicio y jugar sin conexión. |
 | `vendor/three.min.js` | three.js r187 (licencia MIT), minificado con esbuild. |
