@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pádel en casa · entrenador con cámara</title>
+<meta name="description" content="Entrena golpes de pádel en casa: la cámara sigue tu brazo y la pantalla te lanza bolas para que las devuelvas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a1f44">
+<style>
+  :root { --bg: #0a1f44; --court: #1450a8; --ball: #d9f20a; --ink: #f4f7ff; --muted: #a9b7d6; --card: #10295a; --line: #2a4a8c; --fore: #4cc9f0; --back: #ff9f1c; --high: #ff5fa2; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #cam { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .panel { position: fixed; inset: 0; overflow: auto; padding: 24px 16px 40px; background: linear-gradient(180deg, #0a1f44, #0d2a5e); }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.9rem; line-height: 1.1; letter-spacing: -.01em; }
+  h1 span { color: var(--ball); }
+  h2 { margin: 26px 0 8px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  fieldset label { position: relative; cursor: pointer; }
+  fieldset input { position: absolute; opacity: 0; inset: 0; }
+  fieldset span { display: block; padding: 9px 16px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--line); font-weight: 600; }
+  fieldset small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; line-height: 1.2; }
+  fieldset input:checked + span { background: var(--ball); border-color: var(--ball); color: #10210a; }
+  fieldset input:checked + span small { color: #3a4a12; }
+  fieldset input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+  .drills span { border-radius: 16px; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 13px 24px; cursor: pointer; background: var(--ball); color: #10210a; }
+  button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  ul.tips { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+  ul.tips li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 1.7rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: .85rem; }
+  .note { color: var(--muted); font-size: .85rem; }
+  #hud { position: fixed; inset: 0; pointer-events: none; padding: max(12px, env(safe-area-inset-top)) 14px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  #hud > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .chip { background: rgba(8, 20, 48, .72); border-radius: 14px; padding: 8px 14px; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .chip small { display: block; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  #hud button { pointer-events: auto; padding: 9px 18px; background: rgba(8, 20, 48, .72); color: var(--ink); border: 1.5px solid rgba(255, 255, 255, .25); }
+  #error { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(6, 14, 34, .92); text-align: center; }
+  #error div { max-width: 460px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Pista de entrenamiento"></canvas>
+<video id="cam" playsinline muted></video>
+
+<div id="hud" hidden>
+  <div>
+    <div class="chip"><small>Bola</small><span id="hBall">0/0</span></div>
+    <div class="chip"><small>Aciertos · racha</small><span id="hHits">0 · 0</span></div>
+  </div>
+  <div style="justify-content:center">
+    <button id="bPause" type="button">Pausa</button>
+    <button id="bEnd" type="button">Terminar</button>
+  </div>
+</div>
+
+<section id="home" class="panel">
+  <div class="wrap">
+    <h1>Pádel <span>en casa</span></h1>
+    <p class="lead">La pantalla te lanza bolas y la cámara sigue tu brazo. Golpea cada bola cuando llegue a su aro, con pala o sin ella.</p>
+
+    <h2>Mano</h2>
+    <fieldset id="fHand">
+      <label><input type="radio" name="hand" value="R" checked><span>Diestro</span></label>
+      <label><input type="radio" name="hand" value="L"><span>Zurdo</span></label>
+    </fieldset>
+
+    <h2>Ejercicio</h2>
+    <fieldset id="fDrill" class="drills">
+      <label><input type="radio" name="drill" value="mixto" checked><span>Mixto<small>todos los golpes</small></span></label>
+      <label><input type="radio" name="drill" value="fondo"><span>Fondo de pista<small>derecha y revés</small></span></label>
+      <label><input type="radio" name="drill" value="red"><span>Red<small>voleas y bandeja</small></span></label>
+      <label><input type="radio" name="drill" value="aereo"><span>Juego aéreo<small>bandeja y remate</small></span></label>
+    </fieldset>
+
+    <h2>Ritmo</h2>
+    <fieldset id="fLevel">
+      <label><input type="radio" name="level" value="suave"><span>Suave</span></label>
+      <label><input type="radio" name="level" value="medio" checked><span>Medio</span></label>
+      <label><input type="radio" name="level" value="rapido"><span>Rápido</span></label>
+    </fieldset>
+
+    <h2>Bolas</h2>
+    <fieldset id="fCount">
+      <label><input type="radio" name="count" value="15"><span>15</span></label>
+      <label><input type="radio" name="count" value="30" checked><span>30</span></label>
+      <label><input type="radio" name="count" value="50"><span>50</span></label>
+    </fieldset>
+
+    <div class="actions">
+      <button id="bStart" type="button">Activar cámara y empezar</button>
+      <button id="bDemo" type="button" class="ghost">Probar sin cámara</button>
+    </div>
+
+    <h2>Antes de empezar</h2>
+    <ul class="tips">
+      <li>Apoya el móvil, la tablet o el portátil a la altura del pecho y colócate a 2–3 m.</li>
+      <li>Tienes que verte de las rodillas a la cabeza, con sitio para estirar el brazo hacia los lados y hacia arriba.</li>
+      <li>Despeja el espacio: muebles, lámparas, personas y mascotas fuera del alcance de la pala.</li>
+      <li>El vídeo se analiza en tu dispositivo y no se sube ni se guarda.</li>
+    </ul>
+
+    <div id="history"></div>
+  </div>
+</section>
+
+<section id="results" class="panel" hidden>
+  <div class="wrap">
+    <h1>Sesión <span>terminada</span></h1>
+    <p class="lead" id="rSub"></p>
+    <div class="kpis" id="rKpis"></div>
+    <h2>Por golpe</h2>
+    <table id="rTable"></table>
+    <p class="note" id="rNote"></p>
+    <div class="actions">
+      <button id="bAgain" type="button">Repetir</button>
+      <button id="bHome" type="button" class="ghost">Cambiar ejercicio</button>
+    </div>
+  </div>
+</section>
+
+<div id="error" hidden><div><h1 id="eTitle"></h1><p id="eText" class="lead"></p><div class="actions" style="justify-content:center"><button id="bErr" type="button">Volver</button></div></div></div>
+
+<script type="module">
+// ---------- Configuración ----------
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const KEY = 'padelCasa.v1';
+
+// side: +1 lado de la mano dominante, -1 lado contrario. dx/dy en anchos de hombros desde el centro de los hombros.
+const STROKES = {
+  derecha: { name: 'Derecha',          side:  1, dx: 1.7,  dy:  1.1, time: 1,    arc: .10, zone: 'fore' },
+  reves:   { name: 'Revés',            side: -1, dx: 1.5,  dy:  1.1, time: 1,    arc: .10, zone: 'back' },
+  voleaD:  { name: 'Volea de derecha', side:  1, dx: 1.5,  dy: -0.1, time: .75,  arc: .03, zone: 'fore' },
+  voleaR:  { name: 'Volea de revés',   side: -1, dx: 1.3,  dy: -0.1, time: .75,  arc: .03, zone: 'back' },
+  bandeja: { name: 'Bandeja',          side:  1, dx: 1.0,  dy: -1.5, time: 1.3,  arc: .26, zone: 'high' },
+  remate:  { name: 'Remate',           side:  1, dx: 0.45, dy: -2.0, time: 1.45, arc: .32, zone: 'high' },
+};
+const DRILLS = {
+  mixto: { name: 'Mixto',          mix: { derecha: 3, reves: 3, voleaD: 2, voleaR: 2, bandeja: 2, remate: 1 } },
+  fondo: { name: 'Fondo de pista', mix: { derecha: 1, reves: 1 } },
+  red:   { name: 'Red',            mix: { voleaD: 3, voleaR: 3, bandeja: 1 } },
+  aereo: { name: 'Juego aéreo',    mix: { bandeja: 3, remate: 2 } },
+};
+const LEVELS = {
+  suave:  { name: 'Suave',  flight: 1.9,  gap: 3.2 },
+  medio:  { name: 'Medio',  flight: 1.45, gap: 2.4 },
+  rapido: { name: 'Rápido', flight: 1.05, gap: 1.7 },
+};
+const ZONE_COLOR = { fore: '#4cc9f0', back: '#ff9f1c', high: '#ff5fa2' };
+const EARLY = .28, LATE = .22;      // ventana de golpeo alrededor de la llegada (s)
+const PERFECT = .08;                // margen de «perfecto» (s)
+const LATENCY = .08;                // retardo estimado cámara + modelo (s)
+const MIN_SPEED = 2.5;              // velocidad mínima de muñeca para contar como golpe (anchos de hombros/s)
+const SHOULDER_M = .36;             // distancia entre hombros supuesta para estimar velocidad (m)
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
+  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} },
+};
+
+// ---------- Estado ----------
+const cv = $('#cv'), ctx = cv.getContext('2d'), video = $('#cam');
+let W = 0, H = 0;
+let demo = false, landmarker = null, stream = null, lastVT = -1;
+let state = 'home';                 // home | loading | position | countdown | play | finish | results
+let paused = false, gt = 0, last = 0, stateT = 0, okT = 0, lostT = 0, nextSpawn = 0, wakeLock = null;
+let cfg = { hand: 'R', drill: 'mixto', level: 'medio', count: 30 };
+let balls = [], floats = [], session = null, posMsg = '';
+const pointer = { x: 0, y: 0, t: 0, n: 0, seen: 0, moved: false };
+const pose = { body: false, arm: false, cx: 0, cy: 0, sw: 100, noseY: 0, wrist: null, racket: null, prevW: null, prevR: null, armT: 0, pts: null, speeds: [] };
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// ---------- Sonido ----------
+let ac = null;
+function tone(f, d = .08, type = 'sine', g = .15, when = 0) {
+  if (!ac) return;
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + when;
+  o.type = type; o.frequency.value = f;
+  a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+const sfx = {
+  launch: z => tone(z === 'high' ? 880 : z === 'back' ? 520 : 660, .09, 'sine', .12),
+  hit: perfect => { tone(190, .07, 'triangle', .45); tone(perfect ? 1250 : 900, .05, 'square', .06); },
+  miss: () => tone(140, .18, 'sawtooth', .08),
+  tick: () => tone(700, .07, 'sine', .15),
+  go: () => tone(1050, .22, 'sine', .18),
+};
+
+// ---------- Cámara y modelo ----------
+async function initCam() {
+  if (stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('nocam'), { name: 'NotFoundError' });
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+  video.srcObject = stream;
+  await video.play();
+}
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null; lastVT = -1;
+}
+async function initModel() {
+  if (landmarker) return;
+  const { PoseLandmarker, FilesetResolver } = await import(`${MP}/vision_bundle.mjs`);
+  const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+  const make = delegate => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
+  try { landmarker = await make('GPU'); } catch { landmarker = await make('CPU'); }
+}
+
+// Coordenadas normalizadas del vídeo -> píxeles del lienzo (vídeo en modo «cubrir» y en espejo).
+function videoBox() {
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9, s = Math.max(W / vw, H / vh);
+  return { dw: vw * s, dh: vh * s, ox: (W - vw * s) / 2, oy: (H - vh * s) / 2 };
+}
+function readPose(now) {
+  if (demo) return readDemoPose(now);
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let lm;
+  try { lm = landmarker.detectForVideo(video, now).landmarks?.[0]; } catch { return; }
+  if (!lm) { pose.body = pose.arm = false; pose.pts = null; return; }
+  const b = videoBox();
+  const pts = lm.map(l => ({ x: W - (b.ox + l.x * b.dw), y: b.oy + l.y * b.dh, v: l.visibility ?? 1 }));
+  pose.pts = pts;
+  const ls = pts[11], rs = pts[12];
+  pose.body = ls.v > .5 && rs.v > .5;
+  if (pose.body) {
+    const sw = dist(ls, rs), cx = (ls.x + rs.x) / 2, cy = (ls.y + rs.y) / 2;
+    // El ancho de hombros se encoge al ponerse de lado: sube rápido y baja muy despacio.
+    pose.sw = sw > pose.sw ? lerp(pose.sw, sw, .3) : lerp(pose.sw, sw, .01);
+    pose.cx = lerp(pose.cx || cx, cx, .4); pose.cy = lerp(pose.cy || cy, cy, .4);
+    pose.noseY = pts[0].y;
+  }
+  const right = cfg.hand === 'R', w = pts[right ? 16 : 15], e = pts[right ? 14 : 13];
+  pose.arm = pose.body && w.v > .4 && e.v > .4;
+  if (pose.arm) sample(now / 1000, { x: w.x, y: w.y }, { x: w.x + (w.x - e.x), y: w.y + (w.y - e.y) });
+}
+function readDemoPose(now) {
+  pose.body = true; pose.sw = Math.min(W, H) * .11; pose.cx = W / 2; pose.cy = H * .5; pose.noseY = pose.cy - pose.sw * .75; pose.pts = null;
+  pose.arm = pointer.moved;
+  if (pose.arm && pointer.n !== pointer.seen && (pointer.seen = pointer.n)) sample(pointer.t / 1000, { x: pointer.x, y: pointer.y }, { x: pointer.x, y: pointer.y });
+}
+// Nueva muestra del brazo: guarda trayectoria y velocidad, y comprueba golpes.
+function sample(t, wrist, racket) {
+  if (pose.wrist && t - pose.armT < .25 && t > pose.armT) {
+    pose.prevW = pose.wrist; pose.prevR = pose.racket;
+    pose.speeds.push({ t, v: dist(wrist, pose.wrist) / (t - pose.armT) / pose.sw });
+  } else { pose.prevW = wrist; pose.prevR = racket; }
+  pose.wrist = wrist; pose.racket = racket; pose.armT = t;
+  while (pose.speeds.length && t - pose.speeds[0].t > .2) pose.speeds.shift();
+  if (state === 'play' && !paused) checkHits();
+}
+
+// ---------- Sesión ----------
+function newSession() {
+  const per = {};
+  for (const k of Object.keys(DRILLS[cfg.drill].mix)) per[k] = { n: 0, hits: 0, perfect: 0, err: 0, wrong: 0 };
+  session = { launched: 0, hits: 0, perfect: 0, streak: 0, best: 0, err: 0, absErr: 0, wrong: 0, checked: 0, speedSum: 0, speedMax: 0, per, lastKey: null, repeat: 0 };
+  balls = []; floats = []; gt = 0; nextSpawn = .6; paused = false;
+  hud();
+}
+function pickStroke() {
+  const mix = DRILLS[cfg.drill].mix, keys = Object.keys(mix);
+  let key;
+  for (let i = 0; i < 6; i++) {
+    let r = Math.random() * keys.reduce((s, k) => s + mix[k], 0);
+    key = keys.find(k => (r -= mix[k]) < 0) || keys[0];
+    if (key !== session.lastKey || session.repeat < 2) break;   // como mucho dos iguales seguidas
+  }
+  session.repeat = key === session.lastKey ? session.repeat + 1 : 1;
+  session.lastKey = key;
+  return key;
+}
+function spawn() {
+  const key = pickStroke(), st = STROKES[key], dom = cfg.hand === 'R' ? 1 : -1, sw = pose.sw;
+  const R = clamp(sw * .3, 16, 70);
+  const T = {
+    x: clamp(pose.cx + st.side * dom * (st.dx + (Math.random() - .5) * .4) * sw, R + 8, W - R - 8),
+    y: clamp(pose.cy + (st.dy + (Math.random() - .5) * .3) * sw, R + 8, H - R - 8),
+  };
+  balls.push({ key, st, R, T, S: { x: W / 2 + (Math.random() - .5) * W * .2, y: H * .34 }, born: gt, flight: LEVELS[cfg.level].flight * st.time, state: 'fly', endT: 0, dir: null });
+  session.launched++; session.per[key].n++;
+  sfx.launch(st.zone); hud();
+}
+function ballAt(b, age) {
+  const u = age / b.flight, uc = Math.min(u, 1);
+  return {
+    u,
+    x: lerp(b.S.x, b.T.x, u),
+    y: lerp(b.S.y, b.T.y, u) - Math.sin(Math.PI * uc) * b.st.arc * H,
+    r: b.R * (.1 + .9 * Math.pow(Math.min(u, 1.3), 1.6)),
+  };
+}
+function checkHits() {
+  if (!pose.arm || !pose.prevR) return;
+  for (const b of balls) {
+    if (b.state !== 'fly') continue;
+    const e = gt - b.born - b.flight - LATENCY;
+    if (e < -EARLY || e > LATE) continue;
+    const d = Math.min(segDist(b.T, pose.prevR, pose.racket), segDist(b.T, pose.prevW, pose.wrist), segDist(b.T, pose.wrist, pose.racket));
+    if (d > b.R + .55 * pose.sw) continue;
+    const peak = pose.speeds.reduce((m, s) => Math.max(m, s.v), 0);
+    if (peak >= MIN_SPEED) hit(b, e, peak);
+  }
+}
+// Golpe ejecutado según la posición de la muñeca respecto al cuerpo en el impacto.
+function strokeSeen() {
+  if (demo) return null;
+  if (pose.wrist.y < pose.noseY) return 'high';
+  const rel = (pose.wrist.x - pose.cx) * (cfg.hand === 'R' ? 1 : -1) / pose.sw;
+  return Math.abs(rel) < .3 ? null : rel > 0 ? 'fore' : 'back';
+}
+function hit(b, e, peak) {
+  const s = session, p = s.per[b.key], perfect = Math.abs(e) <= PERFECT;
+  b.state = 'hit'; b.endT = gt;
+  const dx = pose.racket.x - pose.prevR.x, dy = pose.racket.y - pose.prevR.y, l = Math.hypot(dx, dy) || 1;
+  b.dir = { x: dx / l, y: dy / l };
+  s.hits++; p.hits++; s.err += e; p.err += e; s.absErr += Math.abs(e);
+  s.streak++; s.best = Math.max(s.best, s.streak);
+  s.speedSum += peak; s.speedMax = Math.max(s.speedMax, peak);
+  if (perfect) { s.perfect++; p.perfect++; }
+  const seen = strokeSeen();
+  let wrong = false;
+  if (seen) { s.checked++; if (seen !== b.st.zone) { wrong = true; s.wrong++; p.wrong++; } }
+  const ms = Math.round(e * 1000);
+  let text = perfect ? '¡Perfecto!' : e < 0 ? `Pronto ${ms} ms` : `Tarde +${ms} ms`;
+  if (wrong) text += ` · era ${b.st.name.toLowerCase()}`;
+  floats.push({ x: b.T.x, y: b.T.y - b.R * 1.6, text, color: wrong ? '#ffb4a2' : perfect ? '#d9f20a' : '#fff', t: gt });
+  sfx.hit(perfect); hud();
+}
+function miss(b) {
+  b.state = 'miss'; b.endT = gt; session.streak = 0;
+  floats.push({ x: b.T.x, y: b.T.y - b.R * 1.6, text: 'Fallo', color: '#ff8fa3', t: gt });
+  sfx.miss(); hud();
+}
+function update(dt, now) {
+  if (state === 'position') {
+    posMsg = positionIssue();
+    okT = posMsg ? 0 : okT + dt;
+    if (okT > 1.2) { state = 'countdown'; stateT = now; sfx.tick(); }
+  } else if (state === 'countdown') {
+    const n = Math.floor((now - stateT) / 800);
+    if (n !== update.n) { update.n = n; if (n > 0 && n < 3) sfx.tick(); }
+    if (n >= 3) { update.n = 0; state = 'play'; sfx.go(); }
+  } else if (state === 'play') {
+    lostT = pose.body ? 0 : lostT + dt;
+    if (lostT > 1.5 && !paused) setPaused(true, true);
+    else if (paused === 'auto' && pose.body) setPaused(false);
+    if (paused) return;
+    gt += dt;
+    if (session.launched < cfg.count && gt >= nextSpawn) { spawn(); nextSpawn = gt + LEVELS[cfg.level].gap * (.85 + Math.random() * .3); }
+    for (const b of balls) if (b.state === 'fly' && gt - b.born - b.flight - LATENCY > LATE) miss(b);
+    balls = balls.filter(b => b.state === 'fly' || gt - b.endT < .6);
+    floats = floats.filter(f => gt - f.t < 1);
+    if (session.launched >= cfg.count && !balls.some(b => b.state === 'fly')) { state = 'finish'; stateT = now; }
+  } else if (state === 'finish' && now - stateT > 900) finish();
+}
+function positionIssue() {
+  if (demo) return pointer.moved ? '' : 'Mueve el ratón o el dedo: hace de pala';
+  if (!pose.body) return 'No te veo: ponte delante de la cámara';
+  const sw = pose.sw;
+  if (sw < Math.min(W, H) * .05) return 'Acércate un poco';
+  if (pose.cy - 2.3 * sw < 0) return 'Aléjate o baja la cámara: falta sitio sobre tu cabeza';
+  if (pose.cx - 2.1 * sw < 0 || pose.cx + 2.1 * sw > W) return sw * 4.4 > W ? 'Aléjate: falta sitio a los lados' : 'Ponte en el centro de la imagen';
+  if (pose.cy + 1.6 * sw > H) return 'Sube la cámara o aléjate: no se te ve la cintura';
+  if (!pose.arm) return 'Enseña el brazo de la pala';
+  return '';
+}
+
+// ---------- Dibujo ----------
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  if (demo || !stream) drawCourt(); else {
+    const b = videoBox();
+    ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, b.ox, b.oy, b.dw, b.dh); ctx.restore();
+    ctx.fillStyle = 'rgba(8,22,52,.38)'; ctx.fillRect(0, 0, W, H);
+  }
+  if (state === 'home' || state === 'results') return;
+  drawBody();
+  for (const b of balls) drawBall(b);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of floats) {
+    const a = (gt - f.t);
+    ctx.globalAlpha = clamp(1 - a, 0, 1); ctx.font = `800 ${clamp(pose.sw * .26, 18, 40)}px system-ui,sans-serif`;
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,14,34,.8)'; ctx.strokeText(f.text, clamp(f.x, 110, W - 110), f.y - a * 40);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, clamp(f.x, 110, W - 110), f.y - a * 40);
+  }
+  ctx.globalAlpha = 1;
+  if (state === 'loading') banner('Cargando cámara y modelo…', 'La primera vez tarda unos segundos');
+  if (state === 'position') banner(posMsg || 'Perfecto, quieto ahí', posMsg ? 'De rodillas a cabeza, a 2–3 m' : '', posMsg ? 0 : okT / 1.2);
+  if (state === 'countdown') big(String(3 - Math.floor((now - stateT) / 800)));
+  if (state === 'play' && paused) banner(paused === 'auto' ? 'No te veo' : 'Pausa', paused === 'auto' ? 'Vuelve a la imagen para seguir' : 'Pulsa Seguir o la barra espaciadora');
+}
+function drawCourt() {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2a5e'); g.addColorStop(1, '#1450a8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2;
+  const hy = H * .34, fw = W * .16;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - fw, hy); ctx.lineTo(W / 2 + fw, hy);
+  ctx.moveTo(W / 2 - fw, hy); ctx.lineTo(-W * .1, H); ctx.moveTo(W / 2 + fw, hy); ctx.lineTo(W * 1.1, H);
+  ctx.moveTo(W / 2, hy); ctx.lineTo(W / 2, H);
+  ctx.stroke();
+}
+function drawBody() {
+  ctx.lineCap = 'round';
+  if (pose.pts) {
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 3; ctx.beginPath();
+    for (const [a, b] of [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]]) {
+      const p = pose.pts[a], q = pose.pts[b];
+      if (p.v > .4 && q.v > .4) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+    }
+    ctx.stroke();
+  } else if (demo) {
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.arc(pose.cx, pose.noseY, pose.sw * .4, 0, 7);
+    ctx.moveTo(pose.cx - pose.sw / 2, pose.cy); ctx.lineTo(pose.cx + pose.sw / 2, pose.cy);
+    ctx.moveTo(pose.cx, pose.cy); ctx.lineTo(pose.cx, pose.cy + pose.sw * 1.6);
+    ctx.stroke();
+  }
+  if (pose.arm && pose.racket) {
+    ctx.strokeStyle = '#d9f20a'; ctx.lineWidth = 4; ctx.beginPath();
+    ctx.moveTo(pose.wrist.x, pose.wrist.y); ctx.lineTo(pose.racket.x, pose.racket.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pose.racket.x, pose.racket.y, pose.sw * .3, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(217,242,10,.18)'; ctx.fill();
+  }
+}
+function drawBall(b) {
+  const color = ZONE_COLOR[b.st.zone];
+  if (b.state === 'fly') {
+    const p = ballAt(b, gt - b.born), uc = Math.min(p.u, 1);
+    // Aro de contacto: se cierra sobre la bola al llegar.
+    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.globalAlpha = .35 + .65 * uc;
+    ctx.beginPath(); ctx.arc(b.T.x, b.T.y, b.R * (1 + 2.2 * (1 - uc)), 0, 7); ctx.stroke();
+    ctx.globalAlpha = .9; ctx.setLineDash([6, 8]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.T.x, b.T.y, b.R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    const fs = clamp(pose.sw * .24, 16, 34), below = b.T.y - b.R * 3.4 < fs;
+    ctx.font = `800 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tx = clamp(b.T.x, 120, W - 120), ty = below ? b.T.y + b.R * 3.4 : b.T.y - b.R * 3.4 + fs * .2;
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,14,34,.8)'; ctx.strokeText(b.st.name.toUpperCase(), tx, ty);
+    ctx.fillStyle = color; ctx.fillText(b.st.name.toUpperCase(), tx, ty);
+    ctx.globalAlpha = p.u > 1 ? clamp(1 - (p.u - 1) * 4, .2, 1) : 1;
+    ballShape(p.x, p.y, p.r);
+    ctx.globalAlpha = 1;
+  } else {
+    const a = (gt - b.endT) / .6;
+    if (b.state === 'hit') {
+      const d = b.dir, k = Math.max(W, H) * .5 * a;
+      ctx.globalAlpha = 1 - a; ballShape(b.T.x + d.x * k, b.T.y + d.y * k - a * 30, b.R * (1 - .8 * a));
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.T.x, b.T.y, b.R * (1 + a * 2), 0, 7); ctx.stroke();
+    } else { ctx.globalAlpha = (1 - a) * .5; ballShape(b.T.x, b.T.y + a * 60, b.R * (1 + a * .3)); }
+    ctx.globalAlpha = 1;
+  }
+}
+function ballShape(x, y, r) {
+  ctx.fillStyle = '#d9f20a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  if (r > 8) {
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1.5, r * .09);
+    ctx.beginPath(); ctx.arc(x - r * .95, y, r * .85, -.9, .9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r * .95, y, r * .85, Math.PI - .9, Math.PI + .9); ctx.stroke();
+  }
+}
+function banner(title, sub, progress = 0) {
+  const w = Math.min(W - 32, 560), h = sub ? 96 : 70, x = (W - w) / 2, y = H * .5 - h / 2;
+  ctx.fillStyle = 'rgba(8,20,48,.86)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+  if (progress > 0) { ctx.fillStyle = '#d9f20a'; ctx.beginPath(); ctx.roundRect(x, y + h - 6, w * clamp(progress, 0, 1), 6, 3); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+  ctx.font = `800 ${w < 420 ? 18 : 23}px system-ui,sans-serif`; ctx.fillText(title, W / 2, y + (sub ? 36 : h / 2), w - 24);
+  if (sub) { ctx.fillStyle = '#a9b7d6'; ctx.font = '500 15px system-ui,sans-serif'; ctx.fillText(sub, W / 2, y + 66, w - 24); }
+}
+function big(text) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 ${Math.min(W, H) * .32}px system-ui,sans-serif`;
+  ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(6,14,34,.7)'; ctx.strokeText(text, W / 2, H / 2);
+  ctx.fillStyle = '#d9f20a'; ctx.fillText(text, W / 2, H / 2);
+}
+
+// ---------- Pantallas ----------
+function hud() {
+  $('#hBall').textContent = `${session.launched}/${cfg.count}`;
+  $('#hHits').textContent = `${session.hits} · ${session.streak}`;
+}
+function setPaused(on, auto = false) {
+  paused = on ? (auto ? 'auto' : true) : false; lostT = 0;
+  $('#bPause').textContent = paused ? 'Seguir' : 'Pausa';
+}
+function show(id) {
+  $('#home').hidden = id !== 'home'; $('#results').hidden = id !== 'results'; $('#hud').hidden = id !== 'game';
+}
+function readForm() {
+  const v = n => document.querySelector(`input[name=${n}]:checked`).value;
+  cfg = { hand: v('hand'), drill: v('drill'), level: v('level'), count: +v('count') };
+  store.save({ ...store.load(), cfg });
+}
+async function start(useDemo) {
+  demo = useDemo; readForm();
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+  show('game'); state = 'loading'; okT = 0; lostT = 0; pointer.moved = false; pose.wrist = pose.prevR = null; pose.speeds = [];
+  newSession();
+  try {
+    if (!demo) await Promise.all([initCam(), initModel()]);
+  } catch (err) { return fail(err); }
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  if (state === 'loading') state = 'position';
+}
+function fail(err) {
+  console.error(err);
+  stopCam(); state = 'home';
+  const n = err?.name;
+  const [t, m] = n === 'NotAllowedError' ? ['Cámara bloqueada', 'Da permiso de cámara a esta página en el navegador y vuelve a intentarlo.']
+    : n === 'NotFoundError' || n === 'OverconstrainedError' ? ['No encuentro una cámara', 'Conecta una cámara o abre la página en un móvil o portátil que tenga.']
+    : n === 'NotReadableError' ? ['La cámara está ocupada', 'Cierra otras aplicaciones que la estén usando y vuelve a intentarlo.']
+    : ['No se pudo cargar el seguimiento', 'Hace falta conexión para descargar el modelo de visión la primera vez. Revisa la conexión y vuelve a intentarlo.'];
+  $('#eTitle').textContent = t; $('#eText').textContent = m; $('#error').hidden = false;
+}
+function leaveGame() { stopCam(); try { wakeLock?.release(); } catch {} wakeLock = null; }
+function finish() {
+  const s = session, n = s.launched, pct = n ? Math.round(s.hits / n * 100) : 0;
+  const kmh = v => Math.round(v * SHOULDER_M * 3.6);
+  state = 'results'; leaveGame();
+  $('#rSub').textContent = `${DRILLS[cfg.drill].name} · ritmo ${LEVELS[cfg.level].name.toLowerCase()} · ${n} bolas${demo ? ' · sin cámara' : ''}`;
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const avg = s.hits ? Math.round(s.err / s.hits * 1000) : null;
+  $('#rKpis').innerHTML = kpi(`${pct}%`, `aciertos (${s.hits}/${n})`) + kpi(s.perfect, 'perfectos (±80 ms)') + kpi(s.best, 'mejor racha')
+    + kpi(avg === null ? '–' : `${avg > 0 ? '+' : ''}${avg} ms`, avg === null ? 'timing medio' : avg > 0 ? 'timing medio: tarde' : 'timing medio: pronto')
+    + (s.checked ? kpi(`${Math.round((1 - s.wrong / s.checked) * 100)}%`, 'golpe correcto') : '')
+    + (s.hits && !demo ? kpi(`≈${kmh(s.speedMax)} km/h`, 'mano más rápida') : '');
+  $('#rTable').innerHTML = '<tr><th>Golpe</th><th>Bolas</th><th>Aciertos</th><th>Perfectos</th><th>Timing</th></tr>' + Object.entries(s.per).filter(([, p]) => p.n).map(([k, p]) => {
+    const e = p.hits ? Math.round(p.err / p.hits * 1000) : null;
+    return `<tr><td>${STROKES[k].name}</td><td>${p.n}</td><td>${p.hits} (${Math.round(p.hits / p.n * 100)}%)</td><td>${p.perfect}</td><td>${e === null ? '–' : (e > 0 ? '+' : '') + e + ' ms'}</td></tr>`;
+  }).join('');
+  $('#rNote').textContent = demo ? '' : 'Timing: negativo es pronto, positivo es tarde. La velocidad de mano es una estimación en 2D (supone 36 cm entre hombros): sirve para compararte contigo, no como medida real.';
+  if (n && !demo) {
+    const d = store.load();
+    d.history = [{ t: Date.now(), drill: cfg.drill, level: cfg.level, n, hits: s.hits, perfect: s.perfect }, ...(d.history || [])].slice(0, 30);
+    store.save(d);
+  }
+  show('results'); renderHistory();
+}
+function renderHistory() {
+  const h = store.load().history || [];
+  $('#history').innerHTML = !h.length ? '' : '<h2>Últimas sesiones</h2><table><tr><th>Fecha</th><th>Ejercicio</th><th>Ritmo</th><th>Aciertos</th><th>Perfectos</th></tr>' + h.slice(0, 8).map(r =>
+    `<tr><td>${new Date(r.t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</td><td>${DRILLS[r.drill]?.name ?? r.drill}</td><td>${LEVELS[r.level]?.name ?? r.level}</td><td>${r.hits}/${r.n} (${Math.round(r.hits / r.n * 100)}%)</td><td>${r.perfect}</td></tr>`).join('') + '</table>';
+}
+
+// ---------- Eventos ----------
+$('#bStart').onclick = () => start(false);
+$('#bDemo').onclick = () => start(true);
+$('#bAgain').onclick = () => start(demo);
+$('#bHome').onclick = () => { state = 'home'; show('home'); };
+$('#bErr').onclick = () => { $('#error').hidden = true; show('home'); };
+$('#bPause').onclick = () => { if (state === 'play') setPaused(!paused); };
+$('#bEnd').onclick = () => { if (session.launched) finish(); else { leaveGame(); state = 'home'; show('home'); } };
+addEventListener('keydown', e => {
+  if (state !== 'play') return;
+  if (e.code === 'Space') { e.preventDefault(); setPaused(!paused); }
+  if (e.code === 'Escape') $('#bEnd').click();
+});
+addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = performance.now(); pointer.n++; pointer.moved = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !paused) setPaused(true); });
+
+// ---------- Arranque ----------
+{
+  const saved = store.load().cfg;
+  if (saved) for (const [k, v] of Object.entries(saved)) { const el = document.querySelector(`input[name=${k}][value="${v}"]`); if (el) el.checked = true; }
+  renderHistory();
+  if (new URLSearchParams(location.search).has('demo')) $('#bDemo').focus();
+}
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (state !== 'home' && state !== 'results') { readPose(now); update(dt, now); }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
