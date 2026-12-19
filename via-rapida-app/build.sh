@@ -21,6 +21,8 @@ rm -rf build/work && mkdir -p build/work/classes build/work/assets/www build/wor
 
 # 1. Juego web → assets/www
 cp -r ../via-rapida/. build/work/assets/www/
+# Fuera lo que la app no usa: la documentación y el service worker (sw.js). Dentro del APK el juego ya está entero en
+# local y game.js no lo registra (IN_APP); sólo sirve a la versión web, para instalarla y jugar sin conexión.
 rm -f build/work/assets/www/README.md build/work/assets/www/PENDIENTES.md build/work/assets/www/sw.js
 
 # 2. Recursos y manifiesto
